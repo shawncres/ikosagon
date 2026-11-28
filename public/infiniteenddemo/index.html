@@ -162,6 +162,10 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 body.m #ver{display:block}
 body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
 #dmh { position: fixed; right: 14px; bottom: 10px; text-align: right; z-index: 5; max-width: min(92vw, 780px); font: 400 11px/1.5 system-ui, sans-serif; letter-spacing: .02em; color: #cfe; opacity: .5; white-space: pre-line; pointer-events: none; text-shadow: 0 1px 3px #000; display: none; }
+#dmr { position: fixed; right: 0; top: 0; width: 460px; max-width: 94vw; z-index: 71; padding: 12px; background: #050a12ee; color: #cfe7ee; font: 12px/1.4 system-ui, sans-serif; border-left: 1px solid #35f2d633; bottom: 0; }
+#dmr .th { display: flex; justify-content: space-between; letter-spacing: .12em; margin-bottom: 8px; } #dmr .th span { font-size: 10px; letter-spacing: 0; opacity: .7; }
+#dmr textarea { width: 100%; height: calc(100% - 90px); background: #0a141c; color: #cfe7ee; border: 1px solid #35f2d633; font: 11px/1.4 ui-monospace, monospace; padding: 6px; box-sizing: border-box; resize: none; }
+#dmr .tb { display: flex; gap: 6px; margin-top: 8px; } #dmr button { background: #0d1a24; color: #cfe7ee; border: 1px solid #35f2d655; border-radius: 3px; padding: 4px 10px; font: inherit; cursor: pointer; }
 #dmn { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9; background: #0b1218e8; color: #cfe; border: 1px solid #4ac; padding: 8px 14px; font: 13px/1.4 system-ui, sans-serif; cursor: pointer; max-width: 90vw; }
 #fresh, #opts li:has(#fresh) { display: none !important; }
 </style>
@@ -476,13 +480,13 @@ const HDRI = HF ? gl.RGBA16F : gl.RGBA8, HDRT = HF ? gl.HALF_FLOAT : gl.UNSIGNED
 // ---- v1.45: the tuning console's numbers. Every slider in the console (F9, test builds) is one of these; the game reads them live.
 // Shawn tunes by feel, copies the block out, and the values become the defaults here.
 const TUNE_DEF = [
-  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 320], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 390], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 1.4],
+  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 260], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 420], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 1.4],
   ['airMax', 'Flight', 'Speed at the top of the air (×)', 1, 10, .1, 6], ['glideMin', 'Flight', 'Glide: minimum speed in air', 0, 300, 5, 70], ['glideDrag', 'Flight', 'Glide: drag', 0, .2, .005, .035],
   ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 80], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
   ['hlRate', 'Hyperlight', 'Speed (× distance left, per s)', .3, 5, .1, 1.5], ['hlMax', 'Hyperlight', 'Top speed (Mm/s)', 1, 40, .5, 7], ['hlSpool', 'Hyperlight', 'Spool time (s)', .2, 5, .1, 1.4],
   ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.35], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .0025], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
   ['plScale', 'Planets', 'Planet size (×, next arrival)', .5, 5, .1, 2.2], ['spread', 'Planets', 'Planet spacing (×, next arrival)', .5, 5, .1, 1.5], ['orbitMin', 'Planets', 'Places in orbit: nearest (radii, next arrival)', 2, 20, .5, 6], ['dayLen', 'Planets', 'Day length (×)', .1, 10, .1, 1],
-  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 2.5], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
+  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 4], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
   ['apEng', 'Approach', 'Throttle starts approach within (radii)', 1.2, 30, .5, 2.2],
   ['heatStart', 'Re-entry', 'Heat starts (km above the ground)', 21, 150, 1, 34], ['heatPeak', 'Re-entry', 'Flare strength at the switch', 0, 1.5, .05, 1], ['heatFlareT', 'Re-entry', 'Flare length (s)', .1, 6, .05, 3],
   ['heatFade', 'Re-entry', 'Heat burn-off (s)', 1, 20, .5, 9], ['burnTime', 'Re-entry', 'Committed burn: seconds to the switch', 2, 20, .5, 6], ['heatHold', 'Re-entry', 'Flare holds after the switch (s)', 0, 5, .1, 2], ['exitTime', 'Re-entry', 'Committed climb out: seconds', 1, 12, .5, 4], ['vigStr', 'Re-entry', 'Plasma vignette strength', 0, 2, .05, 1], ['shake', 'Re-entry', 'Shake', 0, 1.5, .05, .4],
@@ -498,8 +502,8 @@ const TUNE_DEF = [
   ['fuelUse', 'Gameplay', 'Fuel use (×)', 0, 5, .05, 1], ['o2Use', 'Gameplay', 'Oxygen use (×)', 0, 5, .05, 1], ['dmg', 'Gameplay', 'Damage taken (×)', 0, 5, .05, 1], ['ore', 'Gameplay', 'Ore per rock (×)', 0, 5, .05, 1],
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
-try { const t = {}, rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
-const TUNE_ON = false;   /* demo: no tuning console */
+try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
+const TUNE_ON = true;   /* demo: the tuning console is here but hidden: F9 opens it, F8 opens the report (the rest of the test tools stay off) */
 const TOOLS = false;   /* demo: no test panel, no cull debug (the flight recorder stays) */   // the console exists everywhere but production, unless ?tune
 // v1.45: the event log: everything the game tells you (tips, comms, events, panels, hits, sounds), newest first, for the console
 const EVLOG = []; let evLast0 = '', evLastT = 0, tuneOpen = false, tuneEl = null;
@@ -6696,7 +6700,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.00';
+const BUILD = 'demo 1.01';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -7229,6 +7233,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF' && flying()) interact();
   if (e.code === 'KeyG' && flying()) hlKey();   // v1.36 hyperlight
   if (e.code === 'F9' && TUNE_ON) { e.preventDefault(); tuneToggle(); }
+  if (e.code === 'F8') { e.preventDefault(); demoReport(); }
   if (e.code === 'Escape' && flying() && !locked) jpOpen ? closePanel() : menu();
   if (flying() && jpOpen && /^Digit[1-9]$/.test(e.code)) { const ri = items.map((d, i) => d.run ? i : -1).filter((i) => i >= 0); pick(ri[+e.code[5] - 1]); }   // the n-th row you can choose: text rows carry no number
   if (flying() && /^(Key[WASDQEX]|Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
@@ -8847,6 +8852,22 @@ function demoTick(dt) {
   if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
   else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) DM.style = 1; }
 }
+/* demo: the report (F8): what was changed in the tuning panel, the load times and any hitches, with a copy button */
+let dmrEl = null;
+function demoReportText() {
+  const o = {}; for (const d of TUNE_DEF) if (TUNE[d[0]] !== d[6]) o[d[0]] = TUNE[d[0]];
+  const L = EVLOG.filter((e) => /^(Load|Hitch|Pause|Graphics|Slow)/.test(e[1])).slice(0, 40).map((e) => e[1]);
+  return `Infinite End report · ${BUILD}\nQuality level ${LV} · scale ${(+S).toFixed(2)} · ${Math.round(fps || 0)} fps · vertex budget ${(VBUD / 1e6).toFixed(1)}M · style ${DM.style ? 'on' : 'off'}\nTuning changed from defaults:\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + '\nLoad and hitches:\n' + (L.length ? L.join('\n') : '(none)');
+}
+function demoReport() {
+  if (dmrEl) { dmrEl.remove(); dmrEl = null; if (flying() && !xr && matchMedia('(pointer:fine)').matches) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} } return; }
+  if (document.pointerLockElement) document.exitPointerLock();
+  const el = document.createElement('div'); el.id = 'dmr'; el.innerHTML = '<div class=th><b>REPORT</b><span>F8 closes</span></div><textarea readonly></textarea><div class=tb><button data-a=copy>Copy report</button><button data-a=close>Close</button></div>';
+  const ta = el.querySelector('textarea'); ta.value = demoReportText();
+  el.addEventListener('click', (e) => { const a = e.target.dataset && e.target.dataset.a; if (a === 'close') demoReport(); if (a === 'copy') { ta.value = demoReportText(); ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => tip('Report copied', 2000), () => {}); } catch {} } });
+  for (const t of ['keydown', 'keyup']) el.addEventListener(t, (e) => { if (e.code !== 'F8') e.stopPropagation(); });
+  document.body.appendChild(el); dmrEl = el;
+}
 function demoPick() {
   for (let g = 0; g < 240; g++) {
     const sec = [(Math.random() * 120 - 60) | 0, (Math.random() * 120 - 60) | 0, (Math.random() * 120 - 60) | 0], s = mkSys(sysIdAt(sec[0], sec[1], sec[2]));
@@ -8865,7 +8886,7 @@ function demoHint() {
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
   e.style.display = fl && DM.hintOn ? 'block' : 'none'; if (!fl) return;
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
-  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
+  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning · F8 report · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }
 await step(1, 'The dark is ready');
 for (let i = 0; i < 50 && LDG.v < .995; i++) await new Promise((r) => setTimeout(r, 30));   /* let the figure reach 100% before the loader goes */
@@ -8883,11 +8904,11 @@ function tuneCopy() {
   const o = {}; for (const d of TUNE_DEF) if (TUNE[d[0]] !== d[6]) o[d[0]] = TUNE[d[0]];
   const txt = `Infinite End tuning · ${BUILD}\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + (() => { const L = EVLOG.filter((e) => /^(Load|Hitch|Graphics)/.test(e[1])).slice(0, 30).map((e) => e[1]); return L.length ? '\nLoad and hitches:\n' + L.join('\n') : ''; })();
   const fall = () => { const ta = tuneEl.querySelector('#tcopy'); ta.value = txt; ta.style.display = 'block'; ta.select(); tip('Select-all is done: copy it with Ctrl+C', 3000); };
-  try { navigator.clipboard.writeText(txt).then(() => tip('Tuning copied: paste it to Claude', 3000), fall); } catch { fall(); }
+  try { navigator.clipboard.writeText(txt).then(() => tip('Tuning copied: paste it back to send it', 3000), fall); } catch { fall(); }
 }
 function tuneBuild() {
   const el = document.createElement('div'); el.id = 'tune'; const groups = [...new Set(TUNE_DEF.map((d) => d[1]))];
-  let h = '<div class=th><b>TUNING</b><span>F9 closes · values save as you go</span></div><div class=tb><button data-a=copy>Copy settings</button><button data-a=reset>Reset all</button></div><textarea id=tcopy></textarea>';
+  let h = '<div class=th><b>TUNING</b><span>F9 closes · F8 report · saved in this browser</span></div><div class=tb><button data-a=copy>Copy settings (JSON)</button><button data-a=reset>Reset all</button></div><textarea id=tcopy></textarea>';
   for (const g of groups) { h += `<details${g === 'Re-entry' || g === 'Clouds' ? ' open' : ''}><summary>${g}<button data-g="${g}">reset</button></summary>`;
     for (const d of TUNE_DEF.filter((x) => x[1] === g)) h += `<label title="${d[0]} · default ${d[6]}"><span>${d[2]}</span><input type=range min=${d[3]} max=${d[4]} step=${d[5]} value=${TUNE[d[0]]} data-k=${d[0]}><output id=tv_${d[0]}>${tuneFmt(TUNE[d[0]])}</output></label>`;
     h += '</details>'; }
