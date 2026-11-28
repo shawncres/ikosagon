@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
       // The Infinite End test build: standalone static page in public/infiniteendtest/ (hidden).
       { source: "/infiniteendtest", destination: "/infiniteendtest/index.html" },
       { source: "/infiniteendtest/", destination: "/infiniteendtest/index.html" },
+      // The Infinite End demo: the public, desktop-first build (indexable) in public/infiniteenddemo/.
+      { source: "/infiniteenddemo", destination: "/infiniteenddemo/index.html" },
+      { source: "/infiniteenddemo/", destination: "/infiniteenddemo/index.html" },
     ];
   },
   async headers() {
