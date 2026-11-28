@@ -211,7 +211,7 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
 (async()=>{
 /* demo: its own saves and settings. The main game and the test builds share this site's storage, so every key here carries a prefix (and the save database has its own name). */
 { let real = null; try { real = window.localStorage; real.getItem('x'); } catch { const m = new Map(); real = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; real.keys = () => [...m.keys()]; }
-  const P = 'dm1_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
+  const P = 'dm2_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
   const api = { getItem: (k) => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, String(v)), removeItem: (k) => real.removeItem(P + k), clear: () => { for (const k of keys()) real.removeItem(P + k); }, key: (i) => keys()[i] ?? null };
   const prox = new Proxy({}, { get: (t, k) => (k in api ? api[k] : k === 'length' ? keys().length : typeof k === 'string' ? (real.getItem(P + k) ?? undefined) : undefined), set: (t, k, v) => { if (typeof k === 'string') real.setItem(P + k, String(v)); return true; },
     has: (t, k) => typeof k === 'string' && (k in api || real.getItem(P + k) !== null), deleteProperty: (t, k) => { if (typeof k === 'string') real.removeItem(P + k); return true; },
@@ -376,7 +376,7 @@ const GR = (() => {
   const NI = 20, NO = 17, S = 16, RNG = [.05, .05, .05, 1, 1, 1, .08, .08, .08, .22, .35, .35, .5, .3, .35, .35, .35];
   const g = new Float32Array(NO), y = new Float32Array(NO), x = new Float32Array(NI), bk = new Float32Array(11), lut = new Uint8Array(S * S * S * 4), T = [new Float32Array(S), new Float32Array(S), new Float32Array(S)];
   const bufs = M ? M.sizes.map((n) => new Float32Array(n)) : [];
-  const R = { M, on: !(QS.get('grade') === '0') && (() => { try { return localStorage.ieGrade !== '0'; } catch { return true; } })(), str: 0, bl: 1, ca: 1, vg: 1, hx: [1, 1, 1], first: 1, t: 9, tb: 9, nb: 0, cpu: 0, ev: 0, bn: null, force: null, tex: null, x, g, y };
+  const R = { M, on: !(QS.get('grade') === '0') && (() => { try { return localStorage.ieGrade !== '0'; } catch { return true; } })(), str: 0, k: 1, ak: 1, bl: 1, ca: 1, vg: 1, hx: [1, 1, 1], first: 1, t: 9, tb: 9, nb: 0, cpu: 0, ev: 0, bn: null, force: null, tex: null, x, g, y };
   const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, q2 = (v) => (v < 0 ? 0 : v > 2 ? 2 : v) / 2;
   function net() {
     bufs[0].set(x);
@@ -429,8 +429,24 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
+/* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
+   pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
+   overlay (colour and amount) that nothing drives yet. Every entry is a few multiplies; the heavy ones (sharpen, cel outline) skip their taps when they are off. ===== */
+const FS = {
+  U: new Float32Array(32), list: [],
+  add(e) { this.list.push(e); this.list.sort((a, b) => a.order - b.order); },
+  tick(dt) { for (const e of this.list) if (!e.on || e.on()) e.update(dt, this.U); else if (e.off) e.off(this.U); }
+};
+FS.add({ id: 'ai', order: 10, update() { GR.ak = TUNE.fxAi ? TUNE.fxAiStr : 0; } });
+FS.add({ id: 'grade', order: 20, update() { GR.on = !!TUNE.fxGrOn; GR.k = TUNE.fxGrStr; } });
+FS.add({ id: 'light', order: 30, update(dt, U) { U[0] = TUNE.fxExp; U[1] = TUNE.fxCon; U[2] = TUNE.fxSat; U[3] = 1; } });
+FS.add({ id: 'tone', order: 40, update(dt, U) { U[4] = TUNE.fxTemp; U[5] = TUNE.fxTint; U[6] = TUNE.fxBloom; U[7] = TUNE.fxBthr; } });
+FS.add({ id: 'lens', order: 50, update(dt, U) { U[8] = TUNE.fxCA; U[9] = TUNE.fxVig; U[10] = TUNE.fxVsz; U[11] = TUNE.fxVrd; } });
+FS.add({ id: 'film', order: 60, update(dt, U) { U[12] = TUNE.fxGrn; U[13] = TUNE.fxShp; U[14] = TUNE.fxCel; U[15] = TUNE.fxOlW; } });
+FS.add({ id: 'style', order: 70, update(dt, U) { U[16] = TUNE.fxOlS; } });
+FS.add({ id: 'overlay', order: 100, update(dt, U) { U[27] = 0; } });
 let glLost = 0;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = 1;
   const s = dgSnap(0), head = dgExplain(s, 'The browser reset the graphics card');
@@ -480,13 +496,13 @@ const HDRI = HF ? gl.RGBA16F : gl.RGBA8, HDRT = HF ? gl.HALF_FLOAT : gl.UNSIGNED
 // ---- v1.45: the tuning console's numbers. Every slider in the console (F9, test builds) is one of these; the game reads them live.
 // Shawn tunes by feel, copies the block out, and the values become the defaults here.
 const TUNE_DEF = [
-  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 260], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 420], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 1.4],
+  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 230], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 410], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 1.4],
   ['airMax', 'Flight', 'Speed at the top of the air (×)', 1, 10, .1, 6], ['glideMin', 'Flight', 'Glide: minimum speed in air', 0, 300, 5, 70], ['glideDrag', 'Flight', 'Glide: drag', 0, .2, .005, .035],
-  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 80], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
+  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 55], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
   ['hlRate', 'Hyperlight', 'Speed (× distance left, per s)', .3, 5, .1, 1.5], ['hlMax', 'Hyperlight', 'Top speed (Mm/s)', 1, 40, .5, 7], ['hlSpool', 'Hyperlight', 'Spool time (s)', .2, 5, .1, 1.4],
-  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.35], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .0025], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
+  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 1.2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.8], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .0025], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
   ['plScale', 'Planets', 'Planet size (×, next arrival)', .5, 5, .1, 2.2], ['spread', 'Planets', 'Planet spacing (×, next arrival)', .5, 5, .1, 1.5], ['orbitMin', 'Planets', 'Places in orbit: nearest (radii, next arrival)', 2, 20, .5, 6], ['dayLen', 'Planets', 'Day length (×)', .1, 10, .1, 1],
-  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 4], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
+  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 6], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
   ['apEng', 'Approach', 'Throttle starts approach within (radii)', 1.2, 30, .5, 2.2],
   ['heatStart', 'Re-entry', 'Heat starts (km above the ground)', 21, 150, 1, 34], ['heatPeak', 'Re-entry', 'Flare strength at the switch', 0, 1.5, .05, 1], ['heatFlareT', 'Re-entry', 'Flare length (s)', .1, 6, .05, 3],
   ['heatFade', 'Re-entry', 'Heat burn-off (s)', 1, 20, .5, 9], ['burnTime', 'Re-entry', 'Committed burn: seconds to the switch', 2, 20, .5, 6], ['heatHold', 'Re-entry', 'Flare holds after the switch (s)', 0, 5, .1, 2], ['exitTime', 'Re-entry', 'Committed climb out: seconds', 1, 12, .5, 4], ['vigStr', 'Re-entry', 'Plasma vignette strength', 0, 2, .05, 1], ['shake', 'Re-entry', 'Shake', 0, 1.5, .05, .4],
@@ -500,11 +516,17 @@ const TUNE_DEF = [
   ['waterShine', 'Water', 'Sun glint', 0, 3, .05, 1], ['waterSky', 'Water', 'Sky reflection', 0, 1, .02, .6], ['waterWave', 'Water', 'Wave detail', 0, 2, .05, 1],
   ['flyIn', 'Gameplay', 'Time between pilot calls (×)', .1, 5, .05, 1], ['events', 'Gameplay', 'Event frequency (×, 0 = off)', 0, 5, .05, 1], ['spice', 'Gameplay', 'Spice blooms (×)', 0, 5, .05, 1],
   ['fuelUse', 'Gameplay', 'Fuel use (×)', 0, 5, .05, 1], ['o2Use', 'Gameplay', 'Oxygen use (×)', 0, 5, .05, 1], ['dmg', 'Gameplay', 'Damage taken (×)', 0, 5, .05, 1], ['ore', 'Gameplay', 'Ore per rock (×)', 0, 5, .05, 1],
+  ['fxGrOn', 'Filters', 'Per-world learned grade (0 off, 1 on)', 0, 1, 1, 1], ['fxGrStr', 'Filters', 'Grade strength (×)', 0, 1.5, .05, 1], ['fxAi', 'Filters', 'AI post-param drive (0 off, 1 on)', 0, 1, 1, 1], ['fxAiStr', 'Filters', 'AI post-param strength (×)', 0, 1.5, .05, 1],
+  ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
+  ['fxBloom', 'Filters', 'Bloom strength (×)', 0, 3, .05, 1], ['fxBthr', 'Filters', 'Bloom threshold', 0, 2, .02, 0], ['fxCA', 'Filters', 'Chromatic fringe (×)', 0, 3, .05, 1],
+  ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 1], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
+  ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 1], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .25],
+  ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 1], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
 try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
 const TUNE_ON = true;   /* demo: the tuning console is here but hidden: F9 opens it, F8 opens the report (the rest of the test tools stay off) */
-const TOOLS = false;   /* demo: no test panel, no cull debug (the flight recorder stays) */   // the console exists everywhere but production, unless ?tune
+const TOOLS = true;   /* demo: the test panel (F10) and cull debug exist but stay hidden until asked for */   // the console exists everywhere but production, unless ?tune
 // v1.45: the event log: everything the game tells you (tips, comms, events, panels, hits, sounds), newest first, for the console
 const EVLOG = []; let evLast0 = '', evLastT = 0, tuneOpen = false, tuneEl = null;
 function evLog(t) { if (!t) return; t = String(t); const now = performance.now(); if (t === evLast0 && now - evLastT < 4000) return; evLast0 = t; evLastT = now; EVLOG.unshift([now, t]); if (EVLOG.length > 120) EVLOG.length = 120; if (typeof tuneLog === 'function') tuneLog(); }
@@ -1792,10 +1814,10 @@ void main(){vec2 dl=(uSunS.xy-vU)/float(NS)*.92;
   acc+=min(s.rgb,vec3(8.))*max(s.a,0.)*smoothstep(.9,4.,l)*w;w*=.976;p+=dl;}
  o=vec4(acc/float(NS)*uSunS.z,1);}`;
 const COMP_F = HD + `
-uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt;uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs,uBO;in vec2 vU;out vec4 o;
+uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt,uQ[8];uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs,uBO;in vec2 vU;out vec4 o;
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
- vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x+.02*uJ.y),hd=vec2(0);   /* v1.93: the colour channels part further out from the centre as the hyperlight tunnel deepens */
+ vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x*uQ[2].x+.02*uJ.y),hd=vec2(0);   /* v1.93: the colour channels part further out from the centre as the hyperlight tunnel deepens */
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
  vec2 mv=uFx.zw+q*dot(q,q)*uFs;                               // motion blur: the turn, plus speed streaming past the edges
@@ -1803,7 +1825,9 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
  vec2 qj=vU-uJc;   // the jump is centred on the point dead ahead of the ship, projected for this eye: in a headset both eyes agree, so the tunnel has depth
  if(uJ.x>0.){vec3 ac=vec3(0);for(int i=0;i<12;i++){float t=float(i)/12.;ac+=texture(uH,uJc+qj*(1.-uJ.x*.6*t)).rgb*(1.-.5*t);}c=mix(c,ac/8.*(1.+uJ.x),uJ.x);}
  vec4 e=uPx.xyxy*vec4(-5,-5,5,5);
- c+=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y;   // glow and sun rays
+ {vec3 gw=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y*uQ[1].z;   // glow and sun rays, scaled by the bloom strength; the threshold takes the faint glow out
+  if(uQ[1].w>0.){float gl=dot(gw,vec3(.33));gw*=gl>1e-4?max(gl-uQ[1].w*.1,0.)/gl:0.;}c+=gw;}
+ if(uQ[3].y>0.&&uJ.y<=0.&&texture(uH,vU).a>-.5){vec3 bl=.25*(texture(uH,vU+vec2(uPx.x,0.)).rgb+texture(uH,vU-vec2(uPx.x,0.)).rgb+texture(uH,vU+vec2(0.,uPx.y)).rgb+texture(uH,vU-vec2(0.,uPx.y)).rgb);vec3 d0=texture(uH,vU).rgb-bl;c+=clamp(d0,-c*.5-.01,c*.5+.01)*uQ[3].y;}   /* the filter stack: unsharp mask, four extra taps */
  if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
   c+=vis*uSunC.rgb*(vec3(.45,.65,1.)*exp(-abs(sv.y)*110.)*exp(-abs(sv.x)*3.2)*.22+vec3(.6,.8,1.)*exp(-dot(g1,g1)*700.)*.035+vec3(1.,.7,.5)*smoothstep(.012,0.,abs(length(g2)-.11))*.02);}
  if(uJ.y>0.){vec2 qa=qj*vec2(uPx.y/uPx.x,1.);float r=length(qa),a=atan(qa.y,qa.x),z=.22/(r+.03)+uJ.z*5.;
@@ -1817,17 +1841,18 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
   float gm=smoothstep(-.02,.06,rim)*uFz.x;vec2 rq=vU-q*.035*gm;vec3 bent=texture(uH,rq).rgb;
   c=mix(c,bent*vec3(.55,.62,.7),gm*.8);c+=vec3(.55,.75,1.)*exp(-abs(rim-.005)*320.)*.01*uFz.x;
   c+=vec3(.6,.8,1.)*smoothstep(.55,1.,1.-vU.y)*smoothstep(.2,.9,abs(q.x)*2.)*.012*uFz.x;}
- c*=.85*(1.-dot(q,q)*1.15*uFy.z);                           // vignette
+ {float ar=uPx.y/uPx.x;vec2 vq=mix(q,q*vec2(ar,1.),uQ[2].w);float vd=dot(vq,vq)*mix(1.,2./(ar*ar+1.),uQ[2].w)/(uQ[2].z*uQ[2].z);c*=.85*(1.-vd*1.15*uFy.z*uQ[2].y);}   // vignette: round (not an oval on a wide screen), with size and strength
  if(uFy.w>0.){float hy=uFy.w;c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),hy*.7);c*=1.-hy*smoothstep(.12,.75,length(q*vec2(1.25,1.)));c*=1.-hy*.25*(.5+.5*sin(uSun.w*4.));}   // hypoxia: colour drains, sight closes in, a slow pulse
- c=pow(aces(c),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.55);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
+ c=pow(aces(c*uQ[0].x),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.55);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
+ {float lu=dot(c,vec3(.3,.5,.2));c=mix(vec3(lu),c,uQ[0].z);c=(c-.5)*uQ[0].y+.5;c*=vec3(1.+.1*uQ[1].x-.04*uQ[1].y,1.+.08*uQ[1].y,1.-.1*uQ[1].x-.04*uQ[1].y);c=max(c,0.);}   /* the filter stack: saturation, contrast, temperature and tint */
  if(uGp.x>0.)c=mix(c,texture(uGr,clamp(c,0.,1.)*(15./16.)+.5/16.).rgb,uGp.x);   /* v2.01: the learned grade, one lookup in a 16 cubed table */
- if(uSt.x>0.){vec3 c0=c;vec2 ex=uPx*1.25;   /* demo: cel shade (flat light bands, a little more colour) and a dark outline where the light changes sharply */
+ if(uSt.x>0.){vec3 c0=c;vec2 ex=uPx*uQ[3].w;   /* demo: cel shade (flat light bands, a little more colour) and a dark outline where the light changes sharply */
   float l1=log2(1.+dot(texture(uH,vU+vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l2=log2(1.+dot(texture(uH,vU-vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l3=log2(1.+dot(texture(uH,vU+vec2(0.,ex.y)).rgb,vec3(.3,.5,.2))),l4=log2(1.+dot(texture(uH,vU-vec2(0.,ex.y)).rgb,vec3(.3,.5,.2)));
-  float ed=smoothstep(.07,.3,abs(l1-l2)+abs(l3-l4)),lm=dot(c,vec3(.3,.5,.2)),b=lm*5.,fb=floor(b),q=(fb+smoothstep(.35,.65,b-fb))/5.;
-  c*=(q+.015)/(lm+.015);c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.22);c*=1.-ed*.8*(1.-.5*smoothstep(.6,1.,lm));c=mix(c0,clamp(c,0.,1.),uSt.x);}
+  float ed=smoothstep(.07,.3,abs(l1-l2)+abs(l3-l4)),lm=dot(c,vec3(.3,.5,.2)),b=lm*uQ[3].z,fb=floor(b),q=(fb+smoothstep(.35,.65,b-fb))/uQ[3].z;
+  c*=(q+.015)/(lm+.015);c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.22);c*=1.-ed*uQ[4].x*(1.-.5*smoothstep(.6,1.,lm));c=mix(c0,clamp(c,0.,1.),uSt.x);}
  c*=1.-.045*step(fract(gl_FragCoord.y/3.),.34)*uFy.x;                // faint scanlines: the view as a screen
- c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+TIME*61.,vec2(.06711056,.00583715))))-.5)*(1./160.+uFx.y*(.6-.45*dot(c,vec3(.33))));
- c=mix(c,uFc,uCB.w);
+ c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+TIME*61.,vec2(.06711056,.00583715))))-.5)*(1./160.+uFx.y*(.6-.45*dot(c,vec3(.33))))*uQ[3].x;
+ c=mix(c,uFc,uCB.w);c=mix(c,uQ[6].rgb,uQ[6].a);   /* the filter stack's open overlay slot */
  if(uBO>.001){vec2 bq=vU*2.-1.;float br=dot(bq,bq);c=c*(1.-uBO)+vec3(.55,.17,.04)*uBO*smoothstep(.45,2.2,br)*.5;}   /* v1.94: the exit blackout: the planet-to-space swap happens under it, a warm plasma rim at the edge */
  // v1.45: re-entry as a plasma sheath round the canopy: gold at the leading edge, orange, then dark red at the rim, streaks flowing back;
  // at the switch the whole canopy lights up for a moment (that is when the planet-side view takes over)
@@ -6324,7 +6349,7 @@ const mvP = (M, v) => [M[0] * v[0] + M[3] * v[1] + M[6] * v[2], M[1] * v[0] + M[
 const sDetJ = (n) => { const a = (sx, o) => snJ(n[0] * sx + o, n[1] * sx + o, n[2] * sx + o) - .5; return [n[0] + a(37, 1) * .03 + a(170, 4) * .007, n[1] + a(41, 2) * .03 + a(163, 5) * .007, n[2] + a(39, 3) * .03 + a(177, 6) * .007]; };
 function tHM(x, z) { const n = sDetJ(tSphJ(x, z)), k = tKind(), W1 = snJ(n[0] * 1.15 + .2, n[1] * 1.15 + .2, n[2] * 1.15 + .2), W2 = snJ(n[0] * 2.6 + .7, n[1] * 2.6 + .7, n[2] * 2.6 + .7); let mac, f = 1;
   if (k === 3) { const lm = W1 * .7 + W2 * .3; mac = (lm - .55) * 11500; f = tss(.5, .6, lm); } else if (k === 1) mac = (W1 - .5) * 1500; else mac = (W1 - .5) * TUNE.grRelief;
-  return tH(x, z) * f + mac; }
+  const h = tH(x, z) * f + mac; return h > 5600 ? 5600 + 1700 * Math.tanh((h - 5600) / 1700) : h; }   /* demo: soft ceiling at 7.3 km: the entry burn ends at the cloud base, 8.1 km above the ground base */
 const tGround = (x, z) => TGB + Math.max(tHM(x, z), tPar[3]) - tDrop(x, z);
 const TGL = `
 uniform vec4 uK,uT,uCv,uSkT,uSkT2;uniform vec3 uCam,uOa,uOb,uAir;uniform mat3 uPMt;
@@ -6366,7 +6391,7 @@ vec3 sDet(vec3 n,float cz){return cz<=0.?n:n+((vec3(sn(n*37.+1.),sn(n*41.+2.),sn
 vec3 tSph(vec2 w){return uPMt*normalize(vec3(w.x-uCv.x,uCv.z,w.y-uCv.y));}
 float tHM(vec2 w){vec3 n=sDet(tSph(w),1.);int k=int(uT.x+.5);float W1=sn(n*1.15+.2),W2=sn(n*2.6+.7),f=1.,mac;   // the ground's big shapes come from the planet's own recipe: seas where orbit shows sea
  if(k==3){float lm=W1*.7+W2*.3;mac=(lm-.55)*11500.;f=smoothstep(.5,.6,lm);}else if(k==1)mac=(W1-.5)*1500.;else mac=(W1-.5)*uSkT2.x;
- return tH(w)*f+mac;}
+ float h=tH(w)*f+mac;return h>5600.?5600.+1700.*tanh((h-5600.)/1700.):h;}
 vec3 tHaze(vec3 d){vec3 L=uSun.xyz;float sunH=smoothstep(-.25,.25,L.y+.15);vec3 sunT=uSunC.rgb/max(max(uSunC.r,uSunC.g),max(uSunC.b,.05));
  vec3 at=mix(uAir*mix(vec3(1.),sunT,.55),uOa,.25);float sdh=pow(max(dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(L.x,0.,L.z)+1e-4)),0.),3.);
  return mix(at*at*.22,mix(at,vec3(.86,.89,.93),uSkT.x)*(.55+.45*sunH)*uSkT.y,sunH)+mix(vec3(1.,.55,.25),uSunC.rgb,.4)*sdh*(.15+.6*sunH)*(.4+.6*smoothstep(.35,-.05,L.y));}
@@ -6700,7 +6725,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.01';
+const BUILD = 'demo 1.02';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -7836,7 +7861,7 @@ function eye(fb, x, y, w, h, tw, th) {
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * GR.ca : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom * GR.bl, xr ? vig : vig * GR.vg, o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str, 0, 0, 0); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * (1 + (GR.ca - 1) * GR.ak) : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom * (1 + (GR.bl - 1) * GR.ak), xr ? vig : vig * (1 + (GR.vg - 1) * GR.ak), o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str * GR.k, 0, 0, 0); gl.uniform4fv(P_COMP.u['uQ[0]'], FS.U); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, cockpit ? v('fxGlass') : v('fxGlass') * TUNE.fxGlass, 0, 0, 0);   /* demo: the visor rim is the oval seen at night; with the cockpit off it is off unless asked for (F9, Filters) */ } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
     gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uBO) gl.uniform1f(P_COMP.u.uBO, exDk); if (P_COMP.u.uFc) { const hk = Math.min(1, hlFl * 2.2), hr = hlFb ? .35 : 1, hg = hlFb ? .6 : .22, hb = hlFb ? 1 : .12; gl.uniform3f(P_COMP.u.uFc, v126Fc[0] + (hr - v126Fc[0]) * hk, v126Fc[1] + (hg - v126Fc[1]) * hk, v126Fc[2] + (hb - v126Fc[2]) * hk); } if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   { const bt = GR.bnBegin(); gl.drawArrays(gl.TRIANGLES, 0, 3); GR.bnEnd(bt); }
@@ -8842,15 +8867,16 @@ var FL = !DGT ? null : (() => {
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 /* ===== demo: start flying at once, on a new random planet; a corner hint instead of menus; ground and style keys ===== */
-function demoStyle() { DM.style = DM.style ? 0 : 1; DM.styleAuto = 0; tip(DM.style ? 'Style: cel shade and outline (K to turn off)' : 'Style: off (K)', 2200); }
+function demoStyle() { DM.style = DM.style ? 0 : 1; DM.styleAuto = 0; TUNE.fxStyle = DM.style; DM.ts = DM.style; tip(DM.style ? 'Style: cel shade and outline (K to turn off)' : 'Style: off (K)', 2200); }
 /* the governor: the frame-time resolution scale (S) already trades pixels for speed; this adds two more steps. The cel shade drops out first if the rate stays low, then the vertex budget
    (how far and how dense the rocks reach) steps down; both come back when the frame rate holds. Pressing K takes the style out of the governor's hands. */
 function demoTick(dt) {
+  FS.tick(dt); if (TUNE.fxStyle !== DM.ts) { if (DM.ts === undefined) DM.ts = TUNE.fxStyle; else { DM.style = TUNE.fxStyle ? 1 : 0; DM.styleAuto = 0; DM.ts = TUNE.fxStyle; } }   /* the F9 style switch takes the style out of the governor's hands, like K */
   DM.sv += ((DM.style ? 1 : 0) - DM.sv) * Math.min(1, dt * 5);
   if (!flying() || document.hidden || !fps) return;
   if (fps < 44) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 56) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
-  if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
-  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) DM.style = 1; }
+  if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; TUNE.fxStyle = DM.ts = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
+  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) { DM.style = 1; TUNE.fxStyle = DM.ts = 1; } }
 }
 /* demo: the report (F8): what was changed in the tuning panel, the load times and any hitches, with a copy button */
 let dmrEl = null;
@@ -8886,7 +8912,7 @@ function demoHint() {
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
   e.style.display = fl && DM.hintOn ? 'block' : 'none'; if (!fl) return;
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
-  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning · F8 report · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
+  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }
 await step(1, 'The dark is ready');
 for (let i = 0; i < 50 && LDG.v < .995; i++) await new Promise((r) => setTimeout(r, 30));   /* let the figure reach 100% before the loader goes */
@@ -8909,7 +8935,7 @@ function tuneCopy() {
 function tuneBuild() {
   const el = document.createElement('div'); el.id = 'tune'; const groups = [...new Set(TUNE_DEF.map((d) => d[1]))];
   let h = '<div class=th><b>TUNING</b><span>F9 closes · F8 report · saved in this browser</span></div><div class=tb><button data-a=copy>Copy settings (JSON)</button><button data-a=reset>Reset all</button></div><textarea id=tcopy></textarea>';
-  for (const g of groups) { h += `<details${g === 'Re-entry' || g === 'Clouds' ? ' open' : ''}><summary>${g}<button data-g="${g}">reset</button></summary>`;
+  for (const g of groups) { h += `<details${g === 'Re-entry' || g === 'Clouds' || g === 'Filters' ? ' open' : ''}><summary>${g}<button data-g="${g}">reset</button></summary>`;
     for (const d of TUNE_DEF.filter((x) => x[1] === g)) h += `<label title="${d[0]} · default ${d[6]}"><span>${d[2]}</span><input type=range min=${d[3]} max=${d[4]} step=${d[5]} value=${TUNE[d[0]]} data-k=${d[0]}><output id=tv_${d[0]}>${tuneFmt(TUNE[d[0]])}</output></label>`;
     h += '</details>'; }
   h += '<details open><summary>Event log<i>newest first</i></summary><div id=tlog></div></details>';
