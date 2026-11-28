@@ -18,7 +18,7 @@ const MAX_ZIP = 260_000;
 const PER_DEV_DAY = 60;
 const PER_DAY = 1500;
 const KEEP = 4000;
-const DEV_PATH = /\/(infiniteenddev|infiniteendtest)(\/|$)/;
+const DEV_PATH = /\/(infiniteenddev|infiniteendtest|infiniteenddemo)(\/|$)/;
 
 let sqlFn: NeonQueryFunction<false, false> | null = null;
 let ready: Promise<void> | null = null;
