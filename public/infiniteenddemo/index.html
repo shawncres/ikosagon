@@ -429,7 +429,7 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
@@ -7257,6 +7257,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT' && flying() && !jpOpen) navCycle(e.shiftKey ? -1 : 1);
   if (e.code === 'KeyF' && flying()) interact();
   if (e.code === 'KeyG' && flying()) hlKey();   // v1.36 hyperlight
+  if (DM.embed && (e.code === 'F8' || e.code === 'F9' || e.code === 'F10')) return;
   if (e.code === 'F9' && TUNE_ON) { e.preventDefault(); tuneToggle(); }
   if (e.code === 'F8') { e.preventDefault(); demoReport(); }
   if (e.code === 'Escape' && flying() && !locked) jpOpen ? closePanel() : menu();
@@ -7269,7 +7270,7 @@ const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) 
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; fireTap = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
 addEventListener('mouseup', () => { mFire = 0; });
 addEventListener('mousemove', (e) => {
-  if (!flying()) return;
+  if (!flying() || DM.ai.on) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
   else { const r = cv.getBoundingClientRect(), h = r.height / 2; mxn = (e.clientX - r.left - r.width / 2) / h; myn = (e.clientY - r.top - h) / h; }
 });
@@ -8052,7 +8053,8 @@ function frame(now, xf) {
     boost = K.ShiftLeft || K.ShiftRight ? 1 : 0;
     if (tn) { thr = 1; boost = tn > 1 ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
     if (steer && !locked) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
-    gpFire = 0; gpBoost = 0; if (!xr) readPad(dt);
+    if (DM.ai.on) { demoAi(dt); boost = DM.ai.bo; }
+    gpFire = 0; gpBoost = 0; if (!xr && !DM.ai.on) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
       const gp = src.gamepad; if (!gp || (src.handedness !== 'left' && src.handedness !== 'right')) continue;
       const consumed = xrPad(src, gp);
@@ -8901,16 +8903,37 @@ function demoPick() {
   }
   return [[0, 0, 0], 0];
 }
+function demoAi(dt) {
+  const A = DM.ai; A.t += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); } catch {} }
+  if (hvOn && A.t > 4 && !A.lau) { A.lau = 1; try { groundLaunch(); } catch {} }
+  const cl = FL.CL, alt = SYS.atm ? (hasTerr() ? py - tGround(px, pz) : py - TGB) : 0;
+  let ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph), pw = SYS.atm ? Math.max(-.2, Math.min(.45, (1800 - alt) * .0006)) : .14 * Math.sin(A.t * .09 + A.ph);
+  if (!SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; pw = Math.max(pw, .3); }
+  const ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5));
+  yaw += YS() * curve(ax) * dt * 1.9; pitch -= IY() * curve(ay) * dt * 1.6; dyaw += curve(ax) * dt * 1.9;
+  A.tg = SYS.atm ? .55 : .45; thr += (A.tg - thr) * Math.min(1, dt * .6); A.bo = 0;
+}
+function demoTakeover() {
+  const A = DM.ai; if (!A.on) return; A.on = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
+  try { FL.finish(); } catch {}
+  setTimeout(() => { if (flying() && !locked) steer = 1; }, 0);
+}
 function demoStart() {
   const el = document.createElement('div'); el.id = 'dmh'; document.body.appendChild(el); DM.hint = el;
   const nt = document.createElement('div'); nt.id = 'dmn'; nt.innerHTML = 'Best on a desktop with a keyboard and mouse. It runs here, but it is made for a big screen. <b>×</b>'; nt.onclick = () => nt.remove(); document.body.appendChild(nt); DM.note = nt; if (!(mob || QUEST)) nt.style.display = 'none';
   const [sec, loc] = demoPick(); arrive(sec, loc, 1); introT = 0; yaw = Math.random() * 6.283; pitch = -.1; thr = .45; snap = 1;
   go(); setTimeout(() => { const f = () => { try { audio(); if (AC && AC.state === 'suspended') AC.resume(); } catch {} }; for (const t of ['pointerdown', 'keydown']) addEventListener(t, f, { passive: true }); }, 0);
   setInterval(demoHint, 400);
+  if (DM.embed) CFG.fs = 0;
+  { const t = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || e.code === 'F5' || e.code === 'F12' || e.code === 'F11')) return; demoTakeover(); };
+    for (const k of ['keydown', 'mousedown', 'wheel', 'touchstart']) addEventListener(k, t, { capture: true, passive: true });
+    setInterval(() => { if (!DM.ai.on || !navigator.getGamepads) return; for (const g of navigator.getGamepads()) if (g && (g.buttons.some((b) => b.pressed) || g.axes.some((a) => Math.abs(a) > .25))) { demoTakeover(); break; } }, 100); }
 }
 function demoHint() {
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
-  e.style.display = fl && DM.hintOn ? 'block' : 'none'; if (!fl) return;
+  e.style.display = fl && (DM.hintOn || DM.ai.on) && !DM.embed ? 'block' : 'none'; if (!fl) return;
+  if (DM.ai.on) { const a = 'AI pilot flying · press any key or click to take over'; if (e.dataset.t !== a) { e.dataset.t = a; e.textContent = a; } return; }
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
   const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }
