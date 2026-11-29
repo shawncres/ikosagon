@@ -430,7 +430,7 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], pk: -1, hlSeen: 0, hs: 0, ev: 0, evd: 1, boOn: 0, boT: -99, fiOn: 0, fiT: -99, aT: 0, lk: -1, tgH: null, yf: { x: 0, v: 0 }, pf: { x: 0, v: 0 } }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], pk: -1, hlSeen: 0, hs: 0, ev: 0, evd: 1, boOn: 0, boT: -99, fiOn: 0, fiT: -99, aT: 0, lk: 0, tgH: null, yf: { x: 0, v: 0 }, pf: { x: 0, v: 0 } }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 const MIS = { cur: null, mark: null, n: 0, log: [], pk: -1 };   /* demo: the mission list and its marker (see MIS_TPL) */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
@@ -8426,7 +8426,7 @@ var FL = !DGT ? null : (() => {
   }
   /* demo pilot: the best rock to shoot, the nearest one in a forward cone, as a ship-relative offset (x y z in world axes, r radius, d distance) */
   const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0, id: -1 };
-  function aimRock(rng, lock) {
+  function aimRock(rng, lk) {
     let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0, bi = -1, ld = 0, lx = 0, ly = 0, lz = 0, lr = 0; const Ls = SHOOT;
     for (let li = 0; li < Ls.length; li++) {
       const L = Ls[li]; if (LMV.includes(L)) continue;
@@ -8436,12 +8436,12 @@ var FL = !DGT ? null : (() => {
         const x = (((D[q] - mx + Hh) % N + N) % N - Hh + D[q + 4]) * C - fx, y = (((D[q + 1] - my + Hh) % N + N) % N - Hh + D[q + 5]) * C - fy, z = (((D[q + 2] - mz + Hh) % N + N) % N - Hh + D[q + 6]) * C - fz;
         const d = Math.hypot(x, y, z), r = size * .84 + 1.4; if (d > rng + r || d < 70) continue;
         const ca = (x * sFx + y * sFy + z * sFz) / d, id = li * 1e8 + q;
-        if (id === lock && ca > .25) { ld = d; lx = x; ly = y; lz = z; lr = r; }
+        if (lk && ca > .25 && Math.abs(px + x - lk[0]) < 9 && Math.abs(py + y - lk[1]) < 9 && Math.abs(pz + z - lk[2]) < 9) { ld = d; lx = x; ly = y; lz = z; lr = r; }
         if (ca < .5) continue;
-        const sc = d * (2.2 - ca); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; bi = id; }
+        const sc = d * (1 + 6 * (1 - ca)); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; bi = id; }
       }
     }
-    if (ld) { bd = ld; bx = lx; by = ly; bz = lz; br = lr; bi = lock; }
+    if (ld) { bd = ld; bx = lx; by = ly; bz = lz; br = lr; }
     AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; AIM.id = bi; return AIM;
   }
   const o = { rec: 0, rp: 0, up: DGT && !TEST, idle: 20, att: 0, stm: null, srv: null, err: 0, nS: 0, last: null };
@@ -9012,7 +9012,7 @@ function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.
 function demoAi(dt) {
   dt = Math.min(dt, .05); const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
   const spc = !SYS.atm;
-  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (spc && !hl) { FL.aimRock(1000, A.lk); A.lk = FL.AIM.d ? FL.AIM.id : -1; A.aT = A.t; } else { FL.AIM.d = 0; A.lk = -1; } } catch {} }
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (spc && !hl) { FL.aimRock(1000, A.lk); A.lk = FL.AIM.d ? [px + FL.AIM.x, py + FL.AIM.y, pz + FL.AIM.z] : 0; A.aT = A.t; } else { FL.AIM.d = 0; A.lk = 0; } } catch {} }
   const m = MIS.cur || misPlan(), cl = FL.CL, ai = FL.AIM, c0 = cl ? cl[0] : 1, hh = py - TGB, CB = TCLOUD - TGB;
   const s = m.steps[m.i]; if (!s) { misPlan(); return; }
   if (!s.on) { s.on = 1; A.sT = 0; s.t0 = A.t; A.hlSeen = 0; if (s.t === 'shoot') s.k0 = broken; if (s.t === 'fly' && spc) { const a = (Math.random() - .5) * 1.4, e = (Math.random() - .5) * .5, ce = Math.cos(e), dd = misRoll(s.d || 1800); s.m = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * ce * dd + sUx * Math.sin(e) * dd, py + (sFy * Math.cos(a) + sRy * Math.sin(a)) * ce * dd + sUy * Math.sin(e) * dd, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * ce * dd + sUz * Math.sin(e) * dd]; } if (s.t === 'launch') { try { groundLaunch(); } catch {} } m.log = (m.log || 0) + 1; demoSet(s.t); }
@@ -9044,9 +9044,9 @@ function demoAi(dt) {
     else {
       const got = broken - s.k0, hp = A.t - (A.aT || 0);
       if (ai.d) {
-        s.lost = 0; const rx = ai.x - vx * hp, ry = ai.y - vy * hp, rz = ai.z - vz * hp, d = Math.hypot(rx, ry, rz); misMark('TARGET ROCK', px + rx, py + ry, pz + rz); lim.y = .8; lim.p = .6; const an = goto(rx, ry, rz, .85);
-        o.tg = d > 520 ? .45 : c0 < .25 ? .12 : .3; const on = Math.max(.03, ai.r / d * 1.1);
-        o.fi = (A.fiOn ? an < on * 3 : an < on) && d < 650 ? 1 : 0;
+        s.lost = 0; const rx = ai.x - vx * hp, ry = ai.y - vy * hp, rz = ai.z - vz * hp, d = Math.hypot(rx, ry, rz); misMark('TARGET ROCK', px + rx, py + ry, pz + rz); lim.y = .8; lim.p = .6; const an = goto(rx, ry, rz, 1.2);
+        o.tg = an > .4 ? .08 : d > 520 ? .45 : c0 < .25 ? .12 : .3; const on = Math.max(.03, ai.r / d * 1.1);
+        o.fi = (A.fiOn ? an < on * 3 : an < on) && d < 650 ? 1 : 0; A.dbg = [+an.toFixed(3), Math.round(d), +on.toFixed(3), c0];
       } else { s.lost = (s.lost || 0) + dt; weave(); o.tg = .5; o.bo = A.sT % 20 > 15.5 && c0 > .5 ? 1 : 0;
         if (s.lost > 7 && !s.w) { const a = (Math.random() - .5) * 2.2, dd = 1500; s.w = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * dd, py + sFy * dd * .3 + sUy * 0, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * dd]; }
         if (s.w) { const dx = s.w[0] - px, dy = s.w[1] - py, dz = s.w[2] - pz, d = Math.hypot(dx, dy, dz); misMark('SEARCH', s.w[0], s.w[1], s.w[2]); goto(dx, dy, dz, .7); o.tg = .55; if (d < 150) { s.w = 0; s.lost = 0; } } }
@@ -9091,8 +9091,9 @@ function demoAi(dt) {
   const fs = o.fi ? 1 : 0; if (fs !== A.fiOn && A.t - A.fiT > (fs ? .5 : .7)) { A.fiOn = fs; A.fiT = A.t; }
   if (!A.tgH) A.tgH = { v: o.tg, t: A.t }; if (Math.abs(o.tg - A.tgH.v) > .1 && (A.t - A.tgH.t > 2.5 || o.urgent)) { A.tgH.v = o.tg; A.tgH.t = A.t; }
   /* steering: the wanted turn rate goes through a critically damped filter, so it never jumps; yaw and pitch rates are capped */
-  const w = 2.6, Y = A.yf, P = A.pf; dSmooth(Y, o.ax, dt, w); dSmooth(P, o.ay, dt, w); Y.x = dClamp(Y.x, .9); P.x = dClamp(P.x, .6);
+  const w = 3.2, Y = A.yf, P = A.pf; dSmooth(Y, o.ax, dt, w); dSmooth(P, o.ay, dt, w); Y.x = dClamp(Y.x, .9); P.x = dClamp(P.x, .6);
   yaw += YS() * Y.x * dt; pitch -= IY() * P.x * dt; dyaw += Y.x * dt * .8;
+  A.dbg2 = [+o.ax.toFixed(2), +o.ay.toFixed(2), +Y.x.toFixed(2), +P.x.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)];
   thr += (A.tgH.v - thr) * (1 - Math.exp(-dt / 1.1)); A.tg = A.tgH.v; A.bo = A.boOn; A.fi = A.fiOn;
 }
 function demoTakeover() {
