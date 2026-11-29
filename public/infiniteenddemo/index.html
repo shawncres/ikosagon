@@ -429,7 +429,7 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], dur: 50, k: -1, pk: -1, hlSeen: 0, kills0: 0 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], dur: 50, k: -1, pk: -1, hlSeen: 0, kills0: 0 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
@@ -441,15 +441,15 @@ const FS = {
 };
 FS.add({ id: 'ai', order: 10, update() { GR.ak = TUNE.fxAi ? TUNE.fxAiStr : 0; } });
 FS.add({ id: 'grade', order: 20, update() { GR.on = !!TUNE.fxGrOn; GR.k = TUNE.fxGrStr; } });
-FS.add({ id: 'light', order: 30, update(dt, U) { U[0] = TUNE.fxExp; U[1] = TUNE.fxCon; U[2] = TUNE.fxSat; U[3] = 1; } });
+FS.add({ id: 'light', order: 30, update(dt, U) { const off = DM.mode === 2; U[0] = TUNE.fxExp; U[1] = off ? 1 : TUNE.fxCon; U[2] = off ? 1 : TUNE.fxSat; U[3] = 1; } });
 FS.add({ id: 'tone', order: 40, update(dt, U) { U[4] = TUNE.fxTemp; U[5] = TUNE.fxTint; U[6] = TUNE.fxBloom; U[7] = TUNE.fxBthr; } });
 FS.add({ id: 'lens', order: 50, update(dt, U) { U[8] = TUNE.fxCA; U[9] = TUNE.fxVig; U[10] = TUNE.fxVsz; U[11] = TUNE.fxVrd; } });
 FS.add({ id: 'film', order: 60, update(dt, U) { U[12] = TUNE.fxGrn; U[13] = TUNE.fxShp; U[14] = TUNE.fxCel; U[15] = TUNE.fxOlW; } });
 FS.add({ id: 'style', order: 70, update(dt, U) { U[16] = TUNE.fxOlS; } });
 FS.add({ id: 'real', order: 80, update(dt, U) {
-  const P = FS.P, on = TUNE.fxRl && !xr ? 1 : 0, rl = DM.rl;
+  const P = FS.P, on = TUNE.fxRl && !xr && DM.mode === 0 ? 1 : 0, rl = DM.rl, ex = DM.mode === 0 ? 1 : 0;
   P[0] = on && rl >= 2 ? TUNE.fxAO : 0; P[1] = on && rl >= 1 ? TUNE.fxAer : 0; P[2] = on && rl >= 1 ? TUNE.fxDof : 0; P[3] = on ? 1 : 0;
-  P[4] = TUNE.fxCAe; P[5] = TUNE.fxCas; P[6] = 1500; P[7] = TUNE.fxAerK; P[8] = TUNE.fxDofD; P[9] = TUNE.fxGlr; P[10] = TUNE.fxFilm; P[11] = TUNE.fxAOr;
+  P[4] = ex * TUNE.fxCAe; P[5] = ex * TUNE.fxCas; P[6] = 1500; P[7] = TUNE.fxAerK; P[8] = TUNE.fxDofD; P[9] = ex * TUNE.fxGlr; P[10] = ex * TUNE.fxFilm; P[11] = TUNE.fxAOr;
 } });
 FS.add({ id: 'overlay', order: 100, update(dt, U) { U[27] = 0; } });
 let glLost = 0;
@@ -522,13 +522,13 @@ const TUNE_DEF = [
   ['flyIn', 'Gameplay', 'Time between pilot calls (×)', .1, 5, .05, 1], ['events', 'Gameplay', 'Event frequency (×, 0 = off)', 0, 5, .05, 1], ['spice', 'Gameplay', 'Spice blooms (×)', 0, 5, .05, 1],
   ['fuelUse', 'Gameplay', 'Fuel use (×)', 0, 5, .05, 1], ['o2Use', 'Gameplay', 'Oxygen use (×)', 0, 5, .05, 1], ['dmg', 'Gameplay', 'Damage taken (×)', 0, 5, .05, 1], ['ore', 'Gameplay', 'Ore per rock (×)', 0, 5, .05, 1],
   ['fxGrOn', 'Filters', 'Per-world learned grade (0 off, 1 on)', 0, 1, 1, 1], ['fxGrStr', 'Filters', 'Grade strength (×)', 0, 1.5, .05, 1], ['fxAi', 'Filters', 'AI post-param drive (0 off, 1 on)', 0, 1, 1, 1], ['fxAiStr', 'Filters', 'AI post-param strength (×)', 0, 1.5, .05, 1],
-  ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
+  ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1.06], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1.1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
   ['fxBloom', 'Filters', 'Bloom strength (×)', 0, 3, .05, 1], ['fxBthr', 'Filters', 'Bloom threshold', 0, 2, .02, 0], ['fxCA', 'Filters', 'Chromatic fringe (×)', 0, 3, .05, 1],
   ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 0], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
   ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 0], ['fxScn', 'Filters', 'Scanlines (0 off, 1 on)', 0, 1, 1, 0],
-  ['fxRl', 'Filters', 'Realism pack (0 off, 1 on)', 0, 1, 1, 1], ['fxAO', 'Filters', 'Ambient occlusion strength', 0, 1.5, .05, .75], ['fxAOr', 'Filters', 'Ambient occlusion radius (u)', 1, 30, .5, 7], ['fxAer', 'Filters', 'Aerial perspective (depth haze + sun scatter)', 0, 1, .05, .45], ['fxAerK', 'Filters', 'Aerial haze density', .0001, .004, .0001, .0007],
-  ['fxDof', 'Filters', 'Depth of field (far blur)', 0, 1.5, .05, .4], ['fxDofD', 'Filters', 'Depth of field starts at (u)', 100, 3000, 50, 700], ['fxMb', 'Filters', 'Motion blur strength (×)', 0, 2, .05, 1], ['fxRays', 'Filters', 'Sun god rays (×)', 0, 2, .05, 1], ['fxGlr', 'Filters', 'Sun glare (×)', 0, 2, .05, 1],
-  ['fxCAe', 'Filters', 'Chromatic fringe: edge only (0 uniform, 1 edge)', 0, 1, .05, .8], ['fxCas', 'Filters', 'Sharpen: adapts to contrast', 0, 1, .05, .6], ['fxFilm', 'Filters', 'Filmic contrast curve', 0, 1, .05, .5], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .4],
+  ['fxRl', 'Filters', 'Realism pack (0 off, 1 on)', 0, 1, 1, 1], ['fxAO', 'Filters', 'Ambient occlusion strength', 0, 1.5, .05, 1.1], ['fxAOr', 'Filters', 'Ambient occlusion radius (u)', 1, 30, .5, 9], ['fxAer', 'Filters', 'Aerial perspective (depth haze + sun scatter)', 0, 1, .05, .6], ['fxAerK', 'Filters', 'Aerial haze density', .0001, .004, .0001, .0007],
+  ['fxDof', 'Filters', 'Depth of field (far blur)', 0, 1.5, .05, .55], ['fxDofD', 'Filters', 'Depth of field starts at (u)', 100, 3000, 50, 700], ['fxMb', 'Filters', 'Motion blur strength (×)', 0, 2, .05, 1], ['fxRays', 'Filters', 'Sun god rays (×)', 0, 2, .05, 1], ['fxGlr', 'Filters', 'Sun glare (×)', 0, 2, .05, 1],
+  ['fxCAe', 'Filters', 'Chromatic fringe: edge only (0 uniform, 1 edge)', 0, 1, .05, .8], ['fxCas', 'Filters', 'Sharpen: adapts to contrast', 0, 1, .05, .75], ['fxFilm', 'Filters', 'Filmic contrast curve', 0, 1, .05, .7], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .4],
   ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 0], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
@@ -6599,6 +6599,20 @@ function v126Entry(nk, r0, t0, yaw0, P) {
     const el = Math.max(-1, Math.min(1, r0[0] * L[0] + r0[1] * L[1] + r0[2] * L[2])); dayOff = Math.asin(el) - tm * .006; } catch (e) { dayOff = null; }
 }
 let v126Crash = 0, v126Tip = 0;
+/* v1.06: the cloud deck is a way through, not a place to stay. Hover or crawl inside it and you are carried out the side you were heading for, at a speed that builds the longer you linger */
+let dkT = 0, dkS = 0, dkTip = 0, dkV = 0;
+function deckPush(dt, fly) {
+  if (!fly || !isCont() || !hasTerr() || launchT > tm) { dkT = 0; dkS = 0; dkV = 0; return; }
+  const lo = TCLOUD - 150, hi = TCTOP + 150;
+  if (py < lo || py > hi) { dkT = 0; dkS = 0; dkV = 0; return; }
+  if (Math.abs(vy) > 8 && (vy > 0 ? 1 : -1) !== dkS) { dkS = vy > 0 ? 1 : -1; dkT = 0; }
+  if (!dkS) dkS = py - lo < hi - py ? -1 : 1;
+  const sl = Math.abs(vy) < 130 || (vy > 0 ? 1 : -1) !== dkS;
+  dkT = sl ? dkT + dt : Math.max(0, dkT - dt * 2);
+  const want = dkT > 1.5 ? Math.min(1, (dkT - 1.5) / 2.5) * 260 : 0;
+  dkV += (want - dkV) * Math.min(1, dt * 1.5);
+  if (dkV > 3) { py += dkS * dkV * dt; if (dkS * vy < dkV * .6) vy = dkS * dkV * .6; if (tm > dkTip) { dkTip = tm + 12; tip('Pushing through the cloud deck', 2500); } }
+}
 function v126Tick(dt, fly) {
   if (SYS.atm) {
     const key = SYS.id + ':' + SYS.loc;
@@ -6614,6 +6628,7 @@ function v126Tick(dt, fly) {
       { const rv = tfo > .01 && tfo < .99 ? Math.sin(Math.PI * tfo) : 0;   // v1.43: the ground switches on inside the cloud; where the cloud is thin, a haze closes in for that moment
         if ((deck > .02 || rv > 0) && CLOUDAMT[tKind()] > 0) { const cv = tss(.3, .7, Math.min(1, Math.max(0, cloudJ(tSphJ(px, pz)) * 1.1 + (tvn(px * .0012 + py * .0009, pz * .0012) - .5) * .25))); veil = Math.max(veil, deck * (.02 + .3 * cv), rv * (.55 + .3 * (1 - cv))); }
         else if (rv > 0) veil = Math.max(veil, rv * .7); }
+      deckPush(dt, fly);
       if (v126bf > .02 && (Math.hypot(px - vAt[0], pz - vAt[1]) > 110)) { vAt = [px, pz]; vegBuild(); }
       const g = tGround(px, pz);
       if (fly && py < g + 14) { const imp = -vy; py = g + 14; if (vy < 0) vy = 0; if (imp > 70 && tm > v126Crash) { v126Crash = tm + 1.5; hurtSrc = 'ground'; hurtSrcT = tm; hurt(Math.min(35, imp * .08)); trauma = Math.max(trauma, .6); } else if (tm > v126Tip) { v126Tip = tm + 8; tip('Ground contact · pull up', 2500); } }
@@ -6750,7 +6765,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.05';
+const BUILD = 'demo 1.06';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -8919,24 +8934,27 @@ var FL = !DGT ? null : (() => {
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 /* ===== demo: start flying at once, on a new random planet; a corner hint instead of menus; ground and style keys ===== */
-function demoStyle() { DM.style = DM.style ? 0 : 1; DM.styleAuto = 0; TUNE.fxStyle = DM.style; DM.ts = DM.style; tip(DM.style ? 'Style: cel shade and outline (K to turn off)' : 'Style: off (K)', 2200); }
+const DM_MODES = ['Realism', 'Cel / Anime', 'Off'];
+function demoMode(m) { DM.mode = m; DM.style = m === 1 ? 1 : 0; DM.styleAuto = 0; TUNE.fxStyle = DM.style; DM.ts = DM.style; tip('Look: ' + DM_MODES[m] + ' (K: ' + DM_MODES[(m + 1) % 3] + ' next)', 2200); }
+function demoStyle() { demoMode((DM.mode + 1) % 3); }
 /* the governor: the frame-time resolution scale (S) already trades pixels for speed; this adds two more steps. The cel shade drops out first if the rate stays low, then the vertex budget
    (how far and how dense the rocks reach) steps down; both come back when the frame rate holds. Pressing K takes the style out of the governor's hands. */
 function demoTick(dt) {
-  FS.tick(dt); if (TUNE.fxStyle !== DM.ts) { if (DM.ts === undefined) DM.ts = TUNE.fxStyle; else { DM.style = TUNE.fxStyle ? 1 : 0; DM.styleAuto = 0; DM.ts = TUNE.fxStyle; } }   /* the F9 style switch takes the style out of the governor's hands, like K */
+  FS.tick(dt); if (TUNE.fxStyle !== DM.ts) { if (DM.ts === undefined) DM.ts = TUNE.fxStyle; else { DM.style = TUNE.fxStyle ? 1 : 0; DM.mode = DM.style ? 1 : 0; DM.styleAuto = 0; DM.ts = TUNE.fxStyle; } }   /* the F9 style switch takes the style out of the governor's hands, like K */
   DM.sv += ((DM.style ? 1 : 0) - DM.sv) * Math.min(1, dt * 5);
   if (!flying() || document.hidden || !fps) return;
-  if (fps < 44) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 56) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
-  if (DM.slowT > 3 && DM.rl > 0 && S <= .8) { DM.slowT = 0; DM.rl--; evLog('Slow · realism pack step ' + DM.rl); }
-  else if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; TUNE.fxStyle = DM.ts = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
-  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.rl < 2) DM.rl++; else if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) { DM.style = 1; TUNE.fxStyle = DM.ts = 1; } }
+  DM.fl += dt; if (DM.fl < 25) return;   /* no stepping in the first 25 s of flight: the loading hitches are not the player's frame rate */
+  if (fps < 40) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 52) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
+  if (DM.slowT > 5 && DM.rl > 0 && S <= .75) { DM.slowT = 0; DM.rl--; evLog('Slow · realism pack step ' + DM.rl); }
+  else if (DM.slowT > 8 && S <= .62) { DM.slowT = 0; if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
+  else if (DM.goodT > 10 && S >= .9) { DM.goodT = 0; if (DM.rl < 2) { DM.rl++; evLog('Fast · realism pack step ' + DM.rl); } else if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } }
 }
 /* demo: the report (F8): what was changed in the tuning panel, the load times and any hitches, with a copy button */
 let dmrEl = null;
 function demoReportText() {
   const o = {}; for (const d of TUNE_DEF) if (TUNE[d[0]] !== d[6]) o[d[0]] = TUNE[d[0]];
   const L = EVLOG.filter((e) => /^(Load|Hitch|Pause|Graphics|Slow)/.test(e[1])).slice(0, 40).map((e) => e[1]);
-  return `Infinite End report · ${BUILD}\nQuality level ${LV} · scale ${(+S).toFixed(2)} · ${Math.round(fps || 0)} fps · vertex budget ${(VBUD / 1e6).toFixed(1)}M · style ${DM.style ? 'on' : 'off'}\nTuning changed from defaults:\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + '\nLoad and hitches:\n' + (L.length ? L.join('\n') : '(none)');
+  return `Infinite End report · ${BUILD}\nQuality level ${LV} · scale ${(+S).toFixed(2)} · ${Math.round(fps || 0)} fps · vertex budget ${(VBUD / 1e6).toFixed(1)}M · look ${DM_MODES[DM.mode]} · pack level ${DM.rl}\nTuning changed from defaults:\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + '\nLoad and hitches:\n' + (L.length ? L.join('\n') : '(none)');
 }
 function demoReport() {
   if (dmrEl) { dmrEl.remove(); dmrEl = null; if (flying() && !xr && matchMedia('(pointer:fine)').matches) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} } return; }
@@ -9025,7 +9043,7 @@ function demoHint() {
   e.style.display = fl && (DM.hintOn || DM.ai.on) && !DM.embed ? 'block' : 'none'; if (!fl) return;
   if (DM.ai.on) { const a = 'AI pilot flying · press any key or click to take over'; if (e.dataset.t !== a) { e.dataset.t = a; e.textContent = a; } return; }
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
-  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
+  const u = t + '\nK look (realism / cel / off) · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }
 await step(1, 'The dark is ready');
 for (let i = 0; i < 50 && LDG.v < .995; i++) await new Promise((r) => setTimeout(r, 30));   /* let the figure reach 100% before the loader goes */
