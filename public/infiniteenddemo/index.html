@@ -211,7 +211,7 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
 (async()=>{
 /* demo: its own saves and settings. The main game and the test builds share this site's storage, so every key here carries a prefix (and the save database has its own name). */
 { let real = null; try { real = window.localStorage; real.getItem('x'); } catch { const m = new Map(); real = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; real.keys = () => [...m.keys()]; }
-  const P = 'dm3_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
+  const P = 'dm4_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
   const api = { getItem: (k) => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, String(v)), removeItem: (k) => real.removeItem(P + k), clear: () => { for (const k of keys()) real.removeItem(P + k); }, key: (i) => keys()[i] ?? null };
   const prox = new Proxy({}, { get: (t, k) => (k in api ? api[k] : k === 'length' ? keys().length : typeof k === 'string' ? (real.getItem(P + k) ?? undefined) : undefined), set: (t, k, v) => { if (typeof k === 'string') real.setItem(P + k, String(v)); return true; },
     has: (t, k) => typeof k === 'string' && (k in api || real.getItem(P + k) !== null), deleteProperty: (t, k) => { if (typeof k === 'string') real.removeItem(P + k); return true; },
@@ -429,13 +429,13 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], dur: 50, k: -1, pk: -1, hlSeen: 0, kills0: 0 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
    overlay (colour and amount) that nothing drives yet. Every entry is a few multiplies; the heavy ones (sharpen, cel outline) skip their taps when they are off. ===== */
 const FS = {
-  U: new Float32Array(32), list: [],
+  U: new Float32Array(32), P: new Float32Array(12), list: [],
   add(e) { this.list.push(e); this.list.sort((a, b) => a.order - b.order); },
   tick(dt) { for (const e of this.list) if (!e.on || e.on()) e.update(dt, this.U); else if (e.off) e.off(this.U); }
 };
@@ -446,6 +446,11 @@ FS.add({ id: 'tone', order: 40, update(dt, U) { U[4] = TUNE.fxTemp; U[5] = TUNE.
 FS.add({ id: 'lens', order: 50, update(dt, U) { U[8] = TUNE.fxCA; U[9] = TUNE.fxVig; U[10] = TUNE.fxVsz; U[11] = TUNE.fxVrd; } });
 FS.add({ id: 'film', order: 60, update(dt, U) { U[12] = TUNE.fxGrn; U[13] = TUNE.fxShp; U[14] = TUNE.fxCel; U[15] = TUNE.fxOlW; } });
 FS.add({ id: 'style', order: 70, update(dt, U) { U[16] = TUNE.fxOlS; } });
+FS.add({ id: 'real', order: 80, update(dt, U) {
+  const P = FS.P, on = TUNE.fxRl && !xr ? 1 : 0, rl = DM.rl;
+  P[0] = on && rl >= 2 ? TUNE.fxAO : 0; P[1] = on && rl >= 1 ? TUNE.fxAer : 0; P[2] = on && rl >= 1 ? TUNE.fxDof : 0; P[3] = on ? 1 : 0;
+  P[4] = TUNE.fxCAe; P[5] = TUNE.fxCas; P[6] = 1500; P[7] = TUNE.fxAerK; P[8] = TUNE.fxDofD; P[9] = TUNE.fxGlr; P[10] = TUNE.fxFilm; P[11] = TUNE.fxAOr;
+} });
 FS.add({ id: 'overlay', order: 100, update(dt, U) { U[27] = 0; } });
 let glLost = 0;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = 1;
@@ -520,8 +525,11 @@ const TUNE_DEF = [
   ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
   ['fxBloom', 'Filters', 'Bloom strength (×)', 0, 3, .05, 1], ['fxBthr', 'Filters', 'Bloom threshold', 0, 2, .02, 0], ['fxCA', 'Filters', 'Chromatic fringe (×)', 0, 3, .05, 1],
   ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 0], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
-  ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 0], ['fxScn', 'Filters', 'Scanlines (0 off, 1 on)', 0, 1, 1, 0], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .25],
-  ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 1], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
+  ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 0], ['fxScn', 'Filters', 'Scanlines (0 off, 1 on)', 0, 1, 1, 0],
+  ['fxRl', 'Filters', 'Realism pack (0 off, 1 on)', 0, 1, 1, 1], ['fxAO', 'Filters', 'Ambient occlusion strength', 0, 1.5, .05, .75], ['fxAOr', 'Filters', 'Ambient occlusion radius (u)', 1, 30, .5, 7], ['fxAer', 'Filters', 'Aerial perspective (depth haze + sun scatter)', 0, 1, .05, .45], ['fxAerK', 'Filters', 'Aerial haze density', .0001, .004, .0001, .0007],
+  ['fxDof', 'Filters', 'Depth of field (far blur)', 0, 1.5, .05, .4], ['fxDofD', 'Filters', 'Depth of field starts at (u)', 100, 3000, 50, 700], ['fxMb', 'Filters', 'Motion blur strength (×)', 0, 2, .05, 1], ['fxRays', 'Filters', 'Sun god rays (×)', 0, 2, .05, 1], ['fxGlr', 'Filters', 'Sun glare (×)', 0, 2, .05, 1],
+  ['fxCAe', 'Filters', 'Chromatic fringe: edge only (0 uniform, 1 edge)', 0, 1, .05, .8], ['fxCas', 'Filters', 'Sharpen: adapts to contrast', 0, 1, .05, .6], ['fxFilm', 'Filters', 'Filmic contrast curve', 0, 1, .05, .5], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .4],
+  ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 0], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
 try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
@@ -957,7 +965,7 @@ function progEnd(st) {
   const bi = gl.getUniformBlockIndex(p, 'G'); if (bi !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, bi, 0);
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   const ty = {}; for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), nm = inf.name; u[nm] = gl.getUniformLocation(p, nm); ty[nm] = inf.type; }
-  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4, uLat: 9, uGr: 10 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
+  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4, uDp: 5, uAO: 6, uLat: 9, uGr: 10 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
   for (const k in unit) if (u[k] && smp.includes(ty[k])) gl.uniform1i(u[k], unit[k]);   // texture slots only: the HUD has a vector with the same name
   return { p, u };
 }
@@ -1813,22 +1821,39 @@ void main(){vec2 dl=(uSunS.xy-vU)/float(NS)*.92;
  for(int i=0;i<NS;i++){vec4 s=texture(uH,p);float l=max(max(s.r,s.g),s.b);
   acc+=min(s.rgb,vec3(8.))*max(s.a,0.)*smoothstep(.9,4.,l)*w;w*=.976;p+=dl;}
  o=vec4(acc/float(NS)*uSunS.z,1);}`;
+const AO_F = `#version 300 es
+precision highp float;uniform sampler2D uDp;uniform vec4 uA;in vec2 vU;out vec4 o;
+float lz(vec2 u){float d=texture(uDp,u).r*2.-1.;return 2.*.4*4e5/(4e5+.4-d*(4e5-.4));}
+void main(){float z=lz(vU);if(z>uA.y){o=vec4(1);return;}
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float a0=j*6.2832;
+ float rv=uA.x/z*uA.z,occ=0.;
+ for(int i=0;i<10;i++){float a=a0+float(i)*2.39996,r=(float(i)+.5)/10.;vec2 of=vec2(cos(a)*uA.w,sin(a))*r*rv;
+  float dz=z-lz(vU+of),bi=.012*z+.04;occ+=step(bi,dz)*(1.-smoothstep(uA.x,uA.x*3.,dz))*(1.-.5*r);}
+ o=vec4(clamp(1.-occ*.16,0.,1.),0,0,1);}`;
 const COMP_F = HD + `
-uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt,uQ[8];uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs,uBO;in vec2 vU;out vec4 o;
+uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt,uQ[8],uPk[3];uniform sampler2D uDp,uAO;uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs,uBO;in vec2 vU;out vec4 o;
+#define ZN .4
+#define ZF 4e5
+float lzf(float d){d=d*2.-1.;return 2.*ZN*ZF/(ZF+ZN-d*(ZF-ZN));}
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
- vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x*uQ[2].x+.02*uJ.y),hd=vec2(0);   /* v1.93: the colour channels part further out from the centre as the hyperlight tunnel deepens */
+ vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x*uQ[2].x+.02*uJ.y)*mix(1.,smoothstep(.2,.85,length(q)*1.6)*1.4,uPk[1].x),hd=vec2(0);   /* v1.93: the colour channels part further out from the centre as the hyperlight tunnel deepens */
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
  vec2 mv=uFx.zw+q*dot(q,q)*uFs;                               // motion blur: the turn, plus speed streaming past the edges
  if(texture(uH,vU).a>-.5&&dot(mv,mv)>2e-7){float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 mb=c,c0=c;for(int i=1;i<7;i++){vec2 u=vU+mv*(float(i)-jt)/6.;vec4 sg=texture(uH,u);mb+=sg.a<-.5?c0:vec3(texture(uH,u+of).r,sg.g,texture(uH,u-of).b);}c=mb/7.;}   // the cabin is not moving relative to you: it stays sharp
+ float zc=1e9;vec3 vd0=vec3(0,0,-1);
+ if(uPk[0].w>0.){float dd=texture(uDp,vU).r;zc=dd>.99999?1e9:lzf(dd);vd0=normalize(uRt.xyz*mix(uRt.w,uFw.w,vU.x)+uUp.xyz*mix(uUp.w,uVel.w,vU.y)+uFw.xyz);
+  if(uPk[0].x>0.&&zc<uPk[1].z){vec2 e2=uPx*3.;float a=(texture(uAO,vU).r+texture(uAO,vU+e2).r+texture(uAO,vU-e2).r+texture(uAO,vU+vec2(e2.x,-e2.y)).r+texture(uAO,vU+vec2(-e2.x,e2.y)).r)*.2;c*=mix(1.,a,uPk[0].x*(1.-smoothstep(uPk[1].z*.5,uPk[1].z,zc)));}   /* the realism pack: ambient occlusion, half resolution, blurred here */
+  if(uPk[0].z>0.&&zc<1e8){float coc=clamp((zc-uPk[2].x)/uPk[2].x,0.,1.)*uPk[0].z;if(coc>.02){float ar=uPx.y/uPx.x;vec3 sb=c;for(int i=0;i<8;i++){float a=float(i)*.7854+.3;vec2 oo=vec2(cos(a)*ar,sin(a))*coc*(.004+.003*float(i&1));sb+=texture(uH,vU+oo).rgb;}c=mix(c,sb/9.,clamp(coc*1.5,0.,1.));}}   /* depth of field: only the far field softens */
+  if(uPk[0].y>0.&&zc<1e8){float f=1.-exp(-zc*uPk[1].w);vec3 hz=mix(vec3(.55,.68,.9),uSunC.rgb*.8+vec3(.2),.25)*(.3+.7*clamp(dot(c,vec3(.33))*2.,0.,1.));c=mix(c,hz*dot(c,vec3(.33))*1.4+hz*.05,f*uPk[0].y*.55);c+=uSunC.rgb*pow(max(dot(vd0,uSun.xyz),0.),5.)*f*uPk[0].y*.3;}}   /* aerial perspective: far things go hazy and the haze brightens toward the sun */
  vec2 qj=vU-uJc;   // the jump is centred on the point dead ahead of the ship, projected for this eye: in a headset both eyes agree, so the tunnel has depth
  if(uJ.x>0.){vec3 ac=vec3(0);for(int i=0;i<12;i++){float t=float(i)/12.;ac+=texture(uH,uJc+qj*(1.-uJ.x*.6*t)).rgb*(1.-.5*t);}c=mix(c,ac/8.*(1.+uJ.x),uJ.x);}
  vec4 e=uPx.xyxy*vec4(-5,-5,5,5);
  {vec3 gw=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y*uQ[1].z;   // glow and sun rays, scaled by the bloom strength; the threshold takes the faint glow out
   if(uQ[1].w>0.){float gl=dot(gw,vec3(.33));gw*=gl>1e-4?max(gl-uQ[1].w*.1,0.)/gl:0.;}c+=gw;}
- if(uQ[3].y>0.&&uJ.y<=0.&&texture(uH,vU).a>-.5){vec3 bl=.25*(texture(uH,vU+vec2(uPx.x,0.)).rgb+texture(uH,vU-vec2(uPx.x,0.)).rgb+texture(uH,vU+vec2(0.,uPx.y)).rgb+texture(uH,vU-vec2(0.,uPx.y)).rgb);vec3 d0=texture(uH,vU).rgb-bl;c+=clamp(d0,-c*.5-.01,c*.5+.01)*uQ[3].y;}   /* the filter stack: unsharp mask, four extra taps */
- if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
+ if(uQ[3].y>0.&&uJ.y<=0.&&texture(uH,vU).a>-.5){vec3 bl=.25*(texture(uH,vU+vec2(uPx.x,0.)).rgb+texture(uH,vU-vec2(uPx.x,0.)).rgb+texture(uH,vU+vec2(0.,uPx.y)).rgb+texture(uH,vU-vec2(0.,uPx.y)).rgb);vec3 d0=texture(uH,vU).rgb-bl;float lc=max(abs(d0.r),max(abs(d0.g),abs(d0.b)))/(dot(c,vec3(.33))+.05);c+=clamp(d0,-c*.5-.01,c*.5+.01)*uQ[3].y*(1.-uPk[1].y*smoothstep(.1,.5,lc));}   /* the filter stack: unsharp mask, four extra taps */
+ if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*uPk[2].y*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
   c+=vis*uSunC.rgb*(vec3(.45,.65,1.)*exp(-abs(sv.y)*110.)*exp(-abs(sv.x)*3.2)*.22+vec3(.6,.8,1.)*exp(-dot(g1,g1)*700.)*.035+vec3(1.,.7,.5)*smoothstep(.012,0.,abs(length(g2)-.11))*.02);}
  if(uJ.y>0.){vec2 qa=qj*vec2(uPx.y/uPx.x,1.);float r=length(qa),a=atan(qa.y,qa.x),z=.22/(r+.03)+uJ.z*5.;
   float ag=(a+3.1416)*52.,id=floor(ag),af=fract(ag)-.5,h=h1(id),h2=h1(id+91.),ln=exp(-af*af*(10.+30.*h2));
@@ -1843,7 +1868,7 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
   c+=vec3(.6,.8,1.)*smoothstep(.55,1.,1.-vU.y)*smoothstep(.2,.9,abs(q.x)*2.)*.012*uFz.x;}
  {float ar=uPx.y/uPx.x;vec2 vq=mix(q,q*vec2(ar,1.),uQ[2].w);float vd=dot(vq,vq)*mix(1.,2./(ar*ar+1.),uQ[2].w)/(uQ[2].z*uQ[2].z);c*=.85*(1.-vd*1.15*uFy.z*uQ[2].y);}   // vignette: round (not an oval on a wide screen), with size and strength
  if(uFy.w>0.){float hy=uFy.w;c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),hy*.7);c*=1.-hy*smoothstep(.12,.75,length(q*vec2(1.25,1.)));c*=1.-hy*.25*(.5+.5*sin(uSun.w*4.));}   // hypoxia: colour drains, sight closes in, a slow pulse
- c=pow(aces(c*uQ[0].x),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.55);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
+ c=pow(aces(c*uQ[0].x),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),uPk[2].z);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
  {float lu=dot(c,vec3(.3,.5,.2));c=mix(vec3(lu),c,uQ[0].z);c=(c-.5)*uQ[0].y+.5;c*=vec3(1.+.1*uQ[1].x-.04*uQ[1].y,1.+.08*uQ[1].y,1.-.1*uQ[1].x-.04*uQ[1].y);c=max(c,0.);}   /* the filter stack: saturation, contrast, temperature and tint */
  if(uGp.x>0.)c=mix(c,texture(uGr,clamp(c,0.,1.)*(15./16.)+.5/16.).rgb,uGp.x);   /* v2.01: the learned grade, one lookup in a 16 cubed table */
  if(uSt.x>0.){vec3 c0=c;vec2 ex=uPx*uQ[3].w;   /* demo: cel shade (flat light bands, a little more colour) and a dark outline where the light changes sharply */
@@ -6725,7 +6750,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.04';
+const BUILD = 'demo 1.05';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -7013,7 +7038,7 @@ await step(.62, 'Growing crystal…');
 const pStep = async (p, t, vs, fs, st) => { await step(p, t); DG.load = `${Math.round(p * 100)}% ${t}`; try { localStorage.ieDiagHB = JSON.stringify(dgSnap(0)); } catch {} let lastS = -1; const t0 = performance.now(), cap = p + .026, r = await progA(vs, fs, st, (el) => { ldTo(p + (cap - p) * (1 - Math.exp(-el / 5000))); if (el > 2500) { const sec = Math.floor(el / 1000); if (sec !== lastS) { lastS = sec; $('st').textContent = `${t} ${sec}s`; } } }), ms = Math.round(performance.now() - t0); if (ms > 120) evLog(`Load · ${Math.round(p * 100)}% ${t} ${ms} ms`); BQT.push([`${Math.round(p * 100)}% ${t}`, ms]); return r; };   // one step per program: the bar moves as each one is ready
 await dgGate();
 const P_ROCK = await pStep(.63, 'Carving the rocks…', ROCK_V, ROCK_F), P_CRY = await pStep(.645, 'Growing crystal…', CRY_V, CRY_F), P_LIFE = await pStep(.66, 'Waking the drifters…', LIFE_V, LIFE_F), P_SPR = await pStep(.675, 'Scattering motes…', SPR_V, SPR_F);
-const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS, SKY_ST), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F);
+const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS, SKY_ST), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F), P_AO = await pStep(.78, 'Shading the creases…', TRI_V, AO_F);
 const P_CAB = await pStep(.79, 'Warming the cab…', COCK_V, COCK_F.replace('#version 300 es', '#version 300 es\n#define CABIN'));   // the quarters and the aux screen: their materials stay out of the dash's shader
 gl.useProgram(P_CAB.p); gl.uniform1i(P_CAB.u.uPip, 6);   // the aux screen's picture lives in texture slot 6
 gl.useProgram(P_SHIP.p); gl.uniform3fv(P_SHIP.u['uTier[0]'], TCOL); gl.uniform1i(P_SHIP.u.uKind, 4); gl.uniform1f(P_SHIP.u.uFlat, 0);
@@ -7058,14 +7083,18 @@ function ensureT(w, h) {
   const keepT = (t) => { junk.push([0, t.t], [1, t.f]); return t; };
   const rb = (fmt, n) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); n ? gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, fmt, w, h) : gl.renderbufferStorage(gl.RENDERBUFFER, fmt, w, h); junk.push([2, r]); return r; };
   T = { w, h, hdr: keepT(tex2(w, h, true)), bl: [], ms: null };
+  T.dep = gl.createTexture(); junk.push([0, T.dep]); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  T.ao = keepT(tex2(Math.max(1, w >> 1), Math.max(1, h >> 1), true));
   const aa = Math.min(Q.aa, gl.getParameter(gl.MAX_SAMPLES));
   if (aa > 1) {
     T.ms = gl.createFramebuffer(); junk.push([1, T.ms]); gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb(HDRI, aa));
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb(gl.DEPTH_COMPONENT24, aa));
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.hdr.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, T.dep, 0);
   } else {
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.hdr.f);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb(gl.DEPTH_COMPONENT24, 0));
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, T.dep, 0);
   }
   for (let i = 1; i < 7; i++) T.bl.push(keepT(tex2(Math.max(1, w >> i), Math.max(1, h >> i), true)));
   T.ray = keepT(tex2(Math.max(1, w >> 2), Math.max(1, h >> 2), true));
@@ -7841,7 +7870,11 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(VA0);
   if (T.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.hdr.f);
-    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT | (FS.P[3] ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
+  }
+  if (FS.P[3] && FS.P[0] > 0) {
+    dgStage('ssao'); gl.bindFramebuffer(gl.FRAMEBUFFER, T.ao.f); gl.viewport(0, 0, T.ao.w, T.ao.h); gl.useProgram(P_AO.p);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.uniform4f(P_AO.u.uA, FS.P[11], FS.P[6], 1 / (tT - tB), (tT - tB) / (tR - tL)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // bloom: blur down a chain of half-size targets, then add them back up
   dgStage('bloom');
@@ -7857,14 +7890,14 @@ function eye(fb, x, y, w, h, tw, th) {
   const sw = G[3] * SUN[0] + G[7] * SUN[1] + G[11] * SUN[2], sx = G[0] * SUN[0] + G[4] * SUN[1] + G[8] * SUN[2], sy = G[1] * SUN[0] + G[5] * SUN[1] + G[9] * SUN[2];
   pass(P_RAY, T.ray, T.hdr);
   const sux = sw > .01 ? sx / sw * .5 + .5 : .5, suy = sw > .01 ? sy / sw * .5 + .5 : .5, sus = sm(.05, .5, sw);
-  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1));   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
+  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1) * TUNE.fxRays);   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : Math.max(v('fxVig'), TUNE.fxVig > 0 ? 1 : 0); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * (1 + (GR.ca - 1) * GR.ak) : 0, Math.max(v('fxGrain'), TUNE.fxGrn > 0 ? 1 : 0) * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, Math.max(v('fxScan'), TUNE.fxScn), CFG.fxBloom * (1 + (GR.bl - 1) * GR.ak), xr ? vig : vig * (1 + (GR.vg - 1) * GR.ak), o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str * GR.k, 0, 0, 0); gl.uniform4fv(P_COMP.u['uQ[0]'], FS.U); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, cockpit ? v('fxGlass') : v('fxGlass') * TUNE.fxGlass, 0, 0, 0);   /* demo: the visor rim is the oval seen at night; with the cockpit off it is off unless asked for (F9, Filters) */ } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : Math.max(v('fxVig'), TUNE.fxVig > 0 ? 1 : 0); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * (1 + (GR.ca - 1) * GR.ak) : 0, Math.max(v('fxGrain'), TUNE.fxGrn > 0 ? 1 : 0) * .09, mbx * fb * TUNE.fxMb, mby * fb * TUNE.fxMb); gl.uniform1f(P_COMP.u.uFs, fb * mbs * TUNE.fxMb); gl.uniform4f(P_COMP.u.uFy, Math.max(v('fxScan'), TUNE.fxScn), CFG.fxBloom * (1 + (GR.bl - 1) * GR.ak), xr ? vig : vig * (1 + (GR.vg - 1) * GR.ak), o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str * GR.k, 0, 0, 0); gl.uniform4fv(P_COMP.u['uQ[0]'], FS.U); gl.uniform4fv(P_COMP.u['uPk[0]'], FS.P); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, cockpit ? v('fxGlass') : v('fxGlass') * TUNE.fxGlass, 0, 0, 0);   /* demo: the visor rim is the oval seen at night; with the cockpit off it is off unless asked for (F9, Filters) */ } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
     gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uBO) gl.uniform1f(P_COMP.u.uBO, exDk); if (P_COMP.u.uFc) { const hk = Math.min(1, hlFl * 2.2), hr = hlFb ? .35 : 1, hg = hlFb ? .6 : .22, hb = hlFb ? 1 : .12; gl.uniform3f(P_COMP.u.uFc, v126Fc[0] + (hr - v126Fc[0]) * hk, v126Fc[1] + (hg - v126Fc[1]) * hk, v126Fc[2] + (hb - v126Fc[2]) * hk); } if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
-  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T.ao.t); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   { const bt = GR.bnBegin(); gl.drawArrays(gl.TRIANGLES, 0, 3); GR.bnEnd(bt); }
   dgStage('hud');
   hudDraw(xr ? 1 / 6 : stereo ? .25 : 1);                     // the display goes on last, over the finished picture, so blur, grain and fringing never touch its text
@@ -8054,7 +8087,7 @@ function frame(now, xf) {
     if (tn) { thr = 1; boost = tn > 1 ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
     if (steer && !locked) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
     if (DM.ai.on) { demoAi(dt); boost = DM.ai.bo; }
-    gpFire = 0; gpBoost = 0; if (!xr && !DM.ai.on) readPad(dt);
+    gpFire = DM.ai.on ? DM.ai.fi : 0; gpBoost = 0; if (!xr && !DM.ai.on) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
       const gp = src.gamepad; if (!gp || (src.handedness !== 'left' && src.handedness !== 'right')) continue;
       const consumed = xrPad(src, gp);
@@ -8372,6 +8405,23 @@ var FL = !DGT ? null : (() => {
     }
     CL[0] = m0 / RNG; CL[1] = m1 / RNG; CL[2] = m2 / RNG; CL[3] = m3 / RNG;
     return CL;
+  }
+  /* demo pilot: the best rock to shoot, the nearest one in a forward cone, as a ship-relative offset (x y z in world axes, r radius, d distance) */
+  const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0 };
+  function aimRock(rng) {
+    let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0; const Ls = SHOOT;
+    for (let li = 0; li < Ls.length; li++) {
+      const L = Ls[li]; if (LMV.includes(L)) continue;
+      const D = L.d, C = L.C, N = L.N, Hh = N / 2, mx = L.mx, my = L.my, mz = L.mz, fx = L.fx, fy = L.fy, fz = L.fz;
+      for (let n = L.n, q = 0; n > 0; n--, q += F) {
+        const size = D[q + 3]; if (size < 2.5) continue;
+        const x = (((D[q] - mx + Hh) % N + N) % N - Hh + D[q + 4]) * C - fx, y = (((D[q + 1] - my + Hh) % N + N) % N - Hh + D[q + 5]) * C - fy, z = (((D[q + 2] - mz + Hh) % N + N) % N - Hh + D[q + 6]) * C - fz;
+        const d = Math.hypot(x, y, z), r = size * .84 + 1.4; if (d > rng + r || d < 70) continue;
+        const ca = (x * sFx + y * sFy + z * sFz) / d; if (ca < .5) continue;
+        const sc = d * (2.2 - ca); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; }
+      }
+    }
+    AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; return AIM;
   }
   const o = { rec: 0, rp: 0, up: DGT && !TEST, idle: 20, att: 0, stm: null, srv: null, err: 0, nS: 0, last: null };
   let fr = null, acc = 0, ns = 0, idleT = 0, pollT = 0, pq = [0, 0, 0, 1], lastFl = 0, lastCfg = '', lastW = -1, lastRd = null, lastPl = null;
@@ -8862,7 +8912,7 @@ var FL = !DGT ? null : (() => {
     await mtIndex(true); if (document.getElementById('flp') === d) draw();
     if (o.mtIdx) for (const t of o.mtIdx.tracks) if (t.est && !t.pr) { t.pr = 1; const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => { if (a.duration > 0 && isFinite(a.duration)) { durCache[t.u] = a.duration; try { localStorage.setItem('ieFlDur', JSON.stringify(durCache)); } catch {} if (document.getElementById('flp') === d) mtIndex(false).then(() => { if (document.getElementById('flp') === d) draw(); }); } }; a.src = t.u; }
   };
-  Object.assign(o, { montageStart, mtIndex, planSong, segsOf, enOf, clearance, CL, ai, getAttractPilot, idx, get, del, pin, imp, exp, play, stop, store, finish, srvList, srvGet, streamStart, closePanels, upload, attractNext, dec, NC, KS });
+  Object.assign(o, { montageStart, mtIndex, planSong, segsOf, enOf, clearance, CL, aimRock, AIM, ai, getAttractPilot, idx, get, del, pin, imp, exp, play, stop, store, finish, srvList, srvGet, streamStart, closePanels, upload, attractNext, dec, NC, KS });
   Object.defineProperty(o, 'cur', { get: () => fr }); Object.defineProperty(o, 'rpS', { get: () => rp });
   return o;
 })();
@@ -8877,8 +8927,9 @@ function demoTick(dt) {
   DM.sv += ((DM.style ? 1 : 0) - DM.sv) * Math.min(1, dt * 5);
   if (!flying() || document.hidden || !fps) return;
   if (fps < 44) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 56) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
-  if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; TUNE.fxStyle = DM.ts = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
-  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) { DM.style = 1; TUNE.fxStyle = DM.ts = 1; } }
+  if (DM.slowT > 3 && DM.rl > 0 && S <= .8) { DM.slowT = 0; DM.rl--; evLog('Slow · realism pack step ' + DM.rl); }
+  else if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; TUNE.fxStyle = DM.ts = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
+  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.rl < 2) DM.rl++; else if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) { DM.style = 1; TUNE.fxStyle = DM.ts = 1; } }
 }
 /* demo: the report (F8): what was changed in the tuning panel, the load times and any hitches, with a copy button */
 let dmrEl = null;
@@ -8903,16 +8954,55 @@ function demoPick() {
   }
   return [[0, 0, 0], 0];
 }
+/* the demo pilot flies a loop: launch or air cruise, a boosted climb out of the atmosphere, space with boost bursts and rock shooting, hyperlight to a world, planetfall, and round again */
+function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.t.toFixed(1), st]); if (A.log.length > 60) A.log.shift(); A.st = st; A.sT = 0; A.dur = 40 + Math.random() * 25; A.fi = 0; A.bo = 0; A.hlSeen = 0; A.kills0 = broken; }
+function demoPlanet() {
+  const L = SYS.locs.filter((l) => l.atm && contK((SYS.pk || [])[l.atm - 1]) && sysP && sysP[l.atm - 1]); if (!L.length) return -1;
+  const far = L.filter((l) => l.atm - 1 !== DM.ai.pk); const c = far.length ? far : L; return c[(Math.random() * c.length) | 0].atm - 1;
+}
+function demoTurn(dx, dy, dz, k) {
+  const ex = dx * sRx + dy * sRy + dz * sRz, ey = dx * sUx + dy * sUy + dz * sUz, ez = dx * sFx + dy * sFy + dz * sFz;
+  return [Math.max(-1, Math.min(1, Math.atan2(ex, ez) * k)), Math.max(-1, Math.min(1, -Math.atan2(ey, Math.hypot(ex, ez)) * k)), Math.atan2(Math.hypot(ex, ey), ez)];
+}
 function demoAi(dt) {
-  const A = DM.ai; A.t += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
-  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); } catch {} }
-  if (hvOn && A.t > 4 && !A.lau) { A.lau = 1; try { groundLaunch(); } catch {} }
-  const cl = FL.CL, alt = SYS.atm ? (hasTerr() ? py - tGround(px, pz) : py - TGB) : 0;
-  let ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph), pw = SYS.atm ? Math.max(-.2, Math.min(.45, (1800 - alt) * .0006)) : .14 * Math.sin(A.t * .09 + A.ph);
-  if (!SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; pw = Math.max(pw, .3); }
-  const ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5));
-  yaw += YS() * curve(ax) * dt * 1.9; pitch -= IY() * curve(ay) * dt * 1.6; dyaw += curve(ax) * dt * 1.9;
-  A.tg = SYS.atm ? .55 : .45; thr += (A.tg - thr) * Math.min(1, dt * .6); A.bo = 0;
+  const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (!SYS.atm && !hl) FL.aimRock(1000); else FL.AIM.d = 0; } catch {} }
+  if (!A.st) demoSet(SYS.atm ? (hvOn ? 'ground' : 'air') : 'space');
+  A.fi = 0; A.bo = 0; A.sw = 1;
+  if (SYS.atm && (A.st === 'space' || A.st === 'warp' || A.st === 'fall')) demoSet('air');
+  else if (!SYS.atm && (A.st === 'air' || A.st === 'ground')) demoSet('space');
+  if (A.st === 'ground') { if (!hvOn) demoSet('air'); else if (A.sT > 4 && !launchT) { try { groundLaunch(); } catch {} } return; }
+  if (hl) { A.hlSeen = 1; return; }
+  if (A.st === 'warp' && A.hlSeen) demoSet('fall');
+  if (launchT > tm && SYS.atm) { A.sT = 0; return; }
+  const cl = FL.CL, ai = FL.AIM, st = A.st; let ax = 0, ay = 0, tg = .45;
+  const wander = () => { ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .14 * Math.sin(A.t * .09 + A.ph)) * 1.5)); };
+  if (st === 'air') {
+    const alt = hasTerr() ? py - tGround(px, pz) : py - TGB; A.pk = SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].atm - 1 : A.pk;
+    if (A.sT < 20 && !exCommit) {
+      const pw = Math.max(-.4, Math.min(.45, (1800 - alt) * .0006)); wander(); ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5)); tg = .55; A.bo = A.sT > 9 && A.sT < 16 ? 1 : 0;
+    } else { ax = .12 * Math.sin(A.t * .3 + A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .78) * 1.6)); tg = 1; A.bo = 1; }
+    if (A.sT > 150) demoSet('air');
+  } else if (st === 'space') {
+    A.bo = A.sT % 16 > 12.5 && !ai.d ? 1 : 0; tg = .5; wander();
+    if (A.bo) tg = .9;
+    if (ai.d) {
+      const t = demoTurn(ai.x, ai.y, ai.z, 7); ax = t[0]; ay = t[1]; A.ang = t[2]; A.sw = 2.4; tg = ai.d > 520 ? .45 : cl[0] < .25 ? .12 : .3; A.bo = 0;
+      if (t[2] < Math.max(.03, ai.r / ai.d * 1.1) && ai.d < 600 && A.sT % 3.2 < 2.1) A.fi = 1;
+    }
+    if (cl && cl[0] < .05) { ax = cl[1] < cl[2] ? .8 : -.8; ay = -.3; tg = .15; A.bo = 0; A.fi = 0; }
+    if (A.sT > A.dur && cl[0] > .3) { A.pk = A.pk == null ? -1 : A.pk; const k = demoPlanet(); if (k >= 0) { A.k = k; navId = 'p' + k; navAuto = 0; manT = tm; demoSet('warp'); } else A.sT = 0; }
+  } else if (st === 'warp') {
+    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; tg = .3; navId = 'p' + k; navAuto = 0;
+    if (t[2] < .12 && !jumpTo && !entLock && A.sT > 2) { if (SP.n[1] < 1) { SP.n[1] = 1; } try { hlKey(); } catch {} if (!hl) demoSet('fall'); }
+    if (A.sT > 20) demoSet('fall');
+  } else if (st === 'fall') {
+    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; navId = 'p' + k; navAuto = 0; tg = 1;
+    A.bo = t[2] < .2 && !entLock ? 1 : 0; if (A.sT > 120) demoSet('space');
+  }
+  if (st !== 'space' && st !== 'warp' && st !== 'fall' && !SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; }
+  yaw += YS() * curve(ax) * dt * 1.9 * A.sw; pitch -= IY() * curve(ay) * dt * 1.6 * A.sw; dyaw += curve(ax) * dt * 1.9 * A.sw;
+  A.tg = tg; thr += (tg - thr) * Math.min(1, dt * (st === 'fall' || st === 'air' && tg > .9 ? 1.6 : .6));
 }
 function demoTakeover() {
   const A = DM.ai; if (!A.on) return; A.on = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
