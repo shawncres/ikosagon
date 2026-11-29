@@ -3378,7 +3378,7 @@ const hlPos = (c) => { if (!c || !sysP) return null; if (c.kind === 'planet') { 
 // v1.51: a world only blocks hyperlight when it's actually in the path ahead (leaving the planet you just climbed out of no longer counts)
 function hlBlock(j, u, rem) { const P = sysP[j]; if (!P) return false; const x = P[0] - sysS[0], y = P[1] - sysS[1], z = P[2] - sysS[2], al = x * u[0] + y * u[1] + z * u[2];
   if (al <= 0 || al > rem + PR[j]) return false; return Math.hypot(x - u[0] * al, y - u[1] * al, z - u[2] * al) < PR[j] * 1.15; }
-function hlStop(msg) { hlSpd = 0; hlAv[0] = hlAv[1] = hlAv[2] = 0; if (!hl) hlHits.length = 0; if (hl === 1 && SP.n[1] < 3) { SP.n[1]++; spSave(); } if (hl) buzz(.55, 300); if (hl === 2) { hlFl = .8; hlFb = 0; flash = Math.max(flash, .3); } hl = 0; hlFree = 0; hlU = null; hlT = 0; hlRdy = 0; hlTg = null; if (msg) tip(msg, 4000); }
+function hlStop(msg) { hlSpd = 0; hlAv[0] = hlAv[1] = hlAv[2] = 0; if (!hl) hlHits.length = 0; if (hl === 1 && SP.n[1] < 3) { SP.n[1]++; spSave(); } if (hl) buzz(.55, 300); if (hl === 2) { hlFl = .8; hlFb = 0; flash = Math.max(flash, .3); } if (hl) thr = Math.min(thr, .5); hl = 0; hlFree = 0; hlU = null; hlT = 0; hlRdy = 0; hlTg = null; if (msg) tip(msg, 4000); }
 /* v1.99: hyperlight goes where you chose or where you point, nothing else. The target counts only if you picked it (T, or the lock from aiming); the objective
    the game suggests (the gate, a waypoint) never does. With no chosen target it runs along the nose. The choice is taken at the key press and held for the trip. */
 function hlTarget() {
@@ -3468,7 +3468,7 @@ function cruiseTick(dt, fly) {
   const sp = Math.hypot(vx, vy, vz), r = rp();
   if (SYS.atm) {
     if (sFy > .42 && (thr > .7 || bst > .5) && sp > 60 && py > TOUT) scOut += dt; else scOut = Math.max(0, scOut - dt * 2);
-    if (isCont() && cOn && v126Hh > TOUT - TGB && (v126Hh > hhPrev + .5 * dt || exCommit)) scOut = 14;   // v1.34: true height above the planet, climbing in any direction (flying level over the curve counts too)
+    if (isCont() && v126Hh > TOUT - TGB && (v126Hh > hhPrev + .5 * dt || exCommit)) scOut = 14;   // v1.34: true height above the planet, climbing in any direction (flying level over the curve counts too)
     hhPrev = v126Hh;
     if (sFy > .42 && (thr > .7 || bst > .5) && py < TOUT && tm > scTip) { scTip = tm + 20; tip(`Climb above the cloud tops to reach orbit · ${((TOUT - py) / 1000).toFixed(1)} km to go`, 4500); }
     scK = Math.min(1, scOut / 13); scE = scK * scK * (3 - 2 * scK); { const want = scE * scE * .0065; fogX += (want - fogX) * Math.min(1, dt * (fogX > want ? .18 : .6)); veil += (scE * scE - veil) * Math.min(1, dt * (veil > scE * scE ? .16 : 2)); }
@@ -3519,7 +3519,7 @@ function cruiseTick(dt, fly) {
   if (nk >= 0 && near < PR[nk] && drift && !orbAp) { orbAp = 1; tip(`Orbital approach · ${SYS.planets[nk].name} · boost to close faster`, 5000); } if (nk < 0 || near > PR[nk] * 1.2) orbAp = 0;
   if (drift) {   // v1.33: like a pulse drive dropping out: far off the gap closes fast; within six radii the speed follows the distance left, so the world swells at a steady pace (~25 s from six radii to the air)
     const nr = nk >= 0 && near < PR[nk] * TUNE.apNearR, k = nr ? TUNE.apK : TUNE.apFarK, pw = drift === 2 ? bst : Math.max(0, thr), bo = nr && bst > .3 ? 1.8 : 1;
-    const tgt = nr ? Math.max(.0012, near * k) * bo * Math.max(.25, pw) : Math.max(.3, Math.min(900, near * k)) * (crew('nav') ? 1.3 : 1) * pw;
+    const tgt = nr ? Math.max(.0012, near * k) * bo * (pw > .08 ? Math.max(.25, pw) : pw * 3.125) : Math.max(.3, Math.min(900, near * k)) * (crew('nav') ? 1.3 : 1) * pw;
     driftV += (tgt - driftV) * Math.min(1, dt * (nr ? .9 : 1.2)); }
   if (drift === 2 && bst < .15 && driftV < 1) { drift = 0; noAuto = -1; tip('Dropped out of light drift', 3000); }   // let go of boost and the drift runs down and ends
   if (entLock) { drift = 0; driftV = 0; } else { sysS[0] += sFx * driftV * dt; sysS[1] += sFy * driftV * dt; sysS[2] += sFz * driftV * dt; locMove(sFx, sFy, sFz, driftV * dt, dt, 3200); }
@@ -6669,7 +6669,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.01';
+const BUILD = 'v2.02';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -8035,7 +8035,7 @@ function frame(now, xf) {
     if (v126Heat > .04 && tm > rumHt) { rumHt = tm + .13; if (xr) xrBuzz(Math.min(1, v126Heat * .45 + heatFlare * .5), 120); else padBuzz(v126Heat * .5 + heatFlare * .5, v126Heat * .8, 150); }   // re-entry shakes the stick
     fwd = thr * TUNE.thrSpd * eff * (1 + .12 * upLv('eng'));
     airK = SYS.atm && isCont() ? 1 + (TUNE.airMax - 1) * tss(10800, 22000, v126Hh) : 1; fwd *= airK;
-    if (SYS.atm && isCont() && thr >= 0 && thr < .12 && !boost && hv < .5) { const cur = vx * sFx + vy * sFy + vz * sFz, g = Math.max(TUNE.glideMin * airK, cur - (cur * TUNE.glideDrag + TUNE.glideGrav * sFy) * dt); fwd = Math.max(fwd, Math.min(g, 900 * airK)); }   // v1.38: throttle off in the air, the ship glides: nose down it gathers speed, nose up it bleeds it   // v1.36: the higher and thinner the air, the faster you go: the top of the sky is crossed in seconds, up or down
+    if (SYS.atm && isCont() && thr > .02 && thr < .12 && !boost && hv < .5) { const cur = vx * sFx + vy * sFy + vz * sFz, g = Math.max(TUNE.glideMin * airK, cur - (cur * TUNE.glideDrag + TUNE.glideGrav * sFy) * dt); fwd = Math.max(fwd, Math.min(g, 900 * airK)); }   // v1.38: throttle off in the air, the ship glides: nose down it gathers speed, nose up it bleeds it   // v1.36: the higher and thinner the air, the faster you go: the top of the sky is crossed in seconds, up or down
   } else { yaw += dt * .018; gpFire = 0; if (rebind && rebind.startsWith('pad:') && !xr) readPad(0); }   // v1.53: Settings is open from the pause menu: still listen for the button being bound
   if (ST.hull < 25) boost = 0;
   if (fly && boost && !hl && !jumpTo) { const sp0 = ST.spice || 0, need = dt * 3.2; ST.spice = Math.max(0, sp0 - need); if (sp0 < need) { boost = .3 + .7 * (sp0 / need); if (tm > spiceTip) { spiceTip = tm + 6; pop('RED SPICE SPENT · BOOST FADES', '#ff3b5c'); } } }   /* v1.85: boost burns the red meter (about 31 s from full); empty, it only trickles */
@@ -8101,7 +8101,7 @@ function frame(now, xf) {
     } else hopW = 0;
     hvRv += (36 * (hv * rT - hvRoll) - 12 * hvRv) * dt; hvRoll += hvRv * dt;   /* body roll: critically damped, w = 6 */
     if (hv === 0 && Math.abs(hvRoll) < .002) hvRoll = hvRv = 0; }
-  const k = 1 - Math.exp(-dt * (bst > .3 ? 1.3 : .85));   // v1.73: boost builds rather than slams
+  const k = 1 - Math.exp(-dt * (bst > .3 ? 1.3 : thr <= .02 && !boost && !hl ? 1.8 : .85));   // v1.73: boost builds rather than slams
   if (hv <= .5) { vx += (sFx * fwd + (sRx * ms + sUx * mu) * 45 - vx) * k; vy += (sFy * fwd + (sRy * ms + sUy * mu) * 45 - vy) * k; vz += (sFz * fwd + (sRz * ms + sUz * mu) * 45 - vz) * k; }
   if (fly) rockAssist(dt);
   const hs = hl === 2 && Math.abs(px - lcx) < 3e4 && Math.abs(py - lcy) < 3e4 && Math.abs(pz - lcz) < 3e4, sw0x = hs ? lcx : px, sw0y = hs ? lcy : py, sw0z = hs ? lcz : pz;
