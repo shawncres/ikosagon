@@ -211,7 +211,7 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
 (async()=>{
 /* demo: its own saves and settings. The main game and the test builds share this site's storage, so every key here carries a prefix (and the save database has its own name). */
 { let real = null; try { real = window.localStorage; real.getItem('x'); } catch { const m = new Map(); real = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); }, key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } }; real.keys = () => [...m.keys()]; }
-  const P = 'dm2_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
+  const P = 'dm3_', keys = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.startsWith(P)) out.push(k.slice(P.length)); } return out; };
   const api = { getItem: (k) => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, String(v)), removeItem: (k) => real.removeItem(P + k), clear: () => { for (const k of keys()) real.removeItem(P + k); }, key: (i) => keys()[i] ?? null };
   const prox = new Proxy({}, { get: (t, k) => (k in api ? api[k] : k === 'length' ? keys().length : typeof k === 'string' ? (real.getItem(P + k) ?? undefined) : undefined), set: (t, k, v) => { if (typeof k === 'string') real.setItem(P + k, String(v)); return true; },
     has: (t, k) => typeof k === 'string' && (k in api || real.getItem(P + k) !== null), deleteProperty: (t, k) => { if (typeof k === 'string') real.removeItem(P + k); return true; },
@@ -429,7 +429,7 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 1, sv: 0, styleAuto: 1, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
@@ -519,8 +519,8 @@ const TUNE_DEF = [
   ['fxGrOn', 'Filters', 'Per-world learned grade (0 off, 1 on)', 0, 1, 1, 1], ['fxGrStr', 'Filters', 'Grade strength (×)', 0, 1.5, .05, 1], ['fxAi', 'Filters', 'AI post-param drive (0 off, 1 on)', 0, 1, 1, 1], ['fxAiStr', 'Filters', 'AI post-param strength (×)', 0, 1.5, .05, 1],
   ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
   ['fxBloom', 'Filters', 'Bloom strength (×)', 0, 3, .05, 1], ['fxBthr', 'Filters', 'Bloom threshold', 0, 2, .02, 0], ['fxCA', 'Filters', 'Chromatic fringe (×)', 0, 3, .05, 1],
-  ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 1], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
-  ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 1], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .25],
+  ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 0], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
+  ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 0], ['fxScn', 'Filters', 'Scanlines (0 off, 1 on)', 0, 1, 1, 0], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .25],
   ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 1], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
@@ -3291,10 +3291,10 @@ function hudDraw(k) { if (hudOp <= .01 && !(xr && jpOpen)) return;   // v1.37: H
 // ---- settings: display, flight, and every key. Kept in the browser. ----
 const HCOL = [['Ice', ['#e6f6ff', 'rgba(160,210,240,.62)', '#ffb44a', '#63e2ff']], ['Amber', ['#ffd9a0', 'rgba(255,190,110,.6)', '#ffffff', '#ffb44a']], ['Green', ['#c8ffd8', 'rgba(120,255,170,.55)', '#ffe27a', '#5dffa0']], ['Violet', ['#ffd6f6', 'rgba(255,150,230,.55)', '#7ee8ff', '#ff7ae0']], ['Red', ['#ffd0c8', 'rgba(255,120,100,.6)', '#ffe9a8', '#ff6a5a']]];
 const ACTS = [['KeyW', 'Throttle up'], ['KeyS', 'Throttle down'], ['KeyA', 'Strafe left'], ['KeyD', 'Strafe right'], ['KeyE', 'Rise'], ['KeyQ', 'Sink'], ['ShiftLeft', 'Boost'], ['Space', 'Fire'], ['KeyX', 'Zero throttle'], ['KeyT', 'Next target'], ['KeyF', 'Interact / hail'], ['KeyJ', 'Warp gate'], ['KeyB', 'Journal'], ['KeyL', 'Log'], ['KeyC', 'Cockpit on / off'], ['Comma', 'Glance left'], ['Period', 'Glance right'], ['Slash', 'Glance behind'], ['KeyR', 'Radio on / off'], ['BracketRight', 'Radio: skip to another song'], ['KeyI', 'Cargo hold'], ['Tab', 'Aux display (full screen)'], ['KeyN', 'Star map'], ['KeyM', 'Mute'], ['KeyV', 'VR / 3D'], ['KeyY', 'Spice sense (slow time, shield)']];
-const CFG = { hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
+const CFG = { hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 0, fxScan: 0, fxBloom: 1, fxFlare: 1, fxVig: 0, fxVisor: .5, fxGlass: 1 };
 const pct = (v) => v ? Math.round(v * 100) + '%' : 'off', LV3 = (v) => !v ? 'off' : v < .75 ? 'subtle' : 'full';
 try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
-if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxGrain', 'fxBloom', 'fxFlare', 'fxGlass', 'fxScan', 'fxVig']) CFG[k] = 1; CFG.fxBlur = .5; CFG.fxVisor = .5; CFG.fxMig = 3; }
+if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxBloom', 'fxFlare', 'fxGlass']) CFG[k] = 1; for (const k of ['fxGrain', 'fxScan', 'fxVig']) CFG[k] = 0; CFG.fxBlur = .5; CFG.fxVisor = .5; CFG.fxMig = 3; }
 if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 0; CFG.fxMig = 4; }
 if (!CFG.dmMig) { CFG.op = 0; CFG.cin = 0; CFG.dmMig = 1; }   /* demo: the HUD starts off (H brings it back) */
 if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
@@ -3576,7 +3576,7 @@ function cruiseTick(dt, fly) {
     const tgt = nr ? Math.max(.0012, near * k) * bo * (pw > .08 ? Math.max(.25, pw) : pw * 3.125) : Math.max(.3, Math.min(900, near * k)) * (crew('nav') ? 1.3 : 1) * pw;
     driftV += (tgt - driftV) * Math.min(1, dt * (nr ? .9 : 1.2)); }
   if (drift === 2 && bst < .15 && driftV < 1) { drift = 0; noAuto = -1; tip('Dropped out of light drift', 3000); }   // let go of boost and the drift runs down and ends
-  if (entLock) { drift = 0; driftV = 0; } else { sysS[0] += sFx * driftV * dt; sysS[1] += sFy * driftV * dt; sysS[2] += sFz * driftV * dt; locMove(sFx, sFy, sFz, driftV * dt, dt, 3200); }
+  if (entLock) { drift = 0; driftV = 0; } else { sysS[0] += sFx * driftV * dt; sysS[1] += sFy * driftV * dt; sysS[2] += sFz * driftV * dt; locMove(sFx, sFy, sFz, driftV * dt, dt, Math.max(0, TUNE.thrSpd - Math.hypot(vx, vy, vz))); }
   scE = Math.min(1, driftV / 40) * .7; fogX = Math.max(fogX, .0032);                           // the field around you streams and thins while the sky holds still
   if (nk >= 0) { const R = PR[nk], loc = SYS.locs.findIndex((l) => l.atm === nk + 1), u = near / R;
     if (loc >= 0) { const cont = contK((SYS.pk || [])[nk]), uH = cont ? (TENTRY - TGB) / (R * 1e6) : .05;   // one planet: hand over at the altitude you arrive at, nothing to hide
@@ -6725,7 +6725,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.03';
+const BUILD = 'demo 1.04';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -7257,6 +7257,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT' && flying() && !jpOpen) navCycle(e.shiftKey ? -1 : 1);
   if (e.code === 'KeyF' && flying()) interact();
   if (e.code === 'KeyG' && flying()) hlKey();   // v1.36 hyperlight
+  if (DM.embed && (e.code === 'F8' || e.code === 'F9' || e.code === 'F10')) return;
   if (e.code === 'F9' && TUNE_ON) { e.preventDefault(); tuneToggle(); }
   if (e.code === 'F8') { e.preventDefault(); demoReport(); }
   if (e.code === 'Escape' && flying() && !locked) jpOpen ? closePanel() : menu();
@@ -7269,7 +7270,7 @@ const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) 
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; fireTap = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
 addEventListener('mouseup', () => { mFire = 0; });
 addEventListener('mousemove', (e) => {
-  if (!flying()) return;
+  if (!flying() || DM.ai.on) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
   else { const r = cv.getBoundingClientRect(), h = r.height / 2; mxn = (e.clientX - r.left - r.width / 2) / h; myn = (e.clientY - r.top - h) / h; }
 });
@@ -7861,7 +7862,7 @@ function eye(fb, x, y, w, h, tw, th) {
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * (1 + (GR.ca - 1) * GR.ak) : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom * (1 + (GR.bl - 1) * GR.ak), xr ? vig : vig * (1 + (GR.vg - 1) * GR.ak), o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str * GR.k, 0, 0, 0); gl.uniform4fv(P_COMP.u['uQ[0]'], FS.U); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, cockpit ? v('fxGlass') : v('fxGlass') * TUNE.fxGlass, 0, 0, 0);   /* demo: the visor rim is the oval seen at night; with the cockpit off it is off unless asked for (F9, Filters) */ } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : Math.max(v('fxVig'), TUNE.fxVig > 0 ? 1 : 0); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * (1 + (GR.ca - 1) * GR.ak) : 0, Math.max(v('fxGrain'), TUNE.fxGrn > 0 ? 1 : 0) * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, Math.max(v('fxScan'), TUNE.fxScn), CFG.fxBloom * (1 + (GR.bl - 1) * GR.ak), xr ? vig : vig * (1 + (GR.vg - 1) * GR.ak), o2Hyp); gl.uniform4f(P_COMP.u.uGp, GR.str * GR.k, 0, 0, 0); gl.uniform4fv(P_COMP.u['uQ[0]'], FS.U); gl.uniform4f(P_COMP.u.uSt, DM.sv, 0, 0, 0); gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); GR.pw = tw; GR.ph = th; gl.uniform4f(P_COMP.u.uFz, cockpit ? v('fxGlass') : v('fxGlass') * TUNE.fxGlass, 0, 0, 0);   /* demo: the visor rim is the oval seen at night; with the cockpit off it is off unless asked for (F9, Filters) */ } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
     gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uBO) gl.uniform1f(P_COMP.u.uBO, exDk); if (P_COMP.u.uFc) { const hk = Math.min(1, hlFl * 2.2), hr = hlFb ? .35 : 1, hg = hlFb ? .6 : .22, hb = hlFb ? 1 : .12; gl.uniform3f(P_COMP.u.uFc, v126Fc[0] + (hr - v126Fc[0]) * hk, v126Fc[1] + (hg - v126Fc[1]) * hk, v126Fc[2] + (hb - v126Fc[2]) * hk); } if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   { const bt = GR.bnBegin(); gl.drawArrays(gl.TRIANGLES, 0, 3); GR.bnEnd(bt); }
@@ -8052,7 +8053,8 @@ function frame(now, xf) {
     boost = K.ShiftLeft || K.ShiftRight ? 1 : 0;
     if (tn) { thr = 1; boost = tn > 1 ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
     if (steer && !locked) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
-    gpFire = 0; gpBoost = 0; if (!xr) readPad(dt);
+    if (DM.ai.on) { demoAi(dt); boost = DM.ai.bo; }
+    gpFire = 0; gpBoost = 0; if (!xr && !DM.ai.on) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
       const gp = src.gamepad; if (!gp || (src.handedness !== 'left' && src.handedness !== 'right')) continue;
       const consumed = xrPad(src, gp);
@@ -8901,16 +8903,37 @@ function demoPick() {
   }
   return [[0, 0, 0], 0];
 }
+function demoAi(dt) {
+  const A = DM.ai; A.t += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); } catch {} }
+  if (hvOn && A.t > 4 && !A.lau) { A.lau = 1; try { groundLaunch(); } catch {} }
+  const cl = FL.CL, alt = SYS.atm ? (hasTerr() ? py - tGround(px, pz) : py - TGB) : 0;
+  let ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph), pw = SYS.atm ? Math.max(-.2, Math.min(.45, (1800 - alt) * .0006)) : .14 * Math.sin(A.t * .09 + A.ph);
+  if (!SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; pw = Math.max(pw, .3); }
+  const ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5));
+  yaw += YS() * curve(ax) * dt * 1.9; pitch -= IY() * curve(ay) * dt * 1.6; dyaw += curve(ax) * dt * 1.9;
+  A.tg = SYS.atm ? .55 : .45; thr += (A.tg - thr) * Math.min(1, dt * .6); A.bo = 0;
+}
+function demoTakeover() {
+  const A = DM.ai; if (!A.on) return; A.on = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
+  try { FL.finish(); } catch {}
+  setTimeout(() => { if (flying() && !locked) steer = 1; }, 0);
+}
 function demoStart() {
   const el = document.createElement('div'); el.id = 'dmh'; document.body.appendChild(el); DM.hint = el;
   const nt = document.createElement('div'); nt.id = 'dmn'; nt.innerHTML = 'Best on a desktop with a keyboard and mouse. It runs here, but it is made for a big screen. <b>×</b>'; nt.onclick = () => nt.remove(); document.body.appendChild(nt); DM.note = nt; if (!(mob || QUEST)) nt.style.display = 'none';
   const [sec, loc] = demoPick(); arrive(sec, loc, 1); introT = 0; yaw = Math.random() * 6.283; pitch = -.1; thr = .45; snap = 1;
   go(); setTimeout(() => { const f = () => { try { audio(); if (AC && AC.state === 'suspended') AC.resume(); } catch {} }; for (const t of ['pointerdown', 'keydown']) addEventListener(t, f, { passive: true }); }, 0);
   setInterval(demoHint, 400);
+  if (DM.embed) CFG.fs = 0;
+  { const t = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || e.code === 'F5' || e.code === 'F12' || e.code === 'F11')) return; demoTakeover(); };
+    for (const k of ['keydown', 'mousedown', 'wheel', 'touchstart']) addEventListener(k, t, { capture: true, passive: true });
+    setInterval(() => { if (!DM.ai.on || !navigator.getGamepads) return; for (const g of navigator.getGamepads()) if (g && (g.buttons.some((b) => b.pressed) || g.axes.some((a) => Math.abs(a) > .25))) { demoTakeover(); break; } }, 100); }
 }
 function demoHint() {
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
-  e.style.display = fl && DM.hintOn ? 'block' : 'none'; if (!fl) return;
+  e.style.display = fl && (DM.hintOn || DM.ai.on) && !DM.embed ? 'block' : 'none'; if (!fl) return;
+  if (DM.ai.on) { const a = 'AI pilot flying · press any key or click to take over'; if (e.dataset.t !== a) { e.dataset.t = a; e.textContent = a; } return; }
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
   const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }

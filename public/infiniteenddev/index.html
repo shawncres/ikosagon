@@ -3522,7 +3522,7 @@ function cruiseTick(dt, fly) {
     const tgt = nr ? Math.max(.0012, near * k) * bo * (pw > .08 ? Math.max(.25, pw) : pw * 3.125) : Math.max(.3, Math.min(900, near * k)) * (crew('nav') ? 1.3 : 1) * pw;
     driftV += (tgt - driftV) * Math.min(1, dt * (nr ? .9 : 1.2)); }
   if (drift === 2 && bst < .15 && driftV < 1) { drift = 0; noAuto = -1; tip('Dropped out of light drift', 3000); }   // let go of boost and the drift runs down and ends
-  if (entLock) { drift = 0; driftV = 0; } else { sysS[0] += sFx * driftV * dt; sysS[1] += sFy * driftV * dt; sysS[2] += sFz * driftV * dt; locMove(sFx, sFy, sFz, driftV * dt, dt, 3200); }
+  if (entLock) { drift = 0; driftV = 0; } else { sysS[0] += sFx * driftV * dt; sysS[1] += sFy * driftV * dt; sysS[2] += sFz * driftV * dt; locMove(sFx, sFy, sFz, driftV * dt, dt, Math.max(0, TUNE.thrSpd - Math.hypot(vx, vy, vz))); }
   scE = Math.min(1, driftV / 40) * .7; fogX = Math.max(fogX, .0032);                           // the field around you streams and thins while the sky holds still
   if (nk >= 0) { const R = PR[nk], loc = SYS.locs.findIndex((l) => l.atm === nk + 1), u = near / R;
     if (loc >= 0) { const cont = contK((SYS.pk || [])[nk]), uH = cont ? (TENTRY - TGB) / (R * 1e6) : .05;   // one planet: hand over at the altitude you arrive at, nothing to hide
@@ -6669,7 +6669,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.02';
+const BUILD = 'v2.03';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
