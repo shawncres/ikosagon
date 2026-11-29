@@ -9074,11 +9074,14 @@ function demoAi(dt) {
       if (s.k < 0) done = true;
       else { const d = [SYS.pl[s.k * 4], SYS.pl[s.k * 4 + 1], SYS.pl[s.k * 4 + 2]]; navId = 'p' + s.k; navAuto = 0; MIS.mark = null; const an = goto(d[0], d[1], d[2], 1); o.tg = 1; o.bo = an < .2 && !entLock ? 1 : 0; if (A.sT > 170) done = true; }
     } else {
-      if (!s.sp) { const b = Math.random() * 6.283; s.sp = [px + Math.sin(b) * 2600, pz - Math.cos(b) * 2600]; }
-      const g = hasTerr() ? tGround(s.sp[0], s.sp[1]) : py - 800, dx = s.sp[0] - px, dz = s.sp[1] - pz, dxz = Math.hypot(dx, dz), alt = hasTerr() ? py - tGround(px, pz) : 800;
-      misMark('LANDING SPOT', s.sp[0], g + 12, s.sp[1]); lim.y = .6;
-      if (hh > CB - 700) { o.ax = dClamp(demoTurn(dx, 0, dz)[0] * .6, .4); o.ay = dClamp((pitch + .55) * 1.1, .35); o.tg = .9; }
-      else { const t = demoTurn(dx, 0, dz); o.ax = dClamp(t[0] * .8, lim.y); const want = Math.atan2(-(alt - 25), Math.max(350, dxz)) * .9; o.ay = dClamp((pitch - want) * 1.2, .35); o.tg = dxz < 1400 ? .3 : .5; }
+      const alt = hasTerr() ? py - tGround(px, pz) : 800;
+      if (!s.sp && alt > 1500) { o.ax = .1 * Math.sin(A.t * .25 + A.ph); o.ay = dClamp((pitch + .6) * 1.1, .35); o.tg = 1; }
+      else {
+        if (!s.sp) { const b = Math.atan2(sFx, -sFz) + (Math.random() - .5) * 1; s.sp = [px + Math.sin(b) * 2200, pz - Math.cos(b) * 2200]; }
+        const g = hasTerr() ? tGround(s.sp[0], s.sp[1]) : py - 800, dx = s.sp[0] - px, dz = s.sp[1] - pz, dxz = Math.hypot(dx, dz), t = demoTurn(dx, 0, dz);
+        misMark('LANDING SPOT', s.sp[0], g + 12, s.sp[1]); o.ax = dClamp(t[0] * .8, .6);
+        const want = Math.atan2(-(alt - 25), Math.max(350, dxz)) * .9; o.ay = dClamp((pitch - want) * 1.2, .35); o.tg = alt > 600 ? .7 : dxz < 900 || alt < 200 ? .3 : .5;
+      }
       if (A.sT > 200) done = true;
     }
   }
