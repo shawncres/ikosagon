@@ -161,6 +161,7 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #ver{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:500 11px/1 system-ui,sans-serif;letter-spacing:.2em;color:rgba(170,215,240,.45);display:none;z-index:9;pointer-events:none}
 body.m #ver{display:block}
 body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
+#dmm { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 5; font: 500 11px/1.4 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #bfe; opacity: .65; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #000; display: none; }
 #dmh { position: fixed; right: 14px; bottom: 10px; text-align: right; z-index: 5; max-width: min(92vw, 780px); font: 400 11px/1.5 system-ui, sans-serif; letter-spacing: .02em; color: #cfe; opacity: .5; white-space: pre-line; pointer-events: none; text-shadow: 0 1px 3px #000; display: none; }
 #dmr { position: fixed; right: 0; top: 0; width: 460px; max-width: 94vw; z-index: 71; padding: 12px; background: #050a12ee; color: #cfe7ee; font: 12px/1.4 system-ui, sans-serif; border-left: 1px solid #35f2d633; bottom: 0; }
 #dmr .th { display: flex; justify-content: space-between; letter-spacing: .12em; margin-bottom: 8px; } #dmr .th span { font-size: 10px; letter-spacing: 0; opacity: .7; }
@@ -429,7 +430,8 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], dur: 50, k: -1, pk: -1, hlSeen: 0, kills0: 0 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], pk: -1, hlSeen: 0, hs: 0, ev: 0, evd: 1, boOn: 0, boT: -99, fiOn: 0, fiT: -99, aT: 0, lk: 0, tgH: null, yf: { x: 0, v: 0 }, pf: { x: 0, v: 0 } }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const MIS = { cur: null, mark: null, n: 0, log: [], pk: -1 };   /* demo: the mission list and its marker (see MIS_TPL) */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
@@ -441,15 +443,15 @@ const FS = {
 };
 FS.add({ id: 'ai', order: 10, update() { GR.ak = TUNE.fxAi ? TUNE.fxAiStr : 0; } });
 FS.add({ id: 'grade', order: 20, update() { GR.on = !!TUNE.fxGrOn; GR.k = TUNE.fxGrStr; } });
-FS.add({ id: 'light', order: 30, update(dt, U) { U[0] = TUNE.fxExp; U[1] = TUNE.fxCon; U[2] = TUNE.fxSat; U[3] = 1; } });
+FS.add({ id: 'light', order: 30, update(dt, U) { const off = DM.mode === 2; U[0] = TUNE.fxExp; U[1] = off ? 1 : TUNE.fxCon; U[2] = off ? 1 : TUNE.fxSat; U[3] = 1; } });
 FS.add({ id: 'tone', order: 40, update(dt, U) { U[4] = TUNE.fxTemp; U[5] = TUNE.fxTint; U[6] = TUNE.fxBloom; U[7] = TUNE.fxBthr; } });
 FS.add({ id: 'lens', order: 50, update(dt, U) { U[8] = TUNE.fxCA; U[9] = TUNE.fxVig; U[10] = TUNE.fxVsz; U[11] = TUNE.fxVrd; } });
 FS.add({ id: 'film', order: 60, update(dt, U) { U[12] = TUNE.fxGrn; U[13] = TUNE.fxShp; U[14] = TUNE.fxCel; U[15] = TUNE.fxOlW; } });
 FS.add({ id: 'style', order: 70, update(dt, U) { U[16] = TUNE.fxOlS; } });
 FS.add({ id: 'real', order: 80, update(dt, U) {
-  const P = FS.P, on = TUNE.fxRl && !xr ? 1 : 0, rl = DM.rl;
+  const P = FS.P, on = TUNE.fxRl && !xr && DM.mode === 0 ? 1 : 0, rl = DM.rl, ex = DM.mode === 0 ? 1 : 0;
   P[0] = on && rl >= 2 ? TUNE.fxAO : 0; P[1] = on && rl >= 1 ? TUNE.fxAer : 0; P[2] = on && rl >= 1 ? TUNE.fxDof : 0; P[3] = on ? 1 : 0;
-  P[4] = TUNE.fxCAe; P[5] = TUNE.fxCas; P[6] = 1500; P[7] = TUNE.fxAerK; P[8] = TUNE.fxDofD; P[9] = TUNE.fxGlr; P[10] = TUNE.fxFilm; P[11] = TUNE.fxAOr;
+  P[4] = ex * TUNE.fxCAe; P[5] = ex * TUNE.fxCas; P[6] = 1500; P[7] = TUNE.fxAerK; P[8] = TUNE.fxDofD; P[9] = ex * TUNE.fxGlr; P[10] = ex * TUNE.fxFilm; P[11] = TUNE.fxAOr;
 } });
 FS.add({ id: 'overlay', order: 100, update(dt, U) { U[27] = 0; } });
 let glLost = 0;
@@ -522,13 +524,13 @@ const TUNE_DEF = [
   ['flyIn', 'Gameplay', 'Time between pilot calls (×)', .1, 5, .05, 1], ['events', 'Gameplay', 'Event frequency (×, 0 = off)', 0, 5, .05, 1], ['spice', 'Gameplay', 'Spice blooms (×)', 0, 5, .05, 1],
   ['fuelUse', 'Gameplay', 'Fuel use (×)', 0, 5, .05, 1], ['o2Use', 'Gameplay', 'Oxygen use (×)', 0, 5, .05, 1], ['dmg', 'Gameplay', 'Damage taken (×)', 0, 5, .05, 1], ['ore', 'Gameplay', 'Ore per rock (×)', 0, 5, .05, 1],
   ['fxGrOn', 'Filters', 'Per-world learned grade (0 off, 1 on)', 0, 1, 1, 1], ['fxGrStr', 'Filters', 'Grade strength (×)', 0, 1.5, .05, 1], ['fxAi', 'Filters', 'AI post-param drive (0 off, 1 on)', 0, 1, 1, 1], ['fxAiStr', 'Filters', 'AI post-param strength (×)', 0, 1.5, .05, 1],
-  ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
+  ['fxExp', 'Filters', 'Exposure (×)', .5, 1.8, .02, 1], ['fxCon', 'Filters', 'Contrast (×)', .6, 1.6, .02, 1.06], ['fxSat', 'Filters', 'Saturation (×)', 0, 2, .02, 1.1], ['fxTemp', 'Filters', 'Temperature (cool to warm)', -1, 1, .02, 0], ['fxTint', 'Filters', 'Tint (green to magenta)', -1, 1, .02, 0],
   ['fxBloom', 'Filters', 'Bloom strength (×)', 0, 3, .05, 1], ['fxBthr', 'Filters', 'Bloom threshold', 0, 2, .02, 0], ['fxCA', 'Filters', 'Chromatic fringe (×)', 0, 3, .05, 1],
   ['fxGlass', 'Filters', 'Visor glass rim, cockpit off (0 off, 1 on)', 0, 1, .05, 0], ['fxVig', 'Filters', 'Vignette strength (×)', 0, 2, .02, 0], ['fxVsz', 'Filters', 'Vignette size', .4, 2, .02, 1], ['fxVrd', 'Filters', 'Vignette roundness (0 screen, 1 round)', 0, 1, .02, 1],
   ['fxGrn', 'Filters', 'Film grain (×)', 0, 3, .05, 0], ['fxScn', 'Filters', 'Scanlines (0 off, 1 on)', 0, 1, 1, 0],
-  ['fxRl', 'Filters', 'Realism pack (0 off, 1 on)', 0, 1, 1, 1], ['fxAO', 'Filters', 'Ambient occlusion strength', 0, 1.5, .05, .75], ['fxAOr', 'Filters', 'Ambient occlusion radius (u)', 1, 30, .5, 7], ['fxAer', 'Filters', 'Aerial perspective (depth haze + sun scatter)', 0, 1, .05, .45], ['fxAerK', 'Filters', 'Aerial haze density', .0001, .004, .0001, .0007],
-  ['fxDof', 'Filters', 'Depth of field (far blur)', 0, 1.5, .05, .4], ['fxDofD', 'Filters', 'Depth of field starts at (u)', 100, 3000, 50, 700], ['fxMb', 'Filters', 'Motion blur strength (×)', 0, 2, .05, 1], ['fxRays', 'Filters', 'Sun god rays (×)', 0, 2, .05, 1], ['fxGlr', 'Filters', 'Sun glare (×)', 0, 2, .05, 1],
-  ['fxCAe', 'Filters', 'Chromatic fringe: edge only (0 uniform, 1 edge)', 0, 1, .05, .8], ['fxCas', 'Filters', 'Sharpen: adapts to contrast', 0, 1, .05, .6], ['fxFilm', 'Filters', 'Filmic contrast curve', 0, 1, .05, .5], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .4],
+  ['fxRl', 'Filters', 'Realism pack (0 off, 1 on)', 0, 1, 1, 1], ['fxAO', 'Filters', 'Ambient occlusion strength', 0, 1.5, .05, 1.1], ['fxAOr', 'Filters', 'Ambient occlusion radius (u)', 1, 30, .5, 9], ['fxAer', 'Filters', 'Aerial perspective (depth haze + sun scatter)', 0, 1, .05, .6], ['fxAerK', 'Filters', 'Aerial haze density', .0001, .004, .0001, .0007],
+  ['fxDof', 'Filters', 'Depth of field (far blur)', 0, 1.5, .05, .55], ['fxDofD', 'Filters', 'Depth of field starts at (u)', 100, 3000, 50, 700], ['fxMb', 'Filters', 'Motion blur strength (×)', 0, 2, .05, 1], ['fxRays', 'Filters', 'Sun god rays (×)', 0, 2, .05, 1], ['fxGlr', 'Filters', 'Sun glare (×)', 0, 2, .05, 1],
+  ['fxCAe', 'Filters', 'Chromatic fringe: edge only (0 uniform, 1 edge)', 0, 1, .05, .8], ['fxCas', 'Filters', 'Sharpen: adapts to contrast', 0, 1, .05, .75], ['fxFilm', 'Filters', 'Filmic contrast curve', 0, 1, .05, .7], ['fxShp', 'Filters', 'Sharpen', 0, 1.5, .02, .4],
   ['fxStyle', 'Filters', 'Cel style (0 off, 1 on)', 0, 1, 1, 0], ['fxCel', 'Filters', 'Cel light steps', 2, 10, 1, 5], ['fxOlW', 'Filters', 'Outline width (px)', .5, 3, .05, 1.25], ['fxOlS', 'Filters', 'Outline strength', 0, 1.5, .05, .8]
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
@@ -3089,6 +3091,7 @@ function navBuild() {
   { const b = NPCS.find((a) => a.bounty); if (b && !N.some((n) => n.npc === b)) N.push({ id: 'n' + b.i, name: ('RAIDER ' + b.name).toUpperCase(), kind: 'ship', x: b.x, y: b.y, z: b.z, npc: b }); }
   lifeScan(N); [[RV[0], 'RING STATION'], [RV[1], 'SPIRE STATION'], [RV[2], 'HUB STATION'], [RV[3], 'SHIPYARD']].forEach(([L, nm], i) => { const r = nearInst(L, LR); if (r[0] < 9000 * 9000) N.push({ id: 'stn' + i, name: nm, kind: 'station', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
   ['MENDER SWARM', 'SIPHON SWARM', 'SPARK SWARM'].forEach((nm, k) => { const r = swN[k]; if (r && r[0] < 6000 * 6000) N.push({ id: 'sw' + k, name: nm, kind: 'swarm', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
+  if (MIS.mark) N.push(MIS.mark);
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : (ST.spice || 0) < 6 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
@@ -6599,6 +6602,20 @@ function v126Entry(nk, r0, t0, yaw0, P) {
     const el = Math.max(-1, Math.min(1, r0[0] * L[0] + r0[1] * L[1] + r0[2] * L[2])); dayOff = Math.asin(el) - tm * .006; } catch (e) { dayOff = null; }
 }
 let v126Crash = 0, v126Tip = 0;
+/* v1.06: the cloud deck is a way through, not a place to stay. Hover or crawl inside it and you are carried out the side you were heading for, at a speed that builds the longer you linger */
+let dkT = 0, dkS = 0, dkTip = 0, dkV = 0;
+function deckPush(dt, fly) {
+  if (!fly || !isCont() || !hasTerr() || launchT > tm) { dkT = 0; dkS = 0; dkV = 0; return; }
+  const lo = TCLOUD - 150, hi = TCTOP + 150;
+  if (py < lo || py > hi) { dkT = 0; dkS = 0; dkV = 0; return; }
+  if (Math.abs(vy) > 8 && (vy > 0 ? 1 : -1) !== dkS) { dkS = vy > 0 ? 1 : -1; dkT = 0; }
+  if (!dkS) dkS = py - lo < hi - py ? -1 : 1;
+  const sl = Math.abs(vy) < 130 || (vy > 0 ? 1 : -1) !== dkS;
+  dkT = sl ? dkT + dt : Math.max(0, dkT - dt * 2);
+  const want = dkT > 1.2 ? Math.min(1, (dkT - 1.2) / 2) * 420 : 0;
+  dkV += (want - dkV) * Math.min(1, dt * 1.5);
+  if (dkV > 3) { py += dkS * dkV * dt; if (dkS * vy < dkV * .6) vy = dkS * dkV * .6; if (tm > dkTip) { dkTip = tm + 12; tip('Pushing through the cloud deck', 2500); } }
+}
 function v126Tick(dt, fly) {
   if (SYS.atm) {
     const key = SYS.id + ':' + SYS.loc;
@@ -6614,6 +6631,7 @@ function v126Tick(dt, fly) {
       { const rv = tfo > .01 && tfo < .99 ? Math.sin(Math.PI * tfo) : 0;   // v1.43: the ground switches on inside the cloud; where the cloud is thin, a haze closes in for that moment
         if ((deck > .02 || rv > 0) && CLOUDAMT[tKind()] > 0) { const cv = tss(.3, .7, Math.min(1, Math.max(0, cloudJ(tSphJ(px, pz)) * 1.1 + (tvn(px * .0012 + py * .0009, pz * .0012) - .5) * .25))); veil = Math.max(veil, deck * (.02 + .3 * cv), rv * (.55 + .3 * (1 - cv))); }
         else if (rv > 0) veil = Math.max(veil, rv * .7); }
+      deckPush(dt, fly);
       if (v126bf > .02 && (Math.hypot(px - vAt[0], pz - vAt[1]) > 110)) { vAt = [px, pz]; vegBuild(); }
       const g = tGround(px, pz);
       if (fly && py < g + 14) { const imp = -vy; py = g + 14; if (vy < 0) vy = 0; if (imp > 70 && tm > v126Crash) { v126Crash = tm + 1.5; hurtSrc = 'ground'; hurtSrcT = tm; hurt(Math.min(35, imp * .08)); trauma = Math.max(trauma, .6); } else if (tm > v126Tip) { v126Tip = tm + 8; tip('Ground contact · pull up', 2500); } }
@@ -6750,7 +6768,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.05';
+const BUILD = 'demo 1.06';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -8407,9 +8425,9 @@ var FL = !DGT ? null : (() => {
     return CL;
   }
   /* demo pilot: the best rock to shoot, the nearest one in a forward cone, as a ship-relative offset (x y z in world axes, r radius, d distance) */
-  const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0 };
-  function aimRock(rng) {
-    let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0; const Ls = SHOOT;
+  const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0, id: -1 };
+  function aimRock(rng, lk) {
+    let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0, bi = -1, ld = 0, lx = 0, ly = 0, lz = 0, lr = 0; const Ls = SHOOT;
     for (let li = 0; li < Ls.length; li++) {
       const L = Ls[li]; if (LMV.includes(L)) continue;
       const D = L.d, C = L.C, N = L.N, Hh = N / 2, mx = L.mx, my = L.my, mz = L.mz, fx = L.fx, fy = L.fy, fz = L.fz;
@@ -8417,11 +8435,14 @@ var FL = !DGT ? null : (() => {
         const size = D[q + 3]; if (size < 2.5) continue;
         const x = (((D[q] - mx + Hh) % N + N) % N - Hh + D[q + 4]) * C - fx, y = (((D[q + 1] - my + Hh) % N + N) % N - Hh + D[q + 5]) * C - fy, z = (((D[q + 2] - mz + Hh) % N + N) % N - Hh + D[q + 6]) * C - fz;
         const d = Math.hypot(x, y, z), r = size * .84 + 1.4; if (d > rng + r || d < 70) continue;
-        const ca = (x * sFx + y * sFy + z * sFz) / d; if (ca < .5) continue;
-        const sc = d * (2.2 - ca); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; }
+        const ca = (x * sFx + y * sFy + z * sFz) / d, id = li * 1e8 + q;
+        if (lk && ca > .25 && Math.abs(px + x - lk[0]) < 9 && Math.abs(py + y - lk[1]) < 9 && Math.abs(pz + z - lk[2]) < 9) { ld = d; lx = x; ly = y; lz = z; lr = r; }
+        if (ca < .5) continue;
+        const sc = d * (1 + 6 * (1 - ca)); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; bi = id; }
       }
     }
-    AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; return AIM;
+    if (ld) { bd = ld; bx = lx; by = ly; bz = lz; br = lr; }
+    AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; AIM.id = bi; return AIM;
   }
   const o = { rec: 0, rp: 0, up: DGT && !TEST, idle: 20, att: 0, stm: null, srv: null, err: 0, nS: 0, last: null };
   let fr = null, acc = 0, ns = 0, idleT = 0, pollT = 0, pq = [0, 0, 0, 1], lastFl = 0, lastCfg = '', lastW = -1, lastRd = null, lastPl = null;
@@ -8919,24 +8940,27 @@ var FL = !DGT ? null : (() => {
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 /* ===== demo: start flying at once, on a new random planet; a corner hint instead of menus; ground and style keys ===== */
-function demoStyle() { DM.style = DM.style ? 0 : 1; DM.styleAuto = 0; TUNE.fxStyle = DM.style; DM.ts = DM.style; tip(DM.style ? 'Style: cel shade and outline (K to turn off)' : 'Style: off (K)', 2200); }
+const DM_MODES = ['Realism', 'Cel / Anime', 'Off'];
+function demoMode(m) { DM.mode = m; DM.style = m === 1 ? 1 : 0; DM.styleAuto = 0; TUNE.fxStyle = DM.style; DM.ts = DM.style; tip('Look: ' + DM_MODES[m] + ' (K: ' + DM_MODES[(m + 1) % 3] + ' next)', 2200); }
+function demoStyle() { demoMode((DM.mode + 1) % 3); }
 /* the governor: the frame-time resolution scale (S) already trades pixels for speed; this adds two more steps. The cel shade drops out first if the rate stays low, then the vertex budget
    (how far and how dense the rocks reach) steps down; both come back when the frame rate holds. Pressing K takes the style out of the governor's hands. */
 function demoTick(dt) {
-  FS.tick(dt); if (TUNE.fxStyle !== DM.ts) { if (DM.ts === undefined) DM.ts = TUNE.fxStyle; else { DM.style = TUNE.fxStyle ? 1 : 0; DM.styleAuto = 0; DM.ts = TUNE.fxStyle; } }   /* the F9 style switch takes the style out of the governor's hands, like K */
+  FS.tick(dt); if (TUNE.fxStyle !== DM.ts) { if (DM.ts === undefined) DM.ts = TUNE.fxStyle; else { DM.style = TUNE.fxStyle ? 1 : 0; DM.mode = DM.style ? 1 : 0; DM.styleAuto = 0; DM.ts = TUNE.fxStyle; } }   /* the F9 style switch takes the style out of the governor's hands, like K */
   DM.sv += ((DM.style ? 1 : 0) - DM.sv) * Math.min(1, dt * 5);
   if (!flying() || document.hidden || !fps) return;
-  if (fps < 44) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 56) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
-  if (DM.slowT > 3 && DM.rl > 0 && S <= .8) { DM.slowT = 0; DM.rl--; evLog('Slow · realism pack step ' + DM.rl); }
-  else if (DM.slowT > 6 && S <= .62) { DM.slowT = 0; if (DM.styleAuto && DM.style) { DM.style = 0; TUNE.fxStyle = DM.ts = 0; } else if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
-  else if (DM.goodT > 12 && S >= .98) { DM.goodT = 0; if (DM.rl < 2) DM.rl++; else if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } else if (DM.styleAuto && !DM.style && !DM.styleOff) { DM.style = 1; TUNE.fxStyle = DM.ts = 1; } }
+  DM.fl += dt; if (DM.fl < 25) return;   /* no stepping in the first 25 s of flight: the loading hitches are not the player's frame rate */
+  if (fps < 40) { DM.slowT += dt; DM.goodT = 0; } else if (fps > 52) { DM.goodT += dt; DM.slowT = 0; } else { DM.slowT = 0; DM.goodT = 0; }
+  if (DM.slowT > 5 && DM.rl > 0 && S <= .75) { DM.slowT = 0; DM.rl--; evLog('Slow · realism pack step ' + DM.rl); }
+  else if (DM.slowT > 8 && S <= .62) { DM.slowT = 0; if (DM.vb > 5e6) { DM.vb = Math.max(5e6, DM.vb * .8); VBUD = DM.vb; } }
+  else if (DM.goodT > 10 && S >= .9) { DM.goodT = 0; if (DM.rl < 2) { DM.rl++; evLog('Fast · realism pack step ' + DM.rl); } else if (DM.vb < 13e6) { DM.vb = Math.min(13e6, DM.vb * 1.15); VBUD = DM.vb; } }
 }
 /* demo: the report (F8): what was changed in the tuning panel, the load times and any hitches, with a copy button */
 let dmrEl = null;
 function demoReportText() {
   const o = {}; for (const d of TUNE_DEF) if (TUNE[d[0]] !== d[6]) o[d[0]] = TUNE[d[0]];
   const L = EVLOG.filter((e) => /^(Load|Hitch|Pause|Graphics|Slow)/.test(e[1])).slice(0, 40).map((e) => e[1]);
-  return `Infinite End report · ${BUILD}\nQuality level ${LV} · scale ${(+S).toFixed(2)} · ${Math.round(fps || 0)} fps · vertex budget ${(VBUD / 1e6).toFixed(1)}M · style ${DM.style ? 'on' : 'off'}\nTuning changed from defaults:\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + '\nLoad and hitches:\n' + (L.length ? L.join('\n') : '(none)');
+  return `Infinite End report · ${BUILD}\nQuality level ${LV} · scale ${(+S).toFixed(2)} · ${Math.round(fps || 0)} fps · vertex budget ${(VBUD / 1e6).toFixed(1)}M · look ${DM_MODES[DM.mode]} · pack level ${DM.rl}\nTuning changed from defaults:\n` + (Object.keys(o).length ? JSON.stringify(o, null, 1) : '(all defaults)') + '\nLoad and hitches:\n' + (L.length ? L.join('\n') : '(none)');
 }
 function demoReport() {
   if (dmrEl) { dmrEl.remove(); dmrEl = null; if (flying() && !xr && matchMedia('(pointer:fine)').matches) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} } return; }
@@ -8954,58 +8978,129 @@ function demoPick() {
   }
   return [[0, 0, 0], 0];
 }
-/* the demo pilot flies a loop: launch or air cruise, a boosted climb out of the atmosphere, space with boost bursts and rock shooting, hyperlight to a world, planetfall, and round again */
-function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.t.toFixed(1), st]); if (A.log.length > 60) A.log.shift(); A.st = st; A.sT = 0; A.dur = 40 + Math.random() * 25; A.fi = 0; A.bo = 0; A.hlSeen = 0; A.kills0 = broken; }
+/* v1.06: missions are data: a list of steps with a type and parameters ([lo, hi] ranges are rolled when a mission is planned). The pilot plans one, flies its steps in order with a visible marker, then plans the next. The same list format can drive missions for a human player. */
+const MIS_TPL = [
+  { name: 'Rock sweep', at: 'space', steps: [{ t: 'fly', d: [1600, 2800] }, { t: 'shoot', n: [2, 4] }, { t: 'fly', d: [1200, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Hop and hunt', at: 'space', steps: [{ t: 'shoot', n: [2, 4] }, { t: 'hyper', to: 'place' }, { t: 'fly', d: [1400, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Sky run', at: 'air', steps: [{ t: 'cruise', s: [14, 24] }, { t: 'exit' }, { t: 'fly', d: [1500, 2600] }, { t: 'shoot', n: [2, 4] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Lift-off', at: 'ground', steps: [{ t: 'sit', s: 4 }, { t: 'launch' }, { t: 'shoot', n: [2, 3] }, { t: 'fly', d: [1500, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] }
+];
+const misRoll = (v) => (Array.isArray(v) ? Math.round((v[0] + Math.random() * (v[1] - v[0])) * 10) / 10 : v);
+function misPlan(def) {
+  const ctx = SYS.atm ? (hvOn ? 'ground' : 'air') : 'space', L = MIS_TPL.filter((m) => m.at === ctx), d = def || L[(Math.random() * L.length) | 0] || MIS_TPL[0];
+  const steps = d.steps.map((s) => { const o = {}; for (const k in s) o[k] = k === 't' || k === 'to' ? s[k] : misRoll(s[k]); if (o.n) o.n = Math.round(o.n); return o; });
+  MIS.cur = { name: d.name, steps, i: 0 }; MIS.n++; MIS.mark = null; MIS.pk = -1; MIS.log.push([+(DM.ai.t || 0).toFixed(1), 'mission', d.name]); if (MIS.log.length > 80) MIS.log.shift(); return MIS.cur;
+}
+function misStepText() {
+  const m = MIS.cur; if (!m) return ''; const s = m.steps[m.i]; if (!s) return '';
+  const mk = MIS.mark ? ' · ' + (Math.hypot(MIS.mark.x - px, MIS.mark.y - py, MIS.mark.z - pz) / 1000).toFixed(1) + ' km' : '';
+  return ({ sit: 'Systems check', launch: 'Launch to space', exit: 'Boost climb out of the atmosphere', cruise: 'Low cruise under the cloud deck', fly: 'Fly to the waypoint' + mk, shoot: 'Shoot rocks ' + Math.min(s.n, Math.max(0, broken - (s.k0 || 0))) + '/' + s.n + mk, hyper: 'Hyperlight to ' + (s.to === 'planet' ? 'the world ahead' : 'another place'), land: SYS.atm ? 'Land at the marked spot' + mk : 'Fall to the world' })[s.t] || s.t;
+}
+function misMark(name, x, y, z) { const k = MIS.mark; if (k && k.name === name) { k.x = x; k.y = y; k.z = z; } else MIS.mark = { id: 'mis', name, kind: 'wp', x, y, z }; navId = 'mis'; navAuto = 0; }
 function demoPlanet() {
   const L = SYS.locs.filter((l) => l.atm && contK((SYS.pk || [])[l.atm - 1]) && sysP && sysP[l.atm - 1]); if (!L.length) return -1;
   const far = L.filter((l) => l.atm - 1 !== DM.ai.pk); const c = far.length ? far : L; return c[(Math.random() * c.length) | 0].atm - 1;
 }
-function demoTurn(dx, dy, dz, k) {
+/* error from the nose to a direction: yaw (right is positive), pitch (nose down is positive) and the angle between, all in radians */
+function demoTurn(dx, dy, dz) {
   const ex = dx * sRx + dy * sRy + dz * sRz, ey = dx * sUx + dy * sUy + dz * sUz, ez = dx * sFx + dy * sFy + dz * sFz;
-  return [Math.max(-1, Math.min(1, Math.atan2(ex, ez) * k)), Math.max(-1, Math.min(1, -Math.atan2(ey, Math.hypot(ex, ez)) * k)), Math.atan2(Math.hypot(ex, ey), ez)];
+  return [Math.atan2(ex, ez), -Math.atan2(ey, Math.hypot(ex, ez)), Math.atan2(Math.hypot(ex, ey), ez)];
 }
+const dClamp = (v, m) => (v > m ? m : v < -m ? -m : v);
+const dSmooth = (st, tg, dt, w) => { st.v += (w * w * (tg - st.x) - 2 * w * st.v) * dt; st.x += st.v * dt; };
+function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.t.toFixed(1), st]); if (A.log.length > 80) A.log.shift(); A.st = st; }
 function demoAi(dt) {
-  const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
-  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (!SYS.atm && !hl) FL.aimRock(1000); else FL.AIM.d = 0; } catch {} }
-  if (!A.st) demoSet(SYS.atm ? (hvOn ? 'ground' : 'air') : 'space');
-  A.fi = 0; A.bo = 0; A.sw = 1;
-  if (SYS.atm && (A.st === 'space' || A.st === 'warp' || A.st === 'fall')) demoSet('air');
-  else if (!SYS.atm && (A.st === 'air' || A.st === 'ground')) demoSet('space');
-  if (A.st === 'ground') { if (!hvOn) demoSet('air'); else if (A.sT > 4 && !launchT) { try { groundLaunch(); } catch {} } return; }
-  if (hl) { A.hlSeen = 1; return; }
-  if (A.st === 'warp' && A.hlSeen) demoSet('fall');
-  if (launchT > tm && SYS.atm) { A.sT = 0; return; }
-  const cl = FL.CL, ai = FL.AIM, st = A.st; let ax = 0, ay = 0, tg = .45;
-  const wander = () => { ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .14 * Math.sin(A.t * .09 + A.ph)) * 1.5)); };
-  if (st === 'air') {
-    const alt = hasTerr() ? py - tGround(px, pz) : py - TGB; A.pk = SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].atm - 1 : A.pk;
-    if (A.sT < 20 && !exCommit) {
-      const pw = Math.max(-.4, Math.min(.45, (1800 - alt) * .0006)); wander(); ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5)); tg = .55; A.bo = A.sT > 9 && A.sT < 16 ? 1 : 0;
-    } else { ax = .12 * Math.sin(A.t * .3 + A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .78) * 1.6)); tg = 1; A.bo = 1; }
-    if (A.sT > 150) demoSet('air');
-  } else if (st === 'space') {
-    A.bo = A.sT % 16 > 12.5 && !ai.d ? 1 : 0; tg = .5; wander();
-    if (A.bo) tg = .9;
-    if (ai.d) {
-      const t = demoTurn(ai.x, ai.y, ai.z, 7); ax = t[0]; ay = t[1]; A.ang = t[2]; A.sw = 2.4; tg = ai.d > 520 ? .45 : cl[0] < .25 ? .12 : .3; A.bo = 0;
-      if (t[2] < Math.max(.03, ai.r / ai.d * 1.1) && ai.d < 600 && A.sT % 3.2 < 2.1) A.fi = 1;
-    }
-    if (cl && cl[0] < .05) { ax = cl[1] < cl[2] ? .8 : -.8; ay = -.3; tg = .15; A.bo = 0; A.fi = 0; }
-    if (A.sT > A.dur && cl[0] > .3) { A.pk = A.pk == null ? -1 : A.pk; const k = demoPlanet(); if (k >= 0) { A.k = k; navId = 'p' + k; navAuto = 0; manT = tm; demoSet('warp'); } else A.sT = 0; }
-  } else if (st === 'warp') {
-    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; tg = .3; navId = 'p' + k; navAuto = 0;
-    if (t[2] < .12 && !jumpTo && !entLock && A.sT > 2) { if (SP.n[1] < 1) { SP.n[1] = 1; } try { hlKey(); } catch {} if (!hl) demoSet('fall'); }
-    if (A.sT > 20) demoSet('fall');
-  } else if (st === 'fall') {
-    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; navId = 'p' + k; navAuto = 0; tg = 1;
-    A.bo = t[2] < .2 && !entLock ? 1 : 0; if (A.sT > 120) demoSet('space');
+  dt = Math.min(dt, .05); const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
+  const spc = !SYS.atm;
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (spc && !hl) { FL.aimRock(1000, A.lk); A.lk = FL.AIM.d ? [px + FL.AIM.x, py + FL.AIM.y, pz + FL.AIM.z] : 0; A.aT = A.t; } else { FL.AIM.d = 0; A.lk = 0; } } catch {} }
+  const m = MIS.cur || misPlan(), cl = FL.CL, ai = FL.AIM, c0 = cl ? cl[0] : 1, hh = py - TGB, CB = TCLOUD - TGB;
+  const s = m.steps[m.i]; if (!s) { misPlan(); return; }
+  if (!s.on) { s.on = 1; A.sT = 0; s.t0 = A.t; A.hlSeen = 0; if (s.t === 'shoot') s.k0 = broken; if (s.t === 'fly' && spc) { const a = (Math.random() - .5) * 1.4, e = (Math.random() - .5) * .5, ce = Math.cos(e), dd = misRoll(s.d || 1800); s.m = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * ce * dd + sUx * Math.sin(e) * dd, py + (sFy * Math.cos(a) + sRy * Math.sin(a)) * ce * dd + sUy * Math.sin(e) * dd, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * ce * dd + sUz * Math.sin(e) * dd]; } if (s.t === 'launch') { try { groundLaunch(); } catch {} } m.log = (m.log || 0) + 1; demoSet(s.t); }
+  if (hl) { A.hlSeen = 1; A.hs = 1; A.fiOn = 0; A.boOn = 0; return; }
+  const o = { ax: 0, ay: 0, tg: A.tgH ? A.tgH.v : .45, bo: 0, fi: 0, ph: 0, urgent: 0 };
+  let done = false; const lim = { y: .55, p: .4 };
+  const weave = (k) => { o.ax = .16 * Math.sin(A.t * .11 + A.ph) + .07 * Math.sin(A.t * .29 + 2 * A.ph); o.ay = dClamp((pitch - .1 * Math.sin(A.t * .07 + A.ph)) * (k || .8), .3); };
+  const goto = (x, y, z, k) => { const t = demoTurn(x, y, z); o.ax = dClamp(t[0] * k, lim.y); o.ay = dClamp(t[1] * k, lim.p); return t[2]; };
+  if (s.t === 'sit') { if (!hvOn || A.sT > s.s) done = true; }
+  else if (s.t === 'launch') { if (!SYS.atm || A.sT > 100) done = true; else if (!hvOn && launchT <= tm) done = true; else if (hvOn && launchT <= tm && A.sT > 3) { try { groundLaunch(); } catch {} } }
+  else if (launchT > tm && SYS.atm) { A.sT = Math.min(A.sT, 1); }
+  else if (s.t === 'exit') {
+    if (!SYS.atm) done = true;
+    else if (hvOn) { if (launchT <= tm) { try { groundLaunch(); } catch {} } }
+    else { o.ax = .1 * Math.sin(A.t * .3 + A.ph); o.ay = dClamp((pitch - .85) * 1.2, .35); o.tg = 1; o.bo = 1; if (A.sT > 160) done = true; }
   }
-  if (st !== 'space' && st !== 'warp' && st !== 'fall' && !SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; }
-  yaw += YS() * curve(ax) * dt * 1.9 * A.sw; pitch -= IY() * curve(ay) * dt * 1.6 * A.sw; dyaw += curve(ax) * dt * 1.9 * A.sw;
-  A.tg = tg; thr += (tg - thr) * Math.min(1, dt * (st === 'fall' || st === 'air' && tg > .9 ? 1.6 : .6));
+  else if (s.t === 'cruise') {
+    if (!SYS.atm) done = true;
+    else if (hh > CB - 700) { o.ax = .12 * Math.sin(A.t * .2 + A.ph); o.ay = dClamp((pitch + .5) * 1.1, .35); o.tg = .9; }
+    else { s.c = (s.c || 0) + dt; const alt = hasTerr() ? py - tGround(px, pz) : 1800; weave(); o.ay = dClamp((pitch - dClamp((1800 - alt) * .0006, .4)) * 1.1, .35); o.tg = .55; o.bo = s.c > 8 && s.c < 15 ? 1 : 0; if (s.c > s.s) done = true; }
+    if (A.sT > 150) done = true;
+  }
+  else if (s.t === 'fly') {
+    if (!spc || !s.m) done = true;
+    else { const dx = s.m[0] - px, dy = s.m[1] - py, dz = s.m[2] - pz, d = Math.hypot(dx, dy, dz); misMark('WAYPOINT', s.m[0], s.m[1], s.m[2]); const an = goto(dx, dy, dz, .8); o.tg = d > 700 ? .6 : .35; o.bo = d > 1300 && an < .25 ? 1 : 0; if (d < 130 || A.sT > 100) done = true; }
+  }
+  else if (s.t === 'shoot') {
+    if (!spc) done = true;
+    else {
+      const got = broken - s.k0, hp = A.t - (A.aT || 0);
+      if (ai.d) {
+        s.lost = 0; const rx = ai.x - vx * hp, ry = ai.y - vy * hp, rz = ai.z - vz * hp, d = Math.hypot(rx, ry, rz); misMark('TARGET ROCK', px + rx, py + ry, pz + rz); lim.y = .8; lim.p = .6; const an = goto(rx, ry, rz, 1.2);
+        o.tg = an > .4 ? .08 : d > 520 ? .45 : c0 < .25 ? .12 : .3; const on = Math.max(.03, ai.r / d * 1.1);
+        o.fi = (A.fiOn ? an < on * 3 : an < on) && d < 650 ? 1 : 0; A.dbg = [+an.toFixed(3), Math.round(d), +on.toFixed(3), c0];
+      } else { s.lost = (s.lost || 0) + dt; weave(); o.tg = .5; o.bo = A.sT % 20 > 15.5 && c0 > .5 ? 1 : 0;
+        if (s.lost > 7 && !s.w) { const a = (Math.random() - .5) * 2.2, dd = 1500; s.w = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * dd, py + sFy * dd * .3 + sUy * 0, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * dd]; }
+        if (s.w) { const dx = s.w[0] - px, dy = s.w[1] - py, dz = s.w[2] - pz, d = Math.hypot(dx, dy, dz); misMark('SEARCH', s.w[0], s.w[1], s.w[2]); goto(dx, dy, dz, .7); o.tg = .55; if (d < 150) { s.w = 0; s.lost = 0; } } }
+      if (got >= s.n || A.sT > 120) done = true;
+    }
+  }
+  else if (s.t === 'hyper') {
+    if (!spc) done = true;
+    else {
+      if (s.k == null) { if (s.to === 'place') { const I = SYS.locs.findIndex((l, i) => !l.atm && i !== SYS.loc && sysPL && sysPL[i]); s.k = I; s.loc0 = SYS.loc; } else { s.k = demoPlanet(); MIS.pk = s.k; } if (s.k < 0) s.k = -2; }
+      if (s.k === -2) done = true;
+      else if (!hl && !A.hs) {
+        let d; if (s.to === 'place') { const O = sysPL[s.k]; d = O ? [O[0] - sysO[0] - sysS[0], O[1] - sysO[1] - sysS[1], O[2] - sysO[2] - sysS[2]] : [sFx, sFy, sFz]; navId = 'L' + s.k; } else { d = [SYS.pl[s.k * 4], SYS.pl[s.k * 4 + 1], SYS.pl[s.k * 4 + 2]]; navId = 'p' + s.k; } navAuto = 0; MIS.mark = null;
+        const an = goto(d[0], d[1], d[2], 1); o.tg = .3;
+        if (an < .12 && !jumpTo && !entLock && A.sT > 2) { if (SP.n[1] < 1) SP.n[1] = 1; try { hlKey(); } catch {} if (!hl) done = true; }
+        if (A.sT > 25) done = true;
+      } else if (!hl && A.hs) { A.hs = 0; done = true; }
+      if (s.to === 'place' && SYS.loc !== s.loc0) done = true;
+    }
+  }
+  else if (s.t === 'land') {
+    if (hvOn) done = true;
+    else if (spc) {
+      if (s.k == null) { s.k = MIS.pk >= 0 && SYS.locs.some((l) => l.atm === MIS.pk + 1) ? MIS.pk : demoPlanet(); MIS.pk = s.k; }
+      if (s.k < 0) done = true;
+      else { const d = [SYS.pl[s.k * 4], SYS.pl[s.k * 4 + 1], SYS.pl[s.k * 4 + 2]]; navId = 'p' + s.k; navAuto = 0; MIS.mark = null; const an = goto(d[0], d[1], d[2], 1); o.tg = 1; o.bo = an < .2 && !entLock ? 1 : 0; if (A.sT > 170) done = true; }
+    } else {
+      const alt = hasTerr() ? py - tGround(px, pz) : 800;
+      if (!s.sp && alt > 1500) { o.ax = .1 * Math.sin(A.t * .25 + A.ph); o.ay = dClamp((pitch + .6) * 1.1, .35); o.tg = 1; }
+      else {
+        if (!s.sp) { const b = Math.atan2(sFx, -sFz) + (Math.random() - .5) * 1; s.sp = [px + Math.sin(b) * 2200, pz - Math.cos(b) * 2200]; }
+        const g = hasTerr() ? tGround(s.sp[0], s.sp[1]) : py - 800, dx = s.sp[0] - px, dz = s.sp[1] - pz, dxz = Math.hypot(dx, dz), t = demoTurn(dx, 0, dz);
+        misMark('LANDING SPOT', s.sp[0], g + 12, s.sp[1]); o.ax = dClamp(t[0] * .8, .6);
+        const want = Math.atan2(-(alt - 25), Math.max(350, dxz)) * .9; o.ay = dClamp((pitch - want) * 1.2, .35); o.tg = alt > 600 ? .7 : dxz < 900 || alt < 200 ? .3 : .5;
+      }
+      if (A.sT > 200) done = true;
+    }
+  }
+  else done = true;
+  if (done) { s.on = 2; m.i++; MIS.mark = null; if (m.i >= m.steps.length) { MIS.log.push([+A.t.toFixed(1), 'done', m.name]); misPlan(); } else navAuto = s.t === 'fly' || s.t === 'shoot' || s.t === 'land' ? 1 : navAuto; A.sT = 0; return; }
+  if (spc && !hl && c0 < .05 && A.ev <= 0) { A.ev = 1.6; A.evd = cl[1] < cl[2] ? 1 : -1; }
+  if (A.ev > 0) { A.ev -= dt; o.ax = A.evd * .75; o.ay = -.25; o.tg = .15; o.bo = 0; o.fi = 0; o.urgent = 1; }
+  /* hysteresis: boost holds 2.5 s once on and waits 5 s before it can start again; the guns hold a burst for at least .7 s */
+  const bs = o.bo ? 1 : 0; if (o.urgent) A.boOn = 0; else if (bs !== A.boOn && A.t - A.boT > (bs ? 5 : 2.5)) { A.boOn = bs; A.boT = A.t; }
+  const fs = o.fi ? 1 : 0; if (fs !== A.fiOn && A.t - A.fiT > (fs ? .5 : .7)) { A.fiOn = fs; A.fiT = A.t; }
+  if (!A.tgH) A.tgH = { v: o.tg, t: A.t }; if (Math.abs(o.tg - A.tgH.v) > .1 && (A.t - A.tgH.t > 2.5 || o.urgent)) { A.tgH.v = o.tg; A.tgH.t = A.t; }
+  /* steering: the wanted turn rate goes through a critically damped filter, so it never jumps; yaw and pitch rates are capped */
+  const w = 3.2, Y = A.yf, P = A.pf; dSmooth(Y, o.ax, dt, w); dSmooth(P, o.ay, dt, w); Y.x = dClamp(Y.x, .9); P.x = dClamp(P.x, .6);
+  yaw += YS() * Y.x * dt; pitch -= IY() * P.x * dt; dyaw += Y.x * dt * .8;
+  A.dbg2 = [+o.ax.toFixed(2), +o.ay.toFixed(2), +Y.x.toFixed(2), +P.x.toFixed(2), +yaw.toFixed(2), +pitch.toFixed(2)];
+  thr += (A.tgH.v - thr) * (1 - Math.exp(-dt / 1.1)); A.tg = A.tgH.v; A.bo = A.boOn; A.fi = A.fiOn;
 }
 function demoTakeover() {
-  const A = DM.ai; if (!A.on) return; A.on = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
+  const A = DM.ai; if (!A.on) return; A.on = 0; MIS.mark = null; navAuto = 1; navT = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
   try { FL.finish(); } catch {}
   setTimeout(() => { if (flying() && !locked) steer = 1; }, 0);
 }
@@ -9014,18 +9109,19 @@ function demoStart() {
   const nt = document.createElement('div'); nt.id = 'dmn'; nt.innerHTML = 'Best on a desktop with a keyboard and mouse. It runs here, but it is made for a big screen. <b>×</b>'; nt.onclick = () => nt.remove(); document.body.appendChild(nt); DM.note = nt; if (!(mob || QUEST)) nt.style.display = 'none';
   const [sec, loc] = demoPick(); arrive(sec, loc, 1); introT = 0; yaw = Math.random() * 6.283; pitch = -.1; thr = .45; snap = 1;
   go(); setTimeout(() => { const f = () => { try { audio(); if (AC && AC.state === 'suspended') AC.resume(); } catch {} }; for (const t of ['pointerdown', 'keydown']) addEventListener(t, f, { passive: true }); }, 0);
-  setInterval(demoHint, 400);
+  setInterval(demoHint, 400); { const mb = document.createElement('div'); mb.id = 'dmm'; document.body.appendChild(mb); DM.mb = mb; }
   if (DM.embed) CFG.fs = 0;
   { const t = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || e.code === 'F5' || e.code === 'F12' || e.code === 'F11')) return; demoTakeover(); };
     for (const k of ['keydown', 'mousedown', 'wheel', 'touchstart']) addEventListener(k, t, { capture: true, passive: true });
     setInterval(() => { if (!DM.ai.on || !navigator.getGamepads) return; for (const g of navigator.getGamepads()) if (g && (g.buttons.some((b) => b.pressed) || g.axes.some((a) => Math.abs(a) > .25))) { demoTakeover(); break; } }, 100); }
 }
 function demoHint() {
+  if (DM.mb) { const on = flying() && DM.ai.on && !jpOpen && !invOpen && !DM.embed && MIS.cur, t = on ? 'MISSION · ' + MIS.cur.name + ' · step ' + (MIS.cur.i + 1) + '/' + MIS.cur.steps.length + ' · ' + misStepText() : ''; DM.mb.style.display = on ? 'block' : 'none'; if (DM.mb.textContent !== t) DM.mb.textContent = t; }
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
   e.style.display = fl && (DM.hintOn || DM.ai.on) && !DM.embed ? 'block' : 'none'; if (!fl) return;
   if (DM.ai.on) { const a = 'AI pilot flying · press any key or click to take over'; if (e.dataset.t !== a) { e.dataset.t = a; e.textContent = a; } return; }
   const t = ground ? 'GROUND · W drive · S brake / reverse · A D steer · Shift boost · E hop · G launch to space' : (SYS.atm ? 'W / S throttle · mouse steers · Shift boost · dive low to land · E rise · Q sink' : 'W / S throttle · mouse steers · Shift boost · G hyperlight · T target · J gate');
-  const u = t + '\nK style · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
+  const u = t + '\nK look (realism / cel / off) · H HUD · C cockpit · R radio · M mute · F9 tuning + filters · F8 report · F10 test panel · P hide this · Esc menu'; if (e.dataset.t !== u) { e.dataset.t = u; e.textContent = u; }
 }
 await step(1, 'The dark is ready');
 for (let i = 0; i < 50 && LDG.v < .995; i++) await new Promise((r) => setTimeout(r, 30));   /* let the figure reach 100% before the loader goes */
