@@ -161,6 +161,7 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #ver{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:500 11px/1 system-ui,sans-serif;letter-spacing:.2em;color:rgba(170,215,240,.45);display:none;z-index:9;pointer-events:none}
 body.m #ver{display:block}
 body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
+#dmm { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 5; font: 500 11px/1.4 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #bfe; opacity: .65; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #000; display: none; }
 #dmh { position: fixed; right: 14px; bottom: 10px; text-align: right; z-index: 5; max-width: min(92vw, 780px); font: 400 11px/1.5 system-ui, sans-serif; letter-spacing: .02em; color: #cfe; opacity: .5; white-space: pre-line; pointer-events: none; text-shadow: 0 1px 3px #000; display: none; }
 #dmr { position: fixed; right: 0; top: 0; width: 460px; max-width: 94vw; z-index: 71; padding: 12px; background: #050a12ee; color: #cfe7ee; font: 12px/1.4 system-ui, sans-serif; border-left: 1px solid #35f2d633; bottom: 0; }
 #dmr .th { display: flex; justify-content: space-between; letter-spacing: .12em; margin-bottom: 8px; } #dmr .th span { font-size: 10px; letter-spacing: 0; opacity: .7; }
@@ -429,7 +430,8 @@ const GR = (() => {
   R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
   return R;
 })();
-const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], dur: 50, k: -1, pk: -1, hlSeen: 0, kills0: 0 }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const DM = { ai: { on: 1, t: 0, ph: Math.random() * 6.283, cT: 0, bo: 0, tg: .5, st: '', sT: 0, fi: 0, log: [], pk: -1, hlSeen: 0, hs: 0, ev: 0, evd: 1, boOn: 0, boT: -99, fiOn: 0, fiT: -99, aT: 0, lk: -1, tgH: null, yf: { x: 0, v: 0 }, pf: { x: 0, v: 0 } }, embed: /[?&]embed=1\b/.test(location.search), ts: undefined, style: 0, mode: 0, fl: 0, sv: 0, styleAuto: 0, styleOff: 1, rl: 2, rlT: 0, hintOn: 1, slowT: 0, goodT: 0, vb: 13000000 };   /* demo state: style 1 = cel shade and outline */
+const MIS = { cur: null, mark: null, n: 0, log: [], pk: -1 };   /* demo: the mission list and its marker (see MIS_TPL) */
 for (const ev of ['visibilitychange', 'pagehide', 'pageshow', 'freeze', 'resume', 'blur', 'focus']) addEventListener(ev, () => { DG.vis = performance.now(); }, true);   /* a frame gap that spans one of these is a pause, not a hitch */
 /* ===== demo: the filter stack. The post chain is an ordered list of entries; each one reads its sliders and writes its slots in one small uniform block (uQ[0..7]) that the composite
    pass reads, in the same order. A new frame-level effect (an AI-chosen parameter set, a screen-space overlay) is one more entry here plus its lines in COMP_F: slots 24..27 are an open
@@ -3089,6 +3091,7 @@ function navBuild() {
   { const b = NPCS.find((a) => a.bounty); if (b && !N.some((n) => n.npc === b)) N.push({ id: 'n' + b.i, name: ('RAIDER ' + b.name).toUpperCase(), kind: 'ship', x: b.x, y: b.y, z: b.z, npc: b }); }
   lifeScan(N); [[RV[0], 'RING STATION'], [RV[1], 'SPIRE STATION'], [RV[2], 'HUB STATION'], [RV[3], 'SHIPYARD']].forEach(([L, nm], i) => { const r = nearInst(L, LR); if (r[0] < 9000 * 9000) N.push({ id: 'stn' + i, name: nm, kind: 'station', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
   ['MENDER SWARM', 'SIPHON SWARM', 'SPARK SWARM'].forEach((nm, k) => { const r = swN[k]; if (r && r[0] < 6000 * 6000) N.push({ id: 'sw' + k, name: nm, kind: 'swarm', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
+  if (MIS.mark) N.push(MIS.mark);
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : (ST.spice || 0) < 6 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
@@ -6609,7 +6612,7 @@ function deckPush(dt, fly) {
   if (!dkS) dkS = py - lo < hi - py ? -1 : 1;
   const sl = Math.abs(vy) < 130 || (vy > 0 ? 1 : -1) !== dkS;
   dkT = sl ? dkT + dt : Math.max(0, dkT - dt * 2);
-  const want = dkT > 1.5 ? Math.min(1, (dkT - 1.5) / 2.5) * 260 : 0;
+  const want = dkT > 1.2 ? Math.min(1, (dkT - 1.2) / 2) * 420 : 0;
   dkV += (want - dkV) * Math.min(1, dt * 1.5);
   if (dkV > 3) { py += dkS * dkV * dt; if (dkS * vy < dkV * .6) vy = dkS * dkV * .6; if (tm > dkTip) { dkTip = tm + 12; tip('Pushing through the cloud deck', 2500); } }
 }
@@ -8422,9 +8425,9 @@ var FL = !DGT ? null : (() => {
     return CL;
   }
   /* demo pilot: the best rock to shoot, the nearest one in a forward cone, as a ship-relative offset (x y z in world axes, r radius, d distance) */
-  const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0 };
-  function aimRock(rng) {
-    let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0; const Ls = SHOOT;
+  const AIM = { d: 0, x: 0, y: 0, z: 0, r: 0, id: -1 };
+  function aimRock(rng, lock) {
+    let bs = 1e9, bd = 0, bx = 0, by = 0, bz = 0, br = 0, bi = -1, ld = 0, lx = 0, ly = 0, lz = 0, lr = 0; const Ls = SHOOT;
     for (let li = 0; li < Ls.length; li++) {
       const L = Ls[li]; if (LMV.includes(L)) continue;
       const D = L.d, C = L.C, N = L.N, Hh = N / 2, mx = L.mx, my = L.my, mz = L.mz, fx = L.fx, fy = L.fy, fz = L.fz;
@@ -8432,11 +8435,14 @@ var FL = !DGT ? null : (() => {
         const size = D[q + 3]; if (size < 2.5) continue;
         const x = (((D[q] - mx + Hh) % N + N) % N - Hh + D[q + 4]) * C - fx, y = (((D[q + 1] - my + Hh) % N + N) % N - Hh + D[q + 5]) * C - fy, z = (((D[q + 2] - mz + Hh) % N + N) % N - Hh + D[q + 6]) * C - fz;
         const d = Math.hypot(x, y, z), r = size * .84 + 1.4; if (d > rng + r || d < 70) continue;
-        const ca = (x * sFx + y * sFy + z * sFz) / d; if (ca < .5) continue;
-        const sc = d * (2.2 - ca); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; }
+        const ca = (x * sFx + y * sFy + z * sFz) / d, id = li * 1e8 + q;
+        if (id === lock && ca > .25) { ld = d; lx = x; ly = y; lz = z; lr = r; }
+        if (ca < .5) continue;
+        const sc = d * (2.2 - ca); if (sc < bs) { bs = sc; bd = d; bx = x; by = y; bz = z; br = r; bi = id; }
       }
     }
-    AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; return AIM;
+    if (ld) { bd = ld; bx = lx; by = ly; bz = lz; br = lr; bi = lock; }
+    AIM.d = bd; AIM.x = bx; AIM.y = by; AIM.z = bz; AIM.r = br; AIM.id = bi; return AIM;
   }
   const o = { rec: 0, rp: 0, up: DGT && !TEST, idle: 20, att: 0, stm: null, srv: null, err: 0, nS: 0, last: null };
   let fr = null, acc = 0, ns = 0, idleT = 0, pollT = 0, pq = [0, 0, 0, 1], lastFl = 0, lastCfg = '', lastW = -1, lastRd = null, lastPl = null;
@@ -8972,58 +8978,125 @@ function demoPick() {
   }
   return [[0, 0, 0], 0];
 }
-/* the demo pilot flies a loop: launch or air cruise, a boosted climb out of the atmosphere, space with boost bursts and rock shooting, hyperlight to a world, planetfall, and round again */
-function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.t.toFixed(1), st]); if (A.log.length > 60) A.log.shift(); A.st = st; A.sT = 0; A.dur = 40 + Math.random() * 25; A.fi = 0; A.bo = 0; A.hlSeen = 0; A.kills0 = broken; }
+/* v1.06: missions are data: a list of steps with a type and parameters ([lo, hi] ranges are rolled when a mission is planned). The pilot plans one, flies its steps in order with a visible marker, then plans the next. The same list format can drive missions for a human player. */
+const MIS_TPL = [
+  { name: 'Rock sweep', at: 'space', steps: [{ t: 'fly', d: [1600, 2800] }, { t: 'shoot', n: [2, 4] }, { t: 'fly', d: [1200, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Hop and hunt', at: 'space', steps: [{ t: 'shoot', n: [2, 4] }, { t: 'hyper', to: 'place' }, { t: 'fly', d: [1400, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Sky run', at: 'air', steps: [{ t: 'cruise', s: [14, 24] }, { t: 'exit' }, { t: 'fly', d: [1500, 2600] }, { t: 'shoot', n: [2, 4] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] },
+  { name: 'Lift-off', at: 'ground', steps: [{ t: 'sit', s: 4 }, { t: 'launch' }, { t: 'shoot', n: [2, 3] }, { t: 'fly', d: [1500, 2400] }, { t: 'shoot', n: [2, 3] }, { t: 'hyper', to: 'planet' }, { t: 'land' }] }
+];
+const misRoll = (v) => (Array.isArray(v) ? Math.round((v[0] + Math.random() * (v[1] - v[0])) * 10) / 10 : v);
+function misPlan(def) {
+  const ctx = SYS.atm ? (hvOn ? 'ground' : 'air') : 'space', L = MIS_TPL.filter((m) => m.at === ctx), d = def || L[(Math.random() * L.length) | 0] || MIS_TPL[0];
+  const steps = d.steps.map((s) => { const o = {}; for (const k in s) o[k] = k === 't' || k === 'to' ? s[k] : misRoll(s[k]); if (o.n) o.n = Math.round(o.n); return o; });
+  MIS.cur = { name: d.name, steps, i: 0 }; MIS.n++; MIS.mark = null; MIS.pk = -1; MIS.log.push([+(DM.ai.t || 0).toFixed(1), 'mission', d.name]); if (MIS.log.length > 80) MIS.log.shift(); return MIS.cur;
+}
+function misStepText() {
+  const m = MIS.cur; if (!m) return ''; const s = m.steps[m.i]; if (!s) return '';
+  const mk = MIS.mark ? ' · ' + (Math.hypot(MIS.mark.x - px, MIS.mark.y - py, MIS.mark.z - pz) / 1000).toFixed(1) + ' km' : '';
+  return ({ sit: 'Systems check', launch: 'Launch to space', exit: 'Boost climb out of the atmosphere', cruise: 'Low cruise under the cloud deck', fly: 'Fly to the waypoint' + mk, shoot: 'Shoot rocks ' + Math.min(s.n, Math.max(0, broken - (s.k0 || 0))) + '/' + s.n + mk, hyper: 'Hyperlight to ' + (s.to === 'planet' ? 'the world ahead' : 'another place'), land: SYS.atm ? 'Land at the marked spot' + mk : 'Fall to the world' })[s.t] || s.t;
+}
+function misMark(name, x, y, z) { const k = MIS.mark; if (k && k.name === name) { k.x = x; k.y = y; k.z = z; } else MIS.mark = { id: 'mis', name, kind: 'wp', x, y, z }; navId = 'mis'; navAuto = 0; }
 function demoPlanet() {
   const L = SYS.locs.filter((l) => l.atm && contK((SYS.pk || [])[l.atm - 1]) && sysP && sysP[l.atm - 1]); if (!L.length) return -1;
   const far = L.filter((l) => l.atm - 1 !== DM.ai.pk); const c = far.length ? far : L; return c[(Math.random() * c.length) | 0].atm - 1;
 }
-function demoTurn(dx, dy, dz, k) {
+/* error from the nose to a direction: yaw (right is positive), pitch (nose down is positive) and the angle between, all in radians */
+function demoTurn(dx, dy, dz) {
   const ex = dx * sRx + dy * sRy + dz * sRz, ey = dx * sUx + dy * sUy + dz * sUz, ez = dx * sFx + dy * sFy + dz * sFz;
-  return [Math.max(-1, Math.min(1, Math.atan2(ex, ez) * k)), Math.max(-1, Math.min(1, -Math.atan2(ey, Math.hypot(ex, ez)) * k)), Math.atan2(Math.hypot(ex, ey), ez)];
+  return [Math.atan2(ex, ez), -Math.atan2(ey, Math.hypot(ex, ez)), Math.atan2(Math.hypot(ex, ey), ez)];
 }
+const dClamp = (v, m) => (v > m ? m : v < -m ? -m : v);
+const dSmooth = (st, tg, dt, w) => { st.v += (w * w * (tg - st.x) - 2 * w * st.v) * dt; st.x += st.v * dt; };
+function demoSet(st) { const A = DM.ai; if (A.st === st) return; A.log.push([+A.t.toFixed(1), st]); if (A.log.length > 80) A.log.shift(); A.st = st; }
 function demoAi(dt) {
-  const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
-  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (!SYS.atm && !hl) FL.aimRock(1000); else FL.AIM.d = 0; } catch {} }
-  if (!A.st) demoSet(SYS.atm ? (hvOn ? 'ground' : 'air') : 'space');
-  A.fi = 0; A.bo = 0; A.sw = 1;
-  if (SYS.atm && (A.st === 'space' || A.st === 'warp' || A.st === 'fall')) demoSet('air');
-  else if (!SYS.atm && (A.st === 'air' || A.st === 'ground')) demoSet('space');
-  if (A.st === 'ground') { if (!hvOn) demoSet('air'); else if (A.sT > 4 && !launchT) { try { groundLaunch(); } catch {} } return; }
-  if (hl) { A.hlSeen = 1; return; }
-  if (A.st === 'warp' && A.hlSeen) demoSet('fall');
-  if (launchT > tm && SYS.atm) { A.sT = 0; return; }
-  const cl = FL.CL, ai = FL.AIM, st = A.st; let ax = 0, ay = 0, tg = .45;
-  const wander = () => { ax = .3 * Math.sin(A.t * .13 + A.ph) + .12 * Math.sin(A.t * .37 + 2 * A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .14 * Math.sin(A.t * .09 + A.ph)) * 1.5)); };
-  if (st === 'air') {
-    const alt = hasTerr() ? py - tGround(px, pz) : py - TGB; A.pk = SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].atm - 1 : A.pk;
-    if (A.sT < 20 && !exCommit) {
-      const pw = Math.max(-.4, Math.min(.45, (1800 - alt) * .0006)); wander(); ay = Math.max(-.6, Math.min(.6, (pitch - pw) * 1.5)); tg = .55; A.bo = A.sT > 9 && A.sT < 16 ? 1 : 0;
-    } else { ax = .12 * Math.sin(A.t * .3 + A.ph); ay = Math.max(-.6, Math.min(.6, (pitch - .78) * 1.6)); tg = 1; A.bo = 1; }
-    if (A.sT > 150) demoSet('air');
-  } else if (st === 'space') {
-    A.bo = A.sT % 16 > 12.5 && !ai.d ? 1 : 0; tg = .5; wander();
-    if (A.bo) tg = .9;
-    if (ai.d) {
-      const t = demoTurn(ai.x, ai.y, ai.z, 7); ax = t[0]; ay = t[1]; A.ang = t[2]; A.sw = 2.4; tg = ai.d > 520 ? .45 : cl[0] < .25 ? .12 : .3; A.bo = 0;
-      if (t[2] < Math.max(.03, ai.r / ai.d * 1.1) && ai.d < 600 && A.sT % 3.2 < 2.1) A.fi = 1;
-    }
-    if (cl && cl[0] < .05) { ax = cl[1] < cl[2] ? .8 : -.8; ay = -.3; tg = .15; A.bo = 0; A.fi = 0; }
-    if (A.sT > A.dur && cl[0] > .3) { A.pk = A.pk == null ? -1 : A.pk; const k = demoPlanet(); if (k >= 0) { A.k = k; navId = 'p' + k; navAuto = 0; manT = tm; demoSet('warp'); } else A.sT = 0; }
-  } else if (st === 'warp') {
-    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; tg = .3; navId = 'p' + k; navAuto = 0;
-    if (t[2] < .12 && !jumpTo && !entLock && A.sT > 2) { if (SP.n[1] < 1) { SP.n[1] = 1; } try { hlKey(); } catch {} if (!hl) demoSet('fall'); }
-    if (A.sT > 20) demoSet('fall');
-  } else if (st === 'fall') {
-    const k = A.k, d = [SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]], t = demoTurn(d[0], d[1], d[2], 2.4); ax = t[0]; ay = t[1]; navId = 'p' + k; navAuto = 0; tg = 1;
-    A.bo = t[2] < .2 && !entLock ? 1 : 0; if (A.sT > 120) demoSet('space');
+  dt = Math.min(dt, .05); const A = DM.ai; A.t += dt; A.sT += dt; if (FL.cur && FL.cur.pilot !== 'ai') FL.cur.pilot = 'ai';
+  const spc = !SYS.atm;
+  if ((A.cT -= dt) < 0) { A.cT = .25; try { FL.clearance(); if (spc && !hl) { FL.aimRock(1000, A.lk); A.lk = FL.AIM.d ? FL.AIM.id : -1; A.aT = A.t; } else { FL.AIM.d = 0; A.lk = -1; } } catch {} }
+  const m = MIS.cur || misPlan(), cl = FL.CL, ai = FL.AIM, c0 = cl ? cl[0] : 1, hh = py - TGB, CB = TCLOUD - TGB;
+  const s = m.steps[m.i]; if (!s) { misPlan(); return; }
+  if (!s.on) { s.on = 1; A.sT = 0; s.t0 = A.t; A.hlSeen = 0; if (s.t === 'shoot') s.k0 = broken; if (s.t === 'fly' && spc) { const a = (Math.random() - .5) * 1.4, e = (Math.random() - .5) * .5, ce = Math.cos(e), dd = misRoll(s.d || 1800); s.m = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * ce * dd + sUx * Math.sin(e) * dd, py + (sFy * Math.cos(a) + sRy * Math.sin(a)) * ce * dd + sUy * Math.sin(e) * dd, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * ce * dd + sUz * Math.sin(e) * dd]; } if (s.t === 'launch') { try { groundLaunch(); } catch {} } m.log = (m.log || 0) + 1; demoSet(s.t); }
+  if (hl) { A.hlSeen = 1; A.hs = 1; A.fiOn = 0; A.boOn = 0; return; }
+  const o = { ax: 0, ay: 0, tg: A.tgH ? A.tgH.v : .45, bo: 0, fi: 0, ph: 0, urgent: 0 };
+  let done = false; const lim = { y: .55, p: .4 };
+  const weave = (k) => { o.ax = .16 * Math.sin(A.t * .11 + A.ph) + .07 * Math.sin(A.t * .29 + 2 * A.ph); o.ay = dClamp((pitch - .1 * Math.sin(A.t * .07 + A.ph)) * (k || .8), .3); };
+  const goto = (x, y, z, k) => { const t = demoTurn(x, y, z); o.ax = dClamp(t[0] * k, lim.y); o.ay = dClamp(t[1] * k, lim.p); return t[2]; };
+  if (s.t === 'sit') { if (!hvOn || A.sT > s.s) done = true; }
+  else if (s.t === 'launch') { if (!SYS.atm || A.sT > 100) done = true; else if (!hvOn && launchT <= tm) done = true; else if (hvOn && launchT <= tm && A.sT > 3) { try { groundLaunch(); } catch {} } }
+  else if (launchT > tm && SYS.atm) { A.sT = Math.min(A.sT, 1); }
+  else if (s.t === 'exit') {
+    if (!SYS.atm) done = true;
+    else if (hvOn) { if (launchT <= tm) { try { groundLaunch(); } catch {} } }
+    else { o.ax = .1 * Math.sin(A.t * .3 + A.ph); o.ay = dClamp((pitch - .85) * 1.2, .35); o.tg = 1; o.bo = 1; if (A.sT > 160) done = true; }
   }
-  if (st !== 'space' && st !== 'warp' && st !== 'fall' && !SYS.atm && cl && cl[0] < .6) { ax = cl[1] < cl[2] ? .7 : -.7; }
-  yaw += YS() * curve(ax) * dt * 1.9 * A.sw; pitch -= IY() * curve(ay) * dt * 1.6 * A.sw; dyaw += curve(ax) * dt * 1.9 * A.sw;
-  A.tg = tg; thr += (tg - thr) * Math.min(1, dt * (st === 'fall' || st === 'air' && tg > .9 ? 1.6 : .6));
+  else if (s.t === 'cruise') {
+    if (!SYS.atm) done = true;
+    else if (hh > CB - 700) { o.ax = .12 * Math.sin(A.t * .2 + A.ph); o.ay = dClamp((pitch + .5) * 1.1, .35); o.tg = .9; }
+    else { s.c = (s.c || 0) + dt; const alt = hasTerr() ? py - tGround(px, pz) : 1800; weave(); o.ay = dClamp((pitch - dClamp((1800 - alt) * .0006, .4)) * 1.1, .35); o.tg = .55; o.bo = s.c > 8 && s.c < 15 ? 1 : 0; if (s.c > s.s) done = true; }
+    if (A.sT > 150) done = true;
+  }
+  else if (s.t === 'fly') {
+    if (!spc || !s.m) done = true;
+    else { const dx = s.m[0] - px, dy = s.m[1] - py, dz = s.m[2] - pz, d = Math.hypot(dx, dy, dz); misMark('WAYPOINT', s.m[0], s.m[1], s.m[2]); const an = goto(dx, dy, dz, .8); o.tg = d > 700 ? .6 : .35; o.bo = d > 1300 && an < .25 ? 1 : 0; if (d < 130 || A.sT > 100) done = true; }
+  }
+  else if (s.t === 'shoot') {
+    if (!spc) done = true;
+    else {
+      const got = broken - s.k0, hp = A.t - (A.aT || 0);
+      if (ai.d) {
+        s.lost = 0; const rx = ai.x - vx * hp, ry = ai.y - vy * hp, rz = ai.z - vz * hp, d = Math.hypot(rx, ry, rz); misMark('TARGET ROCK', px + rx, py + ry, pz + rz); lim.y = .8; lim.p = .6; const an = goto(rx, ry, rz, .85);
+        o.tg = d > 520 ? .45 : c0 < .25 ? .12 : .3; const on = Math.max(.03, ai.r / d * 1.1);
+        o.fi = (A.fiOn ? an < on * 3 : an < on) && d < 650 ? 1 : 0;
+      } else { s.lost = (s.lost || 0) + dt; weave(); o.tg = .5; o.bo = A.sT % 20 > 15.5 && c0 > .5 ? 1 : 0;
+        if (s.lost > 7 && !s.w) { const a = (Math.random() - .5) * 2.2, dd = 1500; s.w = [px + (sFx * Math.cos(a) + sRx * Math.sin(a)) * dd, py + sFy * dd * .3 + sUy * 0, pz + (sFz * Math.cos(a) + sRz * Math.sin(a)) * dd]; }
+        if (s.w) { const dx = s.w[0] - px, dy = s.w[1] - py, dz = s.w[2] - pz, d = Math.hypot(dx, dy, dz); misMark('SEARCH', s.w[0], s.w[1], s.w[2]); goto(dx, dy, dz, .7); o.tg = .55; if (d < 150) { s.w = 0; s.lost = 0; } } }
+      if (got >= s.n || A.sT > 120) done = true;
+    }
+  }
+  else if (s.t === 'hyper') {
+    if (!spc) done = true;
+    else {
+      if (s.k == null) { if (s.to === 'place') { const I = SYS.locs.findIndex((l, i) => !l.atm && i !== SYS.loc && sysPL && sysPL[i]); s.k = I; s.loc0 = SYS.loc; } else { s.k = demoPlanet(); MIS.pk = s.k; } if (s.k < 0) s.k = -2; }
+      if (s.k === -2) done = true;
+      else if (!hl && !A.hs) {
+        let d; if (s.to === 'place') { const O = sysPL[s.k]; d = O ? [O[0] - sysO[0] - sysS[0], O[1] - sysO[1] - sysS[1], O[2] - sysO[2] - sysS[2]] : [sFx, sFy, sFz]; navId = 'L' + s.k; } else { d = [SYS.pl[s.k * 4], SYS.pl[s.k * 4 + 1], SYS.pl[s.k * 4 + 2]]; navId = 'p' + s.k; } navAuto = 0; MIS.mark = null;
+        const an = goto(d[0], d[1], d[2], 1); o.tg = .3;
+        if (an < .12 && !jumpTo && !entLock && A.sT > 2) { if (SP.n[1] < 1) SP.n[1] = 1; try { hlKey(); } catch {} if (!hl) done = true; }
+        if (A.sT > 25) done = true;
+      } else if (!hl && A.hs) { A.hs = 0; done = true; }
+      if (s.to === 'place' && SYS.loc !== s.loc0) done = true;
+    }
+  }
+  else if (s.t === 'land') {
+    if (hvOn) done = true;
+    else if (spc) {
+      if (s.k == null) { s.k = MIS.pk >= 0 && SYS.locs.some((l) => l.atm === MIS.pk + 1) ? MIS.pk : demoPlanet(); MIS.pk = s.k; }
+      if (s.k < 0) done = true;
+      else { const d = [SYS.pl[s.k * 4], SYS.pl[s.k * 4 + 1], SYS.pl[s.k * 4 + 2]]; navId = 'p' + s.k; navAuto = 0; MIS.mark = null; const an = goto(d[0], d[1], d[2], 1); o.tg = 1; o.bo = an < .2 && !entLock ? 1 : 0; if (A.sT > 170) done = true; }
+    } else {
+      if (!s.sp) { const b = Math.random() * 6.283; s.sp = [px + Math.sin(b) * 2600, pz - Math.cos(b) * 2600]; }
+      const g = hasTerr() ? tGround(s.sp[0], s.sp[1]) : py - 800, dx = s.sp[0] - px, dz = s.sp[1] - pz, dxz = Math.hypot(dx, dz), alt = hasTerr() ? py - tGround(px, pz) : 800;
+      misMark('LANDING SPOT', s.sp[0], g + 12, s.sp[1]); lim.y = .6;
+      if (hh > CB - 700) { o.ax = dClamp(demoTurn(dx, 0, dz)[0] * .6, .4); o.ay = dClamp((pitch + .55) * 1.1, .35); o.tg = .9; }
+      else { const t = demoTurn(dx, 0, dz); o.ax = dClamp(t[0] * .8, lim.y); const want = Math.atan2(-(alt - 25), Math.max(350, dxz)) * .9; o.ay = dClamp((pitch - want) * 1.2, .35); o.tg = dxz < 1400 ? .3 : .5; }
+      if (A.sT > 200) done = true;
+    }
+  }
+  else done = true;
+  if (done) { s.on = 2; m.i++; MIS.mark = null; if (m.i >= m.steps.length) { MIS.log.push([+A.t.toFixed(1), 'done', m.name]); misPlan(); } else navAuto = s.t === 'fly' || s.t === 'shoot' || s.t === 'land' ? 1 : navAuto; A.sT = 0; return; }
+  if (spc && !hl && c0 < .05 && A.ev <= 0) { A.ev = 1.6; A.evd = cl[1] < cl[2] ? 1 : -1; }
+  if (A.ev > 0) { A.ev -= dt; o.ax = A.evd * .75; o.ay = -.25; o.tg = .15; o.bo = 0; o.fi = 0; o.urgent = 1; }
+  /* hysteresis: boost holds 2.5 s once on and waits 5 s before it can start again; the guns hold a burst for at least .7 s */
+  const bs = o.bo ? 1 : 0; if (o.urgent) A.boOn = 0; else if (bs !== A.boOn && A.t - A.boT > (bs ? 5 : 2.5)) { A.boOn = bs; A.boT = A.t; }
+  const fs = o.fi ? 1 : 0; if (fs !== A.fiOn && A.t - A.fiT > (fs ? .5 : .7)) { A.fiOn = fs; A.fiT = A.t; }
+  if (!A.tgH) A.tgH = { v: o.tg, t: A.t }; if (Math.abs(o.tg - A.tgH.v) > .1 && (A.t - A.tgH.t > 2.5 || o.urgent)) { A.tgH.v = o.tg; A.tgH.t = A.t; }
+  /* steering: the wanted turn rate goes through a critically damped filter, so it never jumps; yaw and pitch rates are capped */
+  const w = 2.6, Y = A.yf, P = A.pf; dSmooth(Y, o.ax, dt, w); dSmooth(P, o.ay, dt, w); Y.x = dClamp(Y.x, .9); P.x = dClamp(P.x, .6);
+  yaw += YS() * Y.x * dt; pitch -= IY() * P.x * dt; dyaw += Y.x * dt * .8;
+  thr += (A.tgH.v - thr) * (1 - Math.exp(-dt / 1.1)); A.tg = A.tgH.v; A.bo = A.boOn; A.fi = A.fiOn;
 }
 function demoTakeover() {
-  const A = DM.ai; if (!A.on) return; A.on = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
+  const A = DM.ai; if (!A.on) return; A.on = 0; MIS.mark = null; navAuto = 1; navT = 0; mxn = myn = 0; steer = 0; K.ShiftLeft = K.ShiftRight = 0;
   try { FL.finish(); } catch {}
   setTimeout(() => { if (flying() && !locked) steer = 1; }, 0);
 }
@@ -9032,13 +9105,14 @@ function demoStart() {
   const nt = document.createElement('div'); nt.id = 'dmn'; nt.innerHTML = 'Best on a desktop with a keyboard and mouse. It runs here, but it is made for a big screen. <b>×</b>'; nt.onclick = () => nt.remove(); document.body.appendChild(nt); DM.note = nt; if (!(mob || QUEST)) nt.style.display = 'none';
   const [sec, loc] = demoPick(); arrive(sec, loc, 1); introT = 0; yaw = Math.random() * 6.283; pitch = -.1; thr = .45; snap = 1;
   go(); setTimeout(() => { const f = () => { try { audio(); if (AC && AC.state === 'suspended') AC.resume(); } catch {} }; for (const t of ['pointerdown', 'keydown']) addEventListener(t, f, { passive: true }); }, 0);
-  setInterval(demoHint, 400);
+  setInterval(demoHint, 400); { const mb = document.createElement('div'); mb.id = 'dmm'; document.body.appendChild(mb); DM.mb = mb; }
   if (DM.embed) CFG.fs = 0;
   { const t = (e) => { if (e.type === 'keydown' && (e.metaKey || e.ctrlKey || e.altKey || e.code === 'F5' || e.code === 'F12' || e.code === 'F11')) return; demoTakeover(); };
     for (const k of ['keydown', 'mousedown', 'wheel', 'touchstart']) addEventListener(k, t, { capture: true, passive: true });
     setInterval(() => { if (!DM.ai.on || !navigator.getGamepads) return; for (const g of navigator.getGamepads()) if (g && (g.buttons.some((b) => b.pressed) || g.axes.some((a) => Math.abs(a) > .25))) { demoTakeover(); break; } }, 100); }
 }
 function demoHint() {
+  if (DM.mb) { const on = flying() && DM.ai.on && !jpOpen && !invOpen && !DM.embed && MIS.cur, t = on ? 'MISSION · ' + MIS.cur.name + ' · step ' + (MIS.cur.i + 1) + '/' + MIS.cur.steps.length + ' · ' + misStepText() : ''; DM.mb.style.display = on ? 'block' : 'none'; if (DM.mb.textContent !== t) DM.mb.textContent = t; }
   const e = DM.hint; if (!e) return; const fl = flying() && !jpOpen && !invOpen, ground = hvOn ? 1 : 0;
   e.style.display = fl && (DM.hintOn || DM.ai.on) && !DM.embed ? 'block' : 'none'; if (!fl) return;
   if (DM.ai.on) { const a = 'AI pilot flying · press any key or click to take over'; if (e.dataset.t !== a) { e.dataset.t = a; e.textContent = a; } return; }
