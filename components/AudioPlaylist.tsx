@@ -4,6 +4,9 @@ import{Pause,Play,Shuffle,SkipBack,SkipForward,Volume2,VolumeX}from"lucide-react
 export type PlaylistTrack={title:string;src:string;note?:string;artist?:string};
 type P={tracks:PlaylistTrack[];heading?:string};
 type Ph="idle"|"trying"|"playing"|"muted"|"blocked";
+const SONG_DIR="/projects/ai-recording-artist/";
+/* the song id the Infinite End station counts plays under: the file name in the songs folder, without its extension */
+function songId(src:string){if(!src.startsWith(SONG_DIR))return"";const f=decodeURIComponent(src.slice(SONG_DIR.length));return f&&!f.includes("/")?f.replace(/\.[^.]+$/,""):"";}
 function fmt(sec:number){if(!Number.isFinite(sec)||!(sec>=0))return"0:00";const m=Math.floor(sec/60),s=Math.floor(sec%60);return`${m}:${s.toString().padStart(2,"0")}`;}
 function shuf(n:number,prefer?:number){const o=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}if(prefer!==undefined&&n>1){const at=o.indexOf(prefer);if(at>0){o.splice(at,1);o.unshift(prefer);}}return o;}
 export function AudioPlaylist({tracks,heading="Demo playlist"}:P){
@@ -12,6 +15,8 @@ const[index,setIndex]=uS(0),[playing,setPlaying]=uS(false),[t,setT]=uS(0),[dur,s
 const[vol,setVol]=uS(0.85),[muted,setMuted]=uS(false),[shuffle,setShuffle]=uS(true);
 const[order,setOrder]=uS(()=>tracks.length?shuf(tracks.length,0):([] as number[]));
 const[phase,setPhase]=uS("idle" as Ph);
+const[plays,setPlays]=uS({} as Record<string,number>);
+uE(()=>{let gone=false;for(const tr of tracks){const id=songId(tr.src);if(!id)continue;fetch(`/api/ie-plays?song=${encodeURIComponent(id)}`).then(r=>r.ok?r.json():null).then(j=>{if(!gone&&j&&typeof j.plays==="number"&&j.plays>0)setPlays(p=>({...p,[tr.src]:j.plays}));}).catch(()=>{});}return()=>{gone=true;};},[tracks]);
 const track=tracks[index];
 const oI=uM(()=>{const at=order.indexOf(index);return at>=0?at:0;},[index,order]);
 const rebuild=uC((cur:number,on:boolean)=>{if(!tracks.length)return setOrder([]);setOrder(on?shuf(tracks.length,cur):Array.from({length:tracks.length},(_,i)=>i));},[tracks.length]);
@@ -26,7 +31,7 @@ uE(()=>{const a=aR.current;if(!a)return;const onTime=()=>setT(a.currentTime);con
 if(!tracks.length||!track)return null;
 const prog=dur>0?Math.min(100,(t/dur)*100):0;const showTap=phase==="muted"||phase==="blocked";
 const btn="rounded-xl border border-border p-2 text-zinc-200 transition hover:border-accent/50";
-const items=tracks.map((e,i)=>{const active=i===index;return h("li",{key:e.src},h("button",{type:"button",onClick:()=>{void playIndex(i,{muted:false}).then(ok=>{if(ok)setPhase("playing");});},className:"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition "+(active?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-300 hover:border-accent/40")},h("span",{className:"font-medium"},`${i+1}. ${e.title}`),e.artist||e.note?h("span",{className:"shrink-0 text-xs text-zinc-500"},[e.artist,e.note].filter(Boolean).join(" · ")):null));});
+const items=tracks.map((e,i)=>{const active=i===index;return h("li",{key:e.src},h("button",{type:"button",onClick:()=>{void playIndex(i,{muted:false}).then(ok=>{if(ok)setPhase("playing");});},className:"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition "+(active?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-300 hover:border-accent/40")},h("span",{className:"font-medium"},`${i+1}. ${e.title}`),h("span",{className:"flex shrink-0 items-center gap-3 text-xs text-zinc-500"},plays[e.src]?h("span",{className:"font-mono",title:"Plays on Ikosagon radio in The Infinite End"},`${plays[e.src]} play${plays[e.src]===1?"":"s"}`):null,e.artist||e.note?h("span",null,[e.artist,e.note].filter(Boolean).join(" · ")):null)));});
 return h("section",{className:"card-surface neon-border mb-10 rounded-2xl p-5 md:p-6","aria-label":heading},
 h("div",{className:"mb-4 flex flex-wrap items-end justify-between gap-3"},h("div",null,h("p",{className:"mb-1 font-mono text-xs text-accent"},heading),h("h2",{className:"text-xl font-semibold"},track.title),track.artist||track.note?h("p",{className:"mt-1 text-sm text-zinc-400"},[track.artist,track.note].filter(Boolean).join(" · ")):null),h("p",{className:"font-mono text-xs text-zinc-500"},`${fmt(t)} / ${fmt(dur)}`)),
 showTap?h("button",{type:"button",onClick:()=>void unlock(),className:"mb-4 w-full rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-left text-sm text-accent transition hover:bg-accent/15"},phase==="muted"?"Playing muted — tap to unmute":"Tap to play — browser blocked autoplay"):null,
