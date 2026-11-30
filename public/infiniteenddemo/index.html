@@ -4198,12 +4198,25 @@ function lifeScan(N) {
 const RADIO = '/api/radio';
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
 function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
+let rdHit = '', rdHitT = 0;
+function radioPlayHit(t) {
+  try {
+    const src = String((t && t.url) || '').slice(0, 240);
+    const now = Date.now();
+    if (!src || (src === rdHit && now - rdHitT < 4000)) return;
+    rdHit = src; rdHitT = now;
+    const body = JSON.stringify({ song: String((t && t.title) || '').slice(0, 120), src: src, build: (location.pathname || '').replace(/\/index\.html$/, ''), host: location.hostname });
+    const blob = new Blob([body], { type: 'application/json' });
+    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/ie-plays', blob))) fetch('/api/ie-plays', { method: 'POST', body: body, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => {});
+  } catch {}
+}
 function radioNext(seek) {
   radioLoad(); if (!rdList || !rdA) return;
   let t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) for (let g = 0; g < 12 && t.url === rdLast; g++) t = rdList[Math.random() * rdList.length | 0];
   rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
+  radioPlayHit(t);
 }
 // radio colour: the stream goes through a small speaker (band-limited, a touch of drive, faint hiss). Web Audio can only
 // process a file from the page's own site, so this runs when the game is on ikosagon.com; elsewhere it just plays quieter.
