@@ -251,6 +251,8 @@ const MCX = !DGOFF.has('mouse3');
 const NIX = !DGOFF.has('nextimp');
 const RFX = !DGOFF.has('roadfade');
 const ACX = !DGOFF.has('clash');
+const CKX = !DGOFF.has('ckhud');
+const SPL = !DGOFF.has('softpull');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -267,6 +269,8 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
+  ['ckhud', 'Cockpit lights in HUD colour', 'The cockpit glow and light strips take the HUD colour you picked (off = amber trim, cyan strips)'],
+  ['softpull', 'Gentle road merge', 'Middle-button pull eases in and merges onto the road in a long, shallow curve (off = the quick pull)'],
   ['clash', 'Ancient Clash tab', 'An ANCIENT CLASH tab in the console, coming soon (off = no tab)'],
   ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
   ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
@@ -1256,7 +1260,7 @@ void main(){vec3 l=aP,n=aN;
 // materials: 0 hull, 1 trim, 2-4 screens, 5 lamps, 6 warm lamps, 7 grip, 8 red cap, 9 instrument panel, 10 glass,
 // 11 cyan strip, 12 frame alloy. uDm = how damaged the ship is (0..1).
 const COCK_F = HD + `
-in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform sampler2D uPip;out vec4 o;
+in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform vec4 uHk;uniform sampler2D uPip;out vec4 o;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float bar(vec2 q,float y,float h,float f){return step(abs(q.y-y),h)*step(-.8,q.x)*step(q.x,-.8+1.6*f);}
 float pool(vec3 c,float k){vec3 d=vL-c;return exp(-dot(d,d)*k);}
@@ -1272,7 +1276,7 @@ void plate(inout vec3 alb,inout vec3 em,inout float sp,inout float gs,vec3 AM){
  em=AM*trim*(.45+.55*step(.25,fract(TIME*.12+n*5.)));
  em+=mix(AM,vec3(.3,.85,1.),.35)*step(.91,hh(floor(g)+2.))*smoothstep(.028,.008,length(f-vec2(.8,.22)))*(.35+.65*step(.55,fract(TIME*.07+hh(floor(g)))));}
 void cockMain(){
- vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=vec3(1.,.5,.13);float id=vU.x,sp=.35,gs=40.;
+ vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=mix(vec3(1.,.5,.13),uHk.rgb,uHk.w);float id=vU.x,sp=.35,gs=40.;
  float fn=texture(uNz,vL*7.).r,warn=step(.3,uDm)*step(.5,fract(TIME*1.3));
  if(id>12.5){                                                  // the living quarters: fabrics, wood, paper, ceramic, warm bulbs; and the aux screen
 #ifdef CABIN
@@ -1311,7 +1315,7 @@ void cockMain(){
 #endif
  }
  else if(id>11.5){float br=texture(uNz,vL*vec3(1.5,70.,1.5)).r;alb=vec3(.055,.058,.062)*(.7+.45*br);sp=.95;gs=70.;}        // brushed frame alloy
- else if(id>10.5){o=vec4(mix(vec3(.2,.9,1.),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
+ else if(id>10.5){o=vec4(mix(mix(vec3(.2,.9,1.),uHk.rgb,uHk.w),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
  else if(id>9.5){                                             // canopy: fresnel, edge thickness, faint scratches, a soft sun streak. One cheap pass, no refraction.
   vec3 Ng=faceforward(N,Vd,N),R=reflect(Vd,Ng);float nd=abs(dot(Ng,Vd)),fr=.03+.97*pow(1.-nd,3.2);
   float e=min(vL.y+.97,1.45-vL.y),edge=smoothstep(0.,.28,e);
@@ -6797,7 +6801,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.09';
+const BUILD = 'v2.10';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6859,6 +6863,8 @@ await dgGate();
 // target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
+// v2.10: the cockpit's light colour (the HUD colour at full strength), and when the middle-button pull started
+let ckHk = [1, .5, .13], ckHkH = -1, trkMM0 = 0;
 let trkRide = 0, trkPaid = 0, trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
@@ -6913,9 +6919,9 @@ function trkTick(dt, fly) {
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
   else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
   // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
-  if (trkMM) { const k2 = Math.min(trk.n, trkJ + 1), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * 40 - px, ay = A[1] + T2[1] * 40 - py, az = A[2] + T2[2] * 40 - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * 1.8);
+  if (trkMM) { const ram = SPL ? Math.min(1, (tm - trkMM0) / .9) : 1, ram2 = ram * ram * (3 - 2 * ram), lead = SPL ? Math.max(120, sp * 1.1) : 40, k2 = Math.min(trk.n, trkJ + (SPL ? 2 : 1)), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * lead - px, ay = A[1] + T2[1] * lead - py, az = A[2] + T2[2] * lead - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * (SPL ? .85 * ram2 : 1.8));
     const vv = Math.max(sp, 120); vx += (ax / ad * vv - vx) * pull; vy += (ay / ad * vv - vy) * pull; vz += (az / ad * vv - vz) * pull;
-    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * 2.2); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; snap = 1;
+    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * (SPL ? 1.1 * ram2 : 2.2)); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; if (!SPL) snap = 1;
     if (trkLat < W * .9) { if (!trkOn) buzz(.3, 90); trkOn = 1; } }
   // v1.98: the road's gravity: a pull toward the centre line that grows the farther out you are (like falling into a groove),
   // sideways drift damped, and a slipstream along the road: up to 25% faster than you'd go off it. Weaker while boosting.
@@ -7242,7 +7248,7 @@ addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.
 // v1.99 (MCX): a quick middle click picks what the wheel adjusts; holding middle still pulls onto the line (v2.00: no more rear view on middle)
 let mmDn = 0, mmHeld = 0, mmTo = 0, whMode = 0;
 const WHM = ['WEAPON', 'MUSIC', 'TARGET'];
-function mmHold() { if (TRX && trk && trkRv > .3) { trkMM = 1; tip('Pulling onto the line', 900); } else if (!MCX) { rearV = 1; tip('Rear view', 900); } }
+function mmHold() { if (TRX && trk && trkRv > .3) { if (!trkMM) trkMM0 = tm; trkMM = 1; tip('Pulling onto the line', 900); } else if (!MCX) { rearV = 1; tip('Rear view', 900); } }
 function whPick() { whMode = (whMode + 1) % 3; whAcc = 0; tip('Wheel · ' + WHM.map((m, i) => i === whMode ? '[ ' + m + ' ]' : m).join('  '), 1600); }
 function whTurn(d) {
   if (whMode === 1) { if (CFG.radio) { radioNext(1); setTimeout(() => tip('Radio · ' + rdName, 1600), 60); } else tip('Radio is off (Options)', 1400); return; }
@@ -7705,6 +7711,7 @@ function eye(fb, x, y, w, h, tw, th) {
       gl.uniform4f(C.u.uCk, thr, gunSpin, Math.max(bst, jk), muzzle); gl.uniform4f(C.u.uSt, stx, sty, Math.min(1, Math.hypot(vx, vy, vz) / 660), cg(5)); gl.uniform4f(C.u.uCg, cg(1), cg(2), cg(3), cg(4)); gl.uniform1f(C.u.uDm, 1 - ST.hull / 100); gl.uniform2f(C.u.uAt, Math.asin(Math.max(-1, Math.min(1, sFy))), Math.atan2(sRy, sUy));
       if (C.u.uHt) gl.uniform1f(C.u.uHt, Math.max(0, 1 - (tm - hitPing) / .5)); if (C.u.uPh) gl.uniform4f(C.u.uPh, v126Heat, heatFlare * TUNE.heatPeak, tm, TUNE.vigStr);
       if (C.u.uHc) gl.uniform3f(C.u.uHc, PIP.col[0], PIP.col[1], PIP.col[2]);
+      if (C.u.uHk) { if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][0], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); } gl.uniform4f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2], CKX ? 1 : 0); }
       gl.drawElements(gl.TRIANGLES, b - a, gl.UNSIGNED_SHORT, a * 2);
     }
     gl.depthRange(0, 1);
