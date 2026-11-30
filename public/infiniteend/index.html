@@ -2859,7 +2859,7 @@ function lifeScan(N) {
 
 // ---- Ikosagon radio: the same track list the site's own player reads (/api/radio), fetched again before every track,
 // so a song added to the site is on the air the next time one is picked. The game plays the files itself and sets the level.
-const RADIO = 'https://ikosagon.com/api/radio';
+const RADIO = 'https://ikosagon.com/api/radio?vocals=0';
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
 function radioLoad() { try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
 function radioNext(seek) {
