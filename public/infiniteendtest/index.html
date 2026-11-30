@@ -242,6 +242,7 @@ const TRX = !DGOFF.has('track');
 const RAMX = !DGOFF.has('ram');
 const MCX = !DGOFF.has('mouse3');
 const NIX = !DGOFF.has('nextimp');
+const RFX = !DGOFF.has('roadfade');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -258,6 +259,7 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
+  ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
   ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
   ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (weapon, music, target), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
   ['ram', 'Ram rich rocks', 'Fly into a rich rock fast and it cracks for 2 gems, fewer than lasering it (off = you just bounce off)'],
@@ -6773,7 +6775,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.01';
+const BUILD = 'v2.02';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6905,10 +6907,11 @@ function trkTick(dt, fly) {
   else { if (trkRide > 0) trkRide = Math.max(0, trkRide - dt * 3); trkPaid = Math.min(trkPaid, trkRide); }
 }
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
+// v2.02 (RFX): within about three road-widths of the ship the road fades to 40% strength, smoothly, so it reads as see-through up close
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
   const P = trk.dP, S = trk.dS, U = trk.dU, n = trk.dn, W = trkW, pal = HCOL[CFG.hud][1], lin = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), cm = lin(pal[0]), ca = lin(pal[3]), j0 = Math.max(0, trkJ * 3 - 2);
-  const seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
+  const fN = Math.max(140, W * 3), seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; if (RFX && d < fN) { const t = d / fN; k *= .4 + .6 * t * t * (3 - 2 * t); } put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
   const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.25 : 1;
   for (let i = j0; i < ng; i++) if ((i >> 1) % 2 === 0) seg(P[i], P[i + 1], ca, trkRv > .99 ? .35 : 1, .26);   // the GPS line: dashed, along the centre
