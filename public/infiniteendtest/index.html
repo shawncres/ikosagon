@@ -252,8 +252,38 @@ const NIX = !DGOFF.has('nextimp');
 const RFX = !DGOFF.has('roadfade');
 const ACX = !DGOFF.has('clash');
 const CKX = !DGOFF.has('ckhud');
-const SPL = !DGOFF.has('softpull');
+let MRG = 0; try { MRG = Math.max(0, Math.min(1, +(localStorage.ieMerge || 0) / 100 || 0)); } catch {}   // v2.13: road merge gentleness, 0 = the quick pull (default), 1 = the long gentle curve
 const RKX = !DGOFF.has('roadkeep');
+const RFX2 = !DGOFF.has('roadfx');
+const WRM = !DGOFF.has('warm');
+// v2.13: the Advanced graphics lab (Settings). Demo 1.07's filter stack, one row per effect, cheapest first, every row off by default.
+// Saved on its own under ieAdvFx; it never touches ibCfg. With the master off, nothing about the picture or its cost changes.
+const LABROWS = [
+  ['aces', 'Tone and colour', 'a few maths steps', [['exp', 'Exposure', .5, 1.8, .05, 1], ['film', 'Filmic curve', 0, 1, .05, .7], ['con', 'Contrast', .7, 1.5, .02, 1.06], ['sat', 'Saturation', 0, 2, .05, 1.1]]],
+  ['grade', 'Learned colour grade', 'one table lookup, a tiny net on the CPU 5 times a second', [['str', 'Strength', 0, 1.5, .05, 1]]],
+  ['ai', 'AI post drive', 'CPU only: the same net breathes glow, fringing and vignette', [['str', 'Strength', 0, 1.5, .05, 1]]],
+  ['holo', 'Holographic visor', 'a few maths steps', [['str', 'Strength', 0, 1.5, .05, .7]]],
+  ['glare', 'Sun glare', 'a few glow terms', [['str', 'Strength', 0, 2, .05, 1]]],
+  ['hal', 'Halation', 'one tap on the glow (warm halo round bright light)', [['str', 'Strength', 0, 2, .05, .8]]],
+  ['ana', 'Anamorphic streaks', '6 taps on the glow (blue lens streaks)', [['str', 'Strength', 0, 2, .05, 1], ['len', 'Length', .2, 3, .05, 1]]],
+  ['eca', 'Edge colour fringing', 'same 3 taps', [['edge', 'Edge only', 0, 1, .05, .8], ['amt', 'Amount', 0, 3, .05, 1]]],
+  ['haze', 'Aerial haze', 'needs depth', [['amt', 'Amount', 0, 1, .05, .6], ['den', 'Density', .0001, .004, .0001, .0007]]],
+  ['cas', 'Contrast-adaptive sharpen', '4 extra taps', [['shp', 'Sharpen', 0, 1.5, .05, .4], ['ad', 'Adapt to contrast', 0, 1, .05, .75]]],
+  ['bloom', 'Bloom', '11 blur passes', [['str', 'Strength', 0, 3, .05, 1], ['thr', 'Threshold', 0, 2, .05, 0]]],
+  ['rays', 'God rays', 'quarter-res pass, ' + Q.rays + ' samples (needs bloom)', [['str', 'Strength', 0, 2, .05, 1]]],
+  ['mb', 'Speed motion blur', '7 samples, full res', [['amt', 'Amount', 0, 2, .05, 1]]],
+  ['dof', 'Far depth of field', '8 taps on far pixels, needs depth', [['amt', 'Amount', 0, 1.5, .05, .55], ['d', 'Starts at', 100, 3000, 50, 700]]],
+  ['ao', 'Ambient occlusion (SSAO)', 'extra half-res pass, needs depth', [['str', 'Strength', 0, 1.5, .05, 1.1], ['rad', 'Radius', 1, 30, .5, 9]]]];
+const LOOKN = ['Realism', 'Cinematic', 'Holo', 'Cel / Anime', 'Off'];
+// v2.14: a preset is a look plus the rows it needs; choosing one turns exactly those rows on (sliders keep their values)
+const LOOKR = [['aces', 'glare', 'eca', 'haze', 'cas', 'bloom', 'rays', 'dof', 'ao'], ['aces', 'grade', 'glare', 'hal', 'ana', 'bloom', 'rays', 'dof', 'mb'], ['aces', 'holo', 'eca', 'cas', 'bloom', 'ana'], ['aces', 'cas', 'bloom'], []];
+function labLook(i) { LAB.look = i; for (const id in LAB.r) LAB.r[id].on = LOOKR[i].includes(id) ? 1 : 0; }
+const LAB = { v: 1, on: 0, look: 0, gov: 0, r: {} }, labPlain = { on: 0 };
+function labDefaults() { for (const [id, , , sl] of LABROWS) { LAB.r[id] = { on: 0 }; for (const [k, , , , , d] of sl) LAB.r[id][k] = d; } }
+labDefaults();
+try { const s = JSON.parse(localStorage.ieAdvFx || 'null'); if (s && s.v === 1) { LAB.on = s.on ? 1 : 0; LAB.look = (s.look | 0) % 5; LAB.gov = s.gov ? 1 : 0; for (const id in LAB.r) if (s.r && s.r[id]) for (const k in LAB.r[id]) if (typeof s.r[id][k] === 'number') LAB.r[id][k] = s.r[id][k]; } } catch {}
+let labSaveT = 0;
+function labSave() { clearTimeout(labSaveT); labSaveT = setTimeout(() => keep('ieAdvFx', JSON.stringify(LAB)), 250); }
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -271,8 +301,9 @@ const DGSW = [
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
   ['ckhud', 'Cockpit lights in HUD colour', 'The cockpit glow and light strips take the HUD colour you picked (off = amber trim, cyan strips)'],
+  ['warm', 'True reds and oranges', 'Red, orange and gold systems keep their colour instead of being blended toward their kind\'s cool colours and a blue star (off = the old greyer, rosier warm skies)'],
+  ['roadfx', 'Futuristic road', 'Light pulses run along the rails toward the target, chevrons chase forward on the surface, a faint glowing lane down the middle (off = the plain laser road)'],
   ['roadkeep', 'Road stays while riding', 'While you ride the racing line the target holds (so the road is not rebuilt), the road near you stays stronger and a little of it stays behind you (off = as before)'],
-  ['softpull', 'Gentle road merge', 'Middle-button pull eases in and merges onto the road in a long, shallow curve (off = the quick pull)'],
   ['clash', 'Ancient Clash tab', 'An ANCIENT CLASH tab in the console, coming soon (off = no tab)'],
   ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
   ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
@@ -796,15 +827,16 @@ function mkSys(id) {
   // (v1.21 to v1.46 pulled every sky 50-60% toward a colour from the star's near-white temperature, which made them all one mauve.)
   // v1.92: more fire: ~40% of systems sit in reds, oranges and golds, ~15% in greens and teals, the rest anywhere; richer saturation;
   // iridescence rare (~12%) and gentler, rainbow ~14%. The first draws of the generator are discarded (they ran close for nearby ids).
-  { const mr = mulberry32(hs(hs(id ^ 0x4D4F4F44) + 0x9E3779B9)); mr(); mr(); const hu = mr(), h = hu < .4 ? .025 + mr() * .11 : hu < .55 ? .3 + mr() * .22 : mr();   // half the time warm through green (red, orange, gold, yellow, lime, green)   // v1.48: every part of the palette is continuous, so no two systems share a look
+  { const mr = mulberry32(hs(hs(id ^ 0x4D4F4F44) + 0x9E3779B9)); mr(); mr(); const hu = mr(), wl = WRM ? .5 : .4, h = hu < wl ? (WRM ? .98 + mr() * .155 : .025 + mr() * .11) % 1 : hu < wl + .15 ? .3 + mr() * .22 : mr();   // v2.15: half of all systems warm, crimson through gold (was 40%, orange-red to gold)   // half the time warm through green (red, orange, gold, yellow, lime, green)   // v1.48: every part of the palette is continuous, so no two systems share a look
     const hv = (hh, sa, va) => { hh = ((hh % 1) + 1) % 1; const f = (n) => { const k = (n + hh * 6) % 6; return va - va * sa * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
     const sp = Math.pow(mr(), 1.6), o1 = (mr() - .5) * (.08 + sp * .95), o2 = (mr() - .5) * (.08 + sp * .95), gl = Math.pow(mr(), 3.6);   // spread: shades of one hue → complementary → triadic; gloom: mostly bright, sometimes very dark
     const C = [hv(h, .6 + mr() * .4, .6 + mr() * .4), hv(h + o1, .5 + mr() * .5, .5 + mr() * .5), hv(h + o2, .25 + mr() * .6, .7 + mr() * .3)];
-    s.moodB = 1.45 - gl * 1.0 + mr() * .15 + (hu < .4 ? .4 : 0); s.moodS = 1.2 - gl * .6;
+    s.moodB = 1.45 - gl * 1.0 + mr() * .15 + (hu < wl ? .4 : 0); s.moodS = 1.2 - gl * .6;
     const rb = Math.max(0, Math.min(1, mr() * 2.2 - 1.9)), ir = mr() < .12 ? .25 + mr() * .35 : 0;   // ~27% of systems carry some rainbow, ~19% some iridescence, in any amount and both at once
     s.moodFx = rb || ir ? 1 + Math.round(rb * 15) + Math.round(ir * 15) / 16 : 0;
     s.mood = `h${(h * 360) | 0} spread ${sp.toFixed(2)} gloom ${gl.toFixed(2)}${rb ? ' rainbow ' + rb.toFixed(2) : ''}${ir ? ' iridescent ' + ir.toFixed(2) : ''}`;
-    for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) s.pal[j * 3 + c] = Math.max(.01, C[j][c] * .85 + s.pal[j * 3 + c] * .15); }
+    s.warm = WRM && hu < wl ? 1 : 0; const km = s.warm ? .05 : .15;   // v2.15: a warm system keeps its own colours (the kind's cool palette used to grey and rose them)
+    for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) s.pal[j * 3 + c] = Math.max(.01, C[j][c] * (1 - km) + s.pal[j * 3 + c] * km); }
   s.seed0 = [rnd() * 40, rnd() * 40, rnd() * 40]; s.seed = s.seed0.slice(); s.rot = [co, k, q]; s.th = th;
   fillWorld(s, id, rnd);
   // the places in it. The first is the system's signature; the rest are drawn from the other kinds.
@@ -853,7 +885,8 @@ function setLoc(s, i) {
   const th2 = (((hs(s.id ^ Math.imul(s.loc + 1, 7919)) >>> 0) % 1000) / 1000 - .5) * .55, co = Math.cos(th2), k = (1 - co) / 3, q = Math.sin(th2) * .57735, P = PAL[L.t];
   for (let i = 0; i < 9; i += 3) { const r = P[i], g = P[i + 1], b = P[i + 2];
     const R0 = s.pal0[i], G0 = s.pal0[i + 1], B0 = s.pal0[i + 2];   // v1.47: a place is the system's mood, turned a little its own way, with a touch of its kind
-    s.pal[i] = Math.max(.01, .82 * (co * R0 + k * (R0 + G0 + B0) + q * (B0 - G0)) + .18 * r); s.pal[i + 1] = Math.max(.01, .82 * (co * G0 + k * (R0 + G0 + B0) + q * (R0 - B0)) + .18 * g); s.pal[i + 2] = Math.max(.01, .82 * (co * B0 + k * (R0 + G0 + B0) + q * (G0 - R0)) + .18 * b); }
+    const kp = s.warm ? .06 : .18, kq = 1 - kp;   // v2.15: warm systems take a little of the place's kind, not 18%
+    s.pal[i] = Math.max(.01, kq * (co * R0 + k * (R0 + G0 + B0) + q * (B0 - G0)) + kp * r); s.pal[i + 1] = Math.max(.01, kq * (co * G0 + k * (R0 + G0 + B0) + q * (R0 - B0)) + kp * g); s.pal[i + 2] = Math.max(.01, kq * (co * B0 + k * (R0 + G0 + B0) + q * (G0 - R0)) + kp * b); }
   for (let i = 0; i < 9; i += 3) { const m = (s.pal[i] + s.pal[i + 1] + s.pal[i + 2]) / 3; for (let j = 0; j < 3; j++) s.pal[i + j] = Math.max(.01, (m + (s.pal[i + j] - m) * (s.sat || 1.45) * (s.moodS || 1)) * (s.bri || 1) * (s.moodB || 1)); }
   s.seed = [s.seed0[0] + s.loc * 7.3, s.seed0[1] + s.loc * 3.1, s.seed0[2] - s.loc * 5.7];
   for (let k = 0; k < NPL; k++) { const pd = s.pd && s.pd[k]; if (pd) s.pl.set(pd, k * 4); s.pl[k * 4 + 3] = L.body === k ? (k ? .3 : .6) : s.pr[k] || 0; }
@@ -865,7 +898,7 @@ function setLoc(s, i) {
   else if (s.sky[1] > .35) { s.sky[0] = 0; s.sky[3] *= .25; s.ph = 0; s.headline = 2; }
   else if (s.ph) { s.sky[0] = 0; s.sky[1] = 0; s.sky[3] *= .35; s.headline = 3; }
   else s.headline = 0;
-  if (s.neb) { for (let i = 0; i < 3; i++) s.pal[3 + i] = Math.max(.01, s.pal[3 + i] * .85 + s.neb[3 + i] * .15); }   // v1.47: the star's emission only tints (was a 50-60% override)
+  if (s.neb) { const ks = s.warm ? .05 : .15; for (let i = 0; i < 3; i++) s.pal[3 + i] = Math.max(.01, s.pal[3 + i] * (1 - ks) + s.neb[3 + i] * ks); }   // v1.47: the star's emission only tints (was a 50-60% override)
   if (s.dead && s.a) s.a.deb = Math.max(s.a.deb || 0, .9);
   if (s.sty && s.age != null) { s.sty[0] = Math.min(2.2, s.sty[0] * (.75 + s.age * .7)); s.sty[2] = Math.min(1.8, s.sty[2] * (.65 + (s.Z || .4) + (s.dead ? .4 : 0))); }
   return s;
@@ -907,7 +940,7 @@ function progEnd(st) {
   const bi = gl.getUniformBlockIndex(p, 'G'); if (bi !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, bi, 0);
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   const ty = {}; for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), nm = inf.name; u[nm] = gl.getUniformLocation(p, nm); ty[nm] = inf.type; }
-  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
+  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4, uDp: 5, uAO: 6, uGr: 10 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
   for (const k in unit) if (u[k] && smp.includes(ty[k])) gl.uniform1i(u[k], unit[k]);   // texture slots only: the HUD has a vector with the same name
   return { p, u };
 }
@@ -1812,34 +1845,53 @@ void main(){vec2 dl=(uSunS.xy-vU)/float(NS)*.92;
   acc+=min(s.rgb,vec3(8.))*max(s.a,0.)*smoothstep(.9,4.,l)*w;w*=.976;p+=dl;}
  o=vec4(acc/float(NS)*uSunS.z,1);}`;
 const COMP_F = HD + `
-uniform sampler2D uH,uB,uR;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs;in vec2 vU;out vec4 o;
+uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt,uQ[8],uPk[3];uniform sampler2D uDp,uAO;uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs;in vec2 vU;out vec4 o;
+#define ZN .4
+#define ZF 4e5
+float lzf(float d){d=d*2.-1.;return 2.*ZN*ZF/(ZF+ZN-d*(ZF-ZN));}
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
- vec2 of=q*dot(q,q)*(.004+.05*bs)*uFx.x,hd=vec2(0);
+ vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x*uQ[2].x)*mix(1.,smoothstep(.2,.85,length(q)*1.6)*1.4,uPk[1].x),hd=vec2(0);   /* v2.13 lab: edge-only fringing and its amount (1 and 0 when off: the same as before) */
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
  vec2 mv=uFx.zw+q*dot(q,q)*uFs;                               // motion blur: the turn, plus speed streaming past the edges
  if(texture(uH,vU).a>-.5&&dot(mv,mv)>2e-7){float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 mb=c,c0=c;for(int i=1;i<7;i++){vec2 u=vU+mv*(float(i)-jt)/6.;vec4 sg=texture(uH,u);mb+=sg.a<-.5?c0:vec3(texture(uH,u+of).r,sg.g,texture(uH,u-of).b);}c=mb/7.;}   // the cabin is not moving relative to you: it stays sharp
  vec2 qj=vU-uJc;   // the jump is centred on the point dead ahead of the ship, projected for this eye: in a headset both eyes agree, so the tunnel has depth
  if(uJ.x>0.){vec3 ac=vec3(0);for(int i=0;i<12;i++){float t=float(i)/12.;ac+=texture(uH,uJc+qj*(1.-uJ.x*.6*t)).rgb*(1.-.5*t);}c=mix(c,ac/8.*(1.+uJ.x),uJ.x);}
+ float zc=1e9;vec3 vd0=vec3(0,0,-1);
+ if(uPk[0].w>0.){float dd=texture(uDp,vU).r;zc=dd>.99999?1e9:lzf(dd);vd0=normalize(uRt.xyz*mix(uRt.w,uFw.w,vU.x)+uUp.xyz*mix(uUp.w,uVel.w,vU.y)+uFw.xyz);   /* v2.13 lab: the depth pack, in the demo's order: occlusion, far focus, haze */
+  if(uPk[0].x>0.&&zc<uPk[1].z){vec2 e2=uPx*3.;float a=(texture(uAO,vU).r+texture(uAO,vU+e2).r+texture(uAO,vU-e2).r+texture(uAO,vU+vec2(e2.x,-e2.y)).r+texture(uAO,vU+vec2(-e2.x,e2.y)).r)*.2;c*=mix(1.,a,uPk[0].x*(1.-smoothstep(uPk[1].z*.5,uPk[1].z,zc)));}
+  if(uPk[0].z>0.&&zc<1e8){float coc=clamp((zc-uPk[2].x)/uPk[2].x,0.,1.)*uPk[0].z;if(coc>.02){float ar=uPx.y/uPx.x;vec3 sb=c;for(int i=0;i<8;i++){float a=float(i)*.7854+.3;vec2 oo=vec2(cos(a)*ar,sin(a))*coc*(.004+.003*float(i&1));sb+=texture(uH,vU+oo).rgb;}c=mix(c,sb/9.,clamp(coc*1.5,0.,1.));}}
+  if(uPk[0].y>0.&&zc<1e8){float f=1.-exp(-zc*uPk[1].w);vec3 hz=mix(vec3(.55,.68,.9),uSunC.rgb*.8+vec3(.2),.25)*(.3+.7*clamp(dot(c,vec3(.33))*2.,0.,1.));c=mix(c,hz*dot(c,vec3(.33))*1.4+hz*.05,f*uPk[0].y*.55);c+=uSunC.rgb*pow(max(dot(vd0,uSun.xyz),0.),5.)*f*uPk[0].y*.3;}}
  vec4 e=uPx.xyxy*vec4(-5,-5,5,5);
- c+=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y;   // glow and sun rays
- if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
+ {vec3 gw=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y*uQ[1].z;   // glow and sun rays (the lab scales them; 1 when off)
+  if(uQ[1].w>0.){float gl=dot(gw,vec3(.33));gw*=gl>1e-4?max(gl-uQ[1].w*.1,0.)/gl:0.;}c+=gw;}
+ if(uQ[4].z>0.){vec3 hb=texture(uB,vU).rgb;c+=hb*vec3(1.,.36,.12)*uQ[4].z*.035;}   /* v2.14 lab: halation, a warm halo round bright light */
+ if(uQ[4].y>0.){vec3 st=vec3(0);for(int i=1;i<4;i++){float f=float(i)*uQ[5].x*.03,wt=1.-float(i)/4.;st+=(texture(uB,vU+vec2(f,0.)).rgb+texture(uB,vU-vec2(f,0.)).rgb)*wt;}c+=st*vec3(.3,.55,1.)*uQ[4].y*.012;}   /* v2.14 lab: anamorphic streaks, blue and horizontal 
+ if(uQ[3].y>0.&&uJ.y<=0.&&texture(uH,vU).a>-.5){vec3 bl=.25*(texture(uH,vU+vec2(uPx.x,0.)).rgb+texture(uH,vU-vec2(uPx.x,0.)).rgb+texture(uH,vU+vec2(0.,uPx.y)).rgb+texture(uH,vU-vec2(0.,uPx.y)).rgb);vec3 d0=texture(uH,vU).rgb-bl;float lc=max(abs(d0.r),max(abs(d0.g),abs(d0.b)))/(dot(c,vec3(.33))+.05);c+=clamp(d0,-c*.5-.01,c*.5+.01)*uQ[3].y*(1.-uPk[1].y*smoothstep(.1,.5,lc));}   /* v2.13 lab: sharpen that eases off where contrast is already high */
+ if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*uPk[2].y*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
   c+=vis*uSunC.rgb*(vec3(.45,.65,1.)*exp(-abs(sv.y)*110.)*exp(-abs(sv.x)*3.2)*.22+vec3(.6,.8,1.)*exp(-dot(g1,g1)*700.)*.035+vec3(1.,.7,.5)*smoothstep(.012,0.,abs(length(g2)-.11))*.02);}
  if(uJ.y>0.){vec2 qa=qj*vec2(uPx.y/uPx.x,1.);float r=length(qa),a=atan(qa.y,qa.x),z=.22/(r+.03)+uJ.z*5.;
   float ag=(a+3.1416)*52.,id=floor(ag),af=fract(ag)-.5,h=h1(id),h2=h1(id+91.),ln=exp(-af*af*(10.+30.*h2));
   float s=(pow(fract(z*(.25+h*.9)+h2*9.),6.)*step(.3,h)+.3*pow(fract(z*(.6+h2)+h*5.),10.))*ln;
   float sw=texture(uNz,vec3(cos(a)*.35,sin(a)*.35,z*.06)).r;
   vec3 tc=mix(uCE.rgb,vec3(.35,.6,1.),.6)*(s*smoothstep(.03,.45,r)*4.+sw*sw*r*.9)+vec3(.9,.95,1.)*exp(-r*r*90.)*(1.+.4*sin(uJ.z*40.))+c*.25;
-  c=mix(c,tc,uJ.y);}
+  c=mix(c,tc*uGh,uJ.y);}
  if(uFz.x>0.){vec2 vq=q*vec2(uPx.y/uPx.x,1.)*vec2(.92,1.);float rim=length(vq*vec2(.9,1.3)+vec2(0.,.1))-.8;   // the visor: a tinted rim where the glass curves away, a faint line on its edge
   float gm=smoothstep(-.02,.06,rim)*uFz.x;vec2 rq=vU-q*.035*gm;vec3 bent=texture(uH,rq).rgb;
   c=mix(c,bent*vec3(.55,.62,.7),gm*.8);c+=vec3(.55,.75,1.)*exp(-abs(rim-.005)*320.)*.01*uFz.x;
   c+=vec3(.6,.8,1.)*smoothstep(.55,1.,1.-vU.y)*smoothstep(.2,.9,abs(q.x)*2.)*.012*uFz.x;}
  c*=.85*(1.-dot(q,q)*1.15*uFy.z);                           // vignette
  if(uFy.w>0.){float hy=uFy.w;c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),hy*.7);c*=1.-hy*smoothstep(.12,.75,length(q*vec2(1.25,1.)));c*=1.-hy*.25*(.5+.5*sin(uSun.w*4.));}   // hypoxia: colour drains, sight closes in, a slow pulse
- c=pow(aces(c),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.55);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
+ c=pow(aces(c*uQ[0].x),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),uPk[2].z);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));   // exposure 1 and filmic .55 unless the lab changes them
+ if(uQ[0].w>0.){float lu=dot(c,vec3(.3,.5,.2));c=mix(vec3(lu),c,uQ[0].z);c=(c-.5)*uQ[0].y+.5;c*=vec3(1.+.1*uQ[1].x-.04*uQ[1].y,1.+.08*uQ[1].y,1.-.1*uQ[1].x-.04*uQ[1].y);c=max(c,0.);}   /* v2.13 lab: saturation, contrast, temperature, tint */
+ if(uGp.x>0.)c=mix(c,texture(uGr,clamp(c,0.,1.)*(15./16.)+.5/16.).rgb,uGp.x);   /* v2.13 lab: the learned grade, one lookup in a 16 cubed table */
+ if(uSt.x>0.){vec3 c0=c;vec2 ex=uPx*uQ[3].w;   /* v2.13 lab: cel shade, flat light bands and a dark outline where the light changes sharply */
+  float l1=log2(1.+dot(texture(uH,vU+vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l2=log2(1.+dot(texture(uH,vU-vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l3=log2(1.+dot(texture(uH,vU+vec2(0.,ex.y)).rgb,vec3(.3,.5,.2))),l4=log2(1.+dot(texture(uH,vU-vec2(0.,ex.y)).rgb,vec3(.3,.5,.2)));
+  float ed=smoothstep(.07,.3,abs(l1-l2)+abs(l3-l4)),lm=dot(c,vec3(.3,.5,.2)),b=lm*uQ[3].z,fb=floor(b),q=(fb+smoothstep(.35,.65,b-fb))/uQ[3].z;
+  c*=(q+.015)/(lm+.015);c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.22);c*=1.-ed*uQ[4].x*(1.-.5*smoothstep(.6,1.,lm));c=mix(c0,clamp(c,0.,1.),uSt.x);}
  c*=1.-.045*step(fract(gl_FragCoord.y/3.),.34)*uFy.x;                // faint scanlines: the view as a screen
+ if(uQ[4].w>0.){float hv=uQ[4].w,bn=exp(-pow(fract(vU.y*.6-TIME*.07)-.5,2.)*260.);c=mix(c,c*vec3(.82,1.04,1.18),.45*hv);c*=1.-.07*hv*step(.5,fract(gl_FragCoord.y*.5));c+=vec3(.15,.55,1.)*(bn*.07+smoothstep(.3,.75,length(q))*.05)*hv;}   /* v2.14 lab: holographic visor: cool tint, fine lines, a slow scan band, cyan at the edges */
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+TIME*61.,vec2(.06711056,.00583715))))-.5)*(1./160.+uFx.y*(.6-.45*dot(c,vec3(.33))));
  c=mix(c,uFc,uCB.w);
  // v1.45: re-entry as a plasma sheath round the canopy: gold at the leading edge, orange, then dark red at the rim, streaks flowing back;
@@ -1851,6 +1903,16 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
   float a=clamp(hv*sh*st*1.3,0.,1.);c=c*(1.-a*.6)+pc*a*1.15;
   c=mix(c,mix(vec3(1.,.86,.6),pc,.35)*1.05,clamp(smoothstep(0.,.5,uHt.y),0.,.97));}
  o=vec4(c,1);}`;
+// v2.13 lab: half-resolution ambient occlusion from the depth texture (demo 1.07): 10 golden-angle samples, nothing past 1500 m
+const AO_F = `#version 300 es
+precision highp float;uniform sampler2D uDp;uniform vec4 uA;in vec2 vU;out vec4 o;
+float lz(vec2 u){float d=texture(uDp,u).r*2.-1.;return 2.*.4*4e5/(4e5+.4-d*(4e5-.4));}
+void main(){float z=lz(vU);if(z>uA.y){o=vec4(1);return;}
+ float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float a0=j*6.2832;
+ float rv=uA.x/z*uA.z,occ=0.;
+ for(int i=0;i<10;i++){float a=a0+float(i)*2.39996,r=(float(i)+.5)/10.;vec2 of=vec2(cos(a)*uA.w,sin(a))*r*rv;
+  float dz=z-lz(vU+of),bi=.012*z+.04;occ+=step(bi,dz)*(1.-smoothstep(uA.x,uA.x*3.,dz))*(1.-.5*r);}
+ o=vec4(clamp(1.-occ*.16,0.,1.),0,0,1);}`;
 // ============================================================================
 // Textures built at start-up
 // ============================================================================
@@ -2941,7 +3003,6 @@ const navCur = () => { for (const n of NAV) if (n.id === navId) { if (n.npc) { n
 let atK = '', atT = 0, manT = -99, atkBy = null, atkT = -99, tgtT = -99, tgtPrev = '';
 const atNeed = (n) => (n.kind === 'planet' ? 1.5 : 3) * (bst > .5 ? .55 : 1);   // v1.56: boosting at something locks it sooner
 function autoTarget(dt) {                                    // hold something roughly ahead for a moment and it becomes the target
-  if (trkKeep()) { atT = 0; return; }
   if (jpOpen || tm - manT < (bst > .5 ? 2.5 : 6) || (Math.hypot(vx, vy, vz) < 15 && bst < .2)) { atT = 0; return; }
   const dirTo = (n) => { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, d = Math.hypot(x, y, z) || 1; return (x * sFx + y * sFy + z * sFz) / d; };
   const cone = (n) => Math.cos(n.kind === 'planet' ? Math.max(.3, SYS.pl[+n.id[1] * 4 + 3] * 1.5) : .17);
@@ -2949,7 +3010,8 @@ function autoTarget(dt) {                                    // hold something r
   const cur = navCur(); if (best && cur && dirTo(cur) > Math.max(bc, cone(cur))) best = null;   // the current target is ahead and nearer the centre: keep it
   if (!best) { atT = 0; atK = ''; return; }
   if (best.id !== atK) { atK = best.id; atT = 0; if (best.kind === 'planet') tip('Locking on ' + best.name + '…', 1600); } atT += dt;
-  if (atT > atNeed(best)) { navId = best.id; navAuto = 0; atT = 0; scanT = 0; tip('Target: ' + best.name, 2500); }
+  if (atT > atNeed(best) * (trkKeep() ? 1.5 : 1)) {   // v2.15: pointing at something still locks it while you ride the road, it just takes 1.5 times as long
+ navId = best.id; navAuto = 0; atT = 0; scanT = 0; tip('Target: ' + best.name, 2500); }
 }
 function navCycle(s) { manT = tm; if (!NAV.length) return; let i = NAV.findIndex((n) => n.id === navId); i = (i + s + NAV.length) % NAV.length; navId = NAV[i].id; navAuto = 0; scanT = 0; tip('Target: ' + NAV[i].name, 2500); }
 function interact() {
@@ -5101,6 +5163,38 @@ function v121Dog(a, dt, qx, qy, qz, qd) {
   return true;
 }
 
+// v2.13: the Advanced graphics lab tab. Rows cheapest first, each off by default with its sliders; a live cost readout at the top.
+function labBody(row) {
+  const hc = 'rgb(var(--hcr) / .8)', btn = (k, t, on) => `<button data-k="lab:${k}" style="padding:6px 12px;margin:0 8px 8px 0;font:inherit;cursor:pointer;background:${on ? 'var(--hc)' : 'transparent'};color:${on ? '#041018' : 'var(--hc)'};border:1px solid var(--hc)">${t}</button>`;
+  let h = `<p id=labRd style="font-variant-numeric:tabular-nums;color:var(--hc);margin:4px 0 12px;min-height:2.6em">measuring…</p>`;
+  h += row('lab:on', 'Advanced graphics', LAB.on ? 'on' : 'off (the game as it is)') + `<div style="margin:12px 0 4px">${btn('plain', labPlain.on ? 'Plain composite · on' : 'Plain composite', labPlain.on)}${btn('restore', 'Restore my settings', 0)}${btn('reset', 'Reset lab', 0)}</div>`;
+  h += `<p style="color:${hc};margin:0 0 8px;font-size:.9em">Plain composite turns your lens effects and every row off for a clean baseline (nothing saved); Restore brings them back. Reset lab turns every row off and leaves Display alone.</p>`;
+  h += `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgb(var(--hcr) / .14);padding:8px 0"><span style="min-width:120px">Preset (K)</span>${LOOKN.map((n, i) => btn('look:' + i, n, LAB.look === i)).join('')}</div><p style="color:${hc};margin:4px 0 8px;font-size:.9em">A preset turns on the effects it needs below; tune them from there.</p>` + row('lab:gov', 'Governor (drops SSAO, then haze and focus, when the frame rate sinks)', LAB.gov ? 'on' : 'off');
+  for (const [id, name, cost, sl] of LABROWS) { const r = LAB.r[id];
+    h += `<div style="border-bottom:1px solid rgb(var(--hcr) / .14);padding:9px 0;opacity:${LAB.on ? 1 : .55}"><div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><span>${name}<br><small style="color:${hc}">${cost}</small></span>${btn('row:' + id, r.on ? 'on' : 'off', r.on)}</div>`;
+    if (r.on) for (const [k, lb, mn, mx, st] of sl) h += `<label style="display:flex;align-items:center;gap:12px;margin:6px 0 0 12px"><span style="min-width:150px">${lb}</span><input type=range data-lab="${id}.${k}" min=${mn} max=${mx} step=${st} value=${r[k]} style="flex:1;accent-color:var(--hc)"><b data-lv="${id}.${k}" style="min-width:64px;text-align:right;font-weight:500">${+r[k].toFixed(4)}</b></label>`;
+    h += `</div>`; }
+  return h;
+}
+function labClick(k) {
+  if (k === 'on') LAB.on = LAB.on ? 0 : 1;
+  else if (k.startsWith('look:')) { labLook(+k.slice(5)); LAB.on = 1; }
+  else if (k === 'gov') { LAB.gov = LAB.gov ? 0 : 1; labFlyT = 0; }
+  else if (k === 'plain') { if (!labPlain.on) { labPlain.snap = {}; for (const id in LAB.r) { labPlain.snap[id] = LAB.r[id].on; LAB.r[id].on = 0; } labPlain.on = 1; } }
+  else if (k === 'restore') { if (labPlain.on && labPlain.snap) for (const id in labPlain.snap) LAB.r[id].on = labPlain.snap[id]; labPlain.on = 0; }
+  else if (k === 'reset') { const on = LAB.on; labDefaults(); LAB.on = on; LAB.look = 0; LAB.gov = 0; labRl = 2; }
+  else if (k.startsWith('row:')) { const r = LAB.r[k.slice(4)]; if (r) r.on = r.on ? 0 : 1; }
+  labSave();
+}
+setP.addEventListener('input', (e) => { const t = e.target, d = t.dataset && t.dataset.lab; if (!d) return; const [id, k] = d.split('.'), r = LAB.r[id]; if (!r) return;
+  r[k] = +t.value; const b = setP.querySelector(`[data-lv="${d}"]`); if (b) b.textContent = +r[k].toFixed(4); labSave(); });
+// the readout: the game's smoothed frame time, this browser's frame-to-frame time, the render scale, and what is on
+let labRdT = 0, labRdL = 0, labRdD = 0;
+(function labMeter(now) { requestAnimationFrame(labMeter); if (labRdL) labRdD += (now - labRdL - labRdD) * .1; labRdL = now;
+  if (now - labRdT < 250) return; labRdT = now; const el = document.getElementById('labRd'); if (!el || setP.style.display === 'none') return;
+  const on = LAB.on ? LABROWS.filter(([id]) => LAB.r[id].on).map(([, n]) => n) : [];
+  if (LAB.on && LAB.look) on.push(LOOKN[LAB.look]); if (labPlain.on) on.unshift('plain composite');
+  el.textContent = `${fps ? (1000 / fps).toFixed(1) : '--'} ms/frame · ${fps ? fps.toFixed(0) : '--'} fps · scale ${S.toFixed(2)} · now ${labRdD.toFixed(1)} ms · effects: ${on.length ? on.join(', ') : 'none'}${LAB.gov && labRl < 2 ? ' · governor step ' + (2 - labRl) : ''}`; })(performance.now());
 let setTab = 0;
 function setUi() {
   { const h = HCOL[CFG.hud][1][3], de = document.documentElement.style; de.setProperty('--hc', h); de.setProperty('--hcr', [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(' ')); }
@@ -5108,7 +5202,7 @@ function setUi() {
   cinFit();
   if (setP.style.display === 'none') return;
   const headset = !!(xr || isPWA()), touch = mob && !headset;
-  const tabs = headset ? ['Comfort', 'Display', 'Audio', 'Controls'] : touch ? ['Display', 'Audio', 'Flight'] : ['Display', 'Audio', 'Flight', 'Controls'];
+  const tabs = headset ? ['Comfort', 'Display', 'Audio', 'Controls'] : touch ? ['Display', 'Audio', 'Flight'] : ['Display', 'Audio', 'Flight', 'Controls', 'Advanced graphics'];
   if (setTab >= tabs.length) setTab = 0;
   const row = (k, name, val) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid rgb(var(--hcr) / .14);padding:8px 0"><span>${name}</span><button data-k="${k}" style="min-width:168px;padding:7px 14px;background:${rebind === k ? 'var(--hc)' : 'rgb(var(--hcr) / .06)'};color:${rebind === k ? '#041018' : 'var(--hc)'};border:1px solid rgb(var(--hcr) / .5);font:inherit;cursor:pointer">${val}</button></div>`;
   const tabBtn = tabs.map((t, i) => `<button data-k="tab:${i}" style="margin:0 8px 0 0;padding:6px 12px;letter-spacing:.14em;text-transform:uppercase;font:inherit;cursor:pointer;background:${i === setTab ? 'var(--hc)' : 'transparent'};color:${i === setTab ? '#041018' : 'var(--hc)'};border:1px solid var(--hc)">${t}</button>`).join('');
@@ -5127,11 +5221,13 @@ function setUi() {
     body = row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', relSet(CFG.op, .7)) + row('size', 'HUD size', relSet(CFG.size, .85));
     if (headset) body += row('vrRs', 'Render scale', rsN + ' · next entry') + row('vrFov', 'Fixed foveation', fovN) + row('ck', 'Cockpit', cockpit ? 'on' : 'off') + `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Quest 3 budget is 13.9 ms at 72 Hz, 11.1 ms at 90, 8.3 ms at 120. A steady 72 is kinder than a 120 that drops frames. Foveation cheapens the edge of each eye. This game draws the world to an offscreen buffer first, so the foveation mostly helps the final pass. Drop the render scale if the frame time slips. Quest 3S has no 120 Hz mode.</p>`;
     else body += row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + row('fxVisor', 'Curved visor', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off');
+  } else if (tab === 'Advanced graphics') {
+    body = labBody(row);
   } else if (tab === 'Audio') {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('mrg', 'Road merge (middle button)', MRG ? 'gentle ' + Math.round(MRG * 100) + '%' : 'quick') + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -5161,6 +5257,8 @@ setP.onclick = (e) => {
   if (k === 'vrMo') { CFG.vrMo = CFG.vrMo === 0 ? 1 : 0; setUi(); return; }
   if (k === 'vrMoK') { CFG.vrMoK = cyc(CFG.vrMoK || 1, [1, 1.3, 1.7, .6, .8]); setUi(); return; }
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
+  if (k.startsWith('lab:')) { labClick(k.slice(4)); setUi(); return; }
+  if (k === 'mrg') { MRG = cyc(Math.round(MRG * 4) / 4, [0, .25, .5, .75, 1]); keep('ieMerge', Math.round(MRG * 100)); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
   else if (k === 'suno') window.open('https://suno.com/playlist/12f42e02-78a5-4eb2-bf7e-f605817e4c06', '_blank', 'noopener');
   else if (k === 'wipe') { setP.style.display = 'none'; newUniverse(); return; }
@@ -6808,7 +6906,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.12';
+const BUILD = 'v2.15';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6927,9 +7025,9 @@ function trkTick(dt, fly) {
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
   else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
   // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
-  if (trkMM) { const ram = SPL ? Math.min(1, (tm - trkMM0) / .9) : 1, ram2 = ram * ram * (3 - 2 * ram), lead = SPL ? Math.max(120, sp * 1.1) : 40, k2 = Math.min(trk.n, trkJ + (SPL ? 2 : 1)), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * lead - px, ay = A[1] + T2[1] * lead - py, az = A[2] + T2[2] * lead - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * (SPL ? .85 * ram2 : 1.8));
+  if (trkMM) { const g = MRG, ram = g > 0 ? Math.min(1, (tm - trkMM0) / (.9 * g)) : 1, ram2 = 1 - g + g * ram * ram * (3 - 2 * ram), lead = 40 + (Math.max(120, sp * 1.1) - 40) * g, k2 = Math.min(trk.n, trkJ + (g >= .5 ? 2 : 1)), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * lead - px, ay = A[1] + T2[1] * lead - py, az = A[2] + T2[2] * lead - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * (1.8 - .95 * g) * ram2);
     const vv = Math.max(sp, 120); vx += (ax / ad * vv - vx) * pull; vy += (ay / ad * vv - vy) * pull; vz += (az / ad * vv - vz) * pull;
-    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * (SPL ? 1.1 * ram2 : 2.2)); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; if (!SPL) snap = 1;
+    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * (2.2 - 1.1 * g) * ram2); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; if (g < .5) snap = 1;
     if (trkLat < W * .9) { if (!trkOn) buzz(.3, 90); trkOn = 1; } }
   // v1.98: the road's gravity: a pull toward the centre line that grows the farther out you are (like falling into a groove),
   // sideways drift damped, and a slipstream along the road: up to 25% faster than you'd go off it. Weaker while boosting.
@@ -6954,7 +7052,11 @@ function trkDraw() {
   if (trkRv <= 0) return;
   const prof = [[-1, .04], [-.55, -.07], [0, -.1], [.55, -.07], [1, .04]];                         // the curved racing surface, across
   for (let i = j0; i < n && i < nr; i++) { const age = nr - i, sh = trkOn ? 1 + .9 * Math.max(0, Math.sin(i * .45 + tm * 9)) ** 3 : 1, fl = (age < 4 ? 1 + (4 - age) * .35 : 1) * sh, k = .95 * fl * onK;   // a shimmer runs down the rails toward you while you ride
-    seg(at(i, -W, W * .04), at(i + 1, -W, W * .04), cm, k); seg(at(i, W, W * .04), at(i + 1, W, W * .04), cm, k);   // rails: smooth curves
+    const pl = RFX2 ? Math.max(0, 1 - Math.abs((((i - tm * 16) % 30) + 30) % 30 - 15) / 2.2) : 0, kr = k * (1 + 1.8 * pl);   // v2.14: light pulses running up the rails toward the target
+    seg(at(i, -W, W * .04), at(i + 1, -W, W * .04), cm, kr); seg(at(i, W, W * .04), at(i + 1, W, W * .04), cm, kr);   // rails: smooth curves
+    if (RFX2 && i % 3 === 0) seg(at(i, 0, -W * .1), at(Math.min(i + 3, n), 0, -W * .1), ca, .06 * fl * onK, Math.max(3, W * .09));   // a faint glowing lane down the middle
+    if (RFX2 && i % 9 === 0 && i + 2 < nr) { const ph = ((((i / 9) | 0) - tm * 2.5) % 6 + 6) % 6, kc = (.24 + .6 * (ph < 1 ? 1 - ph : 0)) * fl * onK;   // chevrons on the surface, lit one after another toward the target
+      seg(at(i, -W * .32, -W * .08), at(i + 2, 0, -W * .1), ca, kc, .24); seg(at(i + 2, 0, -W * .1), at(i, W * .32, -W * .08), ca, kc, .24); }
     if (i % 6 === 0) for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), ca, .42 * fl * onK, .22);   // a rib every other point
     if (i % 6 === 0 && i + 6 <= n && i + 6 < nr) for (let q = 0; q < 4; q++) { const up = (q + (i / 6 | 0)) & 1, a0 = up ? q : q + 1, a1 = up ? q + 1 : q; seg(at(i, prof[a0][0] * W, prof[a0][1] * W), at(i + 6, prof[a1][0] * W, prof[a1][1] * W), ca, .22 * fl * onK, .18); }   // the surface triangulated between ribs, diagonals alternating
     if (i % 12 === 0) { seg(at(i, -W, W * .04), at(i, -W, W * .4), ca, .6 * fl, .24); seg(at(i, W, W * .04), at(i, W, W * .4), ca, .6 * fl, .24); } }   // posts
@@ -6995,7 +7097,7 @@ async function shaderLab(say) {
   say('Lab done · Copy report'); evLog('Lab · ' + res.join(' · ')); }
 const SKYS = SKY_F.replace('#version 300 es', '#version 300 es' + (dgOff('skyplanets') ? '\n#define NOPL' : '') + (dgOff('skyfx') ? '\n#define NOFX' : '') + (dgOff('skystars') ? '\n#define NOBS' : '') + (dgOff('skyground') ? '\n#define NOGND' : ''));
 const P_ROCK = await pStep(.63, 'Carving the rocks…', ROCK_V, ROCK_F), P_CRY = await pStep(.645, 'Growing crystal…', CRY_V, CRY_F), P_LIFE = await pStep(.66, 'Waking the drifters…', LIFE_V, LIFE_F), P_SPR = await pStep(.675, 'Scattering motes…', SPR_V, SPR_F);
-const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F);
+const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F), P_AO = await pStep(.78, 'Shading the creases…', TRI_V, AO_F);
 const P_CAB = await pStep(.79, 'Warming the cab…', COCK_V, COCK_F.replace('#version 300 es', '#version 300 es\n#define CABIN'));   // the quarters and the aux screen: their materials stay out of the dash's shader
 gl.useProgram(P_CAB.p); gl.uniform1i(P_CAB.u.uPip, 6);   // the aux screen's picture lives in texture slot 6
 gl.useProgram(P_SHIP.p); gl.uniform3fv(P_SHIP.u['uTier[0]'], TCOL); gl.uniform1i(P_SHIP.u.uKind, 4); gl.uniform1f(P_SHIP.u.uFlat, 0);
@@ -7067,6 +7169,97 @@ const qYP = (y, p) => qmul(qax(0, 1, 0, -y), qax(1, 0, 0, p));   // a heading an
 let yaw = .05, pitch = .08, roll = 0, vx = 0, vy = 0, vz = 0, bst = 0, thr = 0, flash = 0, fogD = .0004, tm = 0, snap = 1, dyaw = 0, trauma = 0, REG = 0;
 let sRx = 1, sRy = 0, sRz = 0, sUx = 0, sUy = 1, sUz = 0, sFx = 0, sFy = 0, sFz = -1;   // the ship's right, up and forward
 const pal = new Float32Array(12), skyw = new Float32Array(4), K = {};
+// v2.13 lab: demo 1.07's learned grade (a tiny distilled net, weights inlined, trained offline against a procedural art-direction teacher;
+// it reads the scene state and bakes a 16 cubed colour table, and scales glow, fringing and vignette). Runs only when the lab turns it on.
+const GR = (() => {
+  const M = /*GRM*/{"v":1,"sizes":[20,24,24,17],"w":[[0.1368,-0.9062,-0.4143,0.4176,-0.9056,-0.6364,0.2909,-0.8655,-0.3744,0.0366,-0.0499,-0.0155,-0.0318,0.0042,-0.004,-0.0272,0.0033,0.0208,0.0166,-0.0169,-0.1212,-0.0737,-0.0232,-0.046,0.1607,-0.0584,-0.372,1.6694,-1.3261,-0.0898,0.0474,-0.0892,-0.1312,-0.1605,0.1841,-0.0188,0.0235,0.1366,-0.0515,0.1687,0.1252,0.3114,-0.1664,0.1975,-0.4552,0.2328,0.476,-0.7849,0.2322,-0.1373,-0.0323,0.0081,0.0347,-0.1195,0.1013,-0.0342,0.061,0.1438,0.0801,0.1644,0.5398,0.2167,0.7451,-0.31,0.0753,-0.3791,-0.7297,0.1117,0.2151,-0.1017,-0.0539,-0.062,-0.1921,-0.0117,0.0326,0.0031,0.14,0.2119,0.1079,-0.0052,-0.3754,-0.1425,-0.5223,-0.3557,0.2166,0.0103,-0.2977,-0.0283,0.1358,-0.3942,-0.0129,0.0644,-0.0472,0.0197,-0.0276,-0.0504,0.1528,0.0757,0.0342,-0.0084,0.0605,0.0751,-0.0216,-0.6284,0.2545,3.0649,0.0315,-0.0139,-0.0344,1.0084,0.2396,0.0019,0.0038,-0.0088,-0.0015,0.1005,0.0037,-0.0008,0.0048,-0.0033,0.0786,0.0495,0.1265,0.0933,0.0591,0.0068,2.4793,-0.6653,-1.7193,-0.1328,0.0553,-0.3236,-0.0449,-0.0029,-0.0527,0.0011,0.0098,-0.3048,0.0248,-0.0216,0.1103,0.1674,0.0368,0.109,-0.1077,0.0188,-0.4721,1.1886,-0.7048,-0.0325,-0.0632,0.1095,0.1033,0.1324,-0.2023,-0.0349,0.2969,0.1831,-0.0115,-0.0498,0.0045,-0.0081,0.0373,-0.0043,0.0321,0.0551,-0.2559,0.0732,0.2014,-0.0627,0.0427,-0.0476,0.0134,0.6233,-0.0206,5.0508,0.0014,-0.0271,0.003,-0.0151,0.3157,0.3415,-0.1947,0.1528,0.1827,-0.2375,0.7415,-1.5131,0.9646,-0.1575,-0.003,0.0831,0.0299,-0.136,0.1307,0.0111,0.0755,0.3294,-0.0822,-0.0197,0.033,-0.0067,0.0435,2.9245,0.0369,-2.6702,0.1527,-0.055,0.1696,-0.1415,0.0148,-0.0158,0.0045,0.0137,0.0008,-0.0453,0.033,0.0199,0.0038,0.0044,0.0219,0.0158,-0.0233,-0.0339,-0.0428,-0.0128,0.263,-0.1673,-0.157,0.1257,-0.1489,0.2294,0.0992,-0.3969,-0.012,1.7614,-0.0883,-0.0361,-0.0187,0.0203,0.297,-0.0112,0.4305,0.134,-0.3799,0.2157,-0.3224,0.1744,0.1753,-0.2832,-0.0206,0.0093,-0.1929,0.0364,-0.0471,-0.0374,-0.0631,-0.356,-0.1,-0.0294,0.0597,0.079,-1.0545,0.1436,-0.0303,-1.6827,-0.0443,-0.0805,-0.9092,-0.3299,0.0431,-0.0487,0.0311,-0.0043,0.0178,-0.0198,-0.0228,-0.0027,0.0142,-0.0014,0.0978,-0.0056,0.0813,-0.0003,-0.0486,-0.0202,2.5573,0.4259,-2.7991,0.0945,-0.0256,0.2091,-0.0138,0.0206,-0.0025,-0.0084,-0.0248,0.1534,-0.0038,-0.0579,-0.0641,-0.0306,-0.1091,-2.8911,1.0413,-1.0832,-0.0436,-0.0121,-0.0982,-1.0155,-0.2382,-0.044,-0.0031,0.005,-0.0032,-0.0166,-0.0102,-0.0355,-0.0008,0.0054,-0.8807,0.6224,0.603,-0.2446,-0.1107,-0.0673,-0.0636,-0.5039,0.2159,-0.0632,-0.0354,-0.0091,0.0674,-0.0223,0.0234,-0.017,0.0072,0.053,-0.0055,0.0154,-0.0536,-0.0468,-0.0736,0.7725,-3.2943,-0.3019,-0.0455,0.0112,-0.0529,-0.9586,-0.2545,-0.0151,0.0024,-0.006,0.0028,-0.0207,-0.0112,-0.0076,0.0006,-0.0021,0.1097,-0.5155,0.4462,-0.055,0.0287,0.0585,0.2653,-0.4552,0.2036,-0.2368,-0.0376,0.1114,0.2917,-0.0906,0.0603,-0.0361,0.1112,0.2533,-0.0036,0.0569,0.1767,0.0799,-0.1051,-0.0896,0.1767,-0.2825,0.8257,-0.93,-0.2522,0.1305,-0.1061,0.1241,0.0706,0.1651,-0.197,-0.0577,0.0381,-0.3339,-0.0099,0.2013,-0.0014,-0.0891,-0.0111,2.4903,-4.3971,2.0066,-0.0278,0.0052,-0.0238,-0.1039,0.0449,0.0027,-0.0301,0.0055,0.0069,0.0356,-0.0063,-0.0319,0.0023,0.0008,-0.0247,-0.0459,-0.0392,-2.2918,-1.8361,1.583,-0.0004,-0.0367,-0.0363,-0.9418,-0.2096,-0.0283,0.0048,-0.0018,0.0005,-0.1015,0.0013,-0.0118,0.002,0.0001,-0.0116,-0.0099,-0.0243,-0.0148,0.0142,-0.0226,-0.2738,0.1528,0.1353,0.1964,-0.1381,0.1782,-0.0034,-0.2894,0.0239,-1.7681,-0.044,0.0654,-0.025,-0.0198,0.206,0.4455,-0.0966,0.0897,0.0548,-0.1999,-0.6304,1.4316,-0.7868,-0.1362,-0.0728,0.0219,0.23,-0.089,0.0688,-0.0258,-0.1297,-0.2103,0.0272,-0.0328],[-0.187,-0.4781,-0.3031,0.2207,0.0465,-0.053,-0.1394,0.0027,-0.0822,0.1385,-0.1766,-0.1293,-0.5874,0.1353,0.4192,0.0006,-0.1773,0.1362,-0.326,-0.3073,0.0551,-0.1249,-0.0084,-0.0577,-0.2699,0.3239,0.4279,0.1974,0.0465,0.1665,-0.1745,0.2799,0.1864,-0.2334,0.0001,0.1663,-0.3209,-0.0103,-0.1817,-0.0022,-0.0678,0.0749,0.0306,0.2855,-0.0064,-0.0049,0.1624,-0.2604,0.2175,-0.055,0.1228,-0.0259,-0.4816,-0.031,-0.1328,-0.3973,-0.1034,-0.3917,-0.074,0.08,-0.1224,0.1831,-0.0607,-0.3637,-0.3138,0.3813,0.1125,0.1411,-0.2455,0.0212,0.1284,0.0773,-0.2329,0.1297,-0.0558,-0.0095,0.0219,0.3926,-0.1159,0.1416,-0.1946,0.0755,0.2831,0.0161,0.1913,0.0724,0.0172,-0.1802,0.2494,0.0689,-0.0471,-0.0841,-0.3066,0.4997,-0.003,-0.286,0.4444,0.2281,-0.1339,-0.0123,-0.1521,-0.1011,-0.0591,0.4431,0.0259,0.4006,-0.082,-0.024,-0.2089,0.3798,0.0334,-0.0735,-0.1153,0.0879,-0.0754,0.1067,0.0053,-0.1616,-0.0135,-0.2113,0.1566,2.0718,-0.5513,-0.2354,-0.0985,-0.1569,1.4141,1.3597,-0.1632,-1.1844,-0.0638,-0.039,-0.3688,-0.0772,3.0544,0.1022,-0.3591,0.0191,-0.2876,-0.5107,0.0193,0.2383,-0.2254,1.3656,-0.2588,2.0701,-0.747,0.203,-0.1165,0.0968,-1.6263,1.5767,-0.0833,-1.8191,0.0493,0.1631,0.1552,0.0882,0.2211,0.0129,-0.5605,0.0146,-0.475,-0.7389,0.0324,0.0524,0.0489,1.7333,-0.4486,0.2637,-0.4622,-0.0348,-0.0342,-0.3063,-0.0564,-0.1178,0.0203,0.1834,-0.3289,0.0149,-0.3073,0.3743,-0.1523,-0.0237,0.2516,0.0463,-0.1591,0.3211,0.0619,-0.3343,0.0458,0.2454,-0.1834,0.1239,0.1989,0.1669,0.236,-0.2507,-0.0163,-0.0824,-0.2436,-0.2261,0.0523,0.0684,-0.0714,0.2004,-0.0506,0.254,-0.4014,-0.4618,0.0673,0.0176,0.1086,0.108,0.0064,-0.1429,-0.1614,0.0379,-0.0222,0.096,0.4251,-0.3904,0.1316,0.1184,0.0315,0.0935,-0.3046,-0.0398,0.1533,-0.1663,-0.0038,-0.3388,-0.0282,0.428,0.2118,-0.1201,-0.1863,-0.3303,-0.1113,-0.1965,-0.4624,-0.0018,0.0228,-0.0158,0.2611,1.1239,0.1977,-0.0059,-0.0178,0.0261,-1.5678,-0.0698,-0.001,-0.5341,-0.0883,1.5474,-0.1769,-1.1192,0.1152,-0.0176,-0.8839,1.1094,-0.0382,-0.0657,0.0689,-0.0804,0.2635,-0.1759,0.0007,0.1224,0.2671,-0.1184,-1.3283,-0.1487,-0.0511,-1.6158,0.1195,0.0821,0.0614,0.0717,0.1093,0.0648,0.3201,0.3945,-0.009,-0.1575,1.8839,0.2456,0.1395,0.932,0.6706,0.0952,0.0715,-0.029,-0.2418,-0.4289,0.1386,0.5211,-0.0268,0.126,-0.1827,-0.0506,0.0755,0.0531,0.1013,0.0127,0.4032,-0.3921,-0.0047,-0.0959,0.1578,0.0433,0.1092,0.2618,-0.2157,-0.1604,-0.5337,-0.4181,-0.2798,0.2058,-0.0289,0.2323,-0.1711,-0.0013,0.1001,-0.4205,0.1047,0.115,0.1731,-0.2063,0.1205,-0.0115,0.1646,-0.1805,0.0676,-0.38,-0.4143,0.9831,-0.3557,0.3284,-0.1784,0.1287,-2.2796,0.9726,0.2735,-1.2536,0.0812,-0.0219,0.3709,0.1516,-2.8733,-0.0358,-0.4591,-0.0679,-0.3304,-0.4832,0.0041,-0.0553,0.2951,1.0214,0.0385,-0.0537,0.1956,-0.0447,-0.1386,-1.6769,-0.0902,0.0304,-0.0675,-0.1989,1.5173,0.093,0.242,0.8206,0.0368,-0.1621,0.1049,-0.1884,0.0021,-0.153,-0.9578,-1.8945,0.0667,-0.1054,-0.142,0.077,-0.2568,0.1054,0.1732,-0.4345,-0.0291,-0.1826,0.0026,-0.0027,-0.0302,0.006,-0.021,0.2798,0.0125,1.5049,-0.0493,-1.674,0.0912,0.1248,-0.8609,-0.6677,-0.0337,-0.0563,0.044,0.0691,0.229,0.1149,-0.1189,-0.0965,-0.0492,0.5581,-0.2744,0.157,-0.0239,-0.3504,-0.6207,0.0495,-0.0294,-0.0048,0.0581,-0.051,0.3437,-0.3009,0.0142,0.0329,-0.4401,-0.2217,-0.3273,-0.0247,-0.3401,0.9078,-0.9038,0.1213,0.132,-0.0524,0.0021,0.3453,-0.0957,-0.0562,0.2863,-0.0061,0.0358,-0.1204,-0.1351,-0.1013,0.5768,0.3239,0.094,-0.1248,-0.0108,0.2578,-0.0036,0.2554,0.0936,0.0233,-0.0891,-0.1243,-0.4154,-0.1351,1.2734,0.0048,0.0272,0.4156,0.0735,-0.0375,0.5242,-0.032,0.0036,-0.1132,-0.1093,0.223,-0.0087,0.1482,-1.4961,-0.1826,-0.02,-0.2441,-0.0153,-0.2393,-0.0365,0.0186,-0.2274,0.4281,0.0769,0.2011,-0.0117,0.4194,-0.5045,0.1774,0.0562,-0.0227,0.1597,-0.058,0.8929,-0.0472,0.0315,0.1838,0.4427,0.522,0.8209,-0.0486,-0.1447,-0.0967,0.1183,0.0501,-0.1548,-0.1849,0.0089,-0.65,-0.1809,0.1008,0.0828,-0.0547,-0.1141,0.1746,0.4625,-0.1066,0.3917,-0.2196,0.0903,0.1072,0.0954,-0.5172,-0.2321,-0.2427,0.6131,0.5029,-0.8948,0.0205,-0.0288,0.4476,-0.0082,0.8177,-0.2134,-0.0854,0.3334,0.1499,0.0466,-0.1259,0.0837,-0.2445,-0.4807,0.2326,-0.0136,-0.1357,-0.0674,0.6578,0.6527,0.1351,-0.2079,-0.683,1.0107,-0.106,-0.1136,-0.2965,0.0092,-0.3792,0.0691,0.0482,-0.3906,-0.0615,-0.1347,0.1356,-1.2339,0.1047,0.1059,-0.1488,-0.0059,0.1809,0.0322,-0.3171],[0.1107,0.0282,0.2795,-0.1405,-0.0035,0.0045,-0.007,0.3919,-0.0047,0.6207,-0.4124,0.0323,-0.0351,0.0871,-0.0085,0.3537,-0.4367,-0.0058,0.0396,-0.0382,-0.0335,-0.0335,0.0151,-0.0116,-0.0118,-0.0137,-0.3753,-0.4194,-0.1574,0.0006,-0.0085,0.0036,0.2856,-0.2907,0.2504,0.0334,-0.0192,0.2564,-0.0023,0.3219,0.5709,0.0207,-0.0563,-0.0405,0.0017,0.15,0.1713,0.0289,-0.1029,-0.2317,0.2526,0.9786,0.0941,0.0046,-0.0029,-0.1055,0.2806,-0.281,0.3223,0.0539,-0.0545,-0.3028,-0.0051,-0.5465,-0.4664,0.1146,0.0336,0.0759,0.1121,-0.0563,-0.0479,-0.007,0.2944,0.2357,0.1779,-0.2944,-0.1741,-0.0045,0.0049,-0.3076,0.2604,0.0667,-0.0048,0.0034,-0.0083,-0.3098,0.0046,0.0083,0.0241,0.0175,0.7359,0.0065,-0.0027,-0.0256,0.5673,1.3724,0.0499,0.0509,-0.098,0.1166,-0.0409,0.0018,-0.0133,0.2672,-0.1058,-0.1102,0.001,-0.0061,0.0251,-0.1072,-0.0076,-0.0048,-0.0526,0.035,-1.4298,-0.0153,-0.0276,-0.152,0.6964,-0.5602,-0.3396,-0.276,-0.0743,0.1735,0.2103,0.0039,0.0086,0.0422,-0.168,0.0332,0.0054,0.0012,-0.0194,0.4244,0.0021,0.0005,0.0289,-0.0439,0.7042,0.0056,0.0261,0.1994,-1.2529,-0.7705,-0.3464,0.4729,0.1358,-0.0389,0.0256,0.1488,-0.2017,0.175,0.0486,-0.0912,0.0053,0.9521,0.0907,0.0246,-0.3354,0,-0.0052,-0.0502,-0.0029,0.9611,-0.0612,-0.0489,-0.0524,-0.0171,0.0233,0.0451,-0.0218,-0.0444,0.0533,0.2646,0.2276,-0.008,-0.0598,-0.0058,-0.0045,0.1284,0.016,-0.0137,0.214,-0.0017,0.0113,-0.0556,0.0208,0.1227,0.0142,0.032,-0.0245,-0.0117,0.4666,-0.5372,-0.1366,0.1207,-0.0194,-0.3767,-0.0861,-0.1953,-0.0071,0.0678,-0.0026,-0.9145,0.0403,0.0353,0.1846,-0.0009,-0.0004,0.1822,0.019,-0.8934,0.0537,0.013,0.0081,0.0058,-0.1659,0.2245,-0.3093,-0.2653,0.1021,0.0023,-0.0012,-0.2442,-0.1614,0.332,-0.0108,0.0242,0.043,-0.1446,-0.0067,0.0111,0.0488,-0.4337,0.0823,-0.1481,1.6324,-0.0342,-0.0324,-0.026,-0.2035,-0.0094,0.1134,0.1246,-0.127,0.0075,-0.0103,0.0721,0.2562,0.0627,0.0034,0.2422,1.4035,-0.0487,-0.0186,-0.0081,-0.0522,0.0284,0.03,0.1957,0.0104,-0.0403,0.0306,-0.0106,0.0373,0.2687,-0.1525,-0.1851,-0.0242,0.0062,-0.0006,-0.2099,-0.1097,0.1297,-0.0046,0.1221,-0.0766,-0.2015,-0.003,0.006,0.0284,1.3596,0.0689,-0.0794,0.2573,-0.0288,-0.02,-0.0037,0.2781,0.8997,-0.4534,0.3987,0.8297,0,0.0005,-0.4066,0.0241,0.2663,-0.0035,-0.001,0.1957,0.436,-0.0253,-0.0015,0.0049,0.6362,-0.0198,-0.0222,0.0675,-0.065,0.01,-0.0163,-0.2471,-0.0147,-0.6523,0.1025,0.3871,0.0024,0.0087,-0.3034,0.1748,0.6259,0.0019,0.14,0.0908,-0.316,0.019,-0.0143,-0.0328,0.3392,0.0574,-0.1065,0.1179,-0.0306,-0.0151,-0.0224,-0.2135,-0.3365,0.3397,-0.4003,0.9616,-0.006,0.002,-0.6711,0.041,-0.1774,0.0243,-0.0049,0.0349,-0.1733,0.011,-0.0118,-0.0059,-0.0362,0.1747,-0.0126,-0.0412,-0.2664,0.1991,0.33,0.2315,0.1693,-0.3525,0.361,-0.0658,0.0077,0.0041,0.9128,0.0378,-0.2163,0.0031,-0.0078,0.041,-0.3244,-0.0023,0.0166,-0.0051,-0.0857,-0.3077,-0.0036,-0.0129,-0.4303,-0.1389,-0.2125,0.0966,0.2233,-0.0309,0.0984,-0.7575,0.0028,-0.0002,-0.3224,-0.0414,0.4065,-0.0147,-0.0049,0.0211,0.526,-0.0081,0.0218,-0.0124,-0.0633,0.1141,-0.0112,-0.152,0.8324,-0.0231,-0.1108]],"b":[[0.0796,-0.0524,-0.0106,0.0694,0.3585,0.0083,0.1936,-0.2519,-0.1088,-0.1758,-0.0939,-0.1949,0.2337,0.1637,0.105,0.1915,0.0078,0.0681,-0.0983,-0.0524,0.0499,-0.0674,0.808,0.0271],[-0.2549,-0.0173,0.2275,0.0187,0.2749,-0.2958,0.3148,-0.076,0.1235,0.0901,-0.3189,0.8361,-0.32,-0.1606,0.503,0.0661,-0.2079,-0.2206,0.0888,-0.2797,-0.1894,0.0401,0.2145,-0.221],[-0.1467,0.0074,0.1991,0.0543,0.0505,-0.0721,-0.0429,-0.0306,0.244,0.7594,1.1618,0.8268,0.5553,0.2627,0.04,0.0155,0.0237]]}/*GRM-end*/;
+  const NI = 20, NO = 17, S = 16, RNG = [.05, .05, .05, 1, 1, 1, .08, .08, .08, .22, .35, .35, .5, .3, .35, .35, .35];
+  const g = new Float32Array(NO), y = new Float32Array(NO), x = new Float32Array(NI), bk = new Float32Array(11), lut = new Uint8Array(S * S * S * 4), T = [new Float32Array(S), new Float32Array(S), new Float32Array(S)];
+  const bufs = M ? M.sizes.map((n) => new Float32Array(n)) : [];
+  const R = { M, on: false, str: 0, k: 1, ak: 1, bl: 1, ca: 1, vg: 1, hx: [1, 1, 1], first: 1, t: 9, tb: 9, nb: 0, cpu: 0, ev: 0, bn: null, force: null, tex: null, x, g, y };
+  const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, q2 = (v) => (v < 0 ? 0 : v > 2 ? 2 : v) / 2;
+  function net() {
+    bufs[0].set(x);
+    for (let l = 0; l < M.w.length; l++) { const W = M.w[l], B = M.b[l], a = bufs[l], z = bufs[l + 1], ni = M.sizes[l], no = M.sizes[l + 1]; for (let r = 0; r < no; r++) { let v = B[r]; const o = r * ni; for (let c = 0; c < ni; c++) v += W[o + c] * a[c]; z[r] = Math.tanh(v); } }
+    y.set(bufs[M.w.length].subarray(0, NO));
+  }
+  /* the scene state: the sky palette in use, the world's mood, atmosphere or space, altitude, sun height, speed, hyperlight, and two numbers hashed from the world's id (its own taste) */
+  function feat() {
+    for (let i = 0; i < 3; i++) { x[i] = q2(pal[i]); x[3 + i] = q2(pal[3 + i]); x[6 + i] = q2(pal[9 + i]); }
+    x[9] = c01(((SYS.moodB || 1) - .45) / 1.15); x[10] = c01(((SYS.moodS || 1) - .6) / .6);
+    const mf = SYS.moodFx || 0; if (mf > 0) { const W = mf - 1, fl = Math.floor(W + 1e-6); x[11] = Math.min(1, fl / 15); x[12] = Math.min(1, (W - fl) * 16 / 15); } else { x[11] = 0; x[12] = 0; }
+    const atm = SYS.atm ? 1 : 0, alt = atm ? v126Alt() : null; x[13] = atm; x[14] = alt != null ? Math.tanh(alt / 25) : 0; x[15] = atm ? Math.max(-1, Math.min(1, SUN[1])) : 0;
+    x[16] = c01(Math.hypot(vx, vy, vz) / 1500); x[17] = c01(hlFx);
+    const h = Math.imul((SYS.id | 0) ^ 0x9E3779B9, 2654435761) >>> 0, h2 = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; x[18] = h / 2147483648 - 1; x[19] = h2 / 2147483648 - 1;
+  }
+  /* the lookup table: per channel a curve (shadow lift, midtone gamma, highlight gain, a little S), then saturation across the three */
+  function bake() {
+    for (let k = 0; k < 3; k++) { const lf = g[k] * RNG[k], gm = 1 / (1 + .2 * g[3 + k] * RNG[3 + k]), gn = 1 + g[6 + k] * RNG[6 + k], ct = g[10] * RNG[10], t = T[k];
+      for (let i = 0; i < S; i++) { let v = i / (S - 1); v += lf * (1 - v) * (1 - v); v = Math.pow(v < 0 ? 0 : v, gm) * gn; v = c01(v); v += (v * v * (3 - 2 * v) - v) * ct; t[i] = c01(v); } }
+    const sa = 1 + g[9] * RNG[9]; let o = 0;
+    for (let b = 0; b < S; b++) for (let gg = 0; gg < S; gg++) for (let r = 0; r < S; r++) {
+      const cr = T[0][r], cg = T[1][gg], cb = T[2][b], l = cr * .3 + cg * .5 + cb * .2;
+      lut[o++] = Math.round(c01(l + (cr - l) * sa) * 255); lut[o++] = Math.round(c01(l + (cg - l) * sa) * 255); lut[o++] = Math.round(c01(l + (cb - l) * sa) * 255); lut[o++] = 255; }
+    for (let i = 0; i < 11; i++) bk[i] = g[i];
+    const at = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_3D, R.tex); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, S, S, S, gl.RGBA, gl.UNSIGNED_BYTE, lut); gl.activeTexture(at); R.nb++;
+  }
+  function mkTex() { { const at = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE10); R.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, R.tex); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, S, S, S);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, S, S, S, gl.RGBA, gl.UNSIGNED_BYTE, (() => { const d = new Uint8Array(S * S * S * 4); let o = 0; for (let b = 0; b < S; b++) for (let gg = 0; gg < S; gg++) for (let r = 0; r < S; r++) { d[o++] = Math.round(r / (S - 1) * 255); d[o++] = Math.round(gg / (S - 1) * 255); d[o++] = Math.round(b / (S - 1) * 255); d[o++] = 255; } return d; })());
+    gl.activeTexture(at); } }
+  R.tick = (dt) => {
+    const t0 = performance.now(); dt = Math.min(dt, .25);
+    const live = !!M && (R.force != null ? R.force : R.on); R.str += ((live ? 1 : 0) - R.str) * (R.force != null ? 1 : Math.min(1, dt * 5));
+    if (M && (live || R.str > .002)) { if (!R.tex) mkTex();
+      R.t += dt; if (R.first || R.t > .2) { R.t = 0; feat(); net(); }
+      const k = R.first ? 1 : 1 - Math.exp(-dt / .9); for (let i = 0; i < NO; i++) g[i] += (y[i] - g[i]) * k;
+      R.tb += dt; if (R.first || R.tb > .05) { let d = 0; for (let i = 0; i < 11; i++) d = Math.max(d, Math.abs(g[i] - bk[i])); if (R.first || d > .004) { bake(); R.tb = 0; } }
+      R.first = 0;
+      const s = R.str; R.bl = 1 + (g[11] * RNG[11]) * s; R.ca = 1 + (g[12] * RNG[12]) * s; R.vg = 1 + (g[13] * RNG[13]) * s; for (let i = 0; i < 3; i++) R.hx[i] = 1 + g[14 + i] * RNG[14 + i] * s;
+    } else { R.bl = R.ca = R.vg = 1; R.hx[0] = R.hx[1] = R.hx[2] = 1; }
+    R.cpu += (performance.now() - t0 - R.cpu) * .02;
+  };
+  R.set = (v) => { R.on = !!v; };
+  /* cost test: alternate the grade on and off frame by frame and time the composite pass (the GPU is drained before and after, so it is that pass alone) */
+  R.bench = (n) => new Promise((res) => { R.bn = { n: n || 120, i: 0, on: [], off: [], res }; });
+  R.bnBegin = () => { if (!R.bn) return 0; dgSync(); return performance.now(); };
+  R.bnEnd = (t) => { const b = R.bn; if (!b || !t) return; dgSync(); (R.force ? b.on : b.off).push(performance.now() - t); };
+  R.bnTick = () => { const b = R.bn; if (!b) return; if (b.i >= b.n * 2) { R.bn = null; R.force = null; const md = (a) => { a = a.slice().sort((p, q) => p - q); return a.length ? a[a.length >> 1] : 0; }; b.res({ on: md(b.on), off: md(b.off), delta: md(b.on) - md(b.off), frames: b.on.length, eyes: eyeN, px: [R.pw, R.ph] }); return; } R.force = (b.i++ & 1) ? 0 : 1; };
+  R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
+  return R;
+})();
+// v2.13 lab: each frame the rows become two small uniform blocks (uQ, uPk), the cel amount eases, the grade net ticks.
+// Off rows write the values that leave the picture exactly as it was (exposure 1, filmic .55, scales 1, amounts 0).
+const LBU = new Float32Array(32), LBP = new Float32Array(12);
+let labSt = 0, labRl = 2, labFlyT = 0, labLow = 0, labHigh = 0;
+const labAct = (id) => !!(LAB.on && !xr && LAB.r[id].on);
+function labTick(dt) {
+  const R = LAB.r, A = labAct, look = LAB.on && !xr ? LAB.look : 0, offM = look === 4, ac = A('aces'), ec = A('eca') && !offM, dep = look <= 2;
+  LBU[0] = ac ? R.aces.exp : 1; LBU[1] = ac && !offM ? R.aces.con : 1; LBU[2] = ac && !offM ? R.aces.sat : 1; LBU[3] = ac ? 1 : 0;
+  LBU[4] = 0; LBU[5] = 0; LBU[6] = A('bloom') ? R.bloom.str : 1; LBU[7] = A('bloom') ? R.bloom.thr : 0;
+  LBU[17] = A('ana') && !offM ? R.ana.str : 0; LBU[18] = A('hal') && !offM ? R.hal.str : 0; LBU[19] = A('holo') && !offM ? R.holo.str : 0; LBU[20] = R.ana.len;
+  LBU[8] = ec ? R.eca.amt : 1; LBU[12] = 1; LBU[13] = A('cas') && !offM ? R.cas.shp : 0; LBU[14] = 5; LBU[15] = 1.25; LBU[16] = .8; LBU[27] = 0;
+  LBP[0] = dep && A('ao') && labRl >= 2 ? R.ao.str : 0; LBP[1] = dep && A('haze') && labRl >= 1 ? R.haze.amt : 0; LBP[2] = dep && A('dof') && labRl >= 1 ? R.dof.amt : 0; LBP[3] = LBP[0] || LBP[1] || LBP[2] ? 1 : 0;
+  LBP[4] = ec ? R.eca.edge : 0; LBP[5] = R.cas.ad; LBP[6] = 1500; LBP[7] = R.haze.den; LBP[8] = R.dof.d; LBP[9] = A('glare') && !offM ? R.glare.str : 1; LBP[10] = ac && !offM ? R.aces.film : .55; LBP[11] = R.ao.rad;
+  labSt += ((LAB.on && !xr && look === 3 ? 1 : 0) - labSt) * Math.min(1, dt * 4); if (labSt < .002) labSt = 0;
+  GR.on = A('grade') || A('ai'); GR.k = A('grade') ? R.grade.str : 0; GR.ak = A('ai') ? R.ai.str : 0;
+  if (GR.on || GR.str > .002) GR.tick(dt); else { GR.bl = GR.ca = GR.vg = 1; GR.hx[0] = GR.hx[1] = GR.hx[2] = 1; }
+  if (LAB.on && LAB.gov && flying()) {                      // the governor (off unless asked for): after 25 s of flight, a low frame rate at a low render scale drops SSAO, then haze and focus; never rocks or budgets
+    labFlyT += dt; if (labFlyT > 25) {
+      labLow = fps && fps < 40 ? labLow + dt : 0; labHigh = fps > 52 ? labHigh + dt : 0;
+      if (labLow > 5 && S <= .75 && labRl > 0) { labRl--; labLow = 0; tip('Graphics governor · ' + (labRl ? 'ambient occlusion off' : 'haze and far focus off'), 2500); }
+      else if (labHigh > 10 && S >= .9 && labRl < 2) { labRl++; labHigh = 0; tip('Graphics governor · ' + (labRl === 2 ? 'ambient occlusion back' : 'haze and far focus back'), 2500); } } }
+}
+// the depth texture and the occlusion target are made the first time something needs them, and kept until the next resize
+function labDep() {
+  if (!LBP[3] || !T || T.dep) return;
+  T.dep = gl.createTexture(); junk.push([0, T.dep]); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, T.w, T.h);
+  for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, T.hdr.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, T.dep, 0);
+}
+function labAo() { if (T.ao) return; T.ao = tex2(Math.max(1, T.w >> 1), Math.max(1, T.h >> 1), true); junk.push([0, T.ao.t], [1, T.ao.f]); }
+
 let tn = 0, tx0 = 0, ty0 = 0, tdx = 0, tdy = 0, locked = 0, steer = 0, mxn = 0, myn = 0, mFire = 0, tFire = 0, xFire = 0, muted = 0, stats = 0, started = 0;
 const flying = () => B.className[0] === 'g';
 const cargo = ST.cargo;
@@ -7221,6 +7414,7 @@ addEventListener('keydown', (e) => {
   K[e.code] = 1;
   if (e.code === 'KeyM') setMute(!muted);
   if (e.code === 'KeyC') setCock(!cockpit);
+  if (e.code === 'KeyK' && !xr) { labLook((LAB.look + 1) % LOOKN.length); if (!LAB.on) LAB.on = 1; labSave(); tip('Look · ' + LOOKN[LAB.look] + ' (K) · its effects are on', 1800); if (typeof setUi === 'function' && setP.style.display !== 'none') setUi(); }   // v2.13 lab: look modes
   if (e.code === 'F3') { e.preventDefault(); stats = !stats; if (!stats) $('i').textContent = ''; }
   if (e.code === 'KeyH' && flying()) { hudHide = !hudHide; tip(hudHide ? 'HUD off · H brings it back' : 'HUD on', 1800); }
   if (e.code === 'KeyX' && !CFG.ctl) thr = 0;
@@ -7684,6 +7878,7 @@ function pass(P, dst, src) {
   gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, src.t);
 }
 function eye(fb, x, y, w, h, tw, th) {
+  labDep();
   ensureT(tw, th);
   // globals for every shader
   const zn = NO.includes('n') ? 6 : .4, zf = 4e5, Az = (zf + zn) / (zn - zf), p0 = 2 / (tR - tL), p8 = (tR + tL) / (tR - tL), p5 = 2 / (tT - tB), p9 = (tT + tB) / (tT - tB);
@@ -7809,12 +8004,19 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(VA0);
   if (T.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.hdr.f);
-    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT | (LBP[3] && T.dep ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
   }
+  if (LBP[3] && LBP[0] > 0 && T.dep) {                         // v2.13 lab: ambient occlusion at half resolution
+    dgStage('ssao'); labAo(); gl.bindFramebuffer(gl.FRAMEBUFFER, T.ao.f); gl.viewport(0, 0, T.ao.w, T.ao.h); gl.useProgram(P_AO.p);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.uniform4f(P_AO.u.uA, LBP[11], LBP[6], 1 / (tT - tB), (tT - tB) / (tR - tL)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+  // v2.13: what the glow adds this frame; when it is nothing, the bloom chain and the shafts are skipped instead of drawn and multiplied by zero
+  const glowK = (labPlain.on ? 0 : CFG.fxBloom) || (labAct('bloom') ? 1 : 0), glowOn = glowK * (1 + (GR.bl - 1) * GR.ak) > 0 || LBU[17] > 0 || LBU[18] > 0;
   // bloom: blur down a chain of half-size targets, then add them back up
   dgStage('bloom');
   const bl = T.bl;
-  if (dgOff('bloom')) { gl.clearColor(0, 0, 0, 0); for (const b of bl) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gl.clear(gl.COLOR_BUFFER_BIT); } } else {
+  if (!glowOn) {} else if (dgOff('bloom')) { gl.clearColor(0, 0, 0, 0); for (const b of bl) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gl.clear(gl.COLOR_BUFFER_BIT); } } else {
   for (let i = 0; i < bl.length; i++) { const s = i ? bl[i - 1] : T.hdr; pass(P_BLUR, bl[i], s); gl.uniform2f(P_BLUR.u.uPx, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   for (let i = bl.length - 2; i >= 0; i--) { const s = bl[i + 1]; pass(P_BLUR, bl[i], s); gl.uniform2f(P_BLUR.u.uPx, .5 / s.w, .5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -7823,17 +8025,24 @@ function eye(fb, x, y, w, h, tw, th) {
   // star shafts
   dgStage('rays');
   const sw = G[3] * SUN[0] + G[7] * SUN[1] + G[11] * SUN[2], sx = G[0] * SUN[0] + G[4] * SUN[1] + G[8] * SUN[2], sy = G[1] * SUN[0] + G[5] * SUN[1] + G[9] * SUN[2];
-  pass(P_RAY, T.ray, T.hdr);
   const sux = sw > .01 ? sx / sw * .5 + .5 : .5, suy = sw > .01 ? sy / sw * .5 + .5 : .5, sus = sm(.05, .5, sw);
-  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1));   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const rayS = NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1) * (labAct('rays') ? LAB.r.rays.str : 1);
+  if (!glowOn) {} else if (rayS <= 0 && labAct('rays')) { gl.bindFramebuffer(gl.FRAMEBUFFER, T.ray.f); gl.viewport(0, 0, T.ray.w, T.ray.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } else {
+  pass(P_RAY, T.ray, T.hdr);
+  gl.uniform3f(P_RAY.u.uSunS, sux, suy, rayS);   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
+  gl.drawArrays(gl.TRIANGLES, 0, 3); }
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
-    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr || labPlain.on ? 0 : CFG[k], aiK = (x) => 1 + (x - 1) * GR.ak, fb = (labAct('mb') ? (v('fxBlur') || .5) * LAB.r.mb.amt : v('fxBlur')) * 1.1, fc = labAct('eca') ? v('fxCA') || 1 : v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig') * aiK(GR.vg); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * aiK(GR.ca) : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), glowK * aiK(GR.bl), vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0);
+    gl.uniform4fv(P_COMP.u['uQ[0]'], LBU); gl.uniform4fv(P_COMP.u['uPk[0]'], LBP); gl.uniform4f(P_COMP.u.uSt, labSt, 0, 0, 0); gl.uniform4f(P_COMP.u.uGp, labAct('grade') && GR.tex ? GR.str * GR.k : 0, 0, 0, 0); if (labAct('ai')) gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); else gl.uniform3f(P_COMP.u.uGh, 1, 1, 1); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * ((labPlain.on ? 0 : CFG.fxFlare) || (labAct('glare') ? 1 : 0)) * (csU[0] ? .2 : 1) : 0);
+  const labTx = LBP[3] && T.dep, labG = labAct('grade') && GR.tex;
+  if (labTx) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); if (T.ao) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T.ao.t); } }
+  if (labG) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_3D, GR.tex); }
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (labTx) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE2); }
   dgStage('hud');
   hudDraw(xr ? 1 / 6 : stereo ? .25 : 1);                     // the display goes on last, over the finished picture, so blur, grain and fringing never touch its text
 }
@@ -8141,6 +8350,7 @@ function frame(now, xf) {
   const speed = Math.hypot(vx, vy, vz);
 
   simulate(dt, fly);
+  try { labTick(dt); } catch (e) { console.warn(e); }
 
   // the jump: the drive winds up, space stretches, and the new system is there when the flash clears
   if (jumpTo) {
