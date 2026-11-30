@@ -253,6 +253,7 @@ const RFX = !DGOFF.has('roadfade');
 const ACX = !DGOFF.has('clash');
 const CKX = !DGOFF.has('ckhud');
 const SPL = !DGOFF.has('softpull');
+const RKX = !DGOFF.has('roadkeep');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -270,6 +271,7 @@ const DGSW = [
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
   ['ckhud', 'Cockpit lights in HUD colour', 'The cockpit glow and light strips take the HUD colour you picked (off = amber trim, cyan strips)'],
+  ['roadkeep', 'Road stays while riding', 'While you ride the racing line the target holds (so the road is not rebuilt), the road near you stays stronger and a little of it stays behind you (off = as before)'],
   ['softpull', 'Gentle road merge', 'Middle-button pull eases in and merges onto the road in a long, shallow curve (off = the quick pull)'],
   ['clash', 'Ancient Clash tab', 'An ANCIENT CLASH tab in the console, coming soon (off = no tab)'],
   ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
@@ -2820,7 +2822,7 @@ function npcTick(dt) {
   for (let n = NPCS.length - 1; n >= 0; n--) {                 // raiders hunt
     const a = NPCS[n]; if (a.big || a.lead) continue;
     const qx = a.x - px, qy = a.y - py, qz = a.z - pz, qd = Math.hypot(qx, qy, qz) || 1;
-    if (!a.greet && qd < 420 && flying()) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto) { navId = 'n' + a.i; navT = 0; } }
+    if (!a.greet && qd < 420 && flying()) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto && !trkKeep()) { navId = 'n' + a.i; navT = 0; } }
     if (a.role === 1 && a.hold && !(a.st & 1)) for (let k = 1; k < 9; k++) { const f = k / 9 * 130, w = .5 + .5 * Math.sin(tm * 40 + k); put(DPa, qx + a.fx * f, qy + a.fy * f - k * 1.5, qz + a.fz * f, 2.2 + w * 1.5 + (k === 8 ? 7 : 0), 0, 0, 0, k * .11, 1, .32, .1, 0); }
     if (a.role === 2) { let en = null, ed = 3500; for (const b of NPCS) if (b.role === 5) { const e = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (e < ed) { ed = e; en = b; } }
       if (en) { a.hold = 0; a.wp = [en.x, en.y, en.z]; if (ed < 700) { const u = (tm * 2.2 + a.seed) % 1; for (let k = 0; k < 3; k++) { const f = (u + k / 3) % 1; put(DPa, qx + (en.x - a.x) * f, qy + (en.y - a.y) * f, qz + (en.z - a.z) * f, 3.5, 0, 0, 0, k * .3, .3, .8, 1, 0); } { const q = dt * 14, t = Math.min(en.sh, q); en.sh -= t; en.hp -= q - t; en.shT = tm; } en.brk = 2; if (en.hp <= 0) { fxAdd(en.x, en.y, en.z, 60, 1, .6, .3); en.dead = 1; navT = 0; } } } }
@@ -2914,7 +2916,9 @@ function navBuild() {
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : ST.fuel < 20 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
-  if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; if (NIX) navId = navImp(N, navId, homeNav); }
+  const trkHeld = trkKeep() && N.some((n) => n.id === navId);   // v2.12: riding the racing line holds the target, so the road isn't torn down under you
+  if (trkHeld) {}
+  else if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; if (NIX) navId = navImp(N, navId, homeNav); }
   else if (!N.some((n) => n.id === navId)) { navId = homeNav; if (NIX) { navAuto = 1; navId = navImp(N, navId, homeNav); } }
 }
 // v2.01 (NIX): the auto target goes to the next important thing, not always the gate. In order: whoever is shooting at you;
@@ -2931,10 +2935,13 @@ function navImp(N, want, home) {
   if (!want && holdN() < holdMax() && N.some((n) => n.id === 'rock')) return 'rock';
   return N.some((n) => n.id === want) ? want : home;
 }
+// v2.12: while you ride the racing line, and for 8 s after, greetings, call-ins and the auto target leave the target alone
+const trkKeep = () => RKX && (trkOn || trkMM || tm - trkLastOn < 8);
 const navCur = () => { for (const n of NAV) if (n.id === navId) { if (n.npc) { n.x = n.npc.x; n.y = n.npc.y; n.z = n.npc.z; } return n; } return NAV[0]; };
 let atK = '', atT = 0, manT = -99, atkBy = null, atkT = -99, tgtT = -99, tgtPrev = '';
 const atNeed = (n) => (n.kind === 'planet' ? 1.5 : 3) * (bst > .5 ? .55 : 1);   // v1.56: boosting at something locks it sooner
 function autoTarget(dt) {                                    // hold something roughly ahead for a moment and it becomes the target
+  if (trkKeep()) { atT = 0; return; }
   if (jpOpen || tm - manT < (bst > .5 ? 2.5 : 6) || (Math.hypot(vx, vy, vz) < 15 && bst < .2)) { atT = 0; return; }
   const dirTo = (n) => { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, d = Math.hypot(x, y, z) || 1; return (x * sFx + y * sFy + z * sFz) / d; };
   const cone = (n) => Math.cos(n.kind === 'planet' ? Math.max(.3, SYS.pl[+n.id[1] * 4 + 3] * 1.5) : .17);
@@ -4693,7 +4700,7 @@ function cmStart() {
   const a = mkShip(off.ty === 'escort' ? 0 : off.ty === 'grudge' ? 5 : 3, px - sFx * 1400 + rx * 350, py - sFy * 1400 + 60, pz - sFz * 1400 + rz * 350, ch.sh, { pilot: ch.n, cast: ch.id, comms: 1, fac: ch.fac });
   if (ch.raider) { const pwr = 1 + (ch.returns || 1) * .6; a.hp = a.hpM = 150 * pwr; a.sh = a.shM = 300 * pwr; a.rival = ch.id; ch.returns = (ch.returns || 0) + 1; if (ch.returns > 1) mkShip(5, a.x + 90, a.y + 20, a.z + 70, freshRaiderName(Math.random), { hunter: 1, fac: ch.fac }); }
   a.lead = PL; a.off = [75, 12, -150]; a.sp = 420;                               // holds station ahead and to the right: in view on a screen, a glance in a headset
-  CM = { a, ch, off, ph: 'approach', t: 0, n: 0 }; navId = 'n' + a.i; navAuto = 0;
+  CM = { a, ch, off, ph: 'approach', t: 0, n: 0 }; if (!trkKeep()) { navId = 'n' + a.i; navAuto = 0; }
 }
 function cmLine(s) { comm(`${CM.ch.n}, ${CM.ch.sh}: "${s}"`); commT = performance.now() + Math.max(7500, s.length * 75); }   // long lines stay up long enough to read
 function cmTick(dt) {
@@ -6801,7 +6808,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.11';
+const BUILD = 'v2.12';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6864,7 +6871,7 @@ await dgGate();
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
 // v2.10: the cockpit's light colour (the HUD colour at full strength), and when the middle-button pull started
-let ckHk = [1, .5, .13], ckHkH = -1, trkMM0 = 0;
+let ckHk = [1, .5, .13], ckHkH = -1, trkMM0 = 0, trkLastOn = -99;
 let trkRide = 0, trkPaid = 0, trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
@@ -6916,6 +6923,7 @@ function trkTick(dt, fly) {
   if (j > trk.n * .62 && trkTgtDist(c) > 400) { const k = trk.n; trkBuild(c, { p: trk.P[k], t: trk.T[k] }); trkJ = 0; }
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
+  if (trkOn) trkLastOn = tm;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
   else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
   // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
@@ -6938,8 +6946,8 @@ const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[
 // v2.02 (RFX): within about three road-widths of the ship the road fades to 40% strength, smoothly, so it reads as see-through up close
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
-  const P = trk.dP, S = trk.dS, U = trk.dU, n = trk.dn, W = trkW, pal = HCOL[CFG.hud][1], lin = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), cm = lin(pal[0]), ca = lin(pal[3]), j0 = Math.max(0, trkJ * 3 - 2);
-  const fN = Math.max(140, W * 3), seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; if (RFX && d < fN) { const t = d / fN; k *= .4 + .6 * t * t * (3 - 2 * t); } put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
+  const P = trk.dP, S = trk.dS, U = trk.dU, n = trk.dn, W = trkW, pal = HCOL[CFG.hud][1], lin = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), cm = lin(pal[0]), ca = lin(pal[3]), j0 = Math.max(0, trkJ * 3 - (RKX && trkOn ? 9 : 2));
+  const fN = Math.max(140, W * 3), seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; if (RFX && d < fN) { const t = d / fN, lo = RKX && trkOn ? .75 : .4; k *= lo + (1 - lo) * t * t * (3 - 2 * t); } put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
   const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.25 : 1;
   for (let i = j0; i < ng; i++) if ((i >> 1) % 2 === 0) seg(P[i], P[i + 1], ca, trkRv > .99 ? .35 : 1, .26);   // the GPS line: dashed, along the centre
