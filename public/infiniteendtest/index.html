@@ -98,6 +98,9 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 @media (pointer: coarse) { #keys { display: none !important; } }
 #fsn { margin-top: 1.1em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
 @media (pointer: coarse) { #fsn { display: none; } }
+#sup { margin-top: .7em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
+#sup a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+#sup[hidden] { display: none; }
 #hh { display: none; margin-top: 1.4em; color: var(--dim); font-size: .85em; }
 .l #card { visibility: hidden; }
 @media (pointer: coarse), (max-height: 34em), (max-width: 60em) { #m { grid-template-columns: 1fr; } }
@@ -183,6 +186,7 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
       <li><button id=keys>View controls<i></i></button></li>
     </ul>
     <p id=fsn>Launching goes full screen · F11 toggles it any time</p>
+    <p id=sup hidden>Support the artist · <a href="mailto:shawn@ikosagon.com">shawn@ikosagon.com</a></p>
     <p id=hh>Hold to fly · slide to steer · second finger to boost · FIRE button for the gun</p>
   </div>
   <div id=card role=dialog aria-label=Controls>
@@ -228,6 +232,9 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 //   switches to turn that system off. F10 opens the same panel any time.
 // ============================================================================
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
+// v2.08: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
+const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
+try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
 // v1.86 (spec 2): spice replaces fuel. One flag: the TEST panel switch, or ?fuel in the address, turns it off and the old fuel game is back.
@@ -277,14 +284,14 @@ function dgSync() {   // wait until the GPU has finished everything queued so fa
   if (!DG.rb) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); DG.rb = { f: gl.createFramebuffer(), px: new Uint8Array(4) }; const o = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, DG.rb.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, o); }
   const r = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, DG.rb.f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, DG.rb.px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, r);
 }
-function dgStage(n) { if (DG.meas && DGT) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
+function dgStage(n) { if (DG.meas && DGX) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
 function dgFrameStart(now) {
   const gap = now - DG.lastFrameT; DG.lastFrameT = now;
   if (DG.stalled) { DG.stalled = 0; dgNote('stall-end', `frames resumed after ${(gap / 1000).toFixed(1)} s`); }
   DG.booted = DG.booted || !!bootOK;
   if (gap > 1500 && DG.booted && !document.hidden) dgHitch(gap);
   DG.firstPrev = DG.first; DG.first = [];
-  DG.meas = DGT && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
+  DG.meas = DGX && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
 }
 function dgFrameEnd() {
   if (!DG.meas) return; dgStage(''); DG.meas = 0; DG.last = DG.st;
@@ -311,7 +318,7 @@ function dgSnap(clean) {
     frameAge: +((performance.now() - DG.lastFrameT) / 1000).toFixed(1), firstUse: DG.firstPrev.concat(DG.first), last: DG.last, worst: DG.worst, hitches: DG.hitches, off: [...DGOFF], load: DG.booted ? '' : DG.load };
 }
 // the heartbeat: once a second, even while the picture is frozen (the game's code keeps running)
-if (DGT) setInterval(() => {
+if (DGX) setInterval(() => {
   if (!DG.booted) { try { localStorage.ieDiagHB = JSON.stringify(dgSnap(0)); } catch {} return; }
   const age = performance.now() - DG.lastFrameT;
   if (age > 3000 && !document.hidden && !DG.stalled && !glLost) { DG.stalled = 1; const s = dgSnap(0); dgNote('stall', dgExplain(s, 'Frames stopped arriving for over 3 s while the game kept running')); evLog('Graphics · frames stopped (GPU busy or hung)'); }
@@ -344,7 +351,7 @@ function dgReport(head) {
   return L.join('\n');
 }
 function dgPanel(head, sus) {
-  if (!DGT) return; let d = document.getElementById('dgp'); if (d) d.remove();
+  if (!DGX) return; let d = document.getElementById('dgp'); if (d) d.remove();
   d = document.createElement('div'); d.id = 'dgp';
   d.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow:auto;background:#05070cf2;color:#cfe;font:14px/1.5 system-ui,sans-serif;padding:28px';
   const live = Object.entries(DG.last).filter(([k]) => k !== 'frame start').sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="padding:1px 14px 1px 0">${k}</td><td style="text-align:right">${v.toFixed(1)} ms</td></tr>`).join('');
@@ -365,14 +372,14 @@ function dgPanel(head, sus) {
   d.querySelector('#dgx').onclick = () => d.remove();
   document.body.appendChild(d); try { document.exitPointerLock && document.exitPointerLock(); } catch {}
 }
-addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGT) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
+addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGX) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
 // a graphics reset: the report, straight away
 let glLost = 0;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = 1;
   const s = dgSnap(0), head = dgExplain(s, 'The browser reset the graphics card');
   dgNote('reset', head); try { evLog('Graphics · ' + head); } catch {}
   try { if (typeof save === 'function') save(); } catch {}
-  if (DGT) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
+  if (DGX) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#05070cee;color:#cfe;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:24px';
   d.innerHTML = '<div style="font-size:20px;letter-spacing:.12em">GRAPHICS RESET</div><div style="max-width:540px;opacity:.85">The browser restarted the graphics card, so the view stopped. Your progress is saved. Reload to carry on.</div><button style="font:inherit;padding:10px 26px;background:#123;color:#cfe;border:1px solid #4ac;cursor:pointer">Reload</button>';
   d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
@@ -380,7 +387,7 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost)
 // v1.79: the start gate (test builds). Shown before any graphics program is built, so a freeze during loading can still be
 // looked at and worked around: the last session's report, the switches, then Start.
 function dgGate() {
-  if (!DGT || navigator.webdriver) return Promise.resolve();
+  if (!DGX || navigator.webdriver) return Promise.resolve();
   DG.gated = 1;
   const b = document.createElement('button'); b.textContent = 'TEST'; b.title = 'Test tools (F10 or `)';
   b.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;font:11px system-ui;padding:3px 8px;background:#123c;color:#cfe;border:1px solid #4ac;cursor:pointer;opacity:.7';
@@ -402,7 +409,7 @@ function dgGate() {
 // at launch: did the last session end badly?
 // v1.79: when the start gate ran, it already showed the last session's report
 function dgLaunchCheck() {
-  if (!DGT || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
+  if (!DGX || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
   try { hb = JSON.parse(localStorage.ieDiagHB || 'null'); ev = JSON.parse(localStorage.ieDiagEv || '[]'); } catch {}
   const recent = ev.filter((e) => hb && e.at >= hb.t - 120000 && (e.kind === 'reset' || e.kind === 'stall'));
   if (hb && !hb.clean) {
@@ -441,7 +448,7 @@ const TUNE_DEF = [
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
 try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
-const TUNE_ON = !/\/infiniteend\/?$/.test(location.pathname) || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
+const TUNE_ON = DGX || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
 // v1.45: the event log: everything the game tells you (tips, comms, events, panels, hits, sounds), newest first, for the console
 const EVLOG = []; let evLast0 = '', evLastT = 0, tuneOpen = false, tuneEl = null;
 function evLog(t) { if (!t) return; t = String(t); const now = performance.now(); if (t === evLast0 && now - evLastT < 4000) return; evLast0 = t; evLastT = now; EVLOG.unshift([now, t]); if (EVLOG.length > 120) EVLOG.length = 120; if (typeof tuneLog === 'function') tuneLog(); }
@@ -6777,7 +6784,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.07';
+const BUILD = 'v2.08';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
