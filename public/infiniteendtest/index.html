@@ -98,6 +98,9 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 @media (pointer: coarse) { #keys { display: none !important; } }
 #fsn { margin-top: 1.1em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
 @media (pointer: coarse) { #fsn { display: none; } }
+#sup { margin-top: .7em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
+#sup a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+#sup[hidden] { display: none; }
 #hh { display: none; margin-top: 1.4em; color: var(--dim); font-size: .85em; }
 .l #card { visibility: hidden; }
 @media (pointer: coarse), (max-height: 34em), (max-width: 60em) { #m { grid-template-columns: 1fr; } }
@@ -183,6 +186,7 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
       <li><button id=keys>View controls<i></i></button></li>
     </ul>
     <p id=fsn>Launching goes full screen · F11 toggles it any time</p>
+    <p id=sup hidden>Support the project and the artist · <a href="mailto:shawn@ikosagon.com">shawn@ikosagon.com</a> · <a id=bug href="mailto:shawn@ikosagon.com">Report a bug</a></p>
     <p id=hh>Hold to fly · slide to steer · second finger to boost · FIRE button for the gun</p>
   </div>
   <div id=card role=dialog aria-label=Controls>
@@ -228,6 +232,9 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 //   switches to turn that system off. F10 opens the same panel any time.
 // ============================================================================
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
+// v1.95.1: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
+const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
+try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
 // v1.86 (spec 2): spice replaces fuel. One flag: the TEST panel switch, or ?fuel in the address, turns it off and the old fuel game is back.
@@ -269,14 +276,14 @@ function dgSync() {   // wait until the GPU has finished everything queued so fa
   if (!DG.rb) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); DG.rb = { f: gl.createFramebuffer(), px: new Uint8Array(4) }; const o = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, DG.rb.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, o); }
   const r = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, DG.rb.f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, DG.rb.px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, r);
 }
-function dgStage(n) { if (DG.meas && DGT) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
+function dgStage(n) { if (DG.meas && DGX) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
 function dgFrameStart(now) {
   const gap = now - DG.lastFrameT; DG.lastFrameT = now;
   if (DG.stalled) { DG.stalled = 0; dgNote('stall-end', `frames resumed after ${(gap / 1000).toFixed(1)} s`); }
   DG.booted = DG.booted || !!bootOK;
   if (gap > 1500 && DG.booted && !document.hidden) dgHitch(gap);
   DG.firstPrev = DG.first; DG.first = [];
-  DG.meas = DGT && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
+  DG.meas = DGX && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
 }
 function dgFrameEnd() {
   if (!DG.meas) return; dgStage(''); DG.meas = 0; DG.last = DG.st;
@@ -303,7 +310,7 @@ function dgSnap(clean) {
     frameAge: +((performance.now() - DG.lastFrameT) / 1000).toFixed(1), firstUse: DG.firstPrev.concat(DG.first), last: DG.last, worst: DG.worst, hitches: DG.hitches, off: [...DGOFF], load: DG.booted ? '' : DG.load };
 }
 // the heartbeat: once a second, even while the picture is frozen (the game's code keeps running)
-if (DGT) setInterval(() => {
+if (DGX) setInterval(() => {
   if (!DG.booted) { try { localStorage.ieDiagHB = JSON.stringify(dgSnap(0)); } catch {} return; }
   const age = performance.now() - DG.lastFrameT;
   if (age > 3000 && !document.hidden && !DG.stalled && !glLost) { DG.stalled = 1; const s = dgSnap(0); dgNote('stall', dgExplain(s, 'Frames stopped arriving for over 3 s while the game kept running')); evLog('Graphics · frames stopped (GPU busy or hung)'); }
@@ -336,7 +343,7 @@ function dgReport(head) {
   return L.join('\n');
 }
 function dgPanel(head, sus) {
-  if (!DGT) return; let d = document.getElementById('dgp'); if (d) d.remove();
+  if (!DGX) return; let d = document.getElementById('dgp'); if (d) d.remove();
   d = document.createElement('div'); d.id = 'dgp';
   d.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow:auto;background:#05070cf2;color:#cfe;font:14px/1.5 system-ui,sans-serif;padding:28px';
   const live = Object.entries(DG.last).filter(([k]) => k !== 'frame start').sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="padding:1px 14px 1px 0">${k}</td><td style="text-align:right">${v.toFixed(1)} ms</td></tr>`).join('');
@@ -357,14 +364,14 @@ function dgPanel(head, sus) {
   d.querySelector('#dgx').onclick = () => d.remove();
   document.body.appendChild(d); try { document.exitPointerLock && document.exitPointerLock(); } catch {}
 }
-addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGT) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
+addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGX) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
 // a graphics reset: the report, straight away
 let glLost = 0;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = 1;
   const s = dgSnap(0), head = dgExplain(s, 'The browser reset the graphics card');
   dgNote('reset', head); try { evLog('Graphics · ' + head); } catch {}
   try { if (typeof save === 'function') save(); } catch {}
-  if (DGT) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
+  if (DGX) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#05070cee;color:#cfe;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:24px';
   d.innerHTML = '<div style="font-size:20px;letter-spacing:.12em">GRAPHICS RESET</div><div style="max-width:540px;opacity:.85">The browser restarted the graphics card, so the view stopped. Your progress is saved. Reload to carry on.</div><button style="font:inherit;padding:10px 26px;background:#123;color:#cfe;border:1px solid #4ac;cursor:pointer">Reload</button>';
   d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
@@ -372,7 +379,7 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost)
 // v1.79: the start gate (test builds). Shown before any graphics program is built, so a freeze during loading can still be
 // looked at and worked around: the last session's report, the switches, then Start.
 function dgGate() {
-  if (!DGT || navigator.webdriver) return Promise.resolve();
+  if (!DGX || navigator.webdriver) return Promise.resolve();
   DG.gated = 1;
   const b = document.createElement('button'); b.textContent = 'TEST'; b.title = 'Test tools (F10 or `)';
   b.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;font:11px system-ui;padding:3px 8px;background:#123c;color:#cfe;border:1px solid #4ac;cursor:pointer;opacity:.7';
@@ -394,7 +401,7 @@ function dgGate() {
 // at launch: did the last session end badly?
 // v1.79: when the start gate ran, it already showed the last session's report
 function dgLaunchCheck() {
-  if (!DGT || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
+  if (!DGX || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
   try { hb = JSON.parse(localStorage.ieDiagHB || 'null'); ev = JSON.parse(localStorage.ieDiagEv || '[]'); } catch {}
   const recent = ev.filter((e) => hb && e.at >= hb.t - 120000 && (e.kind === 'reset' || e.kind === 'stall'));
   if (hb && !hb.clean) {
@@ -433,7 +440,7 @@ const TUNE_DEF = [
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
 try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
-const TUNE_ON = !/\/infiniteend\/?$/.test(location.pathname) || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
+const TUNE_ON = DGX || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
 // v1.45: the event log: everything the game tells you (tips, comms, events, panels, hits, sounds), newest first, for the console
 const EVLOG = []; let evLast0 = '', evLastT = 0, tuneOpen = false, tuneEl = null;
 function evLog(t) { if (!t) return; t = String(t); const now = performance.now(); if (t === evLast0 && now - evLastT < 4000) return; evLast0 = t; evLastT = now; EVLOG.unshift([now, t]); if (EVLOG.length > 120) EVLOG.length = 120; if (typeof tuneLog === 'function') tuneLog(); }
@@ -4031,11 +4038,17 @@ function lifeScan(N) {
 // so a song added to the site is on the air the next time one is picked. The game plays the files itself and sets the level.
 const RADIO = 'https://ikosagon.com/api/radio';
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
-function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
+function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url && /the infinite end/i.test(t.artist || '')); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
+// v1.96: a play counter for the station's songs (the browser test build only): one beacon when a track starts playing, not when it
+// resumes after a pause or a stall; the same song again within 5 s doesn't count. The song id is the file name without its extension.
+let rdCntSrc = '', rdCntT = -1e9, rdNew = 0;
+function rdCount() { try { if (!rdNew || !DGT || !navigator.sendBeacon) return; rdNew = 0; const src = rdA.currentSrc || rdA.src, now = Date.now(); if (src === rdCntSrc && now - rdCntT < 5000) return;
+  const song = decodeURIComponent(new URL(src, location.href).pathname.split('/').pop() || '').replace(/\.[^.]+$/, ''); if (!song) return; rdCntSrc = src; rdCntT = now;
+  navigator.sendBeacon('/api/ie-plays', JSON.stringify({ song, build: 'test', ts: now })); } catch {} }
 function radioNext(seek) {
   radioLoad(); if (!rdList || !rdA) return;
   let t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0];
-  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
+  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
 }
@@ -4064,7 +4077,7 @@ function radioTick(dt) {
   if (rdFx && (!CFG.radio || rdHold || rdA.paused)) try { rdFx.ng.gain.setTargetAtTime(0, AC.currentTime, .05); } catch {}
   if (!CFG.radio) { if (rdA && !rdA.paused) rdA.pause(); return; }
   if (!rdList) { rdFetchT -= dt; if (rdFetchT <= 0 && rdBad < 6) { rdFetchT = 8; radioLoad(); } return; }
-  if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
+  if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.addEventListener('playing', rdCount); rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
   if (fly && !rdWas) rdWas = 1;                                   // once, at the first launch: pausing and resuming leaves the song alone
   rdHold = rdWas && !fly;                                                           // paused: the song waits where it is
   if (rdHold) { if (!rdA.paused) rdA.pause(); rdAirT = performance.now(); return; }
@@ -4384,7 +4397,7 @@ function scTick() {
 // tints it the HUD colour and adds scanlines, glow, flicker and roll), and in the HUD colour onto the full-screen canvas.
 // Its 16:9 frame is sized so a whole game could later run inside it.
 const PIP = { c: null, x: null, t: 0, tex: null, col: [1, .7, .3], hud: -1, tab: 0, big: 0, o: null, bc: null, bx: null, bt: 0, tabR: [], log: [],
-  tabs: ['STATUS', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS'], L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
+  tabs: ['STATUS', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS', 'ANCIENT CLASH'], L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
 function pipLog(s) { try { if (!s || (PIP.log[0] && PIP.log[0].s === s)) return; PIP.log.unshift({ s: String(s), t: Date.now() }); if (PIP.log.length > 40) PIP.log.pop(); } catch {} }
 function pipInit() {
   PIP.c = document.createElement('canvas'); PIP.c.width = 640; PIP.c.height = 360; PIP.x = PIP.c.getContext('2d', { willReadFrequently: true });   // kept on the CPU: uploading it then never stalls the GPU
@@ -4400,9 +4413,10 @@ function pipPaint(x, W, ink, big) {
   const A = (a, f) => { x.globalAlpha = a; f(); x.globalAlpha = 1; }, T = (s, X, Y, sz, w = 700, al = 'left') => { x.font = F(w, sz); x.textAlign = al; x.fillText(s, X, Y); x.textAlign = 'left'; };
   const seg = (X, Y, n, w, h, v, blink) => { for (let j = 0; j < n; j++) { const on = v >= (j + .5) / n; A(on ? (blink && (t * 3 | 0) % 2 ? .35 : 1) : .16, () => x.fillRect(X + j * (w + 2.6), Y - h / 2, w, h)); } };
   // header: tabs on the left, the purse on the right
-  let tx = 22; PIP.tabR = [];
-  PIP.tabs.forEach((s, i) => { x.font = F(700, 15); const w = x.measureText(s).width + 16; PIP.tabR.push([tx, 16, w, 30]);
-    if (i === PIP.tab) { x.fillRect(tx, 16, w, 30); x.fillStyle = '#000'; x.fillText(s, tx + 8, 32); x.fillStyle = ink; } else { A(.75, () => x.fillText(s, tx + 8, 32)); A(.35, () => x.strokeRect(tx + 1, 17, w - 2, 28)); } tx += w + 5; });
+  let tx = 22, tfs = 15, tpd = 16; PIP.tabR = [];
+  for (; tfs > 9; tfs--) { x.font = F(700, tfs); tpd = tfs > 12 ? 16 : 10; let tw = 0; for (const s of PIP.tabs) tw += x.measureText(s).width + tpd + 5; if (tw <= 602) break; }   // v1.95.1: the tabs shrink to fit the console's width
+  PIP.tabs.forEach((s, i) => { x.font = F(700, tfs); const w = x.measureText(s).width + tpd; PIP.tabR.push([tx, 16, w, 30]);
+    if (i === PIP.tab) { x.fillRect(tx, 16, w, 30); x.fillStyle = '#000'; x.fillText(s, tx + tpd / 2, 32); x.fillStyle = ink; } else { A(.75, () => x.fillText(s, tx + tpd / 2, 32)); A(.35, () => x.strokeRect(tx + 1, 17, w - 2, 28)); } tx += w + 5; });
   A(.55, () => x.fillRect(18, 58, 604, 2));
   const tab = PIP.tabs[PIP.tab];
   if (tab === 'STATUS') {
@@ -4467,8 +4481,10 @@ function pipBuild() {
       { name: 'HUD size', kind: Math.round(CFG.size * 100) + '%', desc: 'Scale of the HUD', stay: 1, run: sk('size') },
       { name: 'Cinematic bars', kind: CFG.cin ? 'ON' : 'OFF', desc: 'Widescreen bars top and bottom', stay: 1, run: sk('cin') },
       { name: 'Engine volume', kind: Math.round((CFG.vEng == null ? .5 : CFG.vEng) * 100) + '%', desc: 'Engine and thruster sound', stay: 1, run: sk('vEng') },
-      { name: 'All settings', kind: '', desc: 'Graphics effects, keys, gamepad, headset, saves', run: () => { setP.style.display = 'block'; setUi(); } }] }; }
+      { name: 'All settings', kind: '', desc: 'Graphics effects, keys, gamepad, headset, saves', run: () => { setP.style.display = 'block'; setUi(); } }]
+      .concat(DGT ? [{ name: 'Report a bug', kind: 'EMAIL', desc: 'Opens an email to shawn@ikosagon.com with the build and where you are filled in', run: () => { location.href = bugMail(); } }] : []) }; }
   else if (tab === 'LOG') L = pipCap(logPanel);
+  else if (tab === 'ANCIENT CLASH') L = { sub: 'The old gods are not gone', list: [{ name: 'Coming soon', kind: '', desc: 'The legends of the old gods, and what is left of them out here' }] };
   else if (tab === 'GATE') { L = gateDist() <= 2600 ? pipCap(gatePanel) : { sub: '', list: [{ name: 'Warp gate ' + (gateDist() / 1000).toFixed(1) + ' km away', kind: '', desc: 'Fly within 2.6 km of the gate to pick a destination. Target it and follow the marker.', run: () => { navId = 'gate'; navAuto = 0; tip('Warp gate targeted', 1800); }, stay: 1 }] }; }
   else if (tab === 'CARGO') { const it = ITEMS.filter((q) => q.get() > 0);
     L = { sub: `${slotsUsed()} / ${holdSlots()} slots · hull ${ST.hull | 0}% · ` + (SPX ? `hyperlight ${Math.floor((ST.hyp == null ? 100 : ST.hyp) / 25)}/4 · bullet time ${Math.floor((ST.spice || 0) / 25)}/4 · yellow spice ${ST.ysp || 0}` : `fuel ${(ST.fuel == null ? 100 : ST.fuel) | 0}%`) + ` · weapons ${(ST.wen == null ? 100 : ST.wen) | 0}%`,
@@ -4500,6 +4516,14 @@ function pipRun(i) {
   else if (keep) { const s = PIP.sel; pipBuild(); PIP.sel = s; }
   try { save(); showCargo(); } catch {}
 }
+// v1.95.1: a bug report email, filled in with the build, where you are and the browser, ready for the player to describe it
+function bugMail() {
+  let gpu = ''; try { const d = gl.getExtension('WEBGL_debug_renderer_info'); if (d) gpu = gl.getParameter(d.UNMASKED_RENDERER_WEBGL); } catch {}
+  let where = ''; try { where = (SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].name + ', ' : '') + SYS.name; } catch {}
+  const body = ['The Infinite End: bug report', '', 'What happened:', '', '', 'What you expected:', '', '', 'Steps to get there:', '', '', '----', 'Build: ' + BUILD + (DGT ? ' (browser)' : ''), 'Where: ' + where, 'Browser: ' + navigator.userAgent, 'Graphics: ' + (gpu || 'unknown')].join('\n');
+  return 'mailto:shawn@ikosagon.com?subject=' + encodeURIComponent('The Infinite End bug (' + BUILD + ')') + '&body=' + encodeURIComponent(body);
+}
+try { const b = document.getElementById('bug'); if (b) b.addEventListener('click', () => { b.href = bugMail(); }, true); } catch {}
 function pipTab(i) { PIP.tab = (i + PIP.tabs.length) % PIP.tabs.length; PIP.sel = 0; pipBuild(); }
 function pipTick() {
   if (!PIP.c) pipInit();
@@ -6730,7 +6754,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95';
+const BUILD = 'v1.95.1';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7201,10 +7225,12 @@ if (PWA) {
   for (const id of ['vr', 'keys']) $(id).parentNode.style.display = 'none'; const fn = $('fsn'); if (fn) fn.style.display = 'none';
 }
 let cockpit = 1;
-try { cockpit = localStorage.esCock !== '0'; } catch {}
+// v1.95.1: the browser test build starts with the cockpit off and keeps its own choice (the live VR build shares this site's storage)
+const CKKEY = DGT ? 'esCockT' : 'esCock';
+try { cockpit = DGT ? localStorage[CKKEY] === '1' : localStorage[CKKEY] !== '0'; } catch {}
 const labels = () => { $('cargo').style.display = cockpit ? 'none' : ''; $('ck').lastChild.textContent = cockpit ? 'on' : 'off'; $('snd').lastChild.textContent = muted ? 'off' : 'on'; $('det').lastChild.textContent = ['high', 'medium', 'low'][LV]; };
 const setMute = (v) => { muted = v; if (AG) AG.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, .2); labels(); };
-const setCock = (v) => { cockpit = v; keep('esCock', v ? 1 : 0); labels(); };
+const setCock = (v) => { cockpit = v; keep(CKKEY, v ? 1 : 0); labels(); };
 $('ck').onclick = () => setCock(!cockpit); $('snd').onclick = () => setMute(!muted);
 $('det').onclick = () => { keep('esLevel', (LV + 1) % 3); location.reload(); };
 labels();
