@@ -1,7 +1,7 @@
 "use client";
 import{createElement as h,useCallback as uC,useEffect as uE,useMemo as uM,useRef as uR,useState as uS}from"react";
 import{Pause,Play,Shuffle,SkipBack,SkipForward,Volume2,VolumeX}from"lucide-react";
-export type PlaylistTrack={title:string;src:string;note?:string};
+export type PlaylistTrack={title:string;src:string;note?:string;artist?:string};
 type P={tracks:PlaylistTrack[];heading?:string};
 type Ph="idle"|"trying"|"playing"|"muted"|"blocked";
 function fmt(sec:number){if(!Number.isFinite(sec)||!(sec>=0))return"0:00";const m=Math.floor(sec/60),s=Math.floor(sec%60);return`${m}:${s.toString().padStart(2,"0")}`;}
@@ -26,9 +26,9 @@ uE(()=>{const a=aR.current;if(!a)return;const onTime=()=>setT(a.currentTime);con
 if(!tracks.length||!track)return null;
 const prog=dur>0?Math.min(100,(t/dur)*100):0;const showTap=phase==="muted"||phase==="blocked";
 const btn="rounded-xl border border-border p-2 text-zinc-200 transition hover:border-accent/50";
-const items=tracks.map((e,i)=>{const active=i===index;return h("li",{key:e.src},h("button",{type:"button",onClick:()=>{void playIndex(i,{muted:false}).then(ok=>{if(ok)setPhase("playing");});},className:"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition "+(active?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-300 hover:border-accent/40")},h("span",{className:"font-medium"},`${i+1}. ${e.title}`),e.note?h("span",{className:"shrink-0 text-xs text-zinc-500"},e.note):null));});
+const items=tracks.map((e,i)=>{const active=i===index;return h("li",{key:e.src},h("button",{type:"button",onClick:()=>{void playIndex(i,{muted:false}).then(ok=>{if(ok)setPhase("playing");});},className:"flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm transition "+(active?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-300 hover:border-accent/40")},h("span",{className:"font-medium"},`${i+1}. ${e.title}`),e.artist||e.note?h("span",{className:"shrink-0 text-xs text-zinc-500"},[e.artist,e.note].filter(Boolean).join(" · ")):null));});
 return h("section",{className:"card-surface neon-border mb-10 rounded-2xl p-5 md:p-6","aria-label":heading},
-h("div",{className:"mb-4 flex flex-wrap items-end justify-between gap-3"},h("div",null,h("p",{className:"mb-1 font-mono text-xs text-accent"},heading),h("h2",{className:"text-xl font-semibold"},track.title),track.note?h("p",{className:"mt-1 text-sm text-zinc-400"},track.note):null),h("p",{className:"font-mono text-xs text-zinc-500"},`${fmt(t)} / ${fmt(dur)}`)),
+h("div",{className:"mb-4 flex flex-wrap items-end justify-between gap-3"},h("div",null,h("p",{className:"mb-1 font-mono text-xs text-accent"},heading),h("h2",{className:"text-xl font-semibold"},track.title),track.artist||track.note?h("p",{className:"mt-1 text-sm text-zinc-400"},[track.artist,track.note].filter(Boolean).join(" · ")):null),h("p",{className:"font-mono text-xs text-zinc-500"},`${fmt(t)} / ${fmt(dur)}`)),
 showTap?h("button",{type:"button",onClick:()=>void unlock(),className:"mb-4 w-full rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-left text-sm text-accent transition hover:bg-accent/15"},phase==="muted"?"Playing muted — tap to unmute":"Tap to play — browser blocked autoplay"):null,
 h("audio",{ref:aR,preload:"metadata",className:"hidden",playsInline:true}),
 h("div",{className:"mb-4 h-1.5 overflow-hidden rounded-full bg-border"},h("div",{className:"h-full rounded-full bg-accent transition-[width]",style:{width:`${prog}%`}})),

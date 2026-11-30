@@ -12,6 +12,7 @@ export type ProjectTrack = {
   title: string;
   src: string;
   note?: string;
+  artist?: string;
 };
 
 export type ProjectMeta = {
@@ -71,6 +72,7 @@ function parseTracks(raw: unknown): ProjectTrack[] | undefined {
     if (!title || !src) continue;
     const track: ProjectTrack = { title, src };
     if (record.note) track.note = String(record.note);
+    if (record.artist) track.artist = String(record.artist);
     tracks.push(track);
   }
   return tracks.length ? tracks : undefined;
