@@ -234,6 +234,9 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
 // v1.95.1: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
 const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
+// v1.95.4: a new player (no settings saved yet) hears "Higher Than" first, from the start, through the launch
+const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
+let rdFirst = NEWU ? 1 : 0;
 try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
@@ -4048,6 +4051,7 @@ function rdCount() { try { if (!rdNew || !DGT || !navigator.sendBeacon) return; 
 function radioNext(seek) {
   radioLoad(); if (!rdList || !rdA) return;
   let t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0];
+  if (rdFirst === 1) { const h = rdList.find((x) => /^higher than$/i.test(String(x.title || '').trim())); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
   rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
@@ -4071,7 +4075,8 @@ function radioFx() {
   } catch { rdFx = null; }
   return rdFx;
 }
-function radioJump() { if (CFG.radio && rdA && rdList) radioNext(1); }      // launch and every warp: another song, somewhere in its middle
+let rdFirstJ = 0;
+function radioJump() { if (rdFirst === 2 && rdA && !rdA.ended && !rdFirstJ) { rdFirstJ = 1; return; } if (CFG.radio && rdA && rdList) radioNext(1); }   // v1.95.4: the launch leaves the first song playing; a skip still skips      // launch and every warp: another song, somewhere in its middle
 let rdWas = 0, rdHold = false;
 function radioTick(dt) {
   const fly = document.body.className[0] === 'g'; rdOn = 0;
@@ -6755,7 +6760,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.3';
+const BUILD = 'v1.95.4';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
