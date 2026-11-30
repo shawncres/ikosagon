@@ -239,6 +239,8 @@ const GVX = !DGOFF.has('ground');
 const BRX = !DGOFF.has('burnalt');
 // v1.95: the racing line
 const TRX = !DGOFF.has('track');
+const RAMX = !DGOFF.has('ram');
+const MCX = !DGOFF.has('mouse3');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -255,6 +257,8 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
+  ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (weapon, music, target), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
+  ['ram', 'Ram rich rocks', 'Fly into a rich rock fast and it cracks for 2 gems, fewer than lasering it (off = you just bounce off)'],
   ['track', 'Racing line', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
@@ -4222,6 +4226,22 @@ let mHubS = hubMesh(), mDockS = dockMesh();
 
 // ---- a click closes any panel that only has something to read ----
 // v1.97: a click clears any message: an open panel closes (unless the click picks one of its rows or buttons), and the tip and radio lines on the HUD clear
+// v1.99 (MCX): one mouse rule for every in-flight menu (list panel, hold, console): left click closes, right click accepts
+// (the row or button under the pointer, else the highlighted row). The click after it is swallowed so nothing else fires.
+let mcEat = 0;
+const mcMenu = () => jpOpen || invOpen || PIP.big;
+addEventListener('mousedown', (e) => { if (!MCX || !mcMenu() || e.button === 1) return; try {
+  e.stopImmediatePropagation(); e.preventDefault(); mcEat = 1;
+  if (e.button === 0) { if (jpOpen) closePanel(); else if (PIP.big) pipClose(); else invClose(); return; }
+  const t = e.target;
+  if (jpOpen) { const li = t.closest && t.closest('#jl li'); pick(li ? +li.dataset.i : psel); return; }
+  if (PIP.big) { if (t === PIP.bc) { const r = PIP.bc.getBoundingClientRect(), X = (e.clientX - r.left) / r.width * 640, Y = (e.clientY - r.top) / r.height * 360, inR = ([a, b, w, h]) => X > a && X < a + w && Y > b && Y < b + h;
+      const tb = PIP.tabR.findIndex(inR); if (tb >= 0) return pipTab(tb); const rw = PIP.rowR.find(inR); if (rw) { PIP.sel = rw[4]; return pipRun(rw[4]); } }
+    pipRun(PIP.sel); return; }
+  const b = t.closest && t.closest('button,[data-a],li,[onclick]'); if (b) { mcEat = 0; b.click(); mcEat = 1; }
+} catch {} }, true);
+addEventListener('click', (e) => { if (mcEat) { mcEat = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+addEventListener('contextmenu', (e) => { if (MCX && (mcMenu() || flying())) e.preventDefault(); }, true);
 addEventListener('mousedown', (e) => { try { const inP = e.target.closest && (e.target.closest('#jl li') || e.target.closest('button')); if (jpOpen && !inP) { closePanel(); e.stopPropagation(); e.preventDefault(); return; } if (flying() && !inP) { hudTipT = 0; commT = 0; } } catch {} }, true);
 addEventListener('touchend', (e) => { try { if (jpOpen && !items.some((d) => d.run)) closePanel(); } catch {} }, true);
 
@@ -6737,7 +6757,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.98';
+const BUILD = 'v2.00';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6886,6 +6906,25 @@ function trkDraw() {
   if (!trkOn && trkRv > .99 && trkLat > trkW * 1.2 && trkLat < 1800) {        // off the line: a laser connector curves from the ship back to the track ahead
     const k = Math.min(trk.n, trkJ + 3), E = trk.P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
     for (let s2 = 1; s2 <= 16; s2++) { const t = s2 / 16, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s2 & 1) seg(prv, p, ca, .8, .24); prv = p; } }
+}
+// v1.99: ramming a rich rock (geode). Fly into one fast enough and it cracks open: 2 gems spill out, fewer than the laser gets
+// (a lasered geode gives 3-6 gems, and the mining laser adds more per pickup); the hull takes a knock and the ship bounces off.
+// Slower than 60 u/s you just bump it.
+function ramGeode() {
+  const L = LG, D = L.d, C = L.C, N = L.N, Hh = N / 2;
+  for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
+    const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
+    const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz, d = Math.hypot(cx, cy, cz), r = size + 6;
+    if (d > r || d < 1e-3) continue;
+    const nx = -cx / d, ny = -cy / d, nz = -cz / d, vn = vx * nx + vy * ny + vz * nz;
+    px += nx * (r - d); py += ny * (r - d); pz += nz * (r - d);
+    if (vn >= 0) continue;
+    vx -= nx * vn * 1.6; vy -= ny * vn * 1.6; vz -= nz * vn * 1.6; vx *= .7; vy *= .7; vz *= .7; trauma = Math.min(1, trauma + .5);
+    if (-vn < 60) { thud(-vn); continue; }
+    cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); dead.add(gh); ST.dead.push(gh); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(gh); D[o + 3] = 0; L.root.cx = 1e9;
+    const tier = D[o + 9] || 3; shatter(px - nx * size, py - ny * size, pz - nz * size, size, D[o + 8], 0, 0, 0, 0, 0, -nx, -ny, -nz);
+    for (let k = 0; k < 2; k++) { rdir(); spawnD(2, px - nx * size * .6 + rd[0] * 6, py - ny * size * .6 + rd[1] * 6, pz - nz * size * .6 + rd[2] * 6, rd[0] * 4, rd[1] * 4, rd[2] * 4, .55, 0, tier, 0, 90); }
+    hurtSrc = 'rock'; hurtSrcT = tm; hurt(Math.min(12, (-vn - 60) * .05 + 3)); pop('RAMMED A RICH ROCK · SOME ORE · THE LASER GETS MORE', '#ffb44a'); save(); break; }
 }
 // v1.93: the shader timing lab (test builds, TEST panel): compiles each big program and pieces of the sky in the background, one
 // at a time, each with a fresh salt so the browser's shader cache can't answer, and logs how long the driver took. On Windows
@@ -7155,17 +7194,26 @@ const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) 
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
 // v1.82 pilot controls: right button boosts, the middle button looks straight behind, the wheel picks the weapon
 let gvOn = 0, gvSpd = 0, gvVy = 0, gvHopT = 0, gvNo = 0, btMan = 0, ygT = 0, hudHide = 0, mBoost = 0, rearV = 0, rearP = 0, ctlT = 0, whAcc = 0;
-cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); if (TRX && trk && trkRv > .3) { trkMM = 1; tip('Pulling onto the line', 900); } else { rearV = 1; tip('Rear view', 900); } } });
+cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); if (MCX) { mmDn = 1; mmHeld = 0; clearTimeout(mmTo); mmTo = setTimeout(() => { if (mmDn) { mmHeld = 1; mmHold(); } }, 260); } else mmHold(); } });
 cv.addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 cv.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
-addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) { rearV = 0; trkMM = 0; } else mFire = 0; });
+addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) { if (MCX && mmDn && !mmHeld && flying()) whPick(); mmDn = 0; rearV = 0; trkMM = 0; } else mFire = 0; });
+// v1.99 (MCX): a quick middle click picks what the wheel adjusts; holding middle still pulls onto the line (v2.00: no more rear view on middle)
+let mmDn = 0, mmHeld = 0, mmTo = 0, whMode = 0;
+const WHM = ['WEAPON', 'MUSIC', 'TARGET'];
+function mmHold() { if (TRX && trk && trkRv > .3) { trkMM = 1; tip('Pulling onto the line', 900); } else if (!MCX) { rearV = 1; tip('Rear view', 900); } }
+function whPick() { whMode = (whMode + 1) % 3; whAcc = 0; tip('Wheel · ' + WHM.map((m, i) => i === whMode ? '[ ' + m + ' ]' : m).join('  '), 1600); }
+function whTurn(d) {
+  if (whMode === 1) { if (CFG.radio) { radioNext(1); setTimeout(() => tip('Radio · ' + rdName, 1600), 60); } else tip('Radio is off (Options)', 1400); return; }
+  if (whMode === 2) { navCycle(d); const n = NAV.find((q) => q.id === navId); if (n) tip('Target · ' + n.name, 1400); return; }
+  wpnCycle(d); }
 addEventListener('mousemove', (e) => {
   if (!flying()) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
   else { const r = cv.getBoundingClientRect(), h = r.height / 2; mxn = (e.clientX - r.left - r.width / 2) / h; myn = (e.clientY - r.top - h) / h; }
 });
 cv.addEventListener('mouseleave', () => { mxn = myn = 0; });
-addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; whAcc += e.deltaY; if (Math.abs(whAcc) >= 60) { wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
+addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; whAcc += e.deltaY; if (Math.abs(whAcc) >= (MCX && whMode === 1 ? 180 : 60)) { if (MCX) whTurn(whAcc > 0 ? -1 : 1); else wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
 // v1.36: the throttle stops at zero on the way down; reverse takes a fresh push (let go a moment, then pull again)
 let thrStop = 0, thrDecT = -9, thrTip = 0, airK = 1, gateBrT = 0, gSink = 0;
 // v1.39: crossing between space and a planet's air, "level" changes meaning (level with space / level with the ground). Instead of the
@@ -8023,7 +8071,7 @@ function frame(now, xf) {
       const g2 = tGround(px, pz); if (py < g2 + 1) { py = g2 + 1; if (gvVy < 0) gvVy = 0; }
     }
   } else if (gvOn) gvOn = 0;
-  cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt);
+  cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt); if (RAMX && fly && !SYS.atm) ramGeode();
   if (cHit) {                                                // a real knock: the ship rebounds, shakes, and above a gentle touch the hull pays for it
     const vn = vx * cNx + vy * cNy + vz * cNz;
     if (vn < 0) {
