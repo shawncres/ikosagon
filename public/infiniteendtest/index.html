@@ -6737,7 +6737,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.97';
+const BUILD = 'v1.98';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6799,7 +6799,7 @@ await dgGate();
 // target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
-let trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
+let trkRide = 0, trkPaid = 0, trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
   for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const s = at(C, cx + i, cy + j, cz + k); if (!s) continue;
@@ -6809,7 +6809,7 @@ function trkTgt(c) { return c.npc ? [c.npc.x, c.npc.y, c.npc.z] : [c.x, c.y, c.z
 function trkBuild(c, from) {
   const sp = Math.max(160, Math.hypot(vx, vy, vz)), F = from ? from.t : [sFx, sFy, sFz], O = from ? from.p : [px + sFx * 40, py + sFy * 40, pz + sFz * 40], T = trkTgt(c);
   let dx = T[0] - O[0], dy = T[1] - O[1], dz = T[2] - O[2]; const D = Math.hypot(dx, dy, dz) || 1, u = [dx / D, dy / D, dz / D], L = Math.max(300, Math.min(D - (c.far ? 0 : 80), Math.max(1600, sp * 12), 7000));
-  trkW = Math.max(18, Math.min(46, sp * .055));
+  trkW = Math.max(36, Math.min(95, sp * .11));   // v1.98: twice as wide
   const E = [O[0] + u[0] * L, O[1] + u[1] * L, O[2] + u[2] * L], n = Math.max(10, Math.min(48, Math.round(L / Math.max(110, sp * .45))));
   let B = [u[1] * sUz - u[2] * sUy, u[2] * sUx - u[0] * sUz, u[0] * sUy - u[1] * sUx]; const bl = Math.hypot(B[0], B[1], B[2]) || 1; B = [B[0] / bl, B[1] / bl, B[2] / bl];
   const N = [B[1] * u[2] - B[2] * u[1], B[2] * u[0] - B[0] * u[2], B[0] * u[1] - B[1] * u[0]], h = trkH(c.id + ':' + SYS.id), A = Math.min(L * .07, 280), fq = 1 + Math.floor(h * 3), ph = h * 6.283;
@@ -6857,9 +6857,16 @@ function trkTick(dt, fly) {
     const vv = Math.max(sp, 120); vx += (ax / ad * vv - vx) * pull; vy += (ay / ad * vv - vy) * pull; vz += (az / ad * vv - vz) * pull;
     const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * 2.2); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; snap = 1;
     if (trkLat < W * .9) { if (!trkOn) buzz(.3, 90); trkOn = 1; } }
-  if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
-    vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
-  else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
+  // v1.98: the road's gravity: a pull toward the centre line that grows the farther out you are (like falling into a groove),
+  // sideways drift damped, and a slipstream along the road: up to 25% faster than you'd go off it. Weaker while boosting.
+  if (trkOn) { const g = bst > .3 ? .45 : 1, va = vx * T[0] + vy * T[1] + vz * T[2], lvx = vx - T[0] * va, lvy = vy - T[1] * va, lvz = vz - T[2] * va, k = (2.2 + 3.5 * Math.min(1, trkLat / W)) * g;
+    vx += (-lx * k - lvx * 1.1 * g) * dt; vy += (-ly * k - lvy * 1.1 * g) * dt; vz += (-lz * k - lvz * 1.1 * g) * dt;
+    if (va > 30) { const sl = Math.min(va * .25, 160) * dt * .6; vx += T[0] * sl; vy += T[1] * sl; vz += T[2] * sl; }
+    // the reward for staying on: the road feeds you purple spice (hyperlight charge) and a little credit as you ride it
+    trkRide += dt; spP(dt * 1.7); if (trkRide - trkPaid > 6) { trkPaid = trkRide; ST.credits += 4 + Math.min(16, trkRide / 6 | 0); pop(`ON THE LINE ${trkRide | 0}s · +${4 + Math.min(16, trkRide / 6 | 0)} CR · SPICE`, '#b57bff'); }
+    if (Math.random() < dt * 30) { const i = Math.min(trk.dn, trkJ * 3 + 6 + (Math.random() * 30 | 0)), sd = Math.random() < .5 ? -1 : 1, P0 = trk.dP[i], S0 = trk.dS[i], x = P0[0] + S0[0] * W * sd, y = P0[1] + S0[1] * W * sd, z = P0[2] + S0[2] * W * sd, dx = px - x, dy = py - y, dz = pz - z, dd = Math.hypot(dx, dy, dz) || 1, v = dd / .9;
+      spark(x, y, z, dx / dd * v + vx, dy / dd * v + vy, dz / dd * v + vz, .9, .9, -.6, .9, .55, 2.2, 0); } }   // shimmering motes stream off the rails into the ship
+  else { if (trkRide > 0) trkRide = Math.max(0, trkRide - dt * 3); trkPaid = Math.min(trkPaid, trkRide); }
 }
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
 function trkDraw() {
@@ -6871,7 +6878,7 @@ function trkDraw() {
   for (let i = j0; i < ng; i++) if ((i >> 1) % 2 === 0) seg(P[i], P[i + 1], ca, trkRv > .99 ? .35 : 1, .26);   // the GPS line: dashed, along the centre
   if (trkRv <= 0) return;
   const prof = [[-1, .04], [-.55, -.07], [0, -.1], [.55, -.07], [1, .04]];                         // the curved racing surface, across
-  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 4 ? 1 + (4 - age) * .35 : 1, k = .95 * fl * onK;
+  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, sh = trkOn ? 1 + .9 * Math.max(0, Math.sin(i * .45 + tm * 9)) ** 3 : 1, fl = (age < 4 ? 1 + (4 - age) * .35 : 1) * sh, k = .95 * fl * onK;   // a shimmer runs down the rails toward you while you ride
     seg(at(i, -W, W * .04), at(i + 1, -W, W * .04), cm, k); seg(at(i, W, W * .04), at(i + 1, W, W * .04), cm, k);   // rails: smooth curves
     if (i % 6 === 0) for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), ca, .42 * fl * onK, .22);   // a rib every other point
     if (i % 6 === 0 && i + 6 <= n && i + 6 < nr) for (let q = 0; q < 4; q++) { const up = (q + (i / 6 | 0)) & 1, a0 = up ? q : q + 1, a1 = up ? q + 1 : q; seg(at(i, prof[a0][0] * W, prof[a0][1] * W), at(i + 6, prof[a1][0] * W, prof[a1][1] * W), ca, .22 * fl * onK, .18); }   // the surface triangulated between ribs, diagonals alternating
