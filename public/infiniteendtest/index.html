@@ -3222,7 +3222,7 @@ function keysShow() {
     [['Mouse', 0], 'Steer: pitch and turn'], [kk('KeyA', 'KeyD'), 'Roll left / right'], [kk('KeyW', 'KeyS'), 'Throttle up / down'],
     [['Shift / right click', 0], 'Boost (hold). Keep holding and it builds'], [['Ctrl', 0], 'Throttle to zero · hold for reverse'], [['Z / X', 0], 'Sink / rise'],
     [['Left click / Space', 0], 'Fire'], [['Wheel · 1 to 5', 0], 'Weapon: mining laser, Gatling, scatter, lance, seekers'],
-    [['Middle click', 0], 'Look behind (hold)'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
+    [['Middle click', 0], 'Hold: pull onto the racing line (with a track up), otherwise look behind'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
     [kk('KeyF'), 'Hail, dock or open what you point at'], [kk('Tab'), 'Console: status, cargo, missions, gate, map, log, comms (Q E switch tabs)'], [['I · B · J · N · L', 0], 'Console straight to cargo, missions, gate, map, log'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [kk('KeyC', 'KeyV'), 'Cockpit view (off: a screen HUD) · VR'], [['H', 0], 'HUD on / off'],
     [[kk('Comma')[0] + '  ' + kk('Period')[0], 0], 'Glance left, right'], [['M · F3 · Esc', 0], 'Mute · stats · menu']] : [
@@ -4221,7 +4221,8 @@ function vrMenu() {
 let mHubS = hubMesh(), mDockS = dockMesh();
 
 // ---- a click closes any panel that only has something to read ----
-addEventListener('mousedown', (e) => { try { if (jpOpen && !items.some((d) => d.run) && !(e.target.closest && e.target.closest('button'))) { closePanel(); e.stopPropagation(); e.preventDefault(); } } catch {} }, true);
+// v1.97: a click clears any message: an open panel closes (unless the click picks one of its rows or buttons), and the tip and radio lines on the HUD clear
+addEventListener('mousedown', (e) => { try { const inP = e.target.closest && (e.target.closest('#jl li') || e.target.closest('button')); if (jpOpen && !inP) { closePanel(); e.stopPropagation(); e.preventDefault(); return; } if (flying() && !inP) { hudTipT = 0; commT = 0; } } catch {} }, true);
 addEventListener('touchend', (e) => { try { if (jpOpen && !items.some((d) => d.run)) closePanel(); } catch {} }, true);
 
 // ---- the sound of a voice on the radio: no words, just the shape of speech through a narrow band, kept low ----
@@ -6736,7 +6737,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96';
+const BUILD = 'v1.97';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6798,7 +6799,7 @@ await dgGate();
 // target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
-let trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
+let trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
   for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const s = at(C, cx + i, cy + j, cz + k); if (!s) continue;
@@ -6824,14 +6825,20 @@ function trkBuild(c, from) {
   for (let i = 0; i <= n; i++) { const t = Tn[i], dp = sd[0] * t[0] + sd[1] * t[1] + sd[2] * t[2]; sd = [sd[0] - t[0] * dp, sd[1] - t[1] * dp, sd[2] - t[2] * dp]; const l = Math.hypot(sd[0], sd[1], sd[2]) || 1; sd = [sd[0] / l, sd[1] / l, sd[2] / l];
     const up = [t[1] * sd[2] - t[2] * sd[1], t[2] * sd[0] - t[0] * sd[2], t[0] * sd[1] - t[1] * sd[0]], tn = Tn[Math.min(n, i + 1)], tp = Tn[Math.max(0, i - 1)], turn = ((tn[0] - tp[0]) * sd[0] + (tn[1] - tp[1]) * sd[1] + (tn[2] - tp[2]) * sd[2]), bk = Math.max(-.6, Math.min(.6, turn * 4)), cb = Math.cos(bk), sb = Math.sin(bk);
     S.push([sd[0] * cb + up[0] * sb, sd[1] * cb + up[1] * sb, sd[2] * cb + up[2] * sb]); U.push([up[0] * cb - sd[0] * sb, up[1] * cb - sd[1] * sb, up[2] * cb - sd[2] * sb]); }
-  trk = { P, T: Tn, S, U, n, id: c.id }; trkT0 = tm;
+  // v1.97: a smooth copy for drawing: Catmull-Rom through the points, three steps per stretch, frames blended between
+  const DN = 3, dP = [], dS = [], dU = [], nz = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  for (let i = 0; i < n; i++) for (let k = 0; k < DN; k++) { const f = k / DN, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)], f2 = f * f, f3 = f2 * f, q = [0, 0, 0];
+    for (let a = 0; a < 3; a++) q[a] = .5 * (2 * p1[a] + (p2[a] - p0[a]) * f + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * f2 + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * f3);
+    dP.push(q); dS.push(nz([S[i][0] * (1 - f) + S[i + 1][0] * f, S[i][1] * (1 - f) + S[i + 1][1] * f, S[i][2] * (1 - f) + S[i + 1][2] * f])); dU.push(nz([U[i][0] * (1 - f) + U[i + 1][0] * f, U[i][1] * (1 - f) + U[i + 1][1] * f, U[i][2] * (1 - f) + U[i + 1][2] * f])); }
+  dP.push(P[n]); dS.push(S[n]); dU.push(U[n]);
+  trk = { P, T: Tn, S, U, n, id: c.id, dP, dS, dU, dn: n * DN }; trkT0 = tm;
 }
 function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
   for (let i = Math.max(0, trkJ - 4); i < trk.n; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1; let t = ((px - a[0]) * ex + (py - a[1]) * ey + (pz - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
   trkJ = bj; return bq; }
 function trkTick(dt, fly) {
-  if (!TRX || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
+  if (!TRX || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; trkMM = 0; return; }
   const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
   if (c.id !== trkId) { trkId = c.id; trk = null; trkHold = 0; trkRv = 0; trkGps = 0; trkOn = 0; trkJ = 0; }
   trkHold += dt; trkGps = Math.min(1, trkGps + dt / .5); if (trkHold > 1.1) trkRv = Math.min(1, trkRv + dt / 1.6);
@@ -6844,7 +6851,12 @@ function trkTick(dt, fly) {
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
-  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
+  else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
+  // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
+  if (trkMM) { const k2 = Math.min(trk.n, trkJ + 1), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * 40 - px, ay = A[1] + T2[1] * 40 - py, az = A[2] + T2[2] * 40 - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * 1.8);
+    const vv = Math.max(sp, 120); vx += (ax / ad * vv - vx) * pull; vy += (ay / ad * vv - vy) * pull; vz += (az / ad * vv - vz) * pull;
+    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * 2.2); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; snap = 1;
+    if (trkLat < W * .9) { if (!trkOn) buzz(.3, 90); trkOn = 1; } }
   if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
     vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
   else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
@@ -6852,21 +6864,21 @@ function trkTick(dt, fly) {
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
-  const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2)), j0 = Math.max(0, trkJ - 1);
-  const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k, cr[2] * k, 0); };
+  const P = trk.dP, S = trk.dS, U = trk.dU, n = trk.dn, W = trkW, pal = HCOL[CFG.hud][1], lin = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), cm = lin(pal[0]), ca = lin(pal[3]), j0 = Math.max(0, trkJ * 3 - 2);
+  const seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
-  const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.3 : 1;
-  for (let i = j0; i < ng; i += 2) seg(P[i], P[i + 1], trkRv > .99 ? .5 : 1.4, .35);          // the GPS line: dashed, along the centre
+  const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.25 : 1;
+  for (let i = j0; i < ng; i++) if ((i >> 1) % 2 === 0) seg(P[i], P[i + 1], ca, trkRv > .99 ? .35 : 1, .26);   // the GPS line: dashed, along the centre
   if (trkRv <= 0) return;
-  const prof = [[-1, .05], [-.5, -.08], [0, -.12], [.5, -.08], [1, .05]];                        // the curved racing surface, across
-  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 1.5 ? 3 - age : 1, k = 1.6 * fl * onK;
-    seg(at(i, -W, W * .05), at(i + 1, -W, W * .05), k); seg(at(i, W, W * .05), at(i + 1, W, W * .05), k);   // rails
-    seg(at(i, -W * .5, -W * .08), at(i + 1, -W * .5, -W * .08), .45 * onK, .3); seg(at(i, W * .5, -W * .08), at(i + 1, W * .5, -W * .08), .45 * onK, .3);
-    for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), .8 * fl * onK, .3);   // a rib
-    if (i % 3 === 0) { seg(at(i, -W, W * .05), at(i, -W, W * .55), 1.1 * fl, .35); seg(at(i, W, W * .05), at(i, W, W * .55), 1.1 * fl, .35); } }   // posts
+  const prof = [[-1, .04], [-.55, -.07], [0, -.1], [.55, -.07], [1, .04]];                         // the curved racing surface, across
+  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 4 ? 1 + (4 - age) * .35 : 1, k = .95 * fl * onK;
+    seg(at(i, -W, W * .04), at(i + 1, -W, W * .04), cm, k); seg(at(i, W, W * .04), at(i + 1, W, W * .04), cm, k);   // rails: smooth curves
+    if (i % 6 === 0) for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), ca, .42 * fl * onK, .22);   // a rib every other point
+    if (i % 6 === 0 && i + 6 <= n && i + 6 < nr) for (let q = 0; q < 4; q++) { const up = (q + (i / 6 | 0)) & 1, a0 = up ? q : q + 1, a1 = up ? q + 1 : q; seg(at(i, prof[a0][0] * W, prof[a0][1] * W), at(i + 6, prof[a1][0] * W, prof[a1][1] * W), ca, .22 * fl * onK, .18); }   // the surface triangulated between ribs, diagonals alternating
+    if (i % 12 === 0) { seg(at(i, -W, W * .04), at(i, -W, W * .4), ca, .6 * fl, .24); seg(at(i, W, W * .04), at(i, W, W * .4), ca, .6 * fl, .24); } }   // posts
   if (!trkOn && trkRv > .99 && trkLat > trkW * 1.2 && trkLat < 1800) {        // off the line: a laser connector curves from the ship back to the track ahead
-    const k = Math.min(n, trkJ + 3), E = P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
-    for (let s = 1; s <= 12; s++) { const t = s / 12, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s & 1) seg(prv, p, 1.2, .3); prv = p; } }
+    const k = Math.min(trk.n, trkJ + 3), E = trk.P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
+    for (let s2 = 1; s2 <= 16; s2++) { const t = s2 / 16, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s2 & 1) seg(prv, p, ca, .8, .24); prv = p; } }
 }
 // v1.93: the shader timing lab (test builds, TEST panel): compiles each big program and pieces of the sky in the background, one
 // at a time, each with a fresh salt so the browser's shader cache can't answer, and logs how long the driver took. On Windows
@@ -7136,10 +7148,10 @@ const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) 
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
 // v1.82 pilot controls: right button boosts, the middle button looks straight behind, the wheel picks the weapon
 let gvOn = 0, gvSpd = 0, gvVy = 0, gvHopT = 0, gvNo = 0, btMan = 0, ygT = 0, hudHide = 0, mBoost = 0, rearV = 0, rearP = 0, ctlT = 0, whAcc = 0;
-cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); rearV = 1; tip('Rear view', 900); } });
+cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); if (TRX && trk && trkRv > .3) { trkMM = 1; tip('Pulling onto the line', 900); } else { rearV = 1; tip('Rear view', 900); } } });
 cv.addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 cv.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
-addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) rearV = 0; else mFire = 0; });
+addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) { rearV = 0; trkMM = 0; } else mFire = 0; });
 addEventListener('mousemove', (e) => {
   if (!flying()) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
