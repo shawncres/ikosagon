@@ -6777,7 +6777,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.06';
+const BUILD = 'v2.07';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7295,10 +7295,12 @@ if (PWA) {
   for (const id of ['vr', 'keys']) $(id).parentNode.style.display = 'none'; const fn = $('fsn'); if (fn) fn.style.display = 'none';
 }
 let cockpit = 1;
-try { cockpit = localStorage.esCock !== '0'; } catch {}
+// v2.07: the browser test build starts with the cockpit off and keeps its own choice (the live VR build shares this site's storage)
+const CKKEY = DGT ? 'esCockT' : 'esCock';
+try { cockpit = DGT ? localStorage[CKKEY] === '1' : localStorage[CKKEY] !== '0'; } catch {}
 const labels = () => { $('cargo').style.display = cockpit ? 'none' : ''; $('ck').lastChild.textContent = cockpit ? 'on' : 'off'; $('snd').lastChild.textContent = muted ? 'off' : 'on'; $('det').lastChild.textContent = ['high', 'medium', 'low'][LV]; };
 const setMute = (v) => { muted = v; if (AG) AG.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, .2); labels(); };
-const setCock = (v) => { cockpit = v; keep('esCock', v ? 1 : 0); labels(); };
+const setCock = (v) => { cockpit = v; keep(CKKEY, v ? 1 : 0); labels(); };
 $('ck').onclick = () => setCock(!cockpit); $('snd').onclick = () => setMute(!muted);
 $('det').onclick = () => { keep('esLevel', (LV + 1) % 3); location.reload(); };
 labels();
