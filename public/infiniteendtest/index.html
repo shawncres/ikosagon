@@ -261,7 +261,7 @@ const DGSW = [
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
   ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
   ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
-  ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (weapon, music, target), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
+  ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (road pull on/off, target, music; weapons on number keys), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
   ['ram', 'Ram rich rocks', 'Fly into a rich rock fast and it cracks for 2 gems, fewer than lasering it (off = you just bounce off)'],
   ['track', 'Racing line', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
@@ -3243,7 +3243,7 @@ function keysShow() {
   const sim = !!CFG.ctl, pil = CFG.ctl === 2, rows = pil ? [
     [['Mouse', 0], 'Steer: pitch and turn'], [kk('KeyA', 'KeyD'), 'Roll left / right'], [kk('KeyW', 'KeyS'), 'Throttle up / down'],
     [['Shift / right click', 0], 'Boost (hold). Keep holding and it builds'], [['Ctrl', 0], 'Throttle to zero · hold for reverse'], [['Z / X', 0], 'Sink / rise'],
-    [['Left click / Space', 0], 'Fire'], [['Wheel · 1 to 5', 0], 'Weapon: mining laser, Gatling, scatter, lance, seekers'],
+    [['Left click / Space', 0], 'Fire'], [[MCX ? '1 to 5' : 'Wheel · 1 to 5', 0], 'Weapon: mining laser, Gatling, scatter, lance, seekers'], ...(MCX ? [[['Middle click · wheel', 0], 'Wheel: thrust up / down, plus road (up pull on, down break free) · target · music']] : []),
     [['Middle click', 0], 'Hold: pull onto the racing line (with a track up), otherwise look behind'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
     [kk('KeyF'), 'Hail, dock or open what you point at'], [kk('Tab'), 'Console: status, cargo, missions, gate, map, log, comms (Q E switch tabs)'], [['I · B · J · N · L', 0], 'Console straight to cargo, missions, gate, map, log'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [kk('KeyC', 'KeyV'), 'Cockpit view (off: a screen HUD) · VR'], [['H', 0], 'HUD on / off'],
@@ -6775,7 +6775,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.02';
+const BUILD = 'v2.03';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6837,6 +6837,7 @@ await dgGate();
 // target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
+let trkWh = 0, trkWhT = 0, trkFree = -9;
 let trkRide = 0, trkPaid = 0, trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
@@ -6888,7 +6889,8 @@ function trkTick(dt, fly) {
   if (j > trk.n * .62 && trkTgtDist(c) > 400) { const k = trk.n; trkBuild(c, { p: trk.P[k], t: trk.T[k] }); trkJ = 0; }
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
-  if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
+  if (trkWh && (tm > trkWhT || (trkOn && trkLat < W * .5))) { trkWh = 0; trkMM = 0; }
+  if (!trkOn && tm > trkFree && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
   else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
   // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
   if (trkMM) { const k2 = Math.min(trk.n, trkJ + 1), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * 40 - px, ay = A[1] + T2[1] * 40 - py, az = A[2] + T2[2] * 40 - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * 1.8);
@@ -7217,22 +7219,25 @@ cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return
 cv.addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 cv.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
 addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) { if (MCX && mmDn && !mmHeld && flying()) whPick(); mmDn = 0; rearV = 0; trkMM = 0; } else mFire = 0; });
-// v1.99 (MCX): a quick middle click picks what the wheel adjusts; holding middle still pulls onto the line (v2.00: no more rear view on middle)
+// v2.03 (MCX): a quick middle click picks what the wheel adjusts: ROAD (up pulls onto the line, down breaks free), TARGET, MUSIC;
+// weapons stay on the number keys. v2.03: every scroll also moves the throttle (up more thrust, down less) at the same time. holding middle still pulls onto the line (v2.00: no more rear view on middle)
 let mmDn = 0, mmHeld = 0, mmTo = 0, whMode = 0;
-const WHM = ['WEAPON', 'MUSIC', 'TARGET'];
+const WHM = ['ROAD', 'TARGET', 'MUSIC'];
 function mmHold() { if (TRX && trk && trkRv > .3) { trkMM = 1; tip('Pulling onto the line', 900); } else if (!MCX) { rearV = 1; tip('Rear view', 900); } }
 function whPick() { whMode = (whMode + 1) % 3; whAcc = 0; tip('Wheel · ' + WHM.map((m, i) => i === whMode ? '[ ' + m + ' ]' : m).join('  '), 1600); }
 function whTurn(d) {
-  if (whMode === 1) { if (CFG.radio) { radioNext(1); setTimeout(() => tip('Radio · ' + rdName, 1600), 60); } else tip('Radio is off (Options)', 1400); return; }
-  if (whMode === 2) { navCycle(d); const n = NAV.find((q) => q.id === navId); if (n) tip('Target · ' + n.name, 1400); return; }
-  wpnCycle(d); }
+  if (whMode === 2) { if (CFG.radio) { radioNext(1); setTimeout(() => tip('Radio · ' + rdName, 1600), 60); } else tip('Radio is off (Options)', 1400); return; }
+  if (whMode === 1) { navCycle(d); const n = NAV.find((q) => q.id === navId); if (n) tip('Target · ' + n.name, 1400); return; }
+  if (!TRX || !trk || trkRv < .3) { tip('No road yet · hold a target ahead and it draws out', 1400); return; }
+  if (d > 0) { trkMM = 1; trkWh = 1; trkWhT = tm + 3; trkFree = -9; tip('Pulling onto the line', 1200); }
+  else { trkMM = 0; trkWh = 0; trkOn = 0; trkFree = tm + 3; tip('Broke free of the line', 1200); } }
 addEventListener('mousemove', (e) => {
   if (!flying()) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
   else { const r = cv.getBoundingClientRect(), h = r.height / 2; mxn = (e.clientX - r.left - r.width / 2) / h; myn = (e.clientY - r.top - h) / h; }
 });
 cv.addEventListener('mouseleave', () => { mxn = myn = 0; });
-addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; whAcc += e.deltaY; if (Math.abs(whAcc) >= (MCX && whMode === 1 ? 180 : 60)) { if (MCX) whTurn(whAcc > 0 ? -1 : 1); else wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
+addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; if (MCX) thrMove(-e.deltaY * .0007); whAcc += e.deltaY; if (Math.abs(whAcc) >= (MCX && whMode === 2 ? 180 : 60)) { if (MCX) whTurn(whAcc > 0 ? -1 : 1); else wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
 // v1.36: the throttle stops at zero on the way down; reverse takes a fresh push (let go a moment, then pull again)
 let thrStop = 0, thrDecT = -9, thrTip = 0, airK = 1, gateBrT = 0, gSink = 0;
 // v1.39: crossing between space and a planet's air, "level" changes meaning (level with space / level with the ground). Instead of the
