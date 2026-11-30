@@ -4038,7 +4038,7 @@ function lifeScan(N) {
 // so a song added to the site is on the air the next time one is picked. The game plays the files itself and sets the level.
 const RADIO = 'https://ikosagon.com/api/radio';
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
-function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
+function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url && /the infinite end/i.test(t.artist || '')); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
 // v1.96: a play counter for the station's songs (the browser test build only): one beacon when a track starts playing, not when it
 // resumes after a pause or a stall; the same song again within 5 s doesn't count. The song id is the file name without its extension.
 let rdCntSrc = '', rdCntT = -1e9, rdNew = 0;
@@ -4056,6 +4056,7 @@ function radioNext(seek) {
 // process a file from the page's own site, so this runs when the game is on ikosagon.com; elsewhere it just plays quieter.
 let rdFx = null;
 function radioFx() {
+  return null;   // v1.95.3: no small-speaker colour: the station plays clean, as on the title screen
   if (rdFx || !AC || !rdA || AC.state !== 'running') return rdFx;
   try { if (new URL(rdA.currentSrc || rdA.src, location.href).origin !== location.origin) return null; } catch { return null; }
   try {
@@ -6754,7 +6755,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.2';
+const BUILD = 'v1.95.3';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
