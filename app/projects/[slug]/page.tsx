@@ -68,6 +68,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         <AudioPlaylist
           tracks={project.tracks}
           heading={isIkoArtist ? "Leaderboard playlist · ranked by views" : "Demo playlist"}
+          leaderboard={isIkoArtist}
         />
       ) : null}
 

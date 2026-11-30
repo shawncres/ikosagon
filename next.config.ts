@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
       // The Infinite End demo: the public, desktop-first build (indexable) in public/infiniteenddemo/.
       { source: "/infiniteenddemo", destination: "/infiniteenddemo/index.html" },
       { source: "/infiniteenddemo/", destination: "/infiniteenddemo/index.html" },
+      // Dev build: without this, /infiniteenddev/ redirects to /infiniteenddev and 404s.
+      { source: "/infiniteenddev", destination: "/infiniteenddev/index.html" },
+      { source: "/infiniteenddev/", destination: "/infiniteenddev/index.html" },
     ];
   },
   async headers() {
