@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     .map((t) => ({
       title: noVocals ? INSTRUMENTAL[t.src] : t.title,
       url: t.src.startsWith("http") ? t.src : `${ORIGIN}${t.src}`,
+      ...(t.artist ? { artist: t.artist } : {}),
     }));
   return Response.json(tracks, {
     headers: { "Access-Control-Allow-Origin": ORIGIN },
