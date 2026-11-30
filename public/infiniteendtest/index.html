@@ -418,17 +418,17 @@ const HDRI = HF ? gl.RGBA16F : gl.RGBA8, HDRT = HF ? gl.HALF_FLOAT : gl.UNSIGNED
 // ---- v1.45: the tuning console's numbers. Every slider in the console (F9, test builds) is one of these; the game reads them live.
 // Shawn tunes by feel, copies the block out, and the values become the defaults here.
 const TUNE_DEF = [
-  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 230], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 480], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 2],
+  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 320], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 390], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 2],
   ['airMax', 'Flight', 'Speed at the top of the air (×)', 1, 10, .1, 6], ['glideMin', 'Flight', 'Glide: minimum speed in air', 0, 300, 5, 70], ['glideDrag', 'Flight', 'Glide: drag', 0, .2, .005, .035],
-  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 55], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
+  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 80], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
   ['hlRate', 'Hyperlight', 'Speed (× distance left, per s)', .3, 5, .1, 1.5], ['hlMax', 'Hyperlight', 'Top speed (Mm/s)', 1, 40, .5, 7], ['hlSpool', 'Hyperlight', 'Spool time (s)', .2, 5, .1, 1.4],
-  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 1.2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.8], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .003], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
+  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.35], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .003], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
   ['plScale', 'Planets', 'Planet size (×, next arrival)', .5, 5, .1, 2.2], ['spread', 'Planets', 'Planet spacing (×, next arrival)', .5, 5, .1, 1.5], ['orbitMin', 'Planets', 'Places in orbit: nearest (radii, next arrival)', 2, 20, .5, 6], ['dayLen', 'Planets', 'Day length (×)', .1, 10, .1, 1],
-  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 6], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
+  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 2.5], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
   ['apEng', 'Approach', 'Throttle starts approach within (radii)', 1.2, 30, .5, 2.2],
   ['heatStart', 'Re-entry', 'Heat starts (km above the ground)', 21, 150, 1, 34], ['heatPeak', 'Re-entry', 'Flare strength at the switch', 0, 1.5, .05, 1], ['heatFlareT', 'Re-entry', 'Flare length (s)', .1, 6, .05, 3],
   ['heatFade', 'Re-entry', 'Heat burn-off (s)', 1, 20, .5, 9], ['burnTime', 'Re-entry', 'Committed burn: seconds to the switch', 2, 20, .5, 6], ['heatHold', 'Re-entry', 'Flare holds after the switch (s)', 0, 5, .1, 2], ['exitTime', 'Re-entry', 'Committed climb out: seconds', 1, 12, .5, 4], ['vigStr', 'Re-entry', 'Plasma vignette strength', 0, 2, .05, 1], ['shake', 'Re-entry', 'Shake', 0, 1.5, .05, .4],
-  ['skyPale', 'Sky', 'Horizon paleness', 0, 1, .02, .5], ['skyBright', 'Sky', 'Sky brightness', .3, 2, .05, 1], ['skyTwi', 'Sky', 'Twilight floor', 0, 1, .02, .3], ['skyHaze', 'Sky', 'Air thickness scale (m)', 3000, 30000, 500, 11000],
+  ['skyPale', 'Sky', 'Horizon paleness', 0, 1, .02, .5], ['skyBright', 'Sky', 'Sky brightness', .3, 2, .05, 1], ['skyTwi', 'Sky', 'Twilight floor', 0, 1, .02, .3], ['skyHaze', 'Sky', 'Air thickness scale (m)', 3000, 30000, 500, 17500],
   ['cldBase', 'Clouds', 'Cloud base (km)', 2, 20, .25, 8.5], ['cldTop', 'Clouds', 'Cloud tops (km)', 4, 30, .25, 15.5], ['cldCover', 'Clouds', 'Coverage', .5, 3, .05, 1.6],
   ['cldThresh', 'Clouds', 'Clear-sky threshold', .5, 2, .02, 1.12], ['cldPuff', 'Clouds', 'Puffiness', .2, 2, .05, .95], ['cldBright', 'Clouds', 'Sunlit brightness', .3, 3, .05, 1.45],
   ['cldDense', 'Clouds', 'Density', .3, 5, .05, 1.6], ['cldFar', 'Clouds', 'Far fade (km)', 20, 400, 5, 160], ['cldMax', 'Clouds', 'Max view distance (km)', 20, 300, 5, 110],
@@ -3165,12 +3165,14 @@ const HCOL = [['Ice', ['#e6f6ff', 'rgba(160,210,240,.62)', '#ffb44a', '#63e2ff']
 const ACTS = [['KeyW', 'Throttle up'], ['KeyS', 'Throttle down'], ['KeyA', 'Strafe left'], ['KeyD', 'Strafe right'], ['KeyE', 'Rise'], ['KeyQ', 'Sink'], ['ShiftLeft', 'Boost'], ['Space', 'Fire'], ['KeyX', 'Zero throttle'], ['KeyT', 'Next target'], ['KeyF', 'Interact / hail'], ['KeyJ', 'Warp gate'], ['KeyB', 'Journal'], ['KeyL', 'Log'], ['KeyC', 'Cockpit on / off'], ['Comma', 'Glance left'], ['Period', 'Glance right'], ['Slash', 'Glance behind'], ['KeyR', 'Radio on / off'], ['BracketRight', 'Radio: skip to another song'], ['KeyI', 'Cargo hold'], ['Tab', 'Aux display (full screen)'], ['KeyN', 'Star map'], ['KeyM', 'Mute'], ['KeyV', 'VR / 3D']];
 const CFG = { hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
 const pct = (v) => v ? Math.round(v * 100) + '%' : 'off', LV3 = (v) => !v ? 'off' : v < .75 ? 'subtle' : 'full';
-try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
+let cfgFresh = 1; try { cfgFresh = !localStorage.ibCfg; Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
 // v1.82: the pilot scheme (mouse to steer, A D roll, right click boost, wheel weapons) becomes the default on mouse and keyboard
 if (!CFG.ctlMig) { if (matchMedia('(pointer:fine)').matches) CFG.ctl = 2; CFG.ctlMig = 1; }
 if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxGrain', 'fxBloom', 'fxFlare', 'fxGlass', 'fxScan', 'fxVig']) CFG[k] = 1; CFG.fxBlur = .5; CFG.fxVisor = .5; CFG.fxMig = 3; }
 if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 0; CFG.fxMig = 4; }
-if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
+if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }
+// v2.06: Shawn's own settings are the defaults for a new player (no saved settings yet); anyone with saved settings keeps theirs
+if (cfgFresh) Object.assign(CFG, { hud: 0, cin: 1, host: 2, fx: 2, vEng: .75, fxGrain: 0, fxScan: 0, fxVig: 0, vrVig: .45, gp: { fire: 7, boost: 6 }, pb: { hyper: 3 }, padRum: 2 });   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
 let wipeArm = 0;
 let hostLv = CFG.host, hudOp = CFG.op, cinOn = !!CFG.cin, rebind = null, mbx = 0, mby = 0, mbs = 0;
 const IY = () => CFG.inv ? -1 : 1;
@@ -4051,7 +4053,7 @@ function lifeScan(N) {
 
 // ---- Ikosagon radio: the same track list the site's own player reads (/api/radio), fetched again before every track,
 // so a song added to the site is on the air the next time one is picked. The game plays the files itself and sets the level.
-const RADIO = 'https://ikosagon.com/api/radio?vocals=0';
+const RADIO = 'https://ikosagon.com/api/radio?vocals=0';   // v2.04: instrumental only for now
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
 function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
 // v1.96: a play counter for the station's songs (the browser test build only): one beacon when a track starts playing, not when it
@@ -6775,7 +6777,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.05';
+const BUILD = 'v2.06';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
