@@ -98,9 +98,6 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 @media (pointer: coarse) { #keys { display: none !important; } }
 #fsn { margin-top: 1.1em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
 @media (pointer: coarse) { #fsn { display: none; } }
-#sup { margin-top: .7em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
-#sup a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
-#sup[hidden] { display: none; }
 #hh { display: none; margin-top: 1.4em; color: var(--dim); font-size: .85em; }
 .l #card { visibility: hidden; }
 @media (pointer: coarse), (max-height: 34em), (max-width: 60em) { #m { grid-template-columns: 1fr; } }
@@ -186,7 +183,6 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
       <li><button id=keys>View controls<i></i></button></li>
     </ul>
     <p id=fsn>Launching goes full screen · F11 toggles it any time</p>
-    <p id=sup hidden>Support the project and the artist · <a href="mailto:shawn@ikosagon.com">shawn@ikosagon.com</a> · <a id=bug href="mailto:shawn@ikosagon.com">Report a bug</a></p>
     <p id=hh>Hold to fly · slide to steer · second finger to boost · FIRE button for the gun</p>
   </div>
   <div id=card role=dialog aria-label=Controls>
@@ -232,9 +228,6 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 //   switches to turn that system off. F10 opens the same panel any time.
 // ============================================================================
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
-// v2.08: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
-const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
-try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
 // v1.86 (spec 2): spice replaces fuel. One flag: the TEST panel switch, or ?fuel in the address, turns it off and the old fuel game is back.
@@ -246,44 +239,6 @@ const GVX = !DGOFF.has('ground');
 const BRX = !DGOFF.has('burnalt');
 // v1.95: the racing line
 const TRX = !DGOFF.has('track');
-const RAMX = !DGOFF.has('ram');
-const MCX = !DGOFF.has('mouse3');
-const NIX = !DGOFF.has('nextimp');
-const RFX = !DGOFF.has('roadfade');
-const ACX = !DGOFF.has('clash');
-const CKX = !DGOFF.has('ckhud');
-let MRG = 0; try { MRG = Math.max(0, Math.min(1, +(localStorage.ieMerge || 0) / 100 || 0)); } catch {}   // v2.13: road merge gentleness, 0 = the quick pull (default), 1 = the long gentle curve
-const RKX = !DGOFF.has('roadkeep');
-const RFX2 = !DGOFF.has('roadfx');
-const WRM = !DGOFF.has('warm');
-// v2.13: the Advanced graphics lab (Settings). Demo 1.07's filter stack, one row per effect, cheapest first, every row off by default.
-// Saved on its own under ieAdvFx; it never touches ibCfg. With the master off, nothing about the picture or its cost changes.
-const LABROWS = [
-  ['aces', 'Tone and colour', 'a few maths steps', [['exp', 'Exposure', .5, 1.8, .05, 1], ['film', 'Filmic curve', 0, 1, .05, .7], ['con', 'Contrast', .7, 1.5, .02, 1.06], ['sat', 'Saturation', 0, 2, .05, 1.1]]],
-  ['grade', 'Learned colour grade', 'one table lookup, a tiny net on the CPU 5 times a second', [['str', 'Strength', 0, 1.5, .05, 1]]],
-  ['ai', 'AI post drive', 'CPU only: the same net breathes glow, fringing and vignette', [['str', 'Strength', 0, 1.5, .05, 1]]],
-  ['holo', 'Holographic visor', 'a few maths steps', [['str', 'Strength', 0, 1.5, .05, .7]]],
-  ['glare', 'Sun glare', 'a few glow terms', [['str', 'Strength', 0, 2, .05, 1]]],
-  ['hal', 'Halation', 'one tap on the glow (warm halo round bright light)', [['str', 'Strength', 0, 2, .05, .8]]],
-  ['ana', 'Anamorphic streaks', '6 taps on the glow (blue lens streaks)', [['str', 'Strength', 0, 2, .05, 1], ['len', 'Length', .2, 3, .05, 1]]],
-  ['eca', 'Edge colour fringing', 'same 3 taps', [['edge', 'Edge only', 0, 1, .05, .8], ['amt', 'Amount', 0, 3, .05, 1]]],
-  ['haze', 'Aerial haze', 'needs depth', [['amt', 'Amount', 0, 1, .05, .6], ['den', 'Density', .0001, .004, .0001, .0007]]],
-  ['cas', 'Contrast-adaptive sharpen', '4 extra taps', [['shp', 'Sharpen', 0, 1.5, .05, .4], ['ad', 'Adapt to contrast', 0, 1, .05, .75]]],
-  ['bloom', 'Bloom', '11 blur passes', [['str', 'Strength', 0, 3, .05, 1], ['thr', 'Threshold', 0, 2, .05, 0]]],
-  ['rays', 'God rays', 'quarter-res pass, ' + Q.rays + ' samples (needs bloom)', [['str', 'Strength', 0, 2, .05, 1]]],
-  ['mb', 'Speed motion blur', '7 samples, full res', [['amt', 'Amount', 0, 2, .05, 1]]],
-  ['dof', 'Far depth of field', '8 taps on far pixels, needs depth', [['amt', 'Amount', 0, 1.5, .05, .55], ['d', 'Starts at', 100, 3000, 50, 700]]],
-  ['ao', 'Ambient occlusion (SSAO)', 'extra half-res pass, needs depth', [['str', 'Strength', 0, 1.5, .05, 1.1], ['rad', 'Radius', 1, 30, .5, 9]]]];
-const LOOKN = ['Realism', 'Cinematic', 'Holo', 'Cel / Anime', 'Off'];
-// v2.14: a preset is a look plus the rows it needs; choosing one turns exactly those rows on (sliders keep their values)
-const LOOKR = [['aces', 'glare', 'eca', 'haze', 'cas', 'bloom', 'rays', 'dof', 'ao'], ['aces', 'grade', 'glare', 'hal', 'ana', 'bloom', 'rays', 'dof', 'mb'], ['aces', 'holo', 'eca', 'cas', 'bloom', 'ana'], ['aces', 'cas', 'bloom'], []];
-function labLook(i) { LAB.look = i; for (const id in LAB.r) LAB.r[id].on = LOOKR[i].includes(id) ? 1 : 0; }
-const LAB = { v: 1, on: 0, look: 0, gov: 0, r: {} }, labPlain = { on: 0 };
-function labDefaults() { for (const [id, , , sl] of LABROWS) { LAB.r[id] = { on: 0 }; for (const [k, , , , , d] of sl) LAB.r[id][k] = d; } }
-labDefaults();
-try { const s = JSON.parse(localStorage.ieAdvFx || 'null'); if (s && s.v === 1) { LAB.on = s.on ? 1 : 0; LAB.look = (s.look | 0) % 5; LAB.gov = s.gov ? 1 : 0; for (const id in LAB.r) if (s.r && s.r[id]) for (const k in LAB.r[id]) if (typeof s.r[id][k] === 'number') LAB.r[id][k] = s.r[id][k]; } } catch {}
-let labSaveT = 0;
-function labSave() { clearTimeout(labSaveT); labSaveT = setTimeout(() => keep('ieAdvFx', JSON.stringify(LAB)), 250); }
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -300,15 +255,6 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
-  ['ckhud', 'Cockpit lights in HUD colour', 'The cockpit glow and light strips take the HUD colour you picked (off = amber trim, cyan strips)'],
-  ['warm', 'True reds and oranges', 'Red, orange and gold systems keep their colour instead of being blended toward their kind\'s cool colours and a blue star (off = the old greyer, rosier warm skies)'],
-  ['roadfx', 'Futuristic road', 'Light pulses run along the rails toward the target, chevrons chase forward on the surface, a faint glowing lane down the middle (off = the plain laser road)'],
-  ['roadkeep', 'Road stays while riding', 'While you ride the racing line the target holds (so the road is not rebuilt), the road near you stays stronger and a little of it stays behind you (off = as before)'],
-  ['clash', 'Ancient Clash tab', 'An ANCIENT CLASH tab in the console, coming soon (off = no tab)'],
-  ['roadfade', 'Road see-through', 'The racing line turns slightly see-through close to the ship, so it does not hide what is right in front of you (off = full strength everywhere)'],
-  ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
-  ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (weapon, music, target), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
-  ['ram', 'Ram rich rocks', 'Fly into a rich rock fast and it cracks for 2 gems, fewer than lasering it (off = you just bounce off)'],
   ['track', 'Racing line', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
@@ -323,14 +269,14 @@ function dgSync() {   // wait until the GPU has finished everything queued so fa
   if (!DG.rb) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); DG.rb = { f: gl.createFramebuffer(), px: new Uint8Array(4) }; const o = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, DG.rb.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, o); }
   const r = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, DG.rb.f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, DG.rb.px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, r);
 }
-function dgStage(n) { if (DG.meas && DGX) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
+function dgStage(n) { if (DG.meas && DGT) { dgSync(); const t = performance.now(); if (DG.cur) DG.st[DG.cur] = (DG.st[DG.cur] || 0) + t - DG.mark; DG.mark = t; } DG.cur = n; }
 function dgFrameStart(now) {
   const gap = now - DG.lastFrameT; DG.lastFrameT = now;
   if (DG.stalled) { DG.stalled = 0; dgNote('stall-end', `frames resumed after ${(gap / 1000).toFixed(1)} s`); }
   DG.booted = DG.booted || !!bootOK;
   if (gap > 1500 && DG.booted && !document.hidden) dgHitch(gap);
   DG.firstPrev = DG.first; DG.first = [];
-  DG.meas = DGX && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
+  DG.meas = DGT && !glLost && now - DG.lastMeas > 4000 ? 1 : 0; if (DG.meas) { DG.lastMeas = now; DG.st = {}; DG.mark = performance.now(); DG.cur = 'frame start'; }
 }
 function dgFrameEnd() {
   if (!DG.meas) return; dgStage(''); DG.meas = 0; DG.last = DG.st;
@@ -357,7 +303,7 @@ function dgSnap(clean) {
     frameAge: +((performance.now() - DG.lastFrameT) / 1000).toFixed(1), firstUse: DG.firstPrev.concat(DG.first), last: DG.last, worst: DG.worst, hitches: DG.hitches, off: [...DGOFF], load: DG.booted ? '' : DG.load };
 }
 // the heartbeat: once a second, even while the picture is frozen (the game's code keeps running)
-if (DGX) setInterval(() => {
+if (DGT) setInterval(() => {
   if (!DG.booted) { try { localStorage.ieDiagHB = JSON.stringify(dgSnap(0)); } catch {} return; }
   const age = performance.now() - DG.lastFrameT;
   if (age > 3000 && !document.hidden && !DG.stalled && !glLost) { DG.stalled = 1; const s = dgSnap(0); dgNote('stall', dgExplain(s, 'Frames stopped arriving for over 3 s while the game kept running')); evLog('Graphics · frames stopped (GPU busy or hung)'); }
@@ -390,7 +336,7 @@ function dgReport(head) {
   return L.join('\n');
 }
 function dgPanel(head, sus) {
-  if (!DGX) return; let d = document.getElementById('dgp'); if (d) d.remove();
+  if (!DGT) return; let d = document.getElementById('dgp'); if (d) d.remove();
   d = document.createElement('div'); d.id = 'dgp';
   d.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow:auto;background:#05070cf2;color:#cfe;font:14px/1.5 system-ui,sans-serif;padding:28px';
   const live = Object.entries(DG.last).filter(([k]) => k !== 'frame start').sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td style="padding:1px 14px 1px 0">${k}</td><td style="text-align:right">${v.toFixed(1)} ms</td></tr>`).join('');
@@ -411,14 +357,14 @@ function dgPanel(head, sus) {
   d.querySelector('#dgx').onclick = () => d.remove();
   document.body.appendChild(d); try { document.exitPointerLock && document.exitPointerLock(); } catch {}
 }
-addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGX) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
+addEventListener('keydown', (e) => { if ((e.code === 'F10' || e.code === 'Backquote') && DGT) { e.preventDefault(); e.stopImmediatePropagation(); const s = dgSnap(0); dgPanel('', dgSuspects(s)); } }, true);
 // a graphics reset: the report, straight away
 let glLost = 0;
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost) return; glLost = 1;
   const s = dgSnap(0), head = dgExplain(s, 'The browser reset the graphics card');
   dgNote('reset', head); try { evLog('Graphics · ' + head); } catch {}
   try { if (typeof save === 'function') save(); } catch {}
-  if (DGX) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
+  if (DGT) { dgPanel(head + '. Your progress is saved.', dgSuspects(s)); return; }
   const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#05070cee;color:#cfe;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:24px';
   d.innerHTML = '<div style="font-size:20px;letter-spacing:.12em">GRAPHICS RESET</div><div style="max-width:540px;opacity:.85">The browser restarted the graphics card, so the view stopped. Your progress is saved. Reload to carry on.</div><button style="font:inherit;padding:10px 26px;background:#123;color:#cfe;border:1px solid #4ac;cursor:pointer">Reload</button>';
   d.querySelector('button').onclick = () => location.reload(); document.body.appendChild(d);
@@ -426,7 +372,7 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (glLost)
 // v1.79: the start gate (test builds). Shown before any graphics program is built, so a freeze during loading can still be
 // looked at and worked around: the last session's report, the switches, then Start.
 function dgGate() {
-  if (!DGX || navigator.webdriver) return Promise.resolve();
+  if (!DGT || navigator.webdriver) return Promise.resolve();
   DG.gated = 1;
   const b = document.createElement('button'); b.textContent = 'TEST'; b.title = 'Test tools (F10 or `)';
   b.style.cssText = 'position:fixed;left:6px;top:6px;z-index:100001;font:11px system-ui;padding:3px 8px;background:#123c;color:#cfe;border:1px solid #4ac;cursor:pointer;opacity:.7';
@@ -448,7 +394,7 @@ function dgGate() {
 // at launch: did the last session end badly?
 // v1.79: when the start gate ran, it already showed the last session's report
 function dgLaunchCheck() {
-  if (!DGX || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
+  if (!DGT || DG.gated || navigator.webdriver) return; let hb = null, ev = [];
   try { hb = JSON.parse(localStorage.ieDiagHB || 'null'); ev = JSON.parse(localStorage.ieDiagEv || '[]'); } catch {}
   const recent = ev.filter((e) => hb && e.at >= hb.t - 120000 && (e.kind === 'reset' || e.kind === 'stall'));
   if (hb && !hb.clean) {
@@ -464,17 +410,17 @@ const HDRI = HF ? gl.RGBA16F : gl.RGBA8, HDRT = HF ? gl.HALF_FLOAT : gl.UNSIGNED
 // ---- v1.45: the tuning console's numbers. Every slider in the console (F9, test builds) is one of these; the game reads them live.
 // Shawn tunes by feel, copies the block out, and the values become the defaults here.
 const TUNE_DEF = [
-  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 320], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 390], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 2],
+  ['thrSpd', 'Flight', 'Throttle top speed (u/s)', 80, 600, 5, 230], ['boostTop', 'Flight', 'Boost top speed (u/s)', 200, 2000, 10, 480], ['boostBite', 'Flight', 'Boost kick-in speed', .5, 15, .5, 2],
   ['airMax', 'Flight', 'Speed at the top of the air (×)', 1, 10, .1, 6], ['glideMin', 'Flight', 'Glide: minimum speed in air', 0, 300, 5, 70], ['glideDrag', 'Flight', 'Glide: drag', 0, .2, .005, .035],
-  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 80], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
+  ['glideGrav', 'Flight', 'Glide: speed gained nose-down', 0, 200, 5, 55], ['gateBrake', 'Flight', 'Gate braking (0 = off)', 0, 1, .05, .5], ['turnK', 'Flight', 'Stick turn rate (pad, VR)', .3, 3, .05, 1],
   ['hlRate', 'Hyperlight', 'Speed (× distance left, per s)', .3, 5, .1, 1.5], ['hlMax', 'Hyperlight', 'Top speed (Mm/s)', 1, 40, .5, 7], ['hlSpool', 'Hyperlight', 'Spool time (s)', .2, 5, .1, 1.4],
-  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.35], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .003], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
+  ['hlReady', 'Hyperlight', 'Lock time to READY (s)', .2, 5, .1, 1.2], ['hlDrop', 'Hyperlight', 'Drops out at (planet radii)', 1.05, 10, .1, 1.8], ['hlTime0', 'Hyperlight', 'Trip: base time (s)', 1, 15, .5, 4], ['hlTimeK', 'Hyperlight', 'Trip: extra time per √Mm', 0, 15, .5, 4], ['boostSys', 'Flight', 'Boost across the system (Mm/s)', .001, .08, .0005, .003], ['hlPlay', 'Hyperlight', 'Nose play while lit (rad)', 0, .5, .01, .07],
   ['plScale', 'Planets', 'Planet size (×, next arrival)', .5, 5, .1, 2.2], ['spread', 'Planets', 'Planet spacing (×, next arrival)', .5, 5, .1, 1.5], ['orbitMin', 'Planets', 'Places in orbit: nearest (radii, next arrival)', 2, 20, .5, 6], ['dayLen', 'Planets', 'Day length (×)', .1, 10, .1, 1],
-  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 2.5], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
+  ['apNearR', 'Approach', 'Slow zone (planet radii)', 2, 20, .5, 6], ['apK', 'Approach', 'Pace in the slow zone', .02, .5, .01, .08], ['grav', 'Gravity', 'Planet gravity (g)', 0, 2, .05, .9], ['gravEsc', 'Gravity', 'Nose-up angle to break free (°)', 10, 70, 1, 35], ['gravLift', 'Gravity', 'Lift from speed', 0, 3, .05, 1], ['gravCush', 'Gravity', 'Ground cushion height (m)', 0, 2000, 25, 350], ['apFarK', 'Approach', 'Pace further out', .05, 1, .01, .42],
   ['apEng', 'Approach', 'Throttle starts approach within (radii)', 1.2, 30, .5, 2.2],
   ['heatStart', 'Re-entry', 'Heat starts (km above the ground)', 21, 150, 1, 34], ['heatPeak', 'Re-entry', 'Flare strength at the switch', 0, 1.5, .05, 1], ['heatFlareT', 'Re-entry', 'Flare length (s)', .1, 6, .05, 3],
   ['heatFade', 'Re-entry', 'Heat burn-off (s)', 1, 20, .5, 9], ['burnTime', 'Re-entry', 'Committed burn: seconds to the switch', 2, 20, .5, 6], ['heatHold', 'Re-entry', 'Flare holds after the switch (s)', 0, 5, .1, 2], ['exitTime', 'Re-entry', 'Committed climb out: seconds', 1, 12, .5, 4], ['vigStr', 'Re-entry', 'Plasma vignette strength', 0, 2, .05, 1], ['shake', 'Re-entry', 'Shake', 0, 1.5, .05, .4],
-  ['skyPale', 'Sky', 'Horizon paleness', 0, 1, .02, .5], ['skyBright', 'Sky', 'Sky brightness', .3, 2, .05, 1], ['skyTwi', 'Sky', 'Twilight floor', 0, 1, .02, .3], ['skyHaze', 'Sky', 'Air thickness scale (m)', 3000, 30000, 500, 17500],
+  ['skyPale', 'Sky', 'Horizon paleness', 0, 1, .02, .5], ['skyBright', 'Sky', 'Sky brightness', .3, 2, .05, 1], ['skyTwi', 'Sky', 'Twilight floor', 0, 1, .02, .3], ['skyHaze', 'Sky', 'Air thickness scale (m)', 3000, 30000, 500, 11000],
   ['cldBase', 'Clouds', 'Cloud base (km)', 2, 20, .25, 8.5], ['cldTop', 'Clouds', 'Cloud tops (km)', 4, 30, .25, 15.5], ['cldCover', 'Clouds', 'Coverage', .5, 3, .05, 1.6],
   ['cldThresh', 'Clouds', 'Clear-sky threshold', .5, 2, .02, 1.12], ['cldPuff', 'Clouds', 'Puffiness', .2, 2, .05, .95], ['cldBright', 'Clouds', 'Sunlit brightness', .3, 3, .05, 1.45],
   ['cldDense', 'Clouds', 'Density', .3, 5, .05, 1.6], ['cldFar', 'Clouds', 'Far fade (km)', 20, 400, 5, 160], ['cldMax', 'Clouds', 'Max view distance (km)', 20, 300, 5, 110],
@@ -487,7 +433,7 @@ const TUNE_DEF = [
 ];
 const TUNE = {}; for (const d of TUNE_DEF) TUNE[d[0]] = d[6];
 try { const t = JSON.parse(localStorage.ieTune || '{}'), rv = +(localStorage.ieTuneV || 0); for (const k in t) if (k in TUNE && isFinite(t[k]) && !(rv < 2 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Re-entry') && !(rv < 3 && (TUNE_DEF.find((d) => d[0] === k) || [])[1] === 'Flight')) TUNE[k] = +t[k]; localStorage.ieTuneV = 3; } catch {}   // v1.68: re-entry values saved before this build are dropped once, so the new timing applies
-const TUNE_ON = DGX || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
+const TUNE_ON = !/\/infiniteend\/?$/.test(location.pathname) || /[?&]tune/.test(location.search);   // the console exists everywhere but production, unless ?tune
 // v1.45: the event log: everything the game tells you (tips, comms, events, panels, hits, sounds), newest first, for the console
 const EVLOG = []; let evLast0 = '', evLastT = 0, tuneOpen = false, tuneEl = null;
 function evLog(t) { if (!t) return; t = String(t); const now = performance.now(); if (t === evLast0 && now - evLastT < 4000) return; evLast0 = t; evLastT = now; EVLOG.unshift([now, t]); if (EVLOG.length > 120) EVLOG.length = 120; if (typeof tuneLog === 'function') tuneLog(); }
@@ -827,16 +773,15 @@ function mkSys(id) {
   // (v1.21 to v1.46 pulled every sky 50-60% toward a colour from the star's near-white temperature, which made them all one mauve.)
   // v1.92: more fire: ~40% of systems sit in reds, oranges and golds, ~15% in greens and teals, the rest anywhere; richer saturation;
   // iridescence rare (~12%) and gentler, rainbow ~14%. The first draws of the generator are discarded (they ran close for nearby ids).
-  { const mr = mulberry32(hs(hs(id ^ 0x4D4F4F44) + 0x9E3779B9)); mr(); mr(); const hu = mr(), wl = WRM ? .5 : .4, h = hu < wl ? (WRM ? .98 + mr() * .155 : .025 + mr() * .11) % 1 : hu < wl + .15 ? .3 + mr() * .22 : mr();   // v2.15: half of all systems warm, crimson through gold (was 40%, orange-red to gold)   // half the time warm through green (red, orange, gold, yellow, lime, green)   // v1.48: every part of the palette is continuous, so no two systems share a look
+  { const mr = mulberry32(hs(hs(id ^ 0x4D4F4F44) + 0x9E3779B9)); mr(); mr(); const hu = mr(), h = hu < .4 ? .025 + mr() * .11 : hu < .55 ? .3 + mr() * .22 : mr();   // half the time warm through green (red, orange, gold, yellow, lime, green)   // v1.48: every part of the palette is continuous, so no two systems share a look
     const hv = (hh, sa, va) => { hh = ((hh % 1) + 1) % 1; const f = (n) => { const k = (n + hh * 6) % 6; return va - va * sa * Math.max(0, Math.min(k, 4 - k, 1)); }; return [f(5), f(3), f(1)]; };
     const sp = Math.pow(mr(), 1.6), o1 = (mr() - .5) * (.08 + sp * .95), o2 = (mr() - .5) * (.08 + sp * .95), gl = Math.pow(mr(), 3.6);   // spread: shades of one hue → complementary → triadic; gloom: mostly bright, sometimes very dark
     const C = [hv(h, .6 + mr() * .4, .6 + mr() * .4), hv(h + o1, .5 + mr() * .5, .5 + mr() * .5), hv(h + o2, .25 + mr() * .6, .7 + mr() * .3)];
-    s.moodB = 1.45 - gl * 1.0 + mr() * .15 + (hu < wl ? .4 : 0); s.moodS = 1.2 - gl * .6;
+    s.moodB = 1.45 - gl * 1.0 + mr() * .15 + (hu < .4 ? .4 : 0); s.moodS = 1.2 - gl * .6;
     const rb = Math.max(0, Math.min(1, mr() * 2.2 - 1.9)), ir = mr() < .12 ? .25 + mr() * .35 : 0;   // ~27% of systems carry some rainbow, ~19% some iridescence, in any amount and both at once
     s.moodFx = rb || ir ? 1 + Math.round(rb * 15) + Math.round(ir * 15) / 16 : 0;
     s.mood = `h${(h * 360) | 0} spread ${sp.toFixed(2)} gloom ${gl.toFixed(2)}${rb ? ' rainbow ' + rb.toFixed(2) : ''}${ir ? ' iridescent ' + ir.toFixed(2) : ''}`;
-    s.warm = WRM && hu < wl ? 1 : 0; const km = s.warm ? .05 : .15;   // v2.15: a warm system keeps its own colours (the kind's cool palette used to grey and rose them)
-    for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) s.pal[j * 3 + c] = Math.max(.01, C[j][c] * (1 - km) + s.pal[j * 3 + c] * km); }
+    for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) s.pal[j * 3 + c] = Math.max(.01, C[j][c] * .85 + s.pal[j * 3 + c] * .15); }
   s.seed0 = [rnd() * 40, rnd() * 40, rnd() * 40]; s.seed = s.seed0.slice(); s.rot = [co, k, q]; s.th = th;
   fillWorld(s, id, rnd);
   // the places in it. The first is the system's signature; the rest are drawn from the other kinds.
@@ -885,8 +830,7 @@ function setLoc(s, i) {
   const th2 = (((hs(s.id ^ Math.imul(s.loc + 1, 7919)) >>> 0) % 1000) / 1000 - .5) * .55, co = Math.cos(th2), k = (1 - co) / 3, q = Math.sin(th2) * .57735, P = PAL[L.t];
   for (let i = 0; i < 9; i += 3) { const r = P[i], g = P[i + 1], b = P[i + 2];
     const R0 = s.pal0[i], G0 = s.pal0[i + 1], B0 = s.pal0[i + 2];   // v1.47: a place is the system's mood, turned a little its own way, with a touch of its kind
-    const kp = s.warm ? .06 : .18, kq = 1 - kp;   // v2.15: warm systems take a little of the place's kind, not 18%
-    s.pal[i] = Math.max(.01, kq * (co * R0 + k * (R0 + G0 + B0) + q * (B0 - G0)) + kp * r); s.pal[i + 1] = Math.max(.01, kq * (co * G0 + k * (R0 + G0 + B0) + q * (R0 - B0)) + kp * g); s.pal[i + 2] = Math.max(.01, kq * (co * B0 + k * (R0 + G0 + B0) + q * (G0 - R0)) + kp * b); }
+    s.pal[i] = Math.max(.01, .82 * (co * R0 + k * (R0 + G0 + B0) + q * (B0 - G0)) + .18 * r); s.pal[i + 1] = Math.max(.01, .82 * (co * G0 + k * (R0 + G0 + B0) + q * (R0 - B0)) + .18 * g); s.pal[i + 2] = Math.max(.01, .82 * (co * B0 + k * (R0 + G0 + B0) + q * (G0 - R0)) + .18 * b); }
   for (let i = 0; i < 9; i += 3) { const m = (s.pal[i] + s.pal[i + 1] + s.pal[i + 2]) / 3; for (let j = 0; j < 3; j++) s.pal[i + j] = Math.max(.01, (m + (s.pal[i + j] - m) * (s.sat || 1.45) * (s.moodS || 1)) * (s.bri || 1) * (s.moodB || 1)); }
   s.seed = [s.seed0[0] + s.loc * 7.3, s.seed0[1] + s.loc * 3.1, s.seed0[2] - s.loc * 5.7];
   for (let k = 0; k < NPL; k++) { const pd = s.pd && s.pd[k]; if (pd) s.pl.set(pd, k * 4); s.pl[k * 4 + 3] = L.body === k ? (k ? .3 : .6) : s.pr[k] || 0; }
@@ -898,7 +842,7 @@ function setLoc(s, i) {
   else if (s.sky[1] > .35) { s.sky[0] = 0; s.sky[3] *= .25; s.ph = 0; s.headline = 2; }
   else if (s.ph) { s.sky[0] = 0; s.sky[1] = 0; s.sky[3] *= .35; s.headline = 3; }
   else s.headline = 0;
-  if (s.neb) { const ks = s.warm ? .05 : .15; for (let i = 0; i < 3; i++) s.pal[3 + i] = Math.max(.01, s.pal[3 + i] * (1 - ks) + s.neb[3 + i] * ks); }   // v1.47: the star's emission only tints (was a 50-60% override)
+  if (s.neb) { for (let i = 0; i < 3; i++) s.pal[3 + i] = Math.max(.01, s.pal[3 + i] * .85 + s.neb[3 + i] * .15); }   // v1.47: the star's emission only tints (was a 50-60% override)
   if (s.dead && s.a) s.a.deb = Math.max(s.a.deb || 0, .9);
   if (s.sty && s.age != null) { s.sty[0] = Math.min(2.2, s.sty[0] * (.75 + s.age * .7)); s.sty[2] = Math.min(1.8, s.sty[2] * (.65 + (s.Z || .4) + (s.dead ? .4 : 0))); }
   return s;
@@ -940,7 +884,7 @@ function progEnd(st) {
   const bi = gl.getUniformBlockIndex(p, 'G'); if (bi !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, bi, 0);
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   const ty = {}; for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), nm = inf.name; u[nm] = gl.getUniformLocation(p, nm); ty[nm] = inf.type; }
-  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4, uDp: 5, uAO: 6, uGr: 10 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
+  const unit = { uNeb: 0, uNz: 1, uH: 2, uB: 3, uR: 4 }, smp = [gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE];
   for (const k in unit) if (u[k] && smp.includes(ty[k])) gl.uniform1i(u[k], unit[k]);   // texture slots only: the HUD has a vector with the same name
   return { p, u };
 }
@@ -1295,7 +1239,7 @@ void main(){vec3 l=aP,n=aN;
 // materials: 0 hull, 1 trim, 2-4 screens, 5 lamps, 6 warm lamps, 7 grip, 8 red cap, 9 instrument panel, 10 glass,
 // 11 cyan strip, 12 frame alloy. uDm = how damaged the ship is (0..1).
 const COCK_F = HD + `
-in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform vec4 uHk;uniform sampler2D uPip;out vec4 o;
+in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform sampler2D uPip;out vec4 o;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float bar(vec2 q,float y,float h,float f){return step(abs(q.y-y),h)*step(-.8,q.x)*step(q.x,-.8+1.6*f);}
 float pool(vec3 c,float k){vec3 d=vL-c;return exp(-dot(d,d)*k);}
@@ -1311,7 +1255,7 @@ void plate(inout vec3 alb,inout vec3 em,inout float sp,inout float gs,vec3 AM){
  em=AM*trim*(.45+.55*step(.25,fract(TIME*.12+n*5.)));
  em+=mix(AM,vec3(.3,.85,1.),.35)*step(.91,hh(floor(g)+2.))*smoothstep(.028,.008,length(f-vec2(.8,.22)))*(.35+.65*step(.55,fract(TIME*.07+hh(floor(g)))));}
 void cockMain(){
- vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=mix(vec3(1.,.5,.13),uHk.rgb,uHk.w);float id=vU.x,sp=.35,gs=40.;
+ vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=vec3(1.,.5,.13);float id=vU.x,sp=.35,gs=40.;
  float fn=texture(uNz,vL*7.).r,warn=step(.3,uDm)*step(.5,fract(TIME*1.3));
  if(id>12.5){                                                  // the living quarters: fabrics, wood, paper, ceramic, warm bulbs; and the aux screen
 #ifdef CABIN
@@ -1350,7 +1294,7 @@ void cockMain(){
 #endif
  }
  else if(id>11.5){float br=texture(uNz,vL*vec3(1.5,70.,1.5)).r;alb=vec3(.055,.058,.062)*(.7+.45*br);sp=.95;gs=70.;}        // brushed frame alloy
- else if(id>10.5){o=vec4(mix(mix(vec3(.2,.9,1.),uHk.rgb,uHk.w),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
+ else if(id>10.5){o=vec4(mix(vec3(.2,.9,1.),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
  else if(id>9.5){                                             // canopy: fresnel, edge thickness, faint scratches, a soft sun streak. One cheap pass, no refraction.
   vec3 Ng=faceforward(N,Vd,N),R=reflect(Vd,Ng);float nd=abs(dot(Ng,Vd)),fr=.03+.97*pow(1.-nd,3.2);
   float e=min(vL.y+.97,1.45-vL.y),edge=smoothstep(0.,.28,e);
@@ -1845,53 +1789,34 @@ void main(){vec2 dl=(uSunS.xy-vU)/float(NS)*.92;
   acc+=min(s.rgb,vec3(8.))*max(s.a,0.)*smoothstep(.9,4.,l)*w;w*=.976;p+=dl;}
  o=vec4(acc/float(NS)*uSunS.z,1);}`;
 const COMP_F = HD + `
-uniform sampler2D uH,uB,uR;uniform sampler3D uGr;uniform vec4 uGp,uSt,uQ[8],uPk[3];uniform sampler2D uDp,uAO;uniform vec3 uGh;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs;in vec2 vU;out vec4 o;
-#define ZN .4
-#define ZF 4e5
-float lzf(float d){d=d*2.-1.;return 2.*ZN*ZF/(ZF+ZN-d*(ZF-ZN));}
+uniform sampler2D uH,uB,uR;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs;in vec2 vU;out vec4 o;
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
- vec2 of=q*dot(q,q)*((.004+.05*bs)*uFx.x*uQ[2].x)*mix(1.,smoothstep(.2,.85,length(q)*1.6)*1.4,uPk[1].x),hd=vec2(0);   /* v2.13 lab: edge-only fringing and its amount (1 and 0 when off: the same as before) */
+ vec2 of=q*dot(q,q)*(.004+.05*bs)*uFx.x,hd=vec2(0);
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
  vec2 mv=uFx.zw+q*dot(q,q)*uFs;                               // motion blur: the turn, plus speed streaming past the edges
  if(texture(uH,vU).a>-.5&&dot(mv,mv)>2e-7){float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 mb=c,c0=c;for(int i=1;i<7;i++){vec2 u=vU+mv*(float(i)-jt)/6.;vec4 sg=texture(uH,u);mb+=sg.a<-.5?c0:vec3(texture(uH,u+of).r,sg.g,texture(uH,u-of).b);}c=mb/7.;}   // the cabin is not moving relative to you: it stays sharp
  vec2 qj=vU-uJc;   // the jump is centred on the point dead ahead of the ship, projected for this eye: in a headset both eyes agree, so the tunnel has depth
  if(uJ.x>0.){vec3 ac=vec3(0);for(int i=0;i<12;i++){float t=float(i)/12.;ac+=texture(uH,uJc+qj*(1.-uJ.x*.6*t)).rgb*(1.-.5*t);}c=mix(c,ac/8.*(1.+uJ.x),uJ.x);}
- float zc=1e9;vec3 vd0=vec3(0,0,-1);
- if(uPk[0].w>0.){float dd=texture(uDp,vU).r;zc=dd>.99999?1e9:lzf(dd);vd0=normalize(uRt.xyz*mix(uRt.w,uFw.w,vU.x)+uUp.xyz*mix(uUp.w,uVel.w,vU.y)+uFw.xyz);   /* v2.13 lab: the depth pack, in the demo's order: occlusion, far focus, haze */
-  if(uPk[0].x>0.&&zc<uPk[1].z){vec2 e2=uPx*3.;float a=(texture(uAO,vU).r+texture(uAO,vU+e2).r+texture(uAO,vU-e2).r+texture(uAO,vU+vec2(e2.x,-e2.y)).r+texture(uAO,vU+vec2(-e2.x,e2.y)).r)*.2;c*=mix(1.,a,uPk[0].x*(1.-smoothstep(uPk[1].z*.5,uPk[1].z,zc)));}
-  if(uPk[0].z>0.&&zc<1e8){float coc=clamp((zc-uPk[2].x)/uPk[2].x,0.,1.)*uPk[0].z;if(coc>.02){float ar=uPx.y/uPx.x;vec3 sb=c;for(int i=0;i<8;i++){float a=float(i)*.7854+.3;vec2 oo=vec2(cos(a)*ar,sin(a))*coc*(.004+.003*float(i&1));sb+=texture(uH,vU+oo).rgb;}c=mix(c,sb/9.,clamp(coc*1.5,0.,1.));}}
-  if(uPk[0].y>0.&&zc<1e8){float f=1.-exp(-zc*uPk[1].w);vec3 hz=mix(vec3(.55,.68,.9),uSunC.rgb*.8+vec3(.2),.25)*(.3+.7*clamp(dot(c,vec3(.33))*2.,0.,1.));c=mix(c,hz*dot(c,vec3(.33))*1.4+hz*.05,f*uPk[0].y*.55);c+=uSunC.rgb*pow(max(dot(vd0,uSun.xyz),0.),5.)*f*uPk[0].y*.3;}}
  vec4 e=uPx.xyxy*vec4(-5,-5,5,5);
- {vec3 gw=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y*uQ[1].z;   // glow and sun rays (the lab scales them; 1 when off)
-  if(uQ[1].w>0.){float gl=dot(gw,vec3(.33));gw*=gl>1e-4?max(gl-uQ[1].w*.1,0.)/gl:0.;}c+=gw;}
- if(uQ[4].z>0.){vec3 hb=texture(uB,vU).rgb;c+=hb*vec3(1.,.36,.12)*uQ[4].z*.035;}   /* v2.14 lab: halation, a warm halo round bright light */
- if(uQ[4].y>0.){vec3 st=vec3(0);for(int i=1;i<4;i++){float f=float(i)*uQ[5].x*.03,wt=1.-float(i)/4.;st+=(texture(uB,vU+vec2(f,0.)).rgb+texture(uB,vU-vec2(f,0.)).rgb)*wt;}c+=st*vec3(.3,.55,1.)*uQ[4].y*.012;}   /* v2.14 lab: anamorphic streaks, blue and horizontal 
- if(uQ[3].y>0.&&uJ.y<=0.&&texture(uH,vU).a>-.5){vec3 bl=.25*(texture(uH,vU+vec2(uPx.x,0.)).rgb+texture(uH,vU-vec2(uPx.x,0.)).rgb+texture(uH,vU+vec2(0.,uPx.y)).rgb+texture(uH,vU-vec2(0.,uPx.y)).rgb);vec3 d0=texture(uH,vU).rgb-bl;float lc=max(abs(d0.r),max(abs(d0.g),abs(d0.b)))/(dot(c,vec3(.33))+.05);c+=clamp(d0,-c*.5-.01,c*.5+.01)*uQ[3].y*(1.-uPk[1].y*smoothstep(.1,.5,lc));}   /* v2.13 lab: sharpen that eases off where contrast is already high */
- if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*uPk[2].y*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
+ c+=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y;   // glow and sun rays
+ if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
   c+=vis*uSunC.rgb*(vec3(.45,.65,1.)*exp(-abs(sv.y)*110.)*exp(-abs(sv.x)*3.2)*.22+vec3(.6,.8,1.)*exp(-dot(g1,g1)*700.)*.035+vec3(1.,.7,.5)*smoothstep(.012,0.,abs(length(g2)-.11))*.02);}
  if(uJ.y>0.){vec2 qa=qj*vec2(uPx.y/uPx.x,1.);float r=length(qa),a=atan(qa.y,qa.x),z=.22/(r+.03)+uJ.z*5.;
   float ag=(a+3.1416)*52.,id=floor(ag),af=fract(ag)-.5,h=h1(id),h2=h1(id+91.),ln=exp(-af*af*(10.+30.*h2));
   float s=(pow(fract(z*(.25+h*.9)+h2*9.),6.)*step(.3,h)+.3*pow(fract(z*(.6+h2)+h*5.),10.))*ln;
   float sw=texture(uNz,vec3(cos(a)*.35,sin(a)*.35,z*.06)).r;
   vec3 tc=mix(uCE.rgb,vec3(.35,.6,1.),.6)*(s*smoothstep(.03,.45,r)*4.+sw*sw*r*.9)+vec3(.9,.95,1.)*exp(-r*r*90.)*(1.+.4*sin(uJ.z*40.))+c*.25;
-  c=mix(c,tc*uGh,uJ.y);}
+  c=mix(c,tc,uJ.y);}
  if(uFz.x>0.){vec2 vq=q*vec2(uPx.y/uPx.x,1.)*vec2(.92,1.);float rim=length(vq*vec2(.9,1.3)+vec2(0.,.1))-.8;   // the visor: a tinted rim where the glass curves away, a faint line on its edge
   float gm=smoothstep(-.02,.06,rim)*uFz.x;vec2 rq=vU-q*.035*gm;vec3 bent=texture(uH,rq).rgb;
   c=mix(c,bent*vec3(.55,.62,.7),gm*.8);c+=vec3(.55,.75,1.)*exp(-abs(rim-.005)*320.)*.01*uFz.x;
   c+=vec3(.6,.8,1.)*smoothstep(.55,1.,1.-vU.y)*smoothstep(.2,.9,abs(q.x)*2.)*.012*uFz.x;}
  c*=.85*(1.-dot(q,q)*1.15*uFy.z);                           // vignette
  if(uFy.w>0.){float hy=uFy.w;c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),hy*.7);c*=1.-hy*smoothstep(.12,.75,length(q*vec2(1.25,1.)));c*=1.-hy*.25*(.5+.5*sin(uSun.w*4.));}   // hypoxia: colour drains, sight closes in, a slow pulse
- c=pow(aces(c*uQ[0].x),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),uPk[2].z);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));   // exposure 1 and filmic .55 unless the lab changes them
- if(uQ[0].w>0.){float lu=dot(c,vec3(.3,.5,.2));c=mix(vec3(lu),c,uQ[0].z);c=(c-.5)*uQ[0].y+.5;c*=vec3(1.+.1*uQ[1].x-.04*uQ[1].y,1.+.08*uQ[1].y,1.-.1*uQ[1].x-.04*uQ[1].y);c=max(c,0.);}   /* v2.13 lab: saturation, contrast, temperature, tint */
- if(uGp.x>0.)c=mix(c,texture(uGr,clamp(c,0.,1.)*(15./16.)+.5/16.).rgb,uGp.x);   /* v2.13 lab: the learned grade, one lookup in a 16 cubed table */
- if(uSt.x>0.){vec3 c0=c;vec2 ex=uPx*uQ[3].w;   /* v2.13 lab: cel shade, flat light bands and a dark outline where the light changes sharply */
-  float l1=log2(1.+dot(texture(uH,vU+vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l2=log2(1.+dot(texture(uH,vU-vec2(ex.x,0.)).rgb,vec3(.3,.5,.2))),l3=log2(1.+dot(texture(uH,vU+vec2(0.,ex.y)).rgb,vec3(.3,.5,.2))),l4=log2(1.+dot(texture(uH,vU-vec2(0.,ex.y)).rgb,vec3(.3,.5,.2)));
-  float ed=smoothstep(.07,.3,abs(l1-l2)+abs(l3-l4)),lm=dot(c,vec3(.3,.5,.2)),b=lm*uQ[3].z,fb=floor(b),q=(fb+smoothstep(.35,.65,b-fb))/uQ[3].z;
-  c*=(q+.015)/(lm+.015);c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,1.22);c*=1.-ed*uQ[4].x*(1.-.5*smoothstep(.6,1.,lm));c=mix(c0,clamp(c,0.,1.),uSt.x);}
+ c=pow(aces(c),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.55);c*=mix(vec3(.9,.98,1.1),vec3(1.),smoothstep(0.,.5,dot(c,vec3(.33))));
  c*=1.-.045*step(fract(gl_FragCoord.y/3.),.34)*uFy.x;                // faint scanlines: the view as a screen
- if(uQ[4].w>0.){float hv=uQ[4].w,bn=exp(-pow(fract(vU.y*.6-TIME*.07)-.5,2.)*260.);c=mix(c,c*vec3(.82,1.04,1.18),.45*hv);c*=1.-.07*hv*step(.5,fract(gl_FragCoord.y*.5));c+=vec3(.15,.55,1.)*(bn*.07+smoothstep(.3,.75,length(q))*.05)*hv;}   /* v2.14 lab: holographic visor: cool tint, fine lines, a slow scan band, cyan at the edges */
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+TIME*61.,vec2(.06711056,.00583715))))-.5)*(1./160.+uFx.y*(.6-.45*dot(c,vec3(.33))));
  c=mix(c,uFc,uCB.w);
  // v1.45: re-entry as a plasma sheath round the canopy: gold at the leading edge, orange, then dark red at the rim, streaks flowing back;
@@ -1903,16 +1828,6 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
   float a=clamp(hv*sh*st*1.3,0.,1.);c=c*(1.-a*.6)+pc*a*1.15;
   c=mix(c,mix(vec3(1.,.86,.6),pc,.35)*1.05,clamp(smoothstep(0.,.5,uHt.y),0.,.97));}
  o=vec4(c,1);}`;
-// v2.13 lab: half-resolution ambient occlusion from the depth texture (demo 1.07): 10 golden-angle samples, nothing past 1500 m
-const AO_F = `#version 300 es
-precision highp float;uniform sampler2D uDp;uniform vec4 uA;in vec2 vU;out vec4 o;
-float lz(vec2 u){float d=texture(uDp,u).r*2.-1.;return 2.*.4*4e5/(4e5+.4-d*(4e5-.4));}
-void main(){float z=lz(vU);if(z>uA.y){o=vec4(1);return;}
- float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));float a0=j*6.2832;
- float rv=uA.x/z*uA.z,occ=0.;
- for(int i=0;i<10;i++){float a=a0+float(i)*2.39996,r=(float(i)+.5)/10.;vec2 of=vec2(cos(a)*uA.w,sin(a))*r*rv;
-  float dz=z-lz(vU+of),bi=.012*z+.04;occ+=step(bi,dz)*(1.-smoothstep(uA.x,uA.x*3.,dz))*(1.-.5*r);}
- o=vec4(clamp(1.-occ*.16,0.,1.),0,0,1);}`;
 // ============================================================================
 // Textures built at start-up
 // ============================================================================
@@ -2884,7 +2799,7 @@ function npcTick(dt) {
   for (let n = NPCS.length - 1; n >= 0; n--) {                 // raiders hunt
     const a = NPCS[n]; if (a.big || a.lead) continue;
     const qx = a.x - px, qy = a.y - py, qz = a.z - pz, qd = Math.hypot(qx, qy, qz) || 1;
-    if (!a.greet && qd < 420 && flying()) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto && !trkKeep()) { navId = 'n' + a.i; navT = 0; } }
+    if (!a.greet && qd < 420 && flying()) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto) { navId = 'n' + a.i; navT = 0; } }
     if (a.role === 1 && a.hold && !(a.st & 1)) for (let k = 1; k < 9; k++) { const f = k / 9 * 130, w = .5 + .5 * Math.sin(tm * 40 + k); put(DPa, qx + a.fx * f, qy + a.fy * f - k * 1.5, qz + a.fz * f, 2.2 + w * 1.5 + (k === 8 ? 7 : 0), 0, 0, 0, k * .11, 1, .32, .1, 0); }
     if (a.role === 2) { let en = null, ed = 3500; for (const b of NPCS) if (b.role === 5) { const e = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (e < ed) { ed = e; en = b; } }
       if (en) { a.hold = 0; a.wp = [en.x, en.y, en.z]; if (ed < 700) { const u = (tm * 2.2 + a.seed) % 1; for (let k = 0; k < 3; k++) { const f = (u + k / 3) % 1; put(DPa, qx + (en.x - a.x) * f, qy + (en.y - a.y) * f, qz + (en.z - a.z) * f, 3.5, 0, 0, 0, k * .3, .3, .8, 1, 0); } { const q = dt * 14, t = Math.min(en.sh, q); en.sh -= t; en.hp -= q - t; en.shT = tm; } en.brk = 2; if (en.hp <= 0) { fxAdd(en.x, en.y, en.z, 60, 1, .6, .3); en.dead = 1; navT = 0; } } } }
@@ -2978,27 +2893,9 @@ function navBuild() {
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : ST.fuel < 20 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
-  const trkHeld = trkKeep() && N.some((n) => n.id === navId);   // v2.12: riding the racing line holds the target, so the road isn't torn down under you
-  if (trkHeld) {}
-  else if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; if (NIX) navId = navImp(N, navId, homeNav); }
-  else if (!N.some((n) => n.id === navId)) { navId = homeNav; if (NIX) { navAuto = 1; navId = navImp(N, navId, homeNav); } }
+  if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; }
+  else if (!N.some((n) => n.id === navId)) navId = homeNav;
 }
-// v2.01 (NIX): the auto target goes to the next important thing, not always the gate. In order: whoever is shooting at you;
-// a low-supply swarm or the job's own target; a bounty raider within 4 km; a station within 5 km once the hold is 60% full;
-// anything unscanned within 2.5 km; the gate when the course or trail runs through it; with nothing to do, the rich rock.
-// Whatever it picked keeps a little extra range, so the target does not flick at the edge of a radius.
-function navImp(N, want, home) {
-  const dd = (n) => Math.hypot((n.npc ? n.npc.x : n.x) - px, (n.npc ? n.npc.y : n.y) - py, (n.npc ? n.npc.z : n.z) - pz), in_ = (n, r) => dd(n) < r * (n.id === navId ? 1.3 : 1);
-  if (atkBy && !atkBy.dead && tm - atkT < 25) { const a = N.find((n) => n.npc === atkBy); if (a) return a.id; }
-  if (want && want !== home && want !== 'gate' && want !== 'settle') return want;
-  const b = N.find((n) => n.npc && n.npc.bounty && !n.npc.dead && in_(n, 4000)); if (b) return b.id;
-  if (holdN() >= holdMax() * .6) { const st = N.filter((n) => n.kind === 'station' && in_(n, 5000)).sort((p, q) => dd(p) - dd(q))[0]; if (st) return st.id; }
-  const un = N.filter((n) => !scanned[n.id] && !n.far && n.id !== 'gate' && n.id !== 'rock' && (n.kind === 'life' || n.kind === 'storm' || n.kind === 'swarm') && in_(n, 2500)).sort((p, q) => dd(p) - dd(q))[0]; if (un) return un.id;
-  if (!want && holdN() < holdMax() && N.some((n) => n.id === 'rock')) return 'rock';
-  return N.some((n) => n.id === want) ? want : home;
-}
-// v2.12: while you ride the racing line, and for 8 s after, greetings, call-ins and the auto target leave the target alone
-const trkKeep = () => RKX && (trkOn || trkMM || tm - trkLastOn < 8);
 const navCur = () => { for (const n of NAV) if (n.id === navId) { if (n.npc) { n.x = n.npc.x; n.y = n.npc.y; n.z = n.npc.z; } return n; } return NAV[0]; };
 let atK = '', atT = 0, manT = -99, atkBy = null, atkT = -99, tgtT = -99, tgtPrev = '';
 const atNeed = (n) => (n.kind === 'planet' ? 1.5 : 3) * (bst > .5 ? .55 : 1);   // v1.56: boosting at something locks it sooner
@@ -3010,8 +2907,7 @@ function autoTarget(dt) {                                    // hold something r
   const cur = navCur(); if (best && cur && dirTo(cur) > Math.max(bc, cone(cur))) best = null;   // the current target is ahead and nearer the centre: keep it
   if (!best) { atT = 0; atK = ''; return; }
   if (best.id !== atK) { atK = best.id; atT = 0; if (best.kind === 'planet') tip('Locking on ' + best.name + '…', 1600); } atT += dt;
-  if (atT > atNeed(best) * (trkKeep() ? 1.5 : 1)) {   // v2.15: pointing at something still locks it while you ride the road, it just takes 1.5 times as long
- navId = best.id; navAuto = 0; atT = 0; scanT = 0; tip('Target: ' + best.name, 2500); }
+  if (atT > atNeed(best)) { navId = best.id; navAuto = 0; atT = 0; scanT = 0; tip('Target: ' + best.name, 2500); }
 }
 function navCycle(s) { manT = tm; if (!NAV.length) return; let i = NAV.findIndex((n) => n.id === navId); i = (i + s + NAV.length) % NAV.length; navId = NAV[i].id; navAuto = 0; scanT = 0; tip('Target: ' + NAV[i].name, 2500); }
 function interact() {
@@ -3247,14 +3143,12 @@ const HCOL = [['Ice', ['#e6f6ff', 'rgba(160,210,240,.62)', '#ffb44a', '#63e2ff']
 const ACTS = [['KeyW', 'Throttle up'], ['KeyS', 'Throttle down'], ['KeyA', 'Strafe left'], ['KeyD', 'Strafe right'], ['KeyE', 'Rise'], ['KeyQ', 'Sink'], ['ShiftLeft', 'Boost'], ['Space', 'Fire'], ['KeyX', 'Zero throttle'], ['KeyT', 'Next target'], ['KeyF', 'Interact / hail'], ['KeyJ', 'Warp gate'], ['KeyB', 'Journal'], ['KeyL', 'Log'], ['KeyC', 'Cockpit on / off'], ['Comma', 'Glance left'], ['Period', 'Glance right'], ['Slash', 'Glance behind'], ['KeyR', 'Radio on / off'], ['BracketRight', 'Radio: skip to another song'], ['KeyI', 'Cargo hold'], ['Tab', 'Aux display (full screen)'], ['KeyN', 'Star map'], ['KeyM', 'Mute'], ['KeyV', 'VR / 3D']];
 const CFG = { hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
 const pct = (v) => v ? Math.round(v * 100) + '%' : 'off', LV3 = (v) => !v ? 'off' : v < .75 ? 'subtle' : 'full';
-let cfgFresh = 1; try { cfgFresh = !localStorage.ibCfg; Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
+try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
 // v1.82: the pilot scheme (mouse to steer, A D roll, right click boost, wheel weapons) becomes the default on mouse and keyboard
 if (!CFG.ctlMig) { if (matchMedia('(pointer:fine)').matches) CFG.ctl = 2; CFG.ctlMig = 1; }
 if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxGrain', 'fxBloom', 'fxFlare', 'fxGlass', 'fxScan', 'fxVig']) CFG[k] = 1; CFG.fxBlur = .5; CFG.fxVisor = .5; CFG.fxMig = 3; }
 if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 0; CFG.fxMig = 4; }
-if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }
-// v2.06: Shawn's own settings are the defaults for a new player (no saved settings yet); anyone with saved settings keeps theirs
-if (cfgFresh) Object.assign(CFG, { hud: 0, cin: 1, host: 2, fx: 2, vEng: .75, fxGrain: 0, fxScan: 0, fxVig: 0, vrVig: .45, gp: { fire: 7, boost: 6 }, pb: { hyper: 3 }, padRum: 2 });   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
+if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
 let wipeArm = 0;
 let hostLv = CFG.host, hudOp = CFG.op, cinOn = !!CFG.cin, rebind = null, mbx = 0, mby = 0, mbs = 0;
 const IY = () => CFG.inv ? -1 : 1;
@@ -3328,7 +3222,7 @@ function keysShow() {
     [['Mouse', 0], 'Steer: pitch and turn'], [kk('KeyA', 'KeyD'), 'Roll left / right'], [kk('KeyW', 'KeyS'), 'Throttle up / down'],
     [['Shift / right click', 0], 'Boost (hold). Keep holding and it builds'], [['Ctrl', 0], 'Throttle to zero · hold for reverse'], [['Z / X', 0], 'Sink / rise'],
     [['Left click / Space', 0], 'Fire'], [['Wheel · 1 to 5', 0], 'Weapon: mining laser, Gatling, scatter, lance, seekers'],
-    [['Middle click', 0], 'Hold: pull onto the racing line (with a track up), otherwise look behind'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
+    [['Middle click', 0], 'Look behind (hold)'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
     [kk('KeyF'), 'Hail, dock or open what you point at'], [kk('Tab'), 'Console: status, cargo, missions, gate, map, log, comms (Q E switch tabs)'], [['I · B · J · N · L', 0], 'Console straight to cargo, missions, gate, map, log'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [kk('KeyC', 'KeyV'), 'Cockpit view (off: a screen HUD) · VR'], [['H', 0], 'HUD on / off'],
     [[kk('Comma')[0] + '  ' + kk('Period')[0], 0], 'Glance left, right'], [['M · F3 · Esc', 0], 'Mute · stats · menu']] : [
@@ -4135,19 +4029,13 @@ function lifeScan(N) {
 
 // ---- Ikosagon radio: the same track list the site's own player reads (/api/radio), fetched again before every track,
 // so a song added to the site is on the air the next time one is picked. The game plays the files itself and sets the level.
-const RADIO = 'https://ikosagon.com/api/radio';   // v2.11: every song back on the station
+const RADIO = 'https://ikosagon.com/api/radio';
 let rdList = null, rdA = null, rdT = 20, rdVol = 0, rdName = '', rdLast = '', rdFetchT = 0, rdBad = 0, rdGap = 0, rdRetry = 0, rdOn = 0;
 function radioLoad() { if (location.protocol === 'file:') return; try { fetch(RADIO, { cache: 'no-store' }).then((r) => r.json()).then((a) => { if (Array.isArray(a)) { const l = a.filter((t) => t && t.url); if (l.length) rdList = l; } }).catch(() => { rdBad++; }); } catch { rdBad++; } }
-// v1.96: a play counter for the station's songs (the browser test build only): one beacon when a track starts playing, not when it
-// resumes after a pause or a stall; the same song again within 5 s doesn't count. The song id is the file name without its extension.
-let rdCntSrc = '', rdCntT = -1e9, rdNew = 0;
-function rdCount() { try { if (!rdNew || !DGT || !navigator.sendBeacon) return; rdNew = 0; const src = rdA.currentSrc || rdA.src, now = Date.now(); if (src === rdCntSrc && now - rdCntT < 5000) return;
-  const song = decodeURIComponent(new URL(src, location.href).pathname.split('/').pop() || '').replace(/\.[^.]+$/, ''); if (!song) return; rdCntSrc = src; rdCntT = now;
-  navigator.sendBeacon('/api/ie-plays', JSON.stringify({ song, build: 'test', ts: now })); } catch {} }
 function radioNext(seek) {
   radioLoad(); if (!rdList || !rdA) return;
   let t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0];
-  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
+  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
 }
@@ -4176,7 +4064,7 @@ function radioTick(dt) {
   if (rdFx && (!CFG.radio || rdHold || rdA.paused)) try { rdFx.ng.gain.setTargetAtTime(0, AC.currentTime, .05); } catch {}
   if (!CFG.radio) { if (rdA && !rdA.paused) rdA.pause(); return; }
   if (!rdList) { rdFetchT -= dt; if (rdFetchT <= 0 && rdBad < 6) { rdFetchT = 8; radioLoad(); } return; }
-  if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.addEventListener('playing', rdCount); rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
+  if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
   if (fly && !rdWas) rdWas = 1;                                   // once, at the first launch: pausing and resuming leaves the song alone
   rdHold = rdWas && !fly;                                                           // paused: the song waits where it is
   if (rdHold) { if (!rdA.paused) rdA.pause(); rdAirT = performance.now(); return; }
@@ -4327,24 +4215,7 @@ function vrMenu() {
 let mHubS = hubMesh(), mDockS = dockMesh();
 
 // ---- a click closes any panel that only has something to read ----
-// v1.97: a click clears any message: an open panel closes (unless the click picks one of its rows or buttons), and the tip and radio lines on the HUD clear
-// v1.99 (MCX): one mouse rule for every in-flight menu (list panel, hold, console): left click closes, right click accepts
-// (the row or button under the pointer, else the highlighted row). The click after it is swallowed so nothing else fires.
-let mcEat = 0;
-const mcMenu = () => jpOpen || invOpen || PIP.big;
-addEventListener('mousedown', (e) => { if (!MCX || !mcMenu() || e.button === 1) return; try {
-  e.stopImmediatePropagation(); e.preventDefault(); mcEat = 1;
-  if (e.button === 0) { if (jpOpen) closePanel(); else if (PIP.big) pipClose(); else invClose(); return; }
-  const t = e.target;
-  if (jpOpen) { const li = t.closest && t.closest('#jl li'); pick(li ? +li.dataset.i : psel); return; }
-  if (PIP.big) { if (t === PIP.bc) { const r = PIP.bc.getBoundingClientRect(), X = (e.clientX - r.left) / r.width * 640, Y = (e.clientY - r.top) / r.height * 360, inR = ([a, b, w, h]) => X > a && X < a + w && Y > b && Y < b + h;
-      const tb = PIP.tabR.findIndex(inR); if (tb >= 0) return pipTab(tb); const rw = PIP.rowR.find(inR); if (rw) { PIP.sel = rw[4]; return pipRun(rw[4]); } }
-    pipRun(PIP.sel); return; }
-  const b = t.closest && t.closest('button,[data-a],li,[onclick]'); if (b) { mcEat = 0; b.click(); mcEat = 1; }
-} catch {} }, true);
-addEventListener('click', (e) => { if (mcEat) { mcEat = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-addEventListener('contextmenu', (e) => { if (MCX && (mcMenu() || flying())) e.preventDefault(); }, true);
-addEventListener('mousedown', (e) => { try { const inP = e.target.closest && (e.target.closest('#jl li') || e.target.closest('button')); if (jpOpen && !inP) { closePanel(); e.stopPropagation(); e.preventDefault(); return; } if (flying() && !inP) { hudTipT = 0; commT = 0; } } catch {} }, true);
+addEventListener('mousedown', (e) => { try { if (jpOpen && !items.some((d) => d.run) && !(e.target.closest && e.target.closest('button'))) { closePanel(); e.stopPropagation(); e.preventDefault(); } } catch {} }, true);
 addEventListener('touchend', (e) => { try { if (jpOpen && !items.some((d) => d.run)) closePanel(); } catch {} }, true);
 
 // ---- the sound of a voice on the radio: no words, just the shape of speech through a narrow band, kept low ----
@@ -4513,7 +4384,7 @@ function scTick() {
 // tints it the HUD colour and adds scanlines, glow, flicker and roll), and in the HUD colour onto the full-screen canvas.
 // Its 16:9 frame is sized so a whole game could later run inside it.
 const PIP = { c: null, x: null, t: 0, tex: null, col: [1, .7, .3], hud: -1, tab: 0, big: 0, o: null, bc: null, bx: null, bt: 0, tabR: [], log: [],
-  tabs: ['STATUS', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS'].concat(ACX ? ['ANCIENT CLASH'] : []), L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
+  tabs: ['STATUS', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS'], L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
 function pipLog(s) { try { if (!s || (PIP.log[0] && PIP.log[0].s === s)) return; PIP.log.unshift({ s: String(s), t: Date.now() }); if (PIP.log.length > 40) PIP.log.pop(); } catch {} }
 function pipInit() {
   PIP.c = document.createElement('canvas'); PIP.c.width = 640; PIP.c.height = 360; PIP.x = PIP.c.getContext('2d', { willReadFrequently: true });   // kept on the CPU: uploading it then never stalls the GPU
@@ -4529,10 +4400,9 @@ function pipPaint(x, W, ink, big) {
   const A = (a, f) => { x.globalAlpha = a; f(); x.globalAlpha = 1; }, T = (s, X, Y, sz, w = 700, al = 'left') => { x.font = F(w, sz); x.textAlign = al; x.fillText(s, X, Y); x.textAlign = 'left'; };
   const seg = (X, Y, n, w, h, v, blink) => { for (let j = 0; j < n; j++) { const on = v >= (j + .5) / n; A(on ? (blink && (t * 3 | 0) % 2 ? .35 : 1) : .16, () => x.fillRect(X + j * (w + 2.6), Y - h / 2, w, h)); } };
   // header: tabs on the left, the purse on the right
-  let tx = 22, tfs = 15, tpd = 16; PIP.tabR = [];
-  for (; tfs > 9; tfs--) { x.font = F(700, tfs); tpd = tfs > 12 ? 16 : 10; let tw = 0; for (const s of PIP.tabs) tw += x.measureText(s).width + tpd + 5; if (tw <= 602) break; }   // v2.09: the tabs shrink to fit the console's width
-  PIP.tabs.forEach((s, i) => { x.font = F(700, tfs); const w = x.measureText(s).width + tpd; PIP.tabR.push([tx, 16, w, 30]);
-    if (i === PIP.tab) { x.fillRect(tx, 16, w, 30); x.fillStyle = '#000'; x.fillText(s, tx + tpd / 2, 32); x.fillStyle = ink; } else { A(.75, () => x.fillText(s, tx + tpd / 2, 32)); A(.35, () => x.strokeRect(tx + 1, 17, w - 2, 28)); } tx += w + 5; });
+  let tx = 22; PIP.tabR = [];
+  PIP.tabs.forEach((s, i) => { x.font = F(700, 15); const w = x.measureText(s).width + 16; PIP.tabR.push([tx, 16, w, 30]);
+    if (i === PIP.tab) { x.fillRect(tx, 16, w, 30); x.fillStyle = '#000'; x.fillText(s, tx + 8, 32); x.fillStyle = ink; } else { A(.75, () => x.fillText(s, tx + 8, 32)); A(.35, () => x.strokeRect(tx + 1, 17, w - 2, 28)); } tx += w + 5; });
   A(.55, () => x.fillRect(18, 58, 604, 2));
   const tab = PIP.tabs[PIP.tab];
   if (tab === 'STATUS') {
@@ -4597,10 +4467,8 @@ function pipBuild() {
       { name: 'HUD size', kind: Math.round(CFG.size * 100) + '%', desc: 'Scale of the HUD', stay: 1, run: sk('size') },
       { name: 'Cinematic bars', kind: CFG.cin ? 'ON' : 'OFF', desc: 'Widescreen bars top and bottom', stay: 1, run: sk('cin') },
       { name: 'Engine volume', kind: Math.round((CFG.vEng == null ? .5 : CFG.vEng) * 100) + '%', desc: 'Engine and thruster sound', stay: 1, run: sk('vEng') },
-      { name: 'All settings', kind: '', desc: 'Graphics effects, keys, gamepad, headset, saves', run: () => { setP.style.display = 'block'; setUi(); } }]
-      .concat(DGT ? [{ name: 'Report a bug', kind: 'EMAIL', desc: 'Opens an email to shawn@ikosagon.com with the build and where you are filled in', run: () => { location.href = bugMail(); } }] : []) }; }
+      { name: 'All settings', kind: '', desc: 'Graphics effects, keys, gamepad, headset, saves', run: () => { setP.style.display = 'block'; setUi(); } }] }; }
   else if (tab === 'LOG') L = pipCap(logPanel);
-  else if (tab === 'ANCIENT CLASH') L = { sub: 'The old gods are not gone', list: [{ name: 'Coming soon', kind: '', desc: 'The legends of the old gods, and what is left of them out here' }] };
   else if (tab === 'GATE') { L = gateDist() <= 2600 ? pipCap(gatePanel) : { sub: '', list: [{ name: 'Warp gate ' + (gateDist() / 1000).toFixed(1) + ' km away', kind: '', desc: 'Fly within 2.6 km of the gate to pick a destination. Target it and follow the marker.', run: () => { navId = 'gate'; navAuto = 0; tip('Warp gate targeted', 1800); }, stay: 1 }] }; }
   else if (tab === 'CARGO') { const it = ITEMS.filter((q) => q.get() > 0);
     L = { sub: `${slotsUsed()} / ${holdSlots()} slots · hull ${ST.hull | 0}% · ` + (SPX ? `hyperlight ${Math.floor((ST.hyp == null ? 100 : ST.hyp) / 25)}/4 · bullet time ${Math.floor((ST.spice || 0) / 25)}/4 · yellow spice ${ST.ysp || 0}` : `fuel ${(ST.fuel == null ? 100 : ST.fuel) | 0}%`) + ` · weapons ${(ST.wen == null ? 100 : ST.wen) | 0}%`,
@@ -4632,14 +4500,6 @@ function pipRun(i) {
   else if (keep) { const s = PIP.sel; pipBuild(); PIP.sel = s; }
   try { save(); showCargo(); } catch {}
 }
-// v2.09: a bug report email, filled in with the build, where you are and the browser, ready for the player to describe it
-function bugMail() {
-  let gpu = ''; try { const d = gl.getExtension('WEBGL_debug_renderer_info'); if (d) gpu = gl.getParameter(d.UNMASKED_RENDERER_WEBGL); } catch {}
-  let where = ''; try { where = (SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].name + ', ' : '') + SYS.name; } catch {}
-  const body = ['The Infinite End: bug report', '', 'What happened:', '', '', 'What you expected:', '', '', 'Steps to get there:', '', '', '----', 'Build: ' + BUILD + (DGT ? ' (browser)' : ''), 'Where: ' + where, 'Browser: ' + navigator.userAgent, 'Graphics: ' + (gpu || 'unknown')].join('\n');
-  return 'mailto:shawn@ikosagon.com?subject=' + encodeURIComponent('The Infinite End bug (' + BUILD + ')') + '&body=' + encodeURIComponent(body);
-}
-try { const b = document.getElementById('bug'); if (b) b.addEventListener('click', () => { b.href = bugMail(); }, true); } catch {}
 function pipTab(i) { PIP.tab = (i + PIP.tabs.length) % PIP.tabs.length; PIP.sel = 0; pipBuild(); }
 function pipTick() {
   if (!PIP.c) pipInit();
@@ -4762,7 +4622,7 @@ function cmStart() {
   const a = mkShip(off.ty === 'escort' ? 0 : off.ty === 'grudge' ? 5 : 3, px - sFx * 1400 + rx * 350, py - sFy * 1400 + 60, pz - sFz * 1400 + rz * 350, ch.sh, { pilot: ch.n, cast: ch.id, comms: 1, fac: ch.fac });
   if (ch.raider) { const pwr = 1 + (ch.returns || 1) * .6; a.hp = a.hpM = 150 * pwr; a.sh = a.shM = 300 * pwr; a.rival = ch.id; ch.returns = (ch.returns || 0) + 1; if (ch.returns > 1) mkShip(5, a.x + 90, a.y + 20, a.z + 70, freshRaiderName(Math.random), { hunter: 1, fac: ch.fac }); }
   a.lead = PL; a.off = [75, 12, -150]; a.sp = 420;                               // holds station ahead and to the right: in view on a screen, a glance in a headset
-  CM = { a, ch, off, ph: 'approach', t: 0, n: 0 }; if (!trkKeep()) { navId = 'n' + a.i; navAuto = 0; }
+  CM = { a, ch, off, ph: 'approach', t: 0, n: 0 }; navId = 'n' + a.i; navAuto = 0;
 }
 function cmLine(s) { comm(`${CM.ch.n}, ${CM.ch.sh}: "${s}"`); commT = performance.now() + Math.max(7500, s.length * 75); }   // long lines stay up long enough to read
 function cmTick(dt) {
@@ -5163,38 +5023,6 @@ function v121Dog(a, dt, qx, qy, qz, qd) {
   return true;
 }
 
-// v2.13: the Advanced graphics lab tab. Rows cheapest first, each off by default with its sliders; a live cost readout at the top.
-function labBody(row) {
-  const hc = 'rgb(var(--hcr) / .8)', btn = (k, t, on) => `<button data-k="lab:${k}" style="padding:6px 12px;margin:0 8px 8px 0;font:inherit;cursor:pointer;background:${on ? 'var(--hc)' : 'transparent'};color:${on ? '#041018' : 'var(--hc)'};border:1px solid var(--hc)">${t}</button>`;
-  let h = `<p id=labRd style="font-variant-numeric:tabular-nums;color:var(--hc);margin:4px 0 12px;min-height:2.6em">measuring…</p>`;
-  h += row('lab:on', 'Advanced graphics', LAB.on ? 'on' : 'off (the game as it is)') + `<div style="margin:12px 0 4px">${btn('plain', labPlain.on ? 'Plain composite · on' : 'Plain composite', labPlain.on)}${btn('restore', 'Restore my settings', 0)}${btn('reset', 'Reset lab', 0)}</div>`;
-  h += `<p style="color:${hc};margin:0 0 8px;font-size:.9em">Plain composite turns your lens effects and every row off for a clean baseline (nothing saved); Restore brings them back. Reset lab turns every row off and leaves Display alone.</p>`;
-  h += `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgb(var(--hcr) / .14);padding:8px 0"><span style="min-width:120px">Preset (K)</span>${LOOKN.map((n, i) => btn('look:' + i, n, LAB.look === i)).join('')}</div><p style="color:${hc};margin:4px 0 8px;font-size:.9em">A preset turns on the effects it needs below; tune them from there.</p>` + row('lab:gov', 'Governor (drops SSAO, then haze and focus, when the frame rate sinks)', LAB.gov ? 'on' : 'off');
-  for (const [id, name, cost, sl] of LABROWS) { const r = LAB.r[id];
-    h += `<div style="border-bottom:1px solid rgb(var(--hcr) / .14);padding:9px 0;opacity:${LAB.on ? 1 : .55}"><div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><span>${name}<br><small style="color:${hc}">${cost}</small></span>${btn('row:' + id, r.on ? 'on' : 'off', r.on)}</div>`;
-    if (r.on) for (const [k, lb, mn, mx, st] of sl) h += `<label style="display:flex;align-items:center;gap:12px;margin:6px 0 0 12px"><span style="min-width:150px">${lb}</span><input type=range data-lab="${id}.${k}" min=${mn} max=${mx} step=${st} value=${r[k]} style="flex:1;accent-color:var(--hc)"><b data-lv="${id}.${k}" style="min-width:64px;text-align:right;font-weight:500">${+r[k].toFixed(4)}</b></label>`;
-    h += `</div>`; }
-  return h;
-}
-function labClick(k) {
-  if (k === 'on') LAB.on = LAB.on ? 0 : 1;
-  else if (k.startsWith('look:')) { labLook(+k.slice(5)); LAB.on = 1; }
-  else if (k === 'gov') { LAB.gov = LAB.gov ? 0 : 1; labFlyT = 0; }
-  else if (k === 'plain') { if (!labPlain.on) { labPlain.snap = {}; for (const id in LAB.r) { labPlain.snap[id] = LAB.r[id].on; LAB.r[id].on = 0; } labPlain.on = 1; } }
-  else if (k === 'restore') { if (labPlain.on && labPlain.snap) for (const id in labPlain.snap) LAB.r[id].on = labPlain.snap[id]; labPlain.on = 0; }
-  else if (k === 'reset') { const on = LAB.on; labDefaults(); LAB.on = on; LAB.look = 0; LAB.gov = 0; labRl = 2; }
-  else if (k.startsWith('row:')) { const r = LAB.r[k.slice(4)]; if (r) r.on = r.on ? 0 : 1; }
-  labSave();
-}
-setP.addEventListener('input', (e) => { const t = e.target, d = t.dataset && t.dataset.lab; if (!d) return; const [id, k] = d.split('.'), r = LAB.r[id]; if (!r) return;
-  r[k] = +t.value; const b = setP.querySelector(`[data-lv="${d}"]`); if (b) b.textContent = +r[k].toFixed(4); labSave(); });
-// the readout: the game's smoothed frame time, this browser's frame-to-frame time, the render scale, and what is on
-let labRdT = 0, labRdL = 0, labRdD = 0;
-(function labMeter(now) { requestAnimationFrame(labMeter); if (labRdL) labRdD += (now - labRdL - labRdD) * .1; labRdL = now;
-  if (now - labRdT < 250) return; labRdT = now; const el = document.getElementById('labRd'); if (!el || setP.style.display === 'none') return;
-  const on = LAB.on ? LABROWS.filter(([id]) => LAB.r[id].on).map(([, n]) => n) : [];
-  if (LAB.on && LAB.look) on.push(LOOKN[LAB.look]); if (labPlain.on) on.unshift('plain composite');
-  el.textContent = `${fps ? (1000 / fps).toFixed(1) : '--'} ms/frame · ${fps ? fps.toFixed(0) : '--'} fps · scale ${S.toFixed(2)} · now ${labRdD.toFixed(1)} ms · effects: ${on.length ? on.join(', ') : 'none'}${LAB.gov && labRl < 2 ? ' · governor step ' + (2 - labRl) : ''}`; })(performance.now());
 let setTab = 0;
 function setUi() {
   { const h = HCOL[CFG.hud][1][3], de = document.documentElement.style; de.setProperty('--hc', h); de.setProperty('--hcr', [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(' ')); }
@@ -5202,7 +5030,7 @@ function setUi() {
   cinFit();
   if (setP.style.display === 'none') return;
   const headset = !!(xr || isPWA()), touch = mob && !headset;
-  const tabs = headset ? ['Comfort', 'Display', 'Audio', 'Controls'] : touch ? ['Display', 'Audio', 'Flight'] : ['Display', 'Audio', 'Flight', 'Controls', 'Advanced graphics'];
+  const tabs = headset ? ['Comfort', 'Display', 'Audio', 'Controls'] : touch ? ['Display', 'Audio', 'Flight'] : ['Display', 'Audio', 'Flight', 'Controls'];
   if (setTab >= tabs.length) setTab = 0;
   const row = (k, name, val) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid rgb(var(--hcr) / .14);padding:8px 0"><span>${name}</span><button data-k="${k}" style="min-width:168px;padding:7px 14px;background:${rebind === k ? 'var(--hc)' : 'rgb(var(--hcr) / .06)'};color:${rebind === k ? '#041018' : 'var(--hc)'};border:1px solid rgb(var(--hcr) / .5);font:inherit;cursor:pointer">${val}</button></div>`;
   const tabBtn = tabs.map((t, i) => `<button data-k="tab:${i}" style="margin:0 8px 0 0;padding:6px 12px;letter-spacing:.14em;text-transform:uppercase;font:inherit;cursor:pointer;background:${i === setTab ? 'var(--hc)' : 'transparent'};color:${i === setTab ? '#041018' : 'var(--hc)'};border:1px solid var(--hc)">${t}</button>`).join('');
@@ -5221,13 +5049,11 @@ function setUi() {
     body = row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', relSet(CFG.op, .7)) + row('size', 'HUD size', relSet(CFG.size, .85));
     if (headset) body += row('vrRs', 'Render scale', rsN + ' · next entry') + row('vrFov', 'Fixed foveation', fovN) + row('ck', 'Cockpit', cockpit ? 'on' : 'off') + `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Quest 3 budget is 13.9 ms at 72 Hz, 11.1 ms at 90, 8.3 ms at 120. A steady 72 is kinder than a 120 that drops frames. Foveation cheapens the edge of each eye. This game draws the world to an offscreen buffer first, so the foveation mostly helps the final pass. Drop the render scale if the frame time slips. Quest 3S has no 120 Hz mode.</p>`;
     else body += row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + row('fxVisor', 'Curved visor', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off');
-  } else if (tab === 'Advanced graphics') {
-    body = labBody(row);
   } else if (tab === 'Audio') {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('mrg', 'Road merge (middle button)', MRG ? 'gentle ' + Math.round(MRG * 100) + '%' : 'quick') + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -5257,8 +5083,6 @@ setP.onclick = (e) => {
   if (k === 'vrMo') { CFG.vrMo = CFG.vrMo === 0 ? 1 : 0; setUi(); return; }
   if (k === 'vrMoK') { CFG.vrMoK = cyc(CFG.vrMoK || 1, [1, 1.3, 1.7, .6, .8]); setUi(); return; }
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
-  if (k.startsWith('lab:')) { labClick(k.slice(4)); setUi(); return; }
-  if (k === 'mrg') { MRG = cyc(Math.round(MRG * 4) / 4, [0, .25, .5, .75, 1]); keep('ieMerge', Math.round(MRG * 100)); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
   else if (k === 'suno') window.open('https://suno.com/playlist/12f42e02-78a5-4eb2-bf7e-f605817e4c06', '_blank', 'noopener');
   else if (k === 'wipe') { setP.style.display = 'none'; newUniverse(); return; }
@@ -6906,7 +6730,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.15';
+const BUILD = 'v1.95';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6968,9 +6792,7 @@ await dgGate();
 // target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
 // threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
-// v2.10: the cockpit's light colour (the HUD colour at full strength), and when the middle-button pull started
-let ckHk = [1, .5, .13], ckHkH = -1, trkMM0 = 0, trkLastOn = -99;
-let trkRide = 0, trkPaid = 0, trkMM = 0, trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
+let trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
 function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
   for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const s = at(C, cx + i, cy + j, cz + k); if (!s) continue;
@@ -6980,7 +6802,7 @@ function trkTgt(c) { return c.npc ? [c.npc.x, c.npc.y, c.npc.z] : [c.x, c.y, c.z
 function trkBuild(c, from) {
   const sp = Math.max(160, Math.hypot(vx, vy, vz)), F = from ? from.t : [sFx, sFy, sFz], O = from ? from.p : [px + sFx * 40, py + sFy * 40, pz + sFz * 40], T = trkTgt(c);
   let dx = T[0] - O[0], dy = T[1] - O[1], dz = T[2] - O[2]; const D = Math.hypot(dx, dy, dz) || 1, u = [dx / D, dy / D, dz / D], L = Math.max(300, Math.min(D - (c.far ? 0 : 80), Math.max(1600, sp * 12), 7000));
-  trkW = Math.max(36, Math.min(95, sp * .11));   // v1.98: twice as wide
+  trkW = Math.max(18, Math.min(46, sp * .055));
   const E = [O[0] + u[0] * L, O[1] + u[1] * L, O[2] + u[2] * L], n = Math.max(10, Math.min(48, Math.round(L / Math.max(110, sp * .45))));
   let B = [u[1] * sUz - u[2] * sUy, u[2] * sUx - u[0] * sUz, u[0] * sUy - u[1] * sUx]; const bl = Math.hypot(B[0], B[1], B[2]) || 1; B = [B[0] / bl, B[1] / bl, B[2] / bl];
   const N = [B[1] * u[2] - B[2] * u[1], B[2] * u[0] - B[0] * u[2], B[0] * u[1] - B[1] * u[0]], h = trkH(c.id + ':' + SYS.id), A = Math.min(L * .07, 280), fq = 1 + Math.floor(h * 3), ph = h * 6.283;
@@ -6996,20 +6818,14 @@ function trkBuild(c, from) {
   for (let i = 0; i <= n; i++) { const t = Tn[i], dp = sd[0] * t[0] + sd[1] * t[1] + sd[2] * t[2]; sd = [sd[0] - t[0] * dp, sd[1] - t[1] * dp, sd[2] - t[2] * dp]; const l = Math.hypot(sd[0], sd[1], sd[2]) || 1; sd = [sd[0] / l, sd[1] / l, sd[2] / l];
     const up = [t[1] * sd[2] - t[2] * sd[1], t[2] * sd[0] - t[0] * sd[2], t[0] * sd[1] - t[1] * sd[0]], tn = Tn[Math.min(n, i + 1)], tp = Tn[Math.max(0, i - 1)], turn = ((tn[0] - tp[0]) * sd[0] + (tn[1] - tp[1]) * sd[1] + (tn[2] - tp[2]) * sd[2]), bk = Math.max(-.6, Math.min(.6, turn * 4)), cb = Math.cos(bk), sb = Math.sin(bk);
     S.push([sd[0] * cb + up[0] * sb, sd[1] * cb + up[1] * sb, sd[2] * cb + up[2] * sb]); U.push([up[0] * cb - sd[0] * sb, up[1] * cb - sd[1] * sb, up[2] * cb - sd[2] * sb]); }
-  // v1.97: a smooth copy for drawing: Catmull-Rom through the points, three steps per stretch, frames blended between
-  const DN = 3, dP = [], dS = [], dU = [], nz = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-  for (let i = 0; i < n; i++) for (let k = 0; k < DN; k++) { const f = k / DN, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)], f2 = f * f, f3 = f2 * f, q = [0, 0, 0];
-    for (let a = 0; a < 3; a++) q[a] = .5 * (2 * p1[a] + (p2[a] - p0[a]) * f + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * f2 + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * f3);
-    dP.push(q); dS.push(nz([S[i][0] * (1 - f) + S[i + 1][0] * f, S[i][1] * (1 - f) + S[i + 1][1] * f, S[i][2] * (1 - f) + S[i + 1][2] * f])); dU.push(nz([U[i][0] * (1 - f) + U[i + 1][0] * f, U[i][1] * (1 - f) + U[i + 1][1] * f, U[i][2] * (1 - f) + U[i + 1][2] * f])); }
-  dP.push(P[n]); dS.push(S[n]); dU.push(U[n]);
-  trk = { P, T: Tn, S, U, n, id: c.id, dP, dS, dU, dn: n * DN }; trkT0 = tm;
+  trk = { P, T: Tn, S, U, n, id: c.id }; trkT0 = tm;
 }
 function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
   for (let i = Math.max(0, trkJ - 4); i < trk.n; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1; let t = ((px - a[0]) * ex + (py - a[1]) * ey + (pz - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
   trkJ = bj; return bq; }
 function trkTick(dt, fly) {
-  if (!TRX || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; trkMM = 0; return; }
+  if (!TRX || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
   const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
   if (c.id !== trkId) { trkId = c.id; trk = null; trkHold = 0; trkRv = 0; trkGps = 0; trkOn = 0; trkJ = 0; }
   trkHold += dt; trkGps = Math.min(1, trkGps + dt / .5); if (trkHold > 1.1) trkRv = Math.min(1, trkRv + dt / 1.6);
@@ -7021,67 +6837,30 @@ function trkTick(dt, fly) {
   if (j > trk.n * .62 && trkTgtDist(c) > 400) { const k = trk.n; trkBuild(c, { p: trk.P[k], t: trk.T[k] }); trkJ = 0; }
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
-  if (trkOn) trkLastOn = tm;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
-  else if (trkOn && !trkMM && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
-  // v1.97: hold the middle button with a track up: the ship is drawn onto the road a little ahead and turned to run along it
-  if (trkMM) { const g = MRG, ram = g > 0 ? Math.min(1, (tm - trkMM0) / (.9 * g)) : 1, ram2 = 1 - g + g * ram * ram * (3 - 2 * ram), lead = 40 + (Math.max(120, sp * 1.1) - 40) * g, k2 = Math.min(trk.n, trkJ + (g >= .5 ? 2 : 1)), A = trk.P[k2], T2 = trk.T[k2], ax = A[0] + T2[0] * lead - px, ay = A[1] + T2[1] * lead - py, az = A[2] + T2[2] * lead - pz, ad = Math.hypot(ax, ay, az) || 1, pull = Math.min(1, dt * (1.8 - .95 * g) * ram2);
-    const vv = Math.max(sp, 120); vx += (ax / ad * vv - vx) * pull; vy += (ay / ad * vv - vy) * pull; vz += (az / ad * vv - vz) * pull;
-    const aim = trkLat > W * .8 ? [ax / ad, ay / ad, az / ad] : T2, yp = ypFromDir(aim), ea = Math.min(1, dt * (2.2 - 1.1 * g) * ram2); let dy = yp[0] - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * ea; pitch += (yp[1] - pitch) * ea; if (g < .5) snap = 1;
-    if (trkLat < W * .9) { if (!trkOn) buzz(.3, 90); trkOn = 1; } }
-  // v1.98: the road's gravity: a pull toward the centre line that grows the farther out you are (like falling into a groove),
-  // sideways drift damped, and a slipstream along the road: up to 25% faster than you'd go off it. Weaker while boosting.
-  if (trkOn) { const g = bst > .3 ? .45 : 1, va = vx * T[0] + vy * T[1] + vz * T[2], lvx = vx - T[0] * va, lvy = vy - T[1] * va, lvz = vz - T[2] * va, k = (2.2 + 3.5 * Math.min(1, trkLat / W)) * g;
-    vx += (-lx * k - lvx * 1.1 * g) * dt; vy += (-ly * k - lvy * 1.1 * g) * dt; vz += (-lz * k - lvz * 1.1 * g) * dt;
-    if (va > 30) { const sl = Math.min(va * .25, 160) * dt * .6; vx += T[0] * sl; vy += T[1] * sl; vz += T[2] * sl; }
-    // the reward for staying on: the road feeds you purple spice (hyperlight charge) and a little credit as you ride it
-    trkRide += dt; spP(dt * 1.7); if (trkRide - trkPaid > 6) { trkPaid = trkRide; ST.credits += 4 + Math.min(16, trkRide / 6 | 0); pop(`ON THE LINE ${trkRide | 0}s · +${4 + Math.min(16, trkRide / 6 | 0)} CR · SPICE`, '#b57bff'); }
-    if (Math.random() < dt * 30) { const i = Math.min(trk.dn, trkJ * 3 + 6 + (Math.random() * 30 | 0)), sd = Math.random() < .5 ? -1 : 1, P0 = trk.dP[i], S0 = trk.dS[i], x = P0[0] + S0[0] * W * sd, y = P0[1] + S0[1] * W * sd, z = P0[2] + S0[2] * W * sd, dx = px - x, dy = py - y, dz = pz - z, dd = Math.hypot(dx, dy, dz) || 1, v = dd / .9;
-      spark(x, y, z, dx / dd * v + vx, dy / dd * v + vy, dz / dd * v + vz, .9, .9, -.6, .9, .55, 2.2, 0); } }   // shimmering motes stream off the rails into the ship
-  else { if (trkRide > 0) trkRide = Math.max(0, trkRide - dt * 3); trkPaid = Math.min(trkPaid, trkRide); }
+  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
+  if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
+    vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
+  else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
 }
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
-// v2.02 (RFX): within about three road-widths of the ship the road fades to 40% strength, smoothly, so it reads as see-through up close
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
-  const P = trk.dP, S = trk.dS, U = trk.dU, n = trk.dn, W = trkW, pal = HCOL[CFG.hud][1], lin = (h) => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), cm = lin(pal[0]), ca = lin(pal[3]), j0 = Math.max(0, trkJ * 3 - (RKX && trkOn ? 9 : 2));
-  const fN = Math.max(140, W * 3), seg = (a, b, col, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; if (RFX && d < fN) { const t = d / fN, lo = RKX && trkOn ? .75 : .4; k *= lo + (1 - lo) * t * t * (3 - 2 * t); } put(DRT, ax, ay, az, (w || .2) * .7 + d * .0006, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, col[0] * k, col[1] * k, col[2] * k, 0); };
+  const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2)), j0 = Math.max(0, trkJ - 1);
+  const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k, cr[2] * k, 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
-  const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.25 : 1;
-  for (let i = j0; i < ng; i++) if ((i >> 1) % 2 === 0) seg(P[i], P[i + 1], ca, trkRv > .99 ? .35 : 1, .26);   // the GPS line: dashed, along the centre
+  const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.3 : 1;
+  for (let i = j0; i < ng; i += 2) seg(P[i], P[i + 1], trkRv > .99 ? .5 : 1.4, .35);          // the GPS line: dashed, along the centre
   if (trkRv <= 0) return;
-  const prof = [[-1, .04], [-.55, -.07], [0, -.1], [.55, -.07], [1, .04]];                         // the curved racing surface, across
-  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, sh = trkOn ? 1 + .9 * Math.max(0, Math.sin(i * .45 + tm * 9)) ** 3 : 1, fl = (age < 4 ? 1 + (4 - age) * .35 : 1) * sh, k = .95 * fl * onK;   // a shimmer runs down the rails toward you while you ride
-    const pl = RFX2 ? Math.max(0, 1 - Math.abs((((i - tm * 16) % 30) + 30) % 30 - 15) / 2.2) : 0, kr = k * (1 + 1.8 * pl);   // v2.14: light pulses running up the rails toward the target
-    seg(at(i, -W, W * .04), at(i + 1, -W, W * .04), cm, kr); seg(at(i, W, W * .04), at(i + 1, W, W * .04), cm, kr);   // rails: smooth curves
-    if (RFX2 && i % 3 === 0) seg(at(i, 0, -W * .1), at(Math.min(i + 3, n), 0, -W * .1), ca, .06 * fl * onK, Math.max(3, W * .09));   // a faint glowing lane down the middle
-    if (RFX2 && i % 9 === 0 && i + 2 < nr) { const ph = ((((i / 9) | 0) - tm * 2.5) % 6 + 6) % 6, kc = (.24 + .6 * (ph < 1 ? 1 - ph : 0)) * fl * onK;   // chevrons on the surface, lit one after another toward the target
-      seg(at(i, -W * .32, -W * .08), at(i + 2, 0, -W * .1), ca, kc, .24); seg(at(i + 2, 0, -W * .1), at(i, W * .32, -W * .08), ca, kc, .24); }
-    if (i % 6 === 0) for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), ca, .42 * fl * onK, .22);   // a rib every other point
-    if (i % 6 === 0 && i + 6 <= n && i + 6 < nr) for (let q = 0; q < 4; q++) { const up = (q + (i / 6 | 0)) & 1, a0 = up ? q : q + 1, a1 = up ? q + 1 : q; seg(at(i, prof[a0][0] * W, prof[a0][1] * W), at(i + 6, prof[a1][0] * W, prof[a1][1] * W), ca, .22 * fl * onK, .18); }   // the surface triangulated between ribs, diagonals alternating
-    if (i % 12 === 0) { seg(at(i, -W, W * .04), at(i, -W, W * .4), ca, .6 * fl, .24); seg(at(i, W, W * .04), at(i, W, W * .4), ca, .6 * fl, .24); } }   // posts
+  const prof = [[-1, .05], [-.5, -.08], [0, -.12], [.5, -.08], [1, .05]];                        // the curved racing surface, across
+  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 1.5 ? 3 - age : 1, k = 1.6 * fl * onK;
+    seg(at(i, -W, W * .05), at(i + 1, -W, W * .05), k); seg(at(i, W, W * .05), at(i + 1, W, W * .05), k);   // rails
+    seg(at(i, -W * .5, -W * .08), at(i + 1, -W * .5, -W * .08), .45 * onK, .3); seg(at(i, W * .5, -W * .08), at(i + 1, W * .5, -W * .08), .45 * onK, .3);
+    for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), .8 * fl * onK, .3);   // a rib
+    if (i % 3 === 0) { seg(at(i, -W, W * .05), at(i, -W, W * .55), 1.1 * fl, .35); seg(at(i, W, W * .05), at(i, W, W * .55), 1.1 * fl, .35); } }   // posts
   if (!trkOn && trkRv > .99 && trkLat > trkW * 1.2 && trkLat < 1800) {        // off the line: a laser connector curves from the ship back to the track ahead
-    const k = Math.min(trk.n, trkJ + 3), E = trk.P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
-    for (let s2 = 1; s2 <= 16; s2++) { const t = s2 / 16, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s2 & 1) seg(prv, p, ca, .8, .24); prv = p; } }
-}
-// v1.99: ramming a rich rock (geode). Fly into one fast enough and it cracks open: 2 gems spill out, fewer than the laser gets
-// (a lasered geode gives 3-6 gems, and the mining laser adds more per pickup); the hull takes a knock and the ship bounces off.
-// Slower than 60 u/s you just bump it.
-function ramGeode() {
-  const L = LG, D = L.d, C = L.C, N = L.N, Hh = N / 2;
-  for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
-    const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
-    const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz, d = Math.hypot(cx, cy, cz), r = size + 6;
-    if (d > r || d < 1e-3) continue;
-    const nx = -cx / d, ny = -cy / d, nz = -cz / d, vn = vx * nx + vy * ny + vz * nz;
-    px += nx * (r - d); py += ny * (r - d); pz += nz * (r - d);
-    if (vn >= 0) continue;
-    vx -= nx * vn * 1.6; vy -= ny * vn * 1.6; vz -= nz * vn * 1.6; vx *= .7; vy *= .7; vz *= .7; trauma = Math.min(1, trauma + .5);
-    if (-vn < 60) { thud(-vn); continue; }
-    cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); dead.add(gh); ST.dead.push(gh); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(gh); D[o + 3] = 0; L.root.cx = 1e9;
-    const tier = D[o + 9] || 3; shatter(px - nx * size, py - ny * size, pz - nz * size, size, D[o + 8], 0, 0, 0, 0, 0, -nx, -ny, -nz);
-    for (let k = 0; k < 2; k++) { rdir(); spawnD(2, px - nx * size * .6 + rd[0] * 6, py - ny * size * .6 + rd[1] * 6, pz - nz * size * .6 + rd[2] * 6, rd[0] * 4, rd[1] * 4, rd[2] * 4, .55, 0, tier, 0, 90); }
-    hurtSrc = 'rock'; hurtSrcT = tm; hurt(Math.min(12, (-vn - 60) * .05 + 3)); pop('RAMMED A RICH ROCK · SOME ORE · THE LASER GETS MORE', '#ffb44a'); save(); break; }
+    const k = Math.min(n, trkJ + 3), E = P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
+    for (let s = 1; s <= 12; s++) { const t = s / 12, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s & 1) seg(prv, p, 1.2, .3); prv = p; } }
 }
 // v1.93: the shader timing lab (test builds, TEST panel): compiles each big program and pieces of the sky in the background, one
 // at a time, each with a fresh salt so the browser's shader cache can't answer, and logs how long the driver took. On Windows
@@ -7097,7 +6876,7 @@ async function shaderLab(say) {
   say('Lab done · Copy report'); evLog('Lab · ' + res.join(' · ')); }
 const SKYS = SKY_F.replace('#version 300 es', '#version 300 es' + (dgOff('skyplanets') ? '\n#define NOPL' : '') + (dgOff('skyfx') ? '\n#define NOFX' : '') + (dgOff('skystars') ? '\n#define NOBS' : '') + (dgOff('skyground') ? '\n#define NOGND' : ''));
 const P_ROCK = await pStep(.63, 'Carving the rocks…', ROCK_V, ROCK_F), P_CRY = await pStep(.645, 'Growing crystal…', CRY_V, CRY_F), P_LIFE = await pStep(.66, 'Waking the drifters…', LIFE_V, LIFE_F), P_SPR = await pStep(.675, 'Scattering motes…', SPR_V, SPR_F);
-const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F), P_AO = await pStep(.78, 'Shading the creases…', TRI_V, AO_F);
+const P_SKY = await pStep(.69, 'Painting the sky, star by star…', TRI_V, SKYS), P_BLUR = await pStep(.72, 'Softening the glare…', TRI_V, BLUR_F), P_RAY = await pStep(.73, 'Bending the light…', TRI_V, RAY_F.replace('precision', `#define NS ${Q.rays}\nprecision`)), P_COMP = await pStep(.745, 'Grinding the lens…', TRI_V, COMP_F), P_COCK = await pStep(.76, 'Lighting the dash…', COCK_V, COCK_F), P_SHIP = await pStep(.775, 'Plating the hulls…', SHIP_V, ROCK_F);
 const P_CAB = await pStep(.79, 'Warming the cab…', COCK_V, COCK_F.replace('#version 300 es', '#version 300 es\n#define CABIN'));   // the quarters and the aux screen: their materials stay out of the dash's shader
 gl.useProgram(P_CAB.p); gl.uniform1i(P_CAB.u.uPip, 6);   // the aux screen's picture lives in texture slot 6
 gl.useProgram(P_SHIP.p); gl.uniform3fv(P_SHIP.u['uTier[0]'], TCOL); gl.uniform1i(P_SHIP.u.uKind, 4); gl.uniform1f(P_SHIP.u.uFlat, 0);
@@ -7169,97 +6948,6 @@ const qYP = (y, p) => qmul(qax(0, 1, 0, -y), qax(1, 0, 0, p));   // a heading an
 let yaw = .05, pitch = .08, roll = 0, vx = 0, vy = 0, vz = 0, bst = 0, thr = 0, flash = 0, fogD = .0004, tm = 0, snap = 1, dyaw = 0, trauma = 0, REG = 0;
 let sRx = 1, sRy = 0, sRz = 0, sUx = 0, sUy = 1, sUz = 0, sFx = 0, sFy = 0, sFz = -1;   // the ship's right, up and forward
 const pal = new Float32Array(12), skyw = new Float32Array(4), K = {};
-// v2.13 lab: demo 1.07's learned grade (a tiny distilled net, weights inlined, trained offline against a procedural art-direction teacher;
-// it reads the scene state and bakes a 16 cubed colour table, and scales glow, fringing and vignette). Runs only when the lab turns it on.
-const GR = (() => {
-  const M = /*GRM*/{"v":1,"sizes":[20,24,24,17],"w":[[0.1368,-0.9062,-0.4143,0.4176,-0.9056,-0.6364,0.2909,-0.8655,-0.3744,0.0366,-0.0499,-0.0155,-0.0318,0.0042,-0.004,-0.0272,0.0033,0.0208,0.0166,-0.0169,-0.1212,-0.0737,-0.0232,-0.046,0.1607,-0.0584,-0.372,1.6694,-1.3261,-0.0898,0.0474,-0.0892,-0.1312,-0.1605,0.1841,-0.0188,0.0235,0.1366,-0.0515,0.1687,0.1252,0.3114,-0.1664,0.1975,-0.4552,0.2328,0.476,-0.7849,0.2322,-0.1373,-0.0323,0.0081,0.0347,-0.1195,0.1013,-0.0342,0.061,0.1438,0.0801,0.1644,0.5398,0.2167,0.7451,-0.31,0.0753,-0.3791,-0.7297,0.1117,0.2151,-0.1017,-0.0539,-0.062,-0.1921,-0.0117,0.0326,0.0031,0.14,0.2119,0.1079,-0.0052,-0.3754,-0.1425,-0.5223,-0.3557,0.2166,0.0103,-0.2977,-0.0283,0.1358,-0.3942,-0.0129,0.0644,-0.0472,0.0197,-0.0276,-0.0504,0.1528,0.0757,0.0342,-0.0084,0.0605,0.0751,-0.0216,-0.6284,0.2545,3.0649,0.0315,-0.0139,-0.0344,1.0084,0.2396,0.0019,0.0038,-0.0088,-0.0015,0.1005,0.0037,-0.0008,0.0048,-0.0033,0.0786,0.0495,0.1265,0.0933,0.0591,0.0068,2.4793,-0.6653,-1.7193,-0.1328,0.0553,-0.3236,-0.0449,-0.0029,-0.0527,0.0011,0.0098,-0.3048,0.0248,-0.0216,0.1103,0.1674,0.0368,0.109,-0.1077,0.0188,-0.4721,1.1886,-0.7048,-0.0325,-0.0632,0.1095,0.1033,0.1324,-0.2023,-0.0349,0.2969,0.1831,-0.0115,-0.0498,0.0045,-0.0081,0.0373,-0.0043,0.0321,0.0551,-0.2559,0.0732,0.2014,-0.0627,0.0427,-0.0476,0.0134,0.6233,-0.0206,5.0508,0.0014,-0.0271,0.003,-0.0151,0.3157,0.3415,-0.1947,0.1528,0.1827,-0.2375,0.7415,-1.5131,0.9646,-0.1575,-0.003,0.0831,0.0299,-0.136,0.1307,0.0111,0.0755,0.3294,-0.0822,-0.0197,0.033,-0.0067,0.0435,2.9245,0.0369,-2.6702,0.1527,-0.055,0.1696,-0.1415,0.0148,-0.0158,0.0045,0.0137,0.0008,-0.0453,0.033,0.0199,0.0038,0.0044,0.0219,0.0158,-0.0233,-0.0339,-0.0428,-0.0128,0.263,-0.1673,-0.157,0.1257,-0.1489,0.2294,0.0992,-0.3969,-0.012,1.7614,-0.0883,-0.0361,-0.0187,0.0203,0.297,-0.0112,0.4305,0.134,-0.3799,0.2157,-0.3224,0.1744,0.1753,-0.2832,-0.0206,0.0093,-0.1929,0.0364,-0.0471,-0.0374,-0.0631,-0.356,-0.1,-0.0294,0.0597,0.079,-1.0545,0.1436,-0.0303,-1.6827,-0.0443,-0.0805,-0.9092,-0.3299,0.0431,-0.0487,0.0311,-0.0043,0.0178,-0.0198,-0.0228,-0.0027,0.0142,-0.0014,0.0978,-0.0056,0.0813,-0.0003,-0.0486,-0.0202,2.5573,0.4259,-2.7991,0.0945,-0.0256,0.2091,-0.0138,0.0206,-0.0025,-0.0084,-0.0248,0.1534,-0.0038,-0.0579,-0.0641,-0.0306,-0.1091,-2.8911,1.0413,-1.0832,-0.0436,-0.0121,-0.0982,-1.0155,-0.2382,-0.044,-0.0031,0.005,-0.0032,-0.0166,-0.0102,-0.0355,-0.0008,0.0054,-0.8807,0.6224,0.603,-0.2446,-0.1107,-0.0673,-0.0636,-0.5039,0.2159,-0.0632,-0.0354,-0.0091,0.0674,-0.0223,0.0234,-0.017,0.0072,0.053,-0.0055,0.0154,-0.0536,-0.0468,-0.0736,0.7725,-3.2943,-0.3019,-0.0455,0.0112,-0.0529,-0.9586,-0.2545,-0.0151,0.0024,-0.006,0.0028,-0.0207,-0.0112,-0.0076,0.0006,-0.0021,0.1097,-0.5155,0.4462,-0.055,0.0287,0.0585,0.2653,-0.4552,0.2036,-0.2368,-0.0376,0.1114,0.2917,-0.0906,0.0603,-0.0361,0.1112,0.2533,-0.0036,0.0569,0.1767,0.0799,-0.1051,-0.0896,0.1767,-0.2825,0.8257,-0.93,-0.2522,0.1305,-0.1061,0.1241,0.0706,0.1651,-0.197,-0.0577,0.0381,-0.3339,-0.0099,0.2013,-0.0014,-0.0891,-0.0111,2.4903,-4.3971,2.0066,-0.0278,0.0052,-0.0238,-0.1039,0.0449,0.0027,-0.0301,0.0055,0.0069,0.0356,-0.0063,-0.0319,0.0023,0.0008,-0.0247,-0.0459,-0.0392,-2.2918,-1.8361,1.583,-0.0004,-0.0367,-0.0363,-0.9418,-0.2096,-0.0283,0.0048,-0.0018,0.0005,-0.1015,0.0013,-0.0118,0.002,0.0001,-0.0116,-0.0099,-0.0243,-0.0148,0.0142,-0.0226,-0.2738,0.1528,0.1353,0.1964,-0.1381,0.1782,-0.0034,-0.2894,0.0239,-1.7681,-0.044,0.0654,-0.025,-0.0198,0.206,0.4455,-0.0966,0.0897,0.0548,-0.1999,-0.6304,1.4316,-0.7868,-0.1362,-0.0728,0.0219,0.23,-0.089,0.0688,-0.0258,-0.1297,-0.2103,0.0272,-0.0328],[-0.187,-0.4781,-0.3031,0.2207,0.0465,-0.053,-0.1394,0.0027,-0.0822,0.1385,-0.1766,-0.1293,-0.5874,0.1353,0.4192,0.0006,-0.1773,0.1362,-0.326,-0.3073,0.0551,-0.1249,-0.0084,-0.0577,-0.2699,0.3239,0.4279,0.1974,0.0465,0.1665,-0.1745,0.2799,0.1864,-0.2334,0.0001,0.1663,-0.3209,-0.0103,-0.1817,-0.0022,-0.0678,0.0749,0.0306,0.2855,-0.0064,-0.0049,0.1624,-0.2604,0.2175,-0.055,0.1228,-0.0259,-0.4816,-0.031,-0.1328,-0.3973,-0.1034,-0.3917,-0.074,0.08,-0.1224,0.1831,-0.0607,-0.3637,-0.3138,0.3813,0.1125,0.1411,-0.2455,0.0212,0.1284,0.0773,-0.2329,0.1297,-0.0558,-0.0095,0.0219,0.3926,-0.1159,0.1416,-0.1946,0.0755,0.2831,0.0161,0.1913,0.0724,0.0172,-0.1802,0.2494,0.0689,-0.0471,-0.0841,-0.3066,0.4997,-0.003,-0.286,0.4444,0.2281,-0.1339,-0.0123,-0.1521,-0.1011,-0.0591,0.4431,0.0259,0.4006,-0.082,-0.024,-0.2089,0.3798,0.0334,-0.0735,-0.1153,0.0879,-0.0754,0.1067,0.0053,-0.1616,-0.0135,-0.2113,0.1566,2.0718,-0.5513,-0.2354,-0.0985,-0.1569,1.4141,1.3597,-0.1632,-1.1844,-0.0638,-0.039,-0.3688,-0.0772,3.0544,0.1022,-0.3591,0.0191,-0.2876,-0.5107,0.0193,0.2383,-0.2254,1.3656,-0.2588,2.0701,-0.747,0.203,-0.1165,0.0968,-1.6263,1.5767,-0.0833,-1.8191,0.0493,0.1631,0.1552,0.0882,0.2211,0.0129,-0.5605,0.0146,-0.475,-0.7389,0.0324,0.0524,0.0489,1.7333,-0.4486,0.2637,-0.4622,-0.0348,-0.0342,-0.3063,-0.0564,-0.1178,0.0203,0.1834,-0.3289,0.0149,-0.3073,0.3743,-0.1523,-0.0237,0.2516,0.0463,-0.1591,0.3211,0.0619,-0.3343,0.0458,0.2454,-0.1834,0.1239,0.1989,0.1669,0.236,-0.2507,-0.0163,-0.0824,-0.2436,-0.2261,0.0523,0.0684,-0.0714,0.2004,-0.0506,0.254,-0.4014,-0.4618,0.0673,0.0176,0.1086,0.108,0.0064,-0.1429,-0.1614,0.0379,-0.0222,0.096,0.4251,-0.3904,0.1316,0.1184,0.0315,0.0935,-0.3046,-0.0398,0.1533,-0.1663,-0.0038,-0.3388,-0.0282,0.428,0.2118,-0.1201,-0.1863,-0.3303,-0.1113,-0.1965,-0.4624,-0.0018,0.0228,-0.0158,0.2611,1.1239,0.1977,-0.0059,-0.0178,0.0261,-1.5678,-0.0698,-0.001,-0.5341,-0.0883,1.5474,-0.1769,-1.1192,0.1152,-0.0176,-0.8839,1.1094,-0.0382,-0.0657,0.0689,-0.0804,0.2635,-0.1759,0.0007,0.1224,0.2671,-0.1184,-1.3283,-0.1487,-0.0511,-1.6158,0.1195,0.0821,0.0614,0.0717,0.1093,0.0648,0.3201,0.3945,-0.009,-0.1575,1.8839,0.2456,0.1395,0.932,0.6706,0.0952,0.0715,-0.029,-0.2418,-0.4289,0.1386,0.5211,-0.0268,0.126,-0.1827,-0.0506,0.0755,0.0531,0.1013,0.0127,0.4032,-0.3921,-0.0047,-0.0959,0.1578,0.0433,0.1092,0.2618,-0.2157,-0.1604,-0.5337,-0.4181,-0.2798,0.2058,-0.0289,0.2323,-0.1711,-0.0013,0.1001,-0.4205,0.1047,0.115,0.1731,-0.2063,0.1205,-0.0115,0.1646,-0.1805,0.0676,-0.38,-0.4143,0.9831,-0.3557,0.3284,-0.1784,0.1287,-2.2796,0.9726,0.2735,-1.2536,0.0812,-0.0219,0.3709,0.1516,-2.8733,-0.0358,-0.4591,-0.0679,-0.3304,-0.4832,0.0041,-0.0553,0.2951,1.0214,0.0385,-0.0537,0.1956,-0.0447,-0.1386,-1.6769,-0.0902,0.0304,-0.0675,-0.1989,1.5173,0.093,0.242,0.8206,0.0368,-0.1621,0.1049,-0.1884,0.0021,-0.153,-0.9578,-1.8945,0.0667,-0.1054,-0.142,0.077,-0.2568,0.1054,0.1732,-0.4345,-0.0291,-0.1826,0.0026,-0.0027,-0.0302,0.006,-0.021,0.2798,0.0125,1.5049,-0.0493,-1.674,0.0912,0.1248,-0.8609,-0.6677,-0.0337,-0.0563,0.044,0.0691,0.229,0.1149,-0.1189,-0.0965,-0.0492,0.5581,-0.2744,0.157,-0.0239,-0.3504,-0.6207,0.0495,-0.0294,-0.0048,0.0581,-0.051,0.3437,-0.3009,0.0142,0.0329,-0.4401,-0.2217,-0.3273,-0.0247,-0.3401,0.9078,-0.9038,0.1213,0.132,-0.0524,0.0021,0.3453,-0.0957,-0.0562,0.2863,-0.0061,0.0358,-0.1204,-0.1351,-0.1013,0.5768,0.3239,0.094,-0.1248,-0.0108,0.2578,-0.0036,0.2554,0.0936,0.0233,-0.0891,-0.1243,-0.4154,-0.1351,1.2734,0.0048,0.0272,0.4156,0.0735,-0.0375,0.5242,-0.032,0.0036,-0.1132,-0.1093,0.223,-0.0087,0.1482,-1.4961,-0.1826,-0.02,-0.2441,-0.0153,-0.2393,-0.0365,0.0186,-0.2274,0.4281,0.0769,0.2011,-0.0117,0.4194,-0.5045,0.1774,0.0562,-0.0227,0.1597,-0.058,0.8929,-0.0472,0.0315,0.1838,0.4427,0.522,0.8209,-0.0486,-0.1447,-0.0967,0.1183,0.0501,-0.1548,-0.1849,0.0089,-0.65,-0.1809,0.1008,0.0828,-0.0547,-0.1141,0.1746,0.4625,-0.1066,0.3917,-0.2196,0.0903,0.1072,0.0954,-0.5172,-0.2321,-0.2427,0.6131,0.5029,-0.8948,0.0205,-0.0288,0.4476,-0.0082,0.8177,-0.2134,-0.0854,0.3334,0.1499,0.0466,-0.1259,0.0837,-0.2445,-0.4807,0.2326,-0.0136,-0.1357,-0.0674,0.6578,0.6527,0.1351,-0.2079,-0.683,1.0107,-0.106,-0.1136,-0.2965,0.0092,-0.3792,0.0691,0.0482,-0.3906,-0.0615,-0.1347,0.1356,-1.2339,0.1047,0.1059,-0.1488,-0.0059,0.1809,0.0322,-0.3171],[0.1107,0.0282,0.2795,-0.1405,-0.0035,0.0045,-0.007,0.3919,-0.0047,0.6207,-0.4124,0.0323,-0.0351,0.0871,-0.0085,0.3537,-0.4367,-0.0058,0.0396,-0.0382,-0.0335,-0.0335,0.0151,-0.0116,-0.0118,-0.0137,-0.3753,-0.4194,-0.1574,0.0006,-0.0085,0.0036,0.2856,-0.2907,0.2504,0.0334,-0.0192,0.2564,-0.0023,0.3219,0.5709,0.0207,-0.0563,-0.0405,0.0017,0.15,0.1713,0.0289,-0.1029,-0.2317,0.2526,0.9786,0.0941,0.0046,-0.0029,-0.1055,0.2806,-0.281,0.3223,0.0539,-0.0545,-0.3028,-0.0051,-0.5465,-0.4664,0.1146,0.0336,0.0759,0.1121,-0.0563,-0.0479,-0.007,0.2944,0.2357,0.1779,-0.2944,-0.1741,-0.0045,0.0049,-0.3076,0.2604,0.0667,-0.0048,0.0034,-0.0083,-0.3098,0.0046,0.0083,0.0241,0.0175,0.7359,0.0065,-0.0027,-0.0256,0.5673,1.3724,0.0499,0.0509,-0.098,0.1166,-0.0409,0.0018,-0.0133,0.2672,-0.1058,-0.1102,0.001,-0.0061,0.0251,-0.1072,-0.0076,-0.0048,-0.0526,0.035,-1.4298,-0.0153,-0.0276,-0.152,0.6964,-0.5602,-0.3396,-0.276,-0.0743,0.1735,0.2103,0.0039,0.0086,0.0422,-0.168,0.0332,0.0054,0.0012,-0.0194,0.4244,0.0021,0.0005,0.0289,-0.0439,0.7042,0.0056,0.0261,0.1994,-1.2529,-0.7705,-0.3464,0.4729,0.1358,-0.0389,0.0256,0.1488,-0.2017,0.175,0.0486,-0.0912,0.0053,0.9521,0.0907,0.0246,-0.3354,0,-0.0052,-0.0502,-0.0029,0.9611,-0.0612,-0.0489,-0.0524,-0.0171,0.0233,0.0451,-0.0218,-0.0444,0.0533,0.2646,0.2276,-0.008,-0.0598,-0.0058,-0.0045,0.1284,0.016,-0.0137,0.214,-0.0017,0.0113,-0.0556,0.0208,0.1227,0.0142,0.032,-0.0245,-0.0117,0.4666,-0.5372,-0.1366,0.1207,-0.0194,-0.3767,-0.0861,-0.1953,-0.0071,0.0678,-0.0026,-0.9145,0.0403,0.0353,0.1846,-0.0009,-0.0004,0.1822,0.019,-0.8934,0.0537,0.013,0.0081,0.0058,-0.1659,0.2245,-0.3093,-0.2653,0.1021,0.0023,-0.0012,-0.2442,-0.1614,0.332,-0.0108,0.0242,0.043,-0.1446,-0.0067,0.0111,0.0488,-0.4337,0.0823,-0.1481,1.6324,-0.0342,-0.0324,-0.026,-0.2035,-0.0094,0.1134,0.1246,-0.127,0.0075,-0.0103,0.0721,0.2562,0.0627,0.0034,0.2422,1.4035,-0.0487,-0.0186,-0.0081,-0.0522,0.0284,0.03,0.1957,0.0104,-0.0403,0.0306,-0.0106,0.0373,0.2687,-0.1525,-0.1851,-0.0242,0.0062,-0.0006,-0.2099,-0.1097,0.1297,-0.0046,0.1221,-0.0766,-0.2015,-0.003,0.006,0.0284,1.3596,0.0689,-0.0794,0.2573,-0.0288,-0.02,-0.0037,0.2781,0.8997,-0.4534,0.3987,0.8297,0,0.0005,-0.4066,0.0241,0.2663,-0.0035,-0.001,0.1957,0.436,-0.0253,-0.0015,0.0049,0.6362,-0.0198,-0.0222,0.0675,-0.065,0.01,-0.0163,-0.2471,-0.0147,-0.6523,0.1025,0.3871,0.0024,0.0087,-0.3034,0.1748,0.6259,0.0019,0.14,0.0908,-0.316,0.019,-0.0143,-0.0328,0.3392,0.0574,-0.1065,0.1179,-0.0306,-0.0151,-0.0224,-0.2135,-0.3365,0.3397,-0.4003,0.9616,-0.006,0.002,-0.6711,0.041,-0.1774,0.0243,-0.0049,0.0349,-0.1733,0.011,-0.0118,-0.0059,-0.0362,0.1747,-0.0126,-0.0412,-0.2664,0.1991,0.33,0.2315,0.1693,-0.3525,0.361,-0.0658,0.0077,0.0041,0.9128,0.0378,-0.2163,0.0031,-0.0078,0.041,-0.3244,-0.0023,0.0166,-0.0051,-0.0857,-0.3077,-0.0036,-0.0129,-0.4303,-0.1389,-0.2125,0.0966,0.2233,-0.0309,0.0984,-0.7575,0.0028,-0.0002,-0.3224,-0.0414,0.4065,-0.0147,-0.0049,0.0211,0.526,-0.0081,0.0218,-0.0124,-0.0633,0.1141,-0.0112,-0.152,0.8324,-0.0231,-0.1108]],"b":[[0.0796,-0.0524,-0.0106,0.0694,0.3585,0.0083,0.1936,-0.2519,-0.1088,-0.1758,-0.0939,-0.1949,0.2337,0.1637,0.105,0.1915,0.0078,0.0681,-0.0983,-0.0524,0.0499,-0.0674,0.808,0.0271],[-0.2549,-0.0173,0.2275,0.0187,0.2749,-0.2958,0.3148,-0.076,0.1235,0.0901,-0.3189,0.8361,-0.32,-0.1606,0.503,0.0661,-0.2079,-0.2206,0.0888,-0.2797,-0.1894,0.0401,0.2145,-0.221],[-0.1467,0.0074,0.1991,0.0543,0.0505,-0.0721,-0.0429,-0.0306,0.244,0.7594,1.1618,0.8268,0.5553,0.2627,0.04,0.0155,0.0237]]}/*GRM-end*/;
-  const NI = 20, NO = 17, S = 16, RNG = [.05, .05, .05, 1, 1, 1, .08, .08, .08, .22, .35, .35, .5, .3, .35, .35, .35];
-  const g = new Float32Array(NO), y = new Float32Array(NO), x = new Float32Array(NI), bk = new Float32Array(11), lut = new Uint8Array(S * S * S * 4), T = [new Float32Array(S), new Float32Array(S), new Float32Array(S)];
-  const bufs = M ? M.sizes.map((n) => new Float32Array(n)) : [];
-  const R = { M, on: false, str: 0, k: 1, ak: 1, bl: 1, ca: 1, vg: 1, hx: [1, 1, 1], first: 1, t: 9, tb: 9, nb: 0, cpu: 0, ev: 0, bn: null, force: null, tex: null, x, g, y };
-  const c01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v, q2 = (v) => (v < 0 ? 0 : v > 2 ? 2 : v) / 2;
-  function net() {
-    bufs[0].set(x);
-    for (let l = 0; l < M.w.length; l++) { const W = M.w[l], B = M.b[l], a = bufs[l], z = bufs[l + 1], ni = M.sizes[l], no = M.sizes[l + 1]; for (let r = 0; r < no; r++) { let v = B[r]; const o = r * ni; for (let c = 0; c < ni; c++) v += W[o + c] * a[c]; z[r] = Math.tanh(v); } }
-    y.set(bufs[M.w.length].subarray(0, NO));
-  }
-  /* the scene state: the sky palette in use, the world's mood, atmosphere or space, altitude, sun height, speed, hyperlight, and two numbers hashed from the world's id (its own taste) */
-  function feat() {
-    for (let i = 0; i < 3; i++) { x[i] = q2(pal[i]); x[3 + i] = q2(pal[3 + i]); x[6 + i] = q2(pal[9 + i]); }
-    x[9] = c01(((SYS.moodB || 1) - .45) / 1.15); x[10] = c01(((SYS.moodS || 1) - .6) / .6);
-    const mf = SYS.moodFx || 0; if (mf > 0) { const W = mf - 1, fl = Math.floor(W + 1e-6); x[11] = Math.min(1, fl / 15); x[12] = Math.min(1, (W - fl) * 16 / 15); } else { x[11] = 0; x[12] = 0; }
-    const atm = SYS.atm ? 1 : 0, alt = atm ? v126Alt() : null; x[13] = atm; x[14] = alt != null ? Math.tanh(alt / 25) : 0; x[15] = atm ? Math.max(-1, Math.min(1, SUN[1])) : 0;
-    x[16] = c01(Math.hypot(vx, vy, vz) / 1500); x[17] = c01(hlFx);
-    const h = Math.imul((SYS.id | 0) ^ 0x9E3779B9, 2654435761) >>> 0, h2 = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; x[18] = h / 2147483648 - 1; x[19] = h2 / 2147483648 - 1;
-  }
-  /* the lookup table: per channel a curve (shadow lift, midtone gamma, highlight gain, a little S), then saturation across the three */
-  function bake() {
-    for (let k = 0; k < 3; k++) { const lf = g[k] * RNG[k], gm = 1 / (1 + .2 * g[3 + k] * RNG[3 + k]), gn = 1 + g[6 + k] * RNG[6 + k], ct = g[10] * RNG[10], t = T[k];
-      for (let i = 0; i < S; i++) { let v = i / (S - 1); v += lf * (1 - v) * (1 - v); v = Math.pow(v < 0 ? 0 : v, gm) * gn; v = c01(v); v += (v * v * (3 - 2 * v) - v) * ct; t[i] = c01(v); } }
-    const sa = 1 + g[9] * RNG[9]; let o = 0;
-    for (let b = 0; b < S; b++) for (let gg = 0; gg < S; gg++) for (let r = 0; r < S; r++) {
-      const cr = T[0][r], cg = T[1][gg], cb = T[2][b], l = cr * .3 + cg * .5 + cb * .2;
-      lut[o++] = Math.round(c01(l + (cr - l) * sa) * 255); lut[o++] = Math.round(c01(l + (cg - l) * sa) * 255); lut[o++] = Math.round(c01(l + (cb - l) * sa) * 255); lut[o++] = 255; }
-    for (let i = 0; i < 11; i++) bk[i] = g[i];
-    const at = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_3D, R.tex); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, S, S, S, gl.RGBA, gl.UNSIGNED_BYTE, lut); gl.activeTexture(at); R.nb++;
-  }
-  function mkTex() { { const at = gl.getParameter(gl.ACTIVE_TEXTURE); gl.activeTexture(gl.TEXTURE10); R.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_3D, R.tex); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, S, S, S);
-    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
-    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, S, S, S, gl.RGBA, gl.UNSIGNED_BYTE, (() => { const d = new Uint8Array(S * S * S * 4); let o = 0; for (let b = 0; b < S; b++) for (let gg = 0; gg < S; gg++) for (let r = 0; r < S; r++) { d[o++] = Math.round(r / (S - 1) * 255); d[o++] = Math.round(gg / (S - 1) * 255); d[o++] = Math.round(b / (S - 1) * 255); d[o++] = 255; } return d; })());
-    gl.activeTexture(at); } }
-  R.tick = (dt) => {
-    const t0 = performance.now(); dt = Math.min(dt, .25);
-    const live = !!M && (R.force != null ? R.force : R.on); R.str += ((live ? 1 : 0) - R.str) * (R.force != null ? 1 : Math.min(1, dt * 5));
-    if (M && (live || R.str > .002)) { if (!R.tex) mkTex();
-      R.t += dt; if (R.first || R.t > .2) { R.t = 0; feat(); net(); }
-      const k = R.first ? 1 : 1 - Math.exp(-dt / .9); for (let i = 0; i < NO; i++) g[i] += (y[i] - g[i]) * k;
-      R.tb += dt; if (R.first || R.tb > .05) { let d = 0; for (let i = 0; i < 11; i++) d = Math.max(d, Math.abs(g[i] - bk[i])); if (R.first || d > .004) { bake(); R.tb = 0; } }
-      R.first = 0;
-      const s = R.str; R.bl = 1 + (g[11] * RNG[11]) * s; R.ca = 1 + (g[12] * RNG[12]) * s; R.vg = 1 + (g[13] * RNG[13]) * s; for (let i = 0; i < 3; i++) R.hx[i] = 1 + g[14 + i] * RNG[14 + i] * s;
-    } else { R.bl = R.ca = R.vg = 1; R.hx[0] = R.hx[1] = R.hx[2] = 1; }
-    R.cpu += (performance.now() - t0 - R.cpu) * .02;
-  };
-  R.set = (v) => { R.on = !!v; };
-  /* cost test: alternate the grade on and off frame by frame and time the composite pass (the GPU is drained before and after, so it is that pass alone) */
-  R.bench = (n) => new Promise((res) => { R.bn = { n: n || 120, i: 0, on: [], off: [], res }; });
-  R.bnBegin = () => { if (!R.bn) return 0; dgSync(); return performance.now(); };
-  R.bnEnd = (t) => { const b = R.bn; if (!b || !t) return; dgSync(); (R.force ? b.on : b.off).push(performance.now() - t); };
-  R.bnTick = () => { const b = R.bn; if (!b) return; if (b.i >= b.n * 2) { R.bn = null; R.force = null; const md = (a) => { a = a.slice().sort((p, q) => p - q); return a.length ? a[a.length >> 1] : 0; }; b.res({ on: md(b.on), off: md(b.off), delta: md(b.on) - md(b.off), frames: b.on.length, eyes: eyeN, px: [R.pw, R.ph] }); return; } R.force = (b.i++ & 1) ? 0 : 1; };
-  R.report = () => `${R.M ? 'model ' + R.M.sizes.join('-') : 'no model'} · ${R.on ? 'ON' : 'off'} · LUT bakes ${R.nb} · CPU ${R.cpu.toFixed(3)} ms/frame · bloom x${R.bl.toFixed(2)} fringe x${R.ca.toFixed(2)} vignette x${R.vg.toFixed(2)} tunnel ${R.hx.map((v) => v.toFixed(2)).join('/')}`;
-  return R;
-})();
-// v2.13 lab: each frame the rows become two small uniform blocks (uQ, uPk), the cel amount eases, the grade net ticks.
-// Off rows write the values that leave the picture exactly as it was (exposure 1, filmic .55, scales 1, amounts 0).
-const LBU = new Float32Array(32), LBP = new Float32Array(12);
-let labSt = 0, labRl = 2, labFlyT = 0, labLow = 0, labHigh = 0;
-const labAct = (id) => !!(LAB.on && !xr && LAB.r[id].on);
-function labTick(dt) {
-  const R = LAB.r, A = labAct, look = LAB.on && !xr ? LAB.look : 0, offM = look === 4, ac = A('aces'), ec = A('eca') && !offM, dep = look <= 2;
-  LBU[0] = ac ? R.aces.exp : 1; LBU[1] = ac && !offM ? R.aces.con : 1; LBU[2] = ac && !offM ? R.aces.sat : 1; LBU[3] = ac ? 1 : 0;
-  LBU[4] = 0; LBU[5] = 0; LBU[6] = A('bloom') ? R.bloom.str : 1; LBU[7] = A('bloom') ? R.bloom.thr : 0;
-  LBU[17] = A('ana') && !offM ? R.ana.str : 0; LBU[18] = A('hal') && !offM ? R.hal.str : 0; LBU[19] = A('holo') && !offM ? R.holo.str : 0; LBU[20] = R.ana.len;
-  LBU[8] = ec ? R.eca.amt : 1; LBU[12] = 1; LBU[13] = A('cas') && !offM ? R.cas.shp : 0; LBU[14] = 5; LBU[15] = 1.25; LBU[16] = .8; LBU[27] = 0;
-  LBP[0] = dep && A('ao') && labRl >= 2 ? R.ao.str : 0; LBP[1] = dep && A('haze') && labRl >= 1 ? R.haze.amt : 0; LBP[2] = dep && A('dof') && labRl >= 1 ? R.dof.amt : 0; LBP[3] = LBP[0] || LBP[1] || LBP[2] ? 1 : 0;
-  LBP[4] = ec ? R.eca.edge : 0; LBP[5] = R.cas.ad; LBP[6] = 1500; LBP[7] = R.haze.den; LBP[8] = R.dof.d; LBP[9] = A('glare') && !offM ? R.glare.str : 1; LBP[10] = ac && !offM ? R.aces.film : .55; LBP[11] = R.ao.rad;
-  labSt += ((LAB.on && !xr && look === 3 ? 1 : 0) - labSt) * Math.min(1, dt * 4); if (labSt < .002) labSt = 0;
-  GR.on = A('grade') || A('ai'); GR.k = A('grade') ? R.grade.str : 0; GR.ak = A('ai') ? R.ai.str : 0;
-  if (GR.on || GR.str > .002) GR.tick(dt); else { GR.bl = GR.ca = GR.vg = 1; GR.hx[0] = GR.hx[1] = GR.hx[2] = 1; }
-  if (LAB.on && LAB.gov && flying()) {                      // the governor (off unless asked for): after 25 s of flight, a low frame rate at a low render scale drops SSAO, then haze and focus; never rocks or budgets
-    labFlyT += dt; if (labFlyT > 25) {
-      labLow = fps && fps < 40 ? labLow + dt : 0; labHigh = fps > 52 ? labHigh + dt : 0;
-      if (labLow > 5 && S <= .75 && labRl > 0) { labRl--; labLow = 0; tip('Graphics governor · ' + (labRl ? 'ambient occlusion off' : 'haze and far focus off'), 2500); }
-      else if (labHigh > 10 && S >= .9 && labRl < 2) { labRl++; labHigh = 0; tip('Graphics governor · ' + (labRl === 2 ? 'ambient occlusion back' : 'haze and far focus back'), 2500); } } }
-}
-// the depth texture and the occlusion target are made the first time something needs them, and kept until the next resize
-function labDep() {
-  if (!LBP[3] || !T || T.dep) return;
-  T.dep = gl.createTexture(); junk.push([0, T.dep]); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, T.w, T.h);
-  for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, T.hdr.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, T.dep, 0);
-}
-function labAo() { if (T.ao) return; T.ao = tex2(Math.max(1, T.w >> 1), Math.max(1, T.h >> 1), true); junk.push([0, T.ao.t], [1, T.ao.f]); }
-
 let tn = 0, tx0 = 0, ty0 = 0, tdx = 0, tdy = 0, locked = 0, steer = 0, mxn = 0, myn = 0, mFire = 0, tFire = 0, xFire = 0, muted = 0, stats = 0, started = 0;
 const flying = () => B.className[0] === 'g';
 const cargo = ST.cargo;
@@ -7414,7 +7102,6 @@ addEventListener('keydown', (e) => {
   K[e.code] = 1;
   if (e.code === 'KeyM') setMute(!muted);
   if (e.code === 'KeyC') setCock(!cockpit);
-  if (e.code === 'KeyK' && !xr) { labLook((LAB.look + 1) % LOOKN.length); if (!LAB.on) LAB.on = 1; labSave(); tip('Look · ' + LOOKN[LAB.look] + ' (K) · its effects are on', 1800); if (typeof setUi === 'function' && setP.style.display !== 'none') setUi(); }   // v2.13 lab: look modes
   if (e.code === 'F3') { e.preventDefault(); stats = !stats; if (!stats) $('i').textContent = ''; }
   if (e.code === 'KeyH' && flying()) { hudHide = !hudHide; tip(hudHide ? 'HUD off · H brings it back' : 'HUD on', 1800); }
   if (e.code === 'KeyX' && !CFG.ctl) thr = 0;
@@ -7443,26 +7130,17 @@ const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) 
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
 // v1.82 pilot controls: right button boosts, the middle button looks straight behind, the wheel picks the weapon
 let gvOn = 0, gvSpd = 0, gvVy = 0, gvHopT = 0, gvNo = 0, btMan = 0, ygT = 0, hudHide = 0, mBoost = 0, rearV = 0, rearP = 0, ctlT = 0, whAcc = 0;
-cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); if (MCX) { mmDn = 1; mmHeld = 0; clearTimeout(mmTo); mmTo = setTimeout(() => { if (mmDn) { mmHeld = 1; mmHold(); } }, 260); } else mmHold(); } });
+cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); rearV = 1; tip('Rear view', 900); } });
 cv.addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 cv.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); });
-addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) { if (MCX && mmDn && !mmHeld && flying()) whPick(); mmDn = 0; rearV = 0; trkMM = 0; } else mFire = 0; });
-// v1.99 (MCX): a quick middle click picks what the wheel adjusts; holding middle still pulls onto the line (v2.00: no more rear view on middle)
-let mmDn = 0, mmHeld = 0, mmTo = 0, whMode = 0;
-const WHM = ['WEAPON', 'MUSIC', 'TARGET'];
-function mmHold() { if (TRX && trk && trkRv > .3) { if (!trkMM) trkMM0 = tm; trkMM = 1; tip('Pulling onto the line', 900); } else if (!MCX) { rearV = 1; tip('Rear view', 900); } }
-function whPick() { whMode = (whMode + 1) % 3; whAcc = 0; tip('Wheel · ' + WHM.map((m, i) => i === whMode ? '[ ' + m + ' ]' : m).join('  '), 1600); }
-function whTurn(d) {
-  if (whMode === 1) { if (CFG.radio) { radioNext(1); setTimeout(() => tip('Radio · ' + rdName, 1600), 60); } else tip('Radio is off (Options)', 1400); return; }
-  if (whMode === 2) { navCycle(d); const n = NAV.find((q) => q.id === navId); if (n) tip('Target · ' + n.name, 1400); return; }
-  wpnCycle(d); }
+addEventListener('mouseup', (e) => { if (e.button === 2) mBoost = 0; else if (e.button === 1) rearV = 0; else mFire = 0; });
 addEventListener('mousemove', (e) => {
   if (!flying()) return;
   if (locked) { yaw += YS() * e.movementX * .0021 * CFG.sens; pitch -= IY() * e.movementY * .0021 * CFG.sens; dyaw += e.movementX * .0021 * CFG.sens; }
   else { const r = cv.getBoundingClientRect(), h = r.height / 2; mxn = (e.clientX - r.left - r.width / 2) / h; myn = (e.clientY - r.top - h) / h; }
 });
 cv.addEventListener('mouseleave', () => { mxn = myn = 0; });
-addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; whAcc += e.deltaY; if (Math.abs(whAcc) >= (MCX && whMode === 1 ? 180 : 60)) { if (MCX) whTurn(whAcc > 0 ? -1 : 1); else wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
+addEventListener('wheel', (e) => { if (!flying()) return; if (CFG.ctl !== 2) { thrMove(-e.deltaY * .0007); return; } if (jpOpen || invOpen || PIP.big) return; whAcc += e.deltaY; if (Math.abs(whAcc) >= 60) { wpnCycle(whAcc > 0 ? -1 : 1); whAcc = 0; } }, { passive: true });
 // v1.36: the throttle stops at zero on the way down; reverse takes a fresh push (let go a moment, then pull again)
 let thrStop = 0, thrDecT = -9, thrTip = 0, airK = 1, gateBrT = 0, gSink = 0;
 // v1.39: crossing between space and a planet's air, "level" changes meaning (level with space / level with the ground). Instead of the
@@ -7523,12 +7201,10 @@ if (PWA) {
   for (const id of ['vr', 'keys']) $(id).parentNode.style.display = 'none'; const fn = $('fsn'); if (fn) fn.style.display = 'none';
 }
 let cockpit = 1;
-// v2.07: the browser test build starts with the cockpit off and keeps its own choice (the live VR build shares this site's storage)
-const CKKEY = DGT ? 'esCockT' : 'esCock';
-try { cockpit = DGT ? localStorage[CKKEY] === '1' : localStorage[CKKEY] !== '0'; } catch {}
+try { cockpit = localStorage.esCock !== '0'; } catch {}
 const labels = () => { $('cargo').style.display = cockpit ? 'none' : ''; $('ck').lastChild.textContent = cockpit ? 'on' : 'off'; $('snd').lastChild.textContent = muted ? 'off' : 'on'; $('det').lastChild.textContent = ['high', 'medium', 'low'][LV]; };
 const setMute = (v) => { muted = v; if (AG) AG.gain.setTargetAtTime(muted ? 0 : .5, AC.currentTime, .2); labels(); };
-const setCock = (v) => { cockpit = v; keep(CKKEY, v ? 1 : 0); labels(); };
+const setCock = (v) => { cockpit = v; keep('esCock', v ? 1 : 0); labels(); };
 $('ck').onclick = () => setCock(!cockpit); $('snd').onclick = () => setMute(!muted);
 $('det').onclick = () => { keep('esLevel', (LV + 1) % 3); location.reload(); };
 labels();
@@ -7878,7 +7554,6 @@ function pass(P, dst, src) {
   gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, src.t);
 }
 function eye(fb, x, y, w, h, tw, th) {
-  labDep();
   ensureT(tw, th);
   // globals for every shader
   const zn = NO.includes('n') ? 6 : .4, zf = 4e5, Az = (zf + zn) / (zn - zf), p0 = 2 / (tR - tL), p8 = (tR + tL) / (tR - tL), p5 = 2 / (tT - tB), p9 = (tT + tB) / (tT - tB);
@@ -7914,7 +7589,6 @@ function eye(fb, x, y, w, h, tw, th) {
       gl.uniform4f(C.u.uCk, thr, gunSpin, Math.max(bst, jk), muzzle); gl.uniform4f(C.u.uSt, stx, sty, Math.min(1, Math.hypot(vx, vy, vz) / 660), cg(5)); gl.uniform4f(C.u.uCg, cg(1), cg(2), cg(3), cg(4)); gl.uniform1f(C.u.uDm, 1 - ST.hull / 100); gl.uniform2f(C.u.uAt, Math.asin(Math.max(-1, Math.min(1, sFy))), Math.atan2(sRy, sUy));
       if (C.u.uHt) gl.uniform1f(C.u.uHt, Math.max(0, 1 - (tm - hitPing) / .5)); if (C.u.uPh) gl.uniform4f(C.u.uPh, v126Heat, heatFlare * TUNE.heatPeak, tm, TUNE.vigStr);
       if (C.u.uHc) gl.uniform3f(C.u.uHc, PIP.col[0], PIP.col[1], PIP.col[2]);
-      if (C.u.uHk) { if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][0], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); } gl.uniform4f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2], CKX ? 1 : 0); }
       gl.drawElements(gl.TRIANGLES, b - a, gl.UNSIGNED_SHORT, a * 2);
     }
     gl.depthRange(0, 1);
@@ -8004,19 +7678,12 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(VA0);
   if (T.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.hdr.f);
-    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT | (LBP[3] && T.dep ? gl.DEPTH_BUFFER_BIT : 0), gl.NEAREST);
+    gl.blitFramebuffer(0, 0, tw, th, 0, 0, tw, th, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   }
-  if (LBP[3] && LBP[0] > 0 && T.dep) {                         // v2.13 lab: ambient occlusion at half resolution
-    dgStage('ssao'); labAo(); gl.bindFramebuffer(gl.FRAMEBUFFER, T.ao.f); gl.viewport(0, 0, T.ao.w, T.ao.h); gl.useProgram(P_AO.p);
-    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); gl.uniform4f(P_AO.u.uA, LBP[11], LBP[6], 1 / (tT - tB), (tT - tB) / (tR - tL)); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-  }
-  // v2.13: what the glow adds this frame; when it is nothing, the bloom chain and the shafts are skipped instead of drawn and multiplied by zero
-  const glowK = (labPlain.on ? 0 : CFG.fxBloom) || (labAct('bloom') ? 1 : 0), glowOn = glowK * (1 + (GR.bl - 1) * GR.ak) > 0 || LBU[17] > 0 || LBU[18] > 0;
   // bloom: blur down a chain of half-size targets, then add them back up
   dgStage('bloom');
   const bl = T.bl;
-  if (!glowOn) {} else if (dgOff('bloom')) { gl.clearColor(0, 0, 0, 0); for (const b of bl) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gl.clear(gl.COLOR_BUFFER_BIT); } } else {
+  if (dgOff('bloom')) { gl.clearColor(0, 0, 0, 0); for (const b of bl) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); gl.clear(gl.COLOR_BUFFER_BIT); } } else {
   for (let i = 0; i < bl.length; i++) { const s = i ? bl[i - 1] : T.hdr; pass(P_BLUR, bl[i], s); gl.uniform2f(P_BLUR.u.uPx, 1 / s.w, 1 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   for (let i = bl.length - 2; i >= 0; i--) { const s = bl[i + 1]; pass(P_BLUR, bl[i], s); gl.uniform2f(P_BLUR.u.uPx, .5 / s.w, .5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -8025,24 +7692,17 @@ function eye(fb, x, y, w, h, tw, th) {
   // star shafts
   dgStage('rays');
   const sw = G[3] * SUN[0] + G[7] * SUN[1] + G[11] * SUN[2], sx = G[0] * SUN[0] + G[4] * SUN[1] + G[8] * SUN[2], sy = G[1] * SUN[0] + G[5] * SUN[1] + G[9] * SUN[2];
-  const sux = sw > .01 ? sx / sw * .5 + .5 : .5, suy = sw > .01 ? sy / sw * .5 + .5 : .5, sus = sm(.05, .5, sw);
-  const rayS = NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1) * (labAct('rays') ? LAB.r.rays.str : 1);
-  if (!glowOn) {} else if (rayS <= 0 && labAct('rays')) { gl.bindFramebuffer(gl.FRAMEBUFFER, T.ray.f); gl.viewport(0, 0, T.ray.w, T.ray.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } else {
   pass(P_RAY, T.ray, T.hdr);
-  gl.uniform3f(P_RAY.u.uSunS, sux, suy, rayS);   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
-  gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  const sux = sw > .01 ? sx / sw * .5 + .5 : .5, suy = sw > .01 ? sy / sw * .5 + .5 : .5, sus = sm(.05, .5, sw);
+  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1));   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr || labPlain.on ? 0 : CFG[k], aiK = (x) => 1 + (x - 1) * GR.ak, fb = (labAct('mb') ? (v('fxBlur') || .5) * LAB.r.mb.amt : v('fxBlur')) * 1.1, fc = labAct('eca') ? v('fxCA') || 1 : v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig') * aiK(GR.vg); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 * aiK(GR.ca) : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), glowK * aiK(GR.bl), vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0);
-    gl.uniform4fv(P_COMP.u['uQ[0]'], LBU); gl.uniform4fv(P_COMP.u['uPk[0]'], LBP); gl.uniform4f(P_COMP.u.uSt, labSt, 0, 0, 0); gl.uniform4f(P_COMP.u.uGp, labAct('grade') && GR.tex ? GR.str * GR.k : 0, 0, 0, 0); if (labAct('ai')) gl.uniform3f(P_COMP.u.uGh, GR.hx[0], GR.hx[1], GR.hx[2]); else gl.uniform3f(P_COMP.u.uGh, 1, 1, 1); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
-    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * ((labPlain.on ? 0 : CFG.fxFlare) || (labAct('glare') ? 1 : 0)) * (csU[0] ? .2 : 1) : 0);
-  const labTx = LBP[3] && T.dep, labG = labAct('grade') && GR.tex;
-  if (labTx) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.dep); if (T.ao) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T.ao.t); } }
-  if (labG) { gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_3D, GR.tex); }
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  if (labTx) { gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE2); }
   dgStage('hud');
   hudDraw(xr ? 1 / 6 : stereo ? .25 : 1);                     // the display goes on last, over the finished picture, so blur, grain and fringing never touch its text
 }
@@ -8338,7 +7998,7 @@ function frame(now, xf) {
       const g2 = tGround(px, pz); if (py < g2 + 1) { py = g2 + 1; if (gvVy < 0) gvVy = 0; }
     }
   } else if (gvOn) gvOn = 0;
-  cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt); if (RAMX && fly && !SYS.atm) ramGeode();
+  cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt);
   if (cHit) {                                                // a real knock: the ship rebounds, shakes, and above a gentle touch the hull pays for it
     const vn = vx * cNx + vy * cNy + vz * cNz;
     if (vn < 0) {
@@ -8350,7 +8010,6 @@ function frame(now, xf) {
   const speed = Math.hypot(vx, vy, vz);
 
   simulate(dt, fly);
-  try { labTick(dt); } catch (e) { console.warn(e); }
 
   // the jump: the drive winds up, space stretches, and the new system is there when the flash clears
   if (jumpTo) {
