@@ -3549,13 +3549,13 @@ function cruiseTick(dt, fly) {
   if (!fly || jumpTo) { scK = scE = 0; return; }
   const sp = Math.hypot(vx, vy, vz), r = rp();
   if (SYS.atm) {
-    if (sFy > .42 && (thr > .7 || bst > .5) && sp > 60 && py > TOUT) scOut += dt; else scOut = Math.max(0, scOut - dt * 2);
-    if (isCont() && v126Hh > TOUT - TGB && (v126Hh > hhPrev + .5 * dt || exCommit)) scOut = 14;   // v1.34: true height above the planet, climbing in any direction (flying level over the curve counts too)
+    if (isCont()) { scOut = tm > exLatch && v126Hh > TOUT - TGB ? 14 : 0; }   /* v1.07: on a world with a real sky the swap to space follows true height alone, the same value the burn and the commit ramp read: no timer, no direction test, and once it has fired it cannot re-arm */
+    else if (sFy > .42 && (thr > .7 || bst > .5) && sp > 60 && py > TOUT) scOut += dt; else scOut = Math.max(0, scOut - dt * 2);
     hhPrev = v126Hh;
     if (sFy > .42 && (thr > .7 || bst > .5) && py < TOUT && tm > scTip) { scTip = tm + 20; tip(`Climb above the cloud tops to reach orbit · ${((TOUT - py) / 1000).toFixed(1)} km to go`, 4500); }
     scK = Math.min(1, scOut / 13); scE = scK * scK * (3 - 2 * scK); { const want = scE * scE * .0065; fogX += (want - fogX) * Math.min(1, dt * (fogX > want ? .18 : .6)); veil += (scE * scE - veil) * Math.min(1, dt * (veil > scE * scE ? .16 : 2)); }
     if (scOut > 1.2 && py > TOUT && tm > scTip) { scTip = tm + 20; tip('Terminal velocity: hold the nose up, throttle open or boost held, to break out of the atmosphere', 5000); }
-    if (scOut > 13) { const k = SYS.atm - 1, back = r.from != null && SYS.locs[r.from] && !SYS.locs[r.from].atm ? r.from : 0, wasC = cOn && isCont(), UcamX = camUp(), yS = yaw, pS = pitch, pyS = py, pxS = px, pzS = pz; if (wasC) keepNeb = 1; hop(back); const P = sysP[k];
+    if (scOut > 13) { exLatch = tm + 4; exCommit = 0; dkT = dkS = dkV = 0; const k = SYS.atm - 1, back = r.from != null && SYS.locs[r.from] && !SYS.locs[r.from].atm ? r.from : 0, wasC = cOn && isCont(), UcamX = camUp(), yS = yaw, pS = pitch, pyS = py, pxS = px, pzS = pz; if (wasC) keepNeb = 1; hop(back); const P = sysP[k];
       if (wasC) { const pxN = px, pzN = pz; px = pxS; py = pyS; pz = pzS; const cMx = cM.slice(), QAx = QA ? QA.slice() : null, yx = yaw, pxx = pitch, ok = v126Exit(k); if (ok) qfLeave(cMx, QAx, yx, pxx); px = pxN; py = 0; pz = pzN; if (ok) tip('Breaking orbit · open space', 3000); if (ok) { drift = 0; driftV = 0; veil = 0; ent = null; } else { yaw = yS; pitch = pS; } }
       else if (P) {   // come out still facing the way you climbed: no turn, no cut. The planet sits behind you and below, where the climb left it
         const R0 = PR[k], cp = Math.cos(pitch), F = [Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp], n = nrm([F[0], F[1] + .45, F[2]]);
@@ -6548,7 +6548,7 @@ let heatFlare = 0, heatNear = 1e9, heatBlk = 0;
 let exDk = 0, exV = 0, exF = 0, exS = 0, exT = 0, exCommit = 0, hhPrevX = 0, entT = -99, exT0 = 0, exH0 = 0, exPF = 0, exPV = 0;
 // v1.65: after entry the heat holds through the flare, then tapers smoothly as the air takes your speed
 function heatTick(dt) { TCLOUD = TGB + TUNE.cldBase * 1000; TCTOP = TGB + Math.max(TUNE.cldBase + .5, TUNE.cldTop) * 1000;
-  if (SYS.atm && isCont()) { const up = (v126Hh > hhPrevX + 40 * dt && tm - entT > 2) || exCommit; hhPrevX = v126Hh; const want = up ? Math.pow(tss(TOUT - TGB - 1500, TOUT - TGB, v126Hh), 1.4) : 0;   // v1.57: starts at 21 km (arrival is at 20), only 8 s after entry and on a real climb
+  if (SYS.atm && isCont()) { const up = tm > exLatch && ((v126Hh > hhPrevX + 40 * dt && tm - entT > 2) || exCommit); hhPrevX = v126Hh; const want = up ? Math.pow(tss(TOUT - TGB - 1500, TOUT - TGB, v126Hh), 1.4) : 0;   // v1.57: starts at 21 km (arrival is at 20), only 8 s after entry and on a real climb
     if (!exCommit) { exV = Math.max(want * .5, exV - dt * .8); exS = 0; if (want > .3 && up) { exCommit = 1; exT0 = tm; exH0 = v126Hh; } }
     if (exCommit) { const p = Math.min(1, (tm - exT0) / TUNE.exitTime), ht = exH0 + (TOUT - TGB + 60 - exH0) * (p * p * (3 - 2 * p) * .5 + p * .5);   // v1.63: the climb out runs on a timeline: the cloud-break builds softly and peaks at the switch
       if (ht > v126Hh) py += ht - v126Hh; exV = Math.max(exV, .2 + .6 * sm(0, 1, p)); exF = Math.max(exF, sm(.65, 1, p) * .75); } }
@@ -6559,6 +6559,7 @@ function heatTick(dt) { TCLOUD = TGB + TUNE.cldBase * 1000; TCTOP = TGB + Math.m
   if (v126Heat > 0 || heatFlare > 0) { if (SYS.atm) { if (brnS) {} else if (tm - entT < 40 && tm >= heatHoldT) v126Heat = Math.min(v126Heat, 1 - sm(0, TUNE.heatFade, tm - heatHoldT)); else if (tm >= heatHoldT) v126Heat = Math.max(0, v126Heat - dt / TUNE.heatFade * (vy > 0 ? 3 : 1)); } const h = v126Heat * v126Heat; v126Fc = [1, .55 + .3 * (1 - h), .25 + .5 * (1 - h)];
     flash = Math.max(flash, heatFlare * heatFlare * .25 * TUNE.heatPeak); trauma = Math.max(trauma, (h * .3 + heatFlare * .4) * TUNE.shake / .4); }
 }
+let exLatch = 0;
 let heatHoldT = 0, plsT = 0, brnS = 0, brnEnd = 0, brnUp = 0, brnSt = 0, brnLv = 0;
 /* v1.87: the burn below the seam follows altitude, not a timer. A is the height above the ground base. Seam SW is where the orbital planet hands over to the
    sky shader (TENTRY, 20 km); the cloud deck runs CT..CB (15.5..8.5 km); the ground emerges through the deck from G0 (CB + 2.6 km) to CB + .4 km.
@@ -6605,11 +6606,12 @@ let v126Crash = 0, v126Tip = 0;
 /* v1.06: the cloud deck is a way through, not a place to stay. Hover or crawl inside it and you are carried out the side you were heading for, at a speed that builds the longer you linger */
 let dkT = 0, dkS = 0, dkTip = 0, dkV = 0;
 function deckPush(dt, fly) {
-  if (!fly || !isCont() || !hasTerr() || launchT > tm) { dkT = 0; dkS = 0; dkV = 0; return; }
+  if (!fly || !isCont() || !hasTerr() || launchT > tm || exCommit || tm < exLatch) { dkT = 0; dkS = 0; dkV = 0; return; }
   const lo = TCLOUD - 150, hi = TCTOP + 150;
-  if (py < lo || py > hi) { dkT = 0; dkS = 0; dkV = 0; return; }
+  if (py < lo || py > hi || v126Hh > TCTOP - TGB + 400) { dkT = 0; dkS = 0; dkV = 0; return; }
   if (Math.abs(vy) > 8 && (vy > 0 ? 1 : -1) !== dkS) { dkS = vy > 0 ? 1 : -1; dkT = 0; }
   if (!dkS) dkS = py - lo < hi - py ? -1 : 1;
+  if (dkS * sFy < -.12) { dkT = 0; dkV *= Math.max(0, 1 - dt * 6); return; }   /* v1.07: it only ever helps the way the nose points: a push against your own climb or dive is never applied */
   const sl = Math.abs(vy) < 130 || (vy > 0 ? 1 : -1) !== dkS;
   dkT = sl ? dkT + dt : Math.max(0, dkT - dt * 2);
   const want = dkT > 1.2 ? Math.min(1, (dkT - 1.2) / 2) * 420 : 0;
@@ -6768,7 +6770,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.06';
+const BUILD = 'demo 1.07';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
