@@ -241,6 +241,7 @@ const BRX = !DGOFF.has('burnalt');
 const TRX = !DGOFF.has('track');
 const RAMX = !DGOFF.has('ram');
 const MCX = !DGOFF.has('mouse3');
+const NIX = !DGOFF.has('nextimp');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -257,6 +258,7 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
+  ['nextimp', 'Smart target', 'The auto target picks the next important thing (whoever is shooting you, the job, a bounty, a station when the hold is filling, something unscanned nearby, the course; the rich rock when idle) instead of always the gate (off = it falls back to the gate)'],
   ['mouse3', 'Menu mouse', 'In menus left click closes and right click accepts; in flight a middle click picks what the wheel adjusts (weapon, music, target), hold middle to pull onto the racing line; no rear view (off = old clicks and middle rear view)'],
   ['ram', 'Ram rich rocks', 'Fly into a rich rock fast and it cracks for 2 gems, fewer than lasering it (off = you just bounce off)'],
   ['track', 'Racing line', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
@@ -2897,8 +2899,22 @@ function navBuild() {
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : ST.fuel < 20 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
-  if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; }
-  else if (!N.some((n) => n.id === navId)) navId = homeNav;
+  if (navAuto) { const want = obj.nav === 'npc' ? (N.find((n) => n.npc) || {}).id : obj.nav === 'bounty' ? (N.find((n) => n.npc && n.npc.bounty) || {}).id : obj.nav; navId = N.some((n) => n.id === want) ? want : homeNav; if (NIX) navId = navImp(N, navId, homeNav); }
+  else if (!N.some((n) => n.id === navId)) { navId = homeNav; if (NIX) { navAuto = 1; navId = navImp(N, navId, homeNav); } }
+}
+// v2.01 (NIX): the auto target goes to the next important thing, not always the gate. In order: whoever is shooting at you;
+// a low-supply swarm or the job's own target; a bounty raider within 4 km; a station within 5 km once the hold is 60% full;
+// anything unscanned within 2.5 km; the gate when the course or trail runs through it; with nothing to do, the rich rock.
+// Whatever it picked keeps a little extra range, so the target does not flick at the edge of a radius.
+function navImp(N, want, home) {
+  const dd = (n) => Math.hypot((n.npc ? n.npc.x : n.x) - px, (n.npc ? n.npc.y : n.y) - py, (n.npc ? n.npc.z : n.z) - pz), in_ = (n, r) => dd(n) < r * (n.id === navId ? 1.3 : 1);
+  if (atkBy && !atkBy.dead && tm - atkT < 25) { const a = N.find((n) => n.npc === atkBy); if (a) return a.id; }
+  if (want && want !== home && want !== 'gate' && want !== 'settle') return want;
+  const b = N.find((n) => n.npc && n.npc.bounty && !n.npc.dead && in_(n, 4000)); if (b) return b.id;
+  if (holdN() >= holdMax() * .6) { const st = N.filter((n) => n.kind === 'station' && in_(n, 5000)).sort((p, q) => dd(p) - dd(q))[0]; if (st) return st.id; }
+  const un = N.filter((n) => !scanned[n.id] && !n.far && n.id !== 'gate' && n.id !== 'rock' && (n.kind === 'life' || n.kind === 'storm' || n.kind === 'swarm') && in_(n, 2500)).sort((p, q) => dd(p) - dd(q))[0]; if (un) return un.id;
+  if (!want && holdN() < holdMax() && N.some((n) => n.id === 'rock')) return 'rock';
+  return N.some((n) => n.id === want) ? want : home;
 }
 const navCur = () => { for (const n of NAV) if (n.id === navId) { if (n.npc) { n.x = n.npc.x; n.y = n.npc.y; n.z = n.npc.z; } return n; } return NAV[0]; };
 let atK = '', atT = 0, manT = -99, atkBy = null, atkT = -99, tgtT = -99, tgtPrev = '';
@@ -6757,7 +6773,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.00';
+const BUILD = 'v2.01';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
