@@ -252,6 +252,8 @@ var VIS = null;
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
+/* v1.08: the racing line (the road) from the gold build; one switch, off in the F10 test panel list as 'track' */
+const TRX = !dgOff('track');
 const DGSW = [
   ['clouds', 'Clouds', 'The cloud layer inside planet skies (not built at all when off)'],
   ['ground', 'Ground', 'The terrain and trees below the clouds (not built when off)'],
@@ -3136,6 +3138,81 @@ function navTick(dt, fly) {
     if (scanT > 1.6) { scanned[c.id] = 1; scanT = 0; gain({ xp: 4 }); tip('Scanned: ' + c.name + (c.npc ? ` · ${FAC[c.npc.fac][0]}` : ''), 3500); for (const j of rp().jobs) if (j.ty === 2 && isHere(jobDest(j)) && ++j.got >= 3) jobDone(j); }
   } else scanT = Math.max(0, scanT - dt);
 }
+// v1.95: the racing line. Hold a target and a GPS line draws out to it; keep holding and a laser racing track builds from the ship,
+// rib by rib: two rails, a curved trough between them, posts along the edges, all in the HUD colour. The path is generated from the
+// target and the field: a bezier toward the target with a seeded weave, pushed out of every big and huge rock's no-hit sphere, so it
+// threads the gaps, and spaced to the speed you fly so its turns stay flyable at full throttle or boost. On the track a gentle pull
+// keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
+let trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
+const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
+function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
+  for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const s = at(C, cx + i, cy + j, cz + k); if (!s) continue;
+    const ox = (cx + i + gj0) * C, oy = (cy + j + gj1) * C, oz = (cz + k + gj2) * C, dx = p[0] - ox, dy = p[1] - oy, dz = p[2] - oz, d = Math.hypot(dx, dy, dz), need = s * m + trkW + 25;
+    if (d < need && d > 1e-3) { const f = need / d; p[0] = ox + dx * f; p[1] = oy + dy * f; p[2] = oz + dz * f; } } } }
+function trkTgt(c) { return c.npc ? [c.npc.x, c.npc.y, c.npc.z] : [c.x, c.y, c.z]; }
+function trkBuild(c, from) {
+  const sp = Math.max(160, Math.hypot(vx, vy, vz)), F = from ? from.t : [sFx, sFy, sFz], O = from ? from.p : [px + sFx * 40, py + sFy * 40, pz + sFz * 40], T = trkTgt(c);
+  let dx = T[0] - O[0], dy = T[1] - O[1], dz = T[2] - O[2]; const D = Math.hypot(dx, dy, dz) || 1, u = [dx / D, dy / D, dz / D], L = Math.max(300, Math.min(D - (c.far ? 0 : 80), Math.max(1600, sp * 12), 7000));
+  trkW = Math.max(18, Math.min(46, sp * .055));
+  const E = [O[0] + u[0] * L, O[1] + u[1] * L, O[2] + u[2] * L], n = Math.max(10, Math.min(48, Math.round(L / Math.max(110, sp * .45))));
+  let B = [u[1] * sUz - u[2] * sUy, u[2] * sUx - u[0] * sUz, u[0] * sUy - u[1] * sUx]; const bl = Math.hypot(B[0], B[1], B[2]) || 1; B = [B[0] / bl, B[1] / bl, B[2] / bl];
+  const N = [B[1] * u[2] - B[2] * u[1], B[2] * u[0] - B[0] * u[2], B[0] * u[1] - B[1] * u[0]], h = trkH(c.id + ':' + SYS.id), A = Math.min(L * .07, 280), fq = 1 + Math.floor(h * 3), ph = h * 6.283;
+  const P = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, w = Math.sin(Math.PI * t) * (from ? Math.min(1, t * 3) : 1), s1 = A * w * Math.sin(t * fq * 6.283 + ph), s2 = A * .45 * w * Math.sin(t * fq * 3.14 + ph * 1.7), p = [0, 0, 0];
+    for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + F[q] * L * .35) + cc * (E[q] - u[q] * L * .3) + e * E[q] + B[q] * s1 + N[q] * s2;
+    if (i > 0) trkPush(p); P.push(p); }
+  for (let pass = 0; pass < 3; pass++) for (let i = 1; i < n; i++) for (let q = 0; q < 3; q++) P[i][q] = (P[i - 1][q] + 2 * P[i][q] + P[i + 1][q]) / 4;
+  for (let i = 1; i <= n; i++) trkPush(P[i]);
+  // frames: tangent, a side vector carried along (parallel transport) and banked into the turns, and the track's up
+  const Tn = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; });
+  const S = [], U = []; let sd = B.slice();
+  for (let i = 0; i <= n; i++) { const t = Tn[i], dp = sd[0] * t[0] + sd[1] * t[1] + sd[2] * t[2]; sd = [sd[0] - t[0] * dp, sd[1] - t[1] * dp, sd[2] - t[2] * dp]; const l = Math.hypot(sd[0], sd[1], sd[2]) || 1; sd = [sd[0] / l, sd[1] / l, sd[2] / l];
+    const up = [t[1] * sd[2] - t[2] * sd[1], t[2] * sd[0] - t[0] * sd[2], t[0] * sd[1] - t[1] * sd[0]], tn = Tn[Math.min(n, i + 1)], tp = Tn[Math.max(0, i - 1)], turn = ((tn[0] - tp[0]) * sd[0] + (tn[1] - tp[1]) * sd[1] + (tn[2] - tp[2]) * sd[2]), bk = Math.max(-.6, Math.min(.6, turn * 4)), cb = Math.cos(bk), sb = Math.sin(bk);
+    S.push([sd[0] * cb + up[0] * sb, sd[1] * cb + up[1] * sb, sd[2] * cb + up[2] * sb]); U.push([up[0] * cb - sd[0] * sb, up[1] * cb - sd[1] * sb, up[2] * cb - sd[2] * sb]); }
+  trk = { P, T: Tn, S, U, n, id: c.id }; trkT0 = tm;
+}
+function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
+  for (let i = Math.max(0, trkJ - 4); i < trk.n; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1; let t = ((px - a[0]) * ex + (py - a[1]) * ey + (pz - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
+  trkJ = bj; return bq; }
+function trkTick(dt, fly) {
+  if (!TRX || !fly || SYS.atm || hl || entLock) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
+  const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
+  if (c.id !== trkId) { trkId = c.id; trk = null; trkHold = 0; trkRv = 0; trkGps = 0; trkOn = 0; trkJ = 0; }
+  trkHold += dt; trkGps = Math.min(1, trkGps + dt / .5); if (trkHold > 1.1) trkRv = Math.min(1, trkRv + dt / 1.6);
+  if (!trk && trkHold > .25) trkBuild(c);
+  if (!trk) return;
+  const Q = trkNear(), j = trkJ, T = trk.T[j], lx = px - Q[0], ly = py - Q[1], lz = pz - Q[2], sp = Math.hypot(vx, vy, vz) || 1, along = (vx * T[0] + vy * T[1] + vz * T[2]) / sp;
+  trkLat = Math.hypot(lx, ly, lz);
+  // near the end, or far off it: lay the next stretch from where the track goes (or from the ship when lost)
+  if (j > trk.n * .62 && trkTgtDist(c) > 400) { const k = trk.n; trkBuild(c, { p: trk.P[k], t: trk.T[k] }); trkJ = 0; }
+  else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
+  const W = trkW;
+  if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
+  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
+  if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
+    vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
+  else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
+}
+const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
+function trkDraw() {
+  DRT.n = 0; if (!trk || !trkGps) return;
+  const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2)), j0 = Math.max(0, trkJ - 1);
+  const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k, cr[2] * k, 0); };
+  const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
+  const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.3 : 1;
+  for (let i = j0; i < ng; i += 2) seg(P[i], P[i + 1], trkRv > .99 ? .5 : 1.4, .35);   /* the GPS line: dashed, along the centre */
+  if (trkRv <= 0) return;
+  const prof = [[-1, .05], [-.5, -.08], [0, -.12], [.5, -.08], [1, .05]];   /* the curved racing surface, across */
+  for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 1.5 ? 3 - age : 1, k = 1.6 * fl * onK;
+    seg(at(i, -W, W * .05), at(i + 1, -W, W * .05), k); seg(at(i, W, W * .05), at(i + 1, W, W * .05), k);   /* rails */
+    seg(at(i, -W * .5, -W * .08), at(i + 1, -W * .5, -W * .08), .45 * onK, .3); seg(at(i, W * .5, -W * .08), at(i + 1, W * .5, -W * .08), .45 * onK, .3);
+    for (let q = 0; q < 4; q++) seg(at(i, prof[q][0] * W, prof[q][1] * W), at(i, prof[q + 1][0] * W, prof[q + 1][1] * W), .8 * fl * onK, .3);   /* a rib */
+    if (i % 3 === 0) { seg(at(i, -W, W * .05), at(i, -W, W * .55), 1.1 * fl, .35); seg(at(i, W, W * .05), at(i, W, W * .55), 1.1 * fl, .35); } }   /* posts */
+  if (!trkOn && trkRv > .99 && trkLat > trkW * 1.2 && trkLat < 1800) {   /* off the line: a laser connector curves from the ship back to the track ahead */
+    const k = Math.min(n, trkJ + 3), E = P[k], Tk = trk.T[k], O = [px + sFx * 30, py + sFy * 30, pz + sFz * 30], L = Math.hypot(E[0] - O[0], E[1] - O[1], E[2] - O[2]); let prv = O;
+    for (let s = 1; s <= 12; s++) { const t = s / 12, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, cc = 3 * (1 - t) * t * t, e = t ** 3, p = [0, 0, 0]; for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + [sFx, sFy, sFz][q] * L * .35) + cc * (E[q] - Tk[q] * L * .35) + e * E[q]; if (s & 1) seg(prv, p, 1.2, .3); prv = p; } }
+}
 // v1.56: the sky of a world no one lives on (gas giants, airless or empty worlds) is quiet: no settlement, no chatter, no encounters
 const quietSky = () => { if (!SYS.atm) return false; const p = SYS.planets[SYS.atm - 1]; return !p || !p.pop || p.pop === 'none' || p.kind === 0; };
 function rpgSim(dt, fly) { if (!quietSky()) { encTick(dt); chatter(dt, fly); } mslTick(dt); if (fly && crew('eng') && ST.hull < 100 && tm - shHit > 8) ST.hull = Math.min(100, ST.hull + dt * .25); if (wantedT > 0) { wantedT -= dt; if (wantedT <= 0) tip('The patrols have stood down. They will not forget.', 5000); } npcTick(dt); meteorTick(dt, fly); flareTick(dt, fly); if (!radioAir() && (!rdList || !CFG.radio)) playlistTick(dt, fly); fxTick(dt); droneTick(dt, fly); navTick(dt, fly); cruiseTick(dt, fly); stormTick(dt, fly); if (tm - shHit > 4) shield = Math.min(shMax(), shield + dt * (9 + 5 * upLv('shd'))); }
@@ -3307,12 +3384,12 @@ function hudDraw(k) { if (hudOp <= .01 && !(xr && jpOpen)) return;   // v1.37: H
       const hos = !!(c.npc && (c.npc === atkBy && tm - atkT < 25 || c.npc.role === 5 && !c.npc.fled)), dist = Math.hypot(dx, dy, dz) || 1;
       const ang = c.kind === 'planet' ? (SYS.pl[+c.id[1] * 4 + 3] || 0) : c.npc ? (c.npc.size || 20) * 1.4 / dist : 0, pul = 1 + .9 * Math.max(0, 1 - (tm - tgtT) / .35);
       const bs = ic ? .045 * hs2 : Math.max(.042 * hs2, Math.min(.5 * hs2, ang * HZ * 1.15)) * pul, u0 = (hos ? .5 : 0) + (ic ? .25 : 0);
-      gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, hx0, hy0, bs, bs); gl.uniform4f(P.u.uZ, HZ, rot, Math.min(1, .62 * Math.max(.5, hudOp) + .45 * Math.min(1, (veil || 0) * 1.6)) * (hos ? 1.15 : 1), 0); gl.uniform4f(P.u.uUV, u0, 0, u0 + .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, hx0, hy0, bs, bs); gl.uniform4f(P.u.uZ, HZ, rot, Math.min(1, .7 + .5 * hudOp + .45 * Math.min(1, (veil || 0) * 1.6)) * (hos ? 1.15 : 1), 0); gl.uniform4f(P.u.uUV, u0, 0, u0 + .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
   if (atT > 0 && atK && atK !== navId) { const n = NAV.find((q) => q.id === atK); if (n) { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, lz = -(x * sFx + y * sFy + z * sFz);   // the lock closing in on a new target
-      if (lz < -1e-3) { const f = Math.min(1, atT / atNeed(n)), s = (.045 + .12 * (1 - f)) * hs2; gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, (x * sRx + y * sRy + z * sRz) / -lz * -HZ, (x * sUx + y * sUy + z * sUz) / -lz * -HZ, s, s); gl.uniform4f(P.u.uZ, HZ, 0, .35 + .4 * f, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } }
-  if (!xr && tm - lastFire < .6) { gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, gmx * -HZ, gmy * -HZ, .022, .022); gl.uniform4f(P.u.uZ, HZ, .785, .8, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }   // where the guns point
+      if (lz < -1e-3) { const f = Math.min(1, atT / atNeed(n)), s = (.045 + .12 * (1 - f)) * hs2; gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, (x * sRx + y * sRy + z * sRz) / -lz * -HZ, (x * sUx + y * sUy + z * sUz) / -lz * -HZ, s, s); gl.uniform4f(P.u.uZ, HZ, 0, .65 + .35 * f, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } }
+  if (!xr && tm - lastFire < .6) { gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, gmx * -HZ, gmy * -HZ, .022, .022); gl.uniform4f(P.u.uZ, HZ, .785, 1, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }   // where the guns point
   gl.activeTexture(gl.TEXTURE0); gl.disable(gl.BLEND); gl.bindVertexArray(VA0);
 }
 
@@ -6770,7 +6847,7 @@ if (PSC && !dgOff('bg')) { try { SKYA_ST = progStart(TRI_V, SKYS.replace('#versi
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'demo 1.07';
+const BUILD = 'demo 1.08';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 /* ---- v1.71: spice tiers and attunement, procedural foes, dogfight upgrades, the Foe intro ---- */
@@ -7084,7 +7161,7 @@ LD.shell = (L, wx, wy, wz, sx, sy, sz) => { cellRnd(wx, wy, wz, 4); if (hx(2) < 
 LS.shell = (L, wx, wy, wz, sx, sy, sz) => { cellRnd(wx, wy, wz, 3); if (hx(2) < .55 && !dead.has(gh)) { const r = hx(5); put(SV[(gh >>> 3) % 3], sx, sy, sz, .6 + 4.4 * r * r * r, gj0, gj1, gj2, gsd, hx(6), hx(8) < .3 ? tierOf(hx(7)) : 0, typeAt(), 0); } };
 if (typeof v122Boot === 'function') v122Boot();
 const SHOOT = [...HV, ...BF, ...BN, ...SV, LG, ...LMV];             // everything the gun can break
-const DGt = Dyn(1), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
+const DGt = Dyn(1), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900), DRT = Dyn(640);
 
 const G = new Float32Array(52), ubo = gl.createBuffer(), VA0 = gl.createVertexArray();
 gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, G.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
@@ -7727,7 +7804,7 @@ function simulate(dt, fly) {
   try { rpgSim(dt, fly); } catch (e) { console.error('rpg', e); }
   try { if (typeof v122Sim === 'function') v122Sim(dt, fly); } catch (e) { console.error('v122', e); }
   try { if (typeof v123Sim === 'function') v123Sim(dt, fly); } catch (e) { console.error('v123', e); }
-  flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); flush(DGt); flush(DTr);
+  trkDraw(); flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); flush(DGt); flush(DTr); flush(DRT);
 }
 
 // ============================================================================
@@ -7866,7 +7943,7 @@ function eye(fb, x, y, w, h, tw, th) {
   if (!NO.includes('w')) draw(Sp, LW, mQuad);
   if (!NO.includes('d') && !SYS.atm) { gl.uniform1i(Sp.u.uMode, 0); draw(Sp, LU, mQuad); }   // space dust stays in space; a planet's sky has weather instead
   if (!NO.includes('p')) { gl.uniform1i(Sp.u.uMode, 1); draw(Sp, LP, mQuad); }
-  if (!NO.includes('t')) { gl.uniform1i(Sp.u.uMode, 3); draw(Sp, DT, mQuad); }
+  if (!NO.includes('t')) { gl.uniform1i(Sp.u.uMode, 3); draw(Sp, DT, mQuad); if (DRT.n) draw(Sp, DRT, mQuad); }
   if (!NO.includes('a')) { gl.uniform1i(Sp.u.uMode, 4); draw(Sp, DPa, mQuad); }
   }
   if (DGt.n) {   /* v1.90: the warp gate is drawn after the nebula wisps, which are additive and hid it entirely from a km or two out in dusty systems */
@@ -8219,6 +8296,7 @@ function frame(now, xf) {
   const k = 1 - Math.exp(-dt * (bst > .3 ? 1.3 : thr <= .02 && !boost && !hl ? 1.8 : .85));   // v1.73: boost builds rather than slams
   if (hv <= .5) { vx += (sFx * fwd + (sRx * ms + sUx * mu) * 45 - vx) * k; vy += (sFy * fwd + (sRy * ms + sUy * mu) * 45 - vy) * k; vz += (sFz * fwd + (sRz * ms + sUz * mu) * 45 - vz) * k; }
   if (fly) rockAssist(dt);
+  trkTick(dt, fly);
   const hs = hl === 2 && Math.abs(px - lcx) < 3e4 && Math.abs(py - lcy) < 3e4 && Math.abs(pz - lcz) < 3e4, sw0x = hs ? lcx : px, sw0y = hs ? lcy : py, sw0z = hs ? lcz : pz;
   px += vx * dt; py += vy * dt; pz += vz * dt;
   // v1.76: gravity in a planet's sky. Below the break-free angle the world pulls you down (0.9 g by default); speed gives lift,
@@ -9039,7 +9117,8 @@ function demoAi(dt) {
   }
   else if (s.t === 'fly') {
     if (!spc || !s.m) done = true;
-    else { const dx = s.m[0] - px, dy = s.m[1] - py, dz = s.m[2] - pz, d = Math.hypot(dx, dy, dz); misMark('WAYPOINT', s.m[0], s.m[1], s.m[2]); const an = goto(dx, dy, dz, .8); o.tg = d > 700 ? .6 : .35; o.bo = d > 1300 && an < .25 ? 1 : 0; if (d < 130 || A.sT > 100) done = true; }
+    else { const dx = s.m[0] - px, dy = s.m[1] - py, dz = s.m[2] - pz, d = Math.hypot(dx, dy, dz); misMark('WAYPOINT', s.m[0], s.m[1], s.m[2]); let tx = dx, ty = dy, tz = dz; if (trk && trk.id === 'mis' && d > 450) { const q = trk.P[Math.min(trk.n, trkJ + 3)]; tx = q[0] - px; ty = q[1] - py; tz = q[2] - pz; }   /* the pilot flies the road to its waypoint, three ribs ahead */
+      const an = goto(tx, ty, tz, .8); o.tg = d > 700 ? .6 : .35; o.bo = d > 1300 && an < .25 ? 1 : 0; if (d < 130 || A.sT > 100) done = true; }
   }
   else if (s.t === 'shoot') {
     if (!spc) done = true;
