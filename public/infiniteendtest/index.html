@@ -2,7 +2,7 @@
 <html lang=en>
 <head><meta name="robots" content="noindex">
 <meta charset=utf-8>
-<title>The Infinite End</title>
+<title>The Infinite End · Jobs of the future</title>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name=apple-mobile-web-app-capable content=yes>
 <meta name=mobile-web-app-capable content=yes>
@@ -47,6 +47,7 @@ p, h1, ul { margin: 0; padding: 0; }
 .g #m { opacity: 0; visibility: hidden; }
 #col { position: relative; padding: 0 0 8vh 6vw; }
 #col::before { content: ""; position: absolute; left: 3.2vw; top: 0; bottom: 8vh; width: 1px; background: linear-gradient(var(--t), #35f2d600); }
+#pitch { margin: 0 0 .7em; color: var(--ink); font-size: .98em; line-height: 1.45; max-width: 30em; }
 #kick { font-size: .72em; letter-spacing: .5em; color: var(--a); text-transform: uppercase; }
 h1 { margin: .35em 0 .3em -.04em; font: 700 min(4.3em, 9.4vw)/.9 Syncopate, "Arial Black", Impact, sans-serif; letter-spacing: -.02em; text-transform: uppercase; }
 h1 span { display: block; }
@@ -192,9 +193,10 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
 <div id=jp><h2 id=jh></h2><p id=jc></p><ol id=jl></ol><p class=k id=jk></p></div>
 <div id=m>
   <div id=col>
-    <p id=kick>The Silence has started answering</p>
+    <p id=kick>Jobs of the future</p>
     <h1><span class=the>The</span><span>Infinite</span><span>End</span></h1>
-    <p id=tag>Three centuries ago the outer gates went quiet. The Deepfield Survey sent you past the last reliable lane, in a long-haul cab, to learn why. The Meridian Combine pays for charts. The Lantern Order keeps the old rites. The Free Haulers just want to get home. Crack rocks, keep your air, and follow what the dark still says.</p>
+    <p id=pitch>Explore your own universe in a space opera that runs on your device, right in your browser.</p>
+    <p id=tag>The Silence has started answering. Three centuries ago the outer gates went quiet. The Deepfield Survey sent you past the last reliable lane, in a long-haul cab, to learn why. The Meridian Combine pays for charts. The Lantern Order keeps the old rites. The Free Haulers just want to get home. Crack rocks, keep your air, and follow what the dark still says.</p>
     <p id=ld><b id=pc>0%</b><span id=st>Igniting stars past the edge</span></p>
     <ul id=opts>
       <li><button id=launch>Launch into the dark</button></li>
@@ -206,8 +208,8 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
       <li><button id=fresh>New universe<i>fresh charts</i></button></li>
       <li><button id=keys>View controls<i></i></button></li>
     </ul>
-    <p id=fsn>Launching goes full screen · F11 toggles it any time</p>
-    <p id=sup hidden>Support the project and the artist · <a href="mailto:shawn@ikosagon.com">shawn@ikosagon.com</a> · <a id=bug href="mailto:shawn@ikosagon.com">Report a bug</a></p>
+    <p id=fsn>Play with just a mouse: left click fires and accepts, right click boosts and closes, the wheel sets your speed · Launching goes full screen (F11)</p>
+    <p id=sup hidden>Solo dev, looking for a job · Support the project and the artist · <a href="mailto:shawn@ikosagon.com">shawn@ikosagon.com</a> · <a id=bug href="mailto:shawn@ikosagon.com">Report a bug</a></p>
     <p id=hh>Hold to fly · slide to steer · second finger to boost · FIRE button for the gun</p>
   </div>
   <div id=card role=dialog aria-label=Controls>
@@ -6913,7 +6915,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.14';
+const BUILD = 'v1.95.15';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7398,7 +7400,7 @@ $('launch').onclick = go;
   if (!mob || standalone || /OculusBrowser|Quest|Pico/i.test(navigator.userAgent)) return;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let dp = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); dp = e; });
-  const li = document.createElement('li'); li.innerHTML = '<button id=ahs>Add to Home Screen<i>full screen</i></button>'; $('opts').insertBefore(li, $('opts').children[1]);
+  const li = document.createElement('li'); li.innerHTML = '<button id=ahs>Add to Home Screen<i>app</i></button>'; $('opts').insertBefore(li, $('opts').children[1]);
   $('ihsX').onclick = () => $('ihs').classList.remove('on');
   $('ahs').onclick = () => {
     if (dp) { dp.prompt(); dp.userChoice.finally(() => { dp = null; }); return; }
