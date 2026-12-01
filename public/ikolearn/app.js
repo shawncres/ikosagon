@@ -1142,6 +1142,9 @@
        nothing selected); in the whole conversation, the focus shown above the composer. Never an earlier screen's node. */
     var fid = iko.open && iko.ctx ? (nodeOf(iko.ctx.id) ? iko.ctx.id : null) : state.focus;
     var asked = wantedSubjects(text);
+    /* Iko just asked what to add: a bare name or a list is enough; then the usual grow path takes over. */
+    if (!asked.length && iko.open && iko.readyTopics && P.parseTopics) asked = P.parseTopics(text);
+    if (iko.readyTopics) iko.readyTopics = false;
     var learn = asked[0] || learnTopicFrom(text), grew = false, attempt = 0, bare = [], facts = [], madeIds = {};
     var body = Object.assign(basePayload(fid, text), { mode: "chat", messages: history(), screen: iko.open && iko.ctx ? screenOf(iko.ctx) : { view: "chat" } });
     function noteBare(id) {
@@ -3629,7 +3632,17 @@
     var st = { q: state.topicQ, sort: state.topicSort, done: state.topicDone, page: state.topicPage };
     el.topicNav.textContent = "";
     var tools = listTools("topic", st, function () { state.topicQ = st.q; state.topicSort = st.sort; state.topicDone = st.done; state.topicPage = st.page; fillTopicList(); });
-    el.topicNav.appendChild(tools);
+    var head = mk("div", "topic-tools");
+    head.appendChild(tools);
+    var add = mk("button", "btn sm topic-add", "Add Topic");
+    add.type = "button";
+    add.setAttribute("aria-label", "Add Topic");
+    add.addEventListener("click", function () {
+      closeTopicList();
+      openIko({ ready: "topics" });
+    });
+    head.appendChild(add);
+    el.topicNav.appendChild(head);
     var pid = topicParentId(), scope = pid && P.topicScope(state.cloud, pid);
     if (scope) el.topicNav.appendChild(mk("p", "topic-scope", scope.label));
     var res = topicQuery(pid, st, !pid);
@@ -4602,7 +4615,8 @@
     if (note) storeInSheet();
     setFocus(c.id || null); /* the screen's node, or none: a node from an earlier screen never stays the focus */
     el.ikoAbout.textContent = ikoAbout(c);
-    el.ikoSay.textContent = o.ready === "topics" ? "What would you like to add?" : ikoGreeting(c, o);
+    iko.readyTopics = o.ready === "topics";
+    el.ikoSay.textContent = o.ready === "topics" ? "What topics would you like to add?" : ikoGreeting(c, o);
     if (o.ready === "topics" && el.ikoIn) el.ikoIn.placeholder = "A subject or a topic";
     el.ikoSheet.classList.toggle("tricky", Boolean(o.tricky));
     if (o.tricky) el.ikoSlot.appendChild(el.lClar); /* the lesson's clarification box, moved here (it goes back on close) */
@@ -4651,6 +4665,7 @@
   function closeIko() {
     if (!iko.open) return;
     iko.open = false;
+    iko.readyTopics = false;
     if (el.ikoIn) el.ikoIn.placeholder = "Ask Iko anything";
     el.ikoSheet.hidden = true;
     sideIko();
