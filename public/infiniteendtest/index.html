@@ -270,7 +270,7 @@ const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
 let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
 // v1.95.25: the Lidar Howl is now the GravPath, with a look: streaks (default), beads, LED strip, chevrons (own key ieGpStyle)
 const GPSTN = ['streaks', 'beads', 'LED strip', 'chevrons']; let GPST = 2; try { const v = localStorage.ieGpStyle; if (v != null) GPST = Math.max(0, Math.min(3, +v || 0)); } catch {}   // v1.95.28: LED strip unless you chose another
-const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1; try { const v = +localStorage.ieGpBr; if (GPBRV.includes(v)) GPBR = v; } catch {}   // GravPath brightness (own key ieGpBr)
+const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1.5;   /* v1.95.30: 150% unless you chose another */ try { const v = +localStorage.ieGpBr; if (GPBRV.includes(v)) GPBR = v; } catch {}   // GravPath brightness (own key ieGpBr)
 let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
@@ -7076,7 +7076,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.29';
+const BUILD = 'v1.95.30';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
