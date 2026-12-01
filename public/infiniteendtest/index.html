@@ -2938,7 +2938,7 @@ function npcTick(dt) {
 }
 
 // ---- navigation: what can be pointed at here, which one is selected, scanning ----
-let navLock = '', navLockGone = 0, eDn = 0, eTm = 0, eSh = 0;   /* v1.95.21: hold E to lock the target until it is reached (or, for a ship, until it leaves) */
+let navLock = '', navLockGone = 0, eDn = 0, eTm = 0, eSh = 0, eC = '';   /* v1.95.21: hold E to lock the target until it is reached (or, for a ship, until it leaves) */
 let NAV = [], navId = '', navAuto = 1, navT = 0, scanT = 0, scanned = {}, psel = 0, hudTipS = '', hudTipT = 0, hudLast = 0, obj = { text: '', nav: '' };
 const wreckAt = (j) => { const R = mulberry32(SYS.salt ^ (j.pay * 977 + j.n * 31)), a = R() * 6.283, y = R() * .5 - .25, c = Math.sqrt(1 - y * y), d = 1500 + R() * 2500; return [Math.cos(a) * c * d, y * d, Math.sin(a) * c * d]; };
 const scanR = () => 1500 * (1 + .5 * upLv('scn')) * (crew('nav') ? 1.3 : 1) * (typeof shipMul === 'function' ? shipMul('sc') : 1);
@@ -3237,8 +3237,9 @@ function hudPaint() {
     c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.arc(ax, ay, ar, 0, 6.2832); c.stroke();
     T((pi >= 0 ? '+' : '') + Math.round(pi * 57.3) + '°', ax + ar + 12, ay + 6, 17, 'left', main, 700); }
   at(RX); tag('TARGET', 908, 236, 'right'); T(cur ? cur.name : 'NONE', 892, 284, 22, 'right', amb, 700); if (navLock && cur && cur.id === navLock) T('LOCKED', 892, 258, 13, 'right', main, 700);
-  if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 306, 12, 'right', dim, 600); }
-  if (cur && cur.npc) { T('SHD', 736, 304, 11, 'right', dim, 700); bar(742, 296, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 318, 11, 'right', dim, 700); bar(742, 310, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
+  { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK'}`, 892, 209, 11, 'right', dim, 700); }   // v1.95.23: the bound key, spelled out
+  if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
+  if (cur && cur.npc) { T('SHD', 736, 322, 11, 'right', dim, 700); bar(742, 314, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 336, 11, 'right', dim, 700); bar(742, 328, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
   tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('LIDAR HOWL · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
@@ -6981,7 +6982,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.22';
+const BUILD = 'v1.95.23';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7371,7 +7372,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F3') { e.preventDefault(); stats = !stats; if (!stats) $('i').textContent = ''; }
   if (e.code === 'KeyH' && flying()) { hudHide = !hudHide; tip(hudHide ? 'HUD off · H brings it back' : 'HUD on', 1800); }
   if (e.code === 'KeyX' && !CFG.ctl) thr = 0;
-  if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) { if (e.code === 'KeyQ') hlKey(); if (e.code === 'KeyE' && !e.repeat) { eDn = e.timeStamp || 1; eSh = e.shiftKey; clearTimeout(eTm); eTm = setTimeout(() => { if (eDn) { eDn = 0; navLockToggle(); } }, 450); } }
+  if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) { if (e.code === 'KeyQ') hlKey(); if (e.code === 'KeyE' && !e.repeat) { eDn = e.timeStamp || 1; eC = 'KeyE'; eSh = e.shiftKey; clearTimeout(eTm); eTm = setTimeout(() => { if (eDn) { eDn = 0; navLockToggle(); } }, 450); } }
   if (e.code === 'KeyV' && started) vr();
   if (e.code === 'KeyJ' && flying()) jpOpen ? closePanel() : pipOpen('GATE');
   if (e.code === 'KeyL' && flying()) jpOpen ? closePanel() : pipOpen('LOG');
@@ -7382,7 +7383,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyI' && flying() && !jpOpen) pipOpen('CARGO');
   if ((e.code === 'Tab' || e.code === 'KeyU') && flying() && !jpOpen && !invOpen) pipOpen();   // the aux display, full screen (U is a quiet alias)
   if (e.code === 'KeyB' && flying()) jpOpen ? closePanel() : pipOpen('MISSIONS');
-  if (e.code === 'KeyT' && flying() && !jpOpen) navCycle(e.shiftKey ? -1 : 1);
+  if (e.code === 'KeyT' && flying() && !jpOpen && !e.repeat) { eDn = e.timeStamp || 1; eC = 'KeyT'; eSh = e.shiftKey; clearTimeout(eTm); eTm = setTimeout(() => { if (eDn) { eDn = 0; navLockToggle(); } }, 450); }   // v1.95.23: T taps and holds like E
   if (e.code === 'KeyF' && flying()) interact();
   if (e.code === 'KeyG' && flying() && !(SPX && CFG.ctl === 2)) hlKey();   // v1.36 hyperlight
   if (e.code === 'F9' && TUNE_ON) { e.preventDefault(); tuneToggle(); }
@@ -7390,7 +7391,7 @@ addEventListener('keydown', (e) => {
   if (flying() && jpOpen && /^Digit[1-9]$/.test(e.code)) { const ri = items.map((d, i) => d.run ? i : -1).filter((i) => i >= 0); pick(ri[+e.code[5] - 1]); }   // the n-th row you can choose: text rows carry no number
   if (flying() && /^(Key[WASDQEX]|Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
 });
-addEventListener('keyup', (e) => { K[e.code] = 0; if (e.code === 'KeyE' && eDn) { const held = e.timeStamp - eDn >= 450; eDn = 0; clearTimeout(eTm); if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) held ? navLockToggle() : navCycle(eSh ? -1 : 1); } });
+addEventListener('keyup', (e) => { K[e.code] = 0; if (eDn && e.code === eC) { const held = e.timeStamp - eDn >= 450; eDn = 0; clearTimeout(eTm); if (flying() && !jpOpen && !PIP.big && (eC === 'KeyT' || CFG.ctl === 2)) held ? navLockToggle() : navCycle(eSh ? -1 : 1); } });
 addEventListener('blur', () => { for (const k in K) K[k] = 0; mFire = 0; mBoost = 0; rearV = 0; });
 const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} };
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
