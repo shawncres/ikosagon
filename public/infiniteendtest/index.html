@@ -252,6 +252,8 @@ const GVX = !DGOFF.has('ground');
 const BRX = !DGOFF.has('burnalt');
 // v1.95: the racing line
 const TRX = !DGOFF.has('track');
+const ENX = !DGOFF.has('earthnames');
+const HPX = !DGOFF.has('holo');
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -268,6 +270,8 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
+  ['holo', 'Holo portrait', 'While someone talks to you, a hologram portrait (placeholder figure, two frames, codec style) shows in the HUD\'s bottom-right corner with their name (off = no portrait)'],
+  ['earthnames', 'Endless planet names', 'Planets get Earth-flavoured names from a far bigger pool (explorers, myths, rivers, peaks, cities, in many forms), so they rarely repeat (off = the old list of 40)'],
   ['track', 'Lidar Howl', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
@@ -535,6 +539,25 @@ const ARC = [
   a.tr += (f[0] > .5 ? ' · patrol wings' : '') + (f[1] > .5 ? ' · frigates' : '') + (f[2] > .5 ? ' · drone swarms' : '');
 });
 // ---- names: Earth's places and people, carried out into the dark with a little future on them ----
+// v1.95.7: Earth-flavoured planet names without end. Roots from Earth (explorers and scientists, myths, rivers and seas, peaks, cities),
+// put into the shapes people give places: New Lisbon, Kepler's Rest, Little Danube, Amazonis, Tasman Prime, Port Hekla IV, a blend of two roots...
+var EROOT = null;
+function earthName(r) {
+  if (!EROOT) { const a = [...NM.world, ...NM.city]; for (const p of NM.place) if (p && p[0]) a.push(...p[0]); a.push('Kilimanjaro', 'Everest', 'Denali', 'Hekla', 'Olympus', 'Fuji', 'Atacama', 'Gobi', 'Sahara', 'Kalahari', 'Patagonia', 'Tundra', 'Avalon', 'Lemuria', 'Thule', 'Hyperborea', 'Ys', 'Yggdrasil', 'Gaia', 'Pangaea', 'Gondwana', 'Laurasia', 'Tethys', 'Rhea', 'Hesperia', 'Elysium', 'Arcadia', 'Shambhala', 'Tir na nOg', 'Kunlun', 'Meru', 'Alba', 'Erin', 'Cymru', 'Iona', 'Skara', 'Lascaux', 'Uluru', 'Petra', 'Ur', 'Uruk', 'Nineveh', 'Mohenjo', 'Teotihuacan', 'Cahokia', 'Zimbabwe', 'Timbuktu', 'Aksum', 'Carthage', 'Knossos', 'Troy', 'Thebes', 'Memphis', 'Babylon', 'Angkor', 'Bagan', 'Pagan', 'Machu', 'Tikal', 'Palenque', 'Nazca', 'Rapa', 'Hawaiki', 'Kauai', 'Aotearoa', 'Svalbard', 'Lofoten', 'Faroe', 'Orkney', 'Shetland', 'Galapagos', 'Socotra', 'Madeira', 'Azores', 'Bermuda', 'Kamchatka', 'Siberia', 'Lapland', 'Baikal', 'Titicaca', 'Victoria', 'Tanganyika', 'Malawi', 'Caspian', 'Aral', 'Superior', 'Erie', 'Huron', 'Ontario', 'Champlain', 'Geneva', 'Como', 'Garda', 'Ohrid', 'Ness', 'Lomond');
+    EROOT = [...new Set(a.map((x) => String(x).trim()).filter((x) => x && x.length > 1))]; }
+  const R = () => EROOT[r() * EROOT.length | 0], one = () => { let x = R(), g = 0; while (/\s/.test(x) && g++ < 6) x = R(); return x; }, u = r();
+  const latin = (x) => { const b = x.replace(/[aeiouy]+$/i, ''); return b + ['is', 'ia', 'ara', 'ona', 'ea', 'ium', 'ica'][r() * 7 | 0]; };
+  const blend = () => { const a = one(), b = one(), x = a.slice(0, Math.max(2, Math.ceil(a.length / 2))) + b.slice(Math.floor(b.length / 2)).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+  const rom = ['II', 'III', 'IV', 'V', 'VI', 'VII', 'IX'], gk = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Sigma', 'Tau', 'Omega'];
+  if (u < .16) return R();
+  if (u < .28) return ['New', 'Port', 'Little', 'Upper', 'Lower', 'Far', 'High'][r() * 7 | 0] + ' ' + R();
+  if (u < .38) return R() + ' ' + ['Prime', 'Minor', 'Major', 'Secundus', 'Ultima'][r() * 5 | 0];
+  if (u < .50) return R() + "'s " + ['Rest', 'Landing', 'Hope', 'Reach', 'Folly', 'Crown', 'Gift', 'Watch', 'Lament', 'Promise', 'Ember', 'Garden'][r() * 12 | 0];
+  if (u < .66) return latin(one());
+  if (u < .80) return blend();
+  if (u < .90) return R() + ' ' + rom[r() * rom.length | 0];
+  return one() + ' ' + gk[r() * gk.length | 0];
+}
 const NM = {
   city: ['Halifax', 'Lagos', 'Kyoto', 'Valparaiso', 'Tromso', 'Odessa', 'Marrakesh', 'Cusco', 'Dakar', 'Hobart', 'Reykjavik', 'Galway', 'Nairobi', 'Quito', 'Tbilisi', 'Manila', 'Perth', 'Juneau', 'Darwin', 'Kingston',
     'Samarkand', 'Lisbon', 'Hanoi', 'Tangier', 'Bergen', 'Zanzibar', 'Santiago', 'Aberdeen', 'Accra', 'Kampala', 'Osaka', 'Seville', 'Napoli', 'Krakow', 'Tallinn', 'Montreal', 'Sudbury', 'Avalon', 'Calgary', 'Memphis',
@@ -743,8 +766,9 @@ function fillWorld(s, id, R) {
     else if (w) {
       let guard = 0; do { nm = pickN(wr, NM.world); guard++; } while (used.includes(nm) && guard < 12);
       used.push(nm);
+      if (ENX) { const er = nameRng(id ^ Math.imul(i + 1, 0x9E3779B1), 0x45415254); let en = '', g = 0; do { en = earthName(er); g++; } while (used.includes(en) && g < 12); used.push(en); nm = en; }   // v1.95.7: endless Earth-flavoured names, on their own random stream so nothing else in the system moves
       if (s.fac === 0) nm = 'MC-' + nm;
-      else if (s.fac === 2 && wr() < .5) nm = 'Old ' + nm;
+      else if (s.fac === 2 && wr() < .5 && !/^(Old|New|Little|Port|Upper|Lower|Far|High) /.test(nm)) nm = 'Old ' + nm;
     }
     // v1.26: the star anchors the system. Planets sit along one arc (the ecliptic) on one side of the star, 40°–115° from it, so they show
     // real phases, never crowd each other, and the biggest-looking one (the nearest) has presence; the rest are small discs, not dots.
@@ -3092,6 +3116,19 @@ function hudPaint() {
   { const rk = keyName(CFG.keys.KeyR || 'KeyR'); if (rdOn && rdName) T(`${rk} · IKOSAGON RADIO · ` + rdName, 300, 848, 12, 'right', cy, 700); else T(`${rk} · RADIO ${CFG.radio ? '…' : 'OFF'}`, 300, 848, 12, 'right', dim, 700); }
   T(rankName().toUpperCase(), 300, 800, 14, 'right', dim, 700); T(rp().jobs.length + '/3 CONTRACTS', 300, 822, 14, 'right', dim, 700);
   T(ST.credits + ' CR', 700, 800, 14, 'left', dim, 700); T(SYS.star.toUpperCase(), 700, 822, 14, 'left', dim, 700);
+  if (HPX && !xr && performance.now() < commT) {   // v1.95.7: the holo portrait, codec style: a placeholder figure in two frames while someone talks
+    const now = performance.now(), x0 = 958, y0 = 682, w = 132, h = 150, fr = (now / 190 | 0) & 1, fl = .78 + .22 * Math.sin(now / 47) * Math.sin(now / 113), nmS = commS.indexOf(':') > 0 && commS.indexOf(':') < 44 ? commS.slice(0, commS.indexOf(':')) : 'INCOMING';
+    c.save(); c.globalAlpha = fl; c.fillStyle = 'rgba(4,14,22,.55)'; c.fillRect(x0, y0, w, h);
+    c.strokeStyle = cy; c.lineWidth = 1.5; const k = 14; for (const [a, b, sx, sy] of [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]) { c.beginPath(); c.moveTo(a + sx * k, b); c.lineTo(a, b); c.lineTo(a, b + sy * k); c.stroke(); }
+    const cx = x0 + w / 2 + (fr ? 1 : 0), hy = y0 + 62, g = c.createLinearGradient(0, y0 + 20, 0, y0 + h); g.addColorStop(0, cy); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalAlpha = fl * .55; c.fillStyle = g; c.beginPath(); c.ellipse(cx, hy, 25, 31, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.moveTo(cx - 9, hy + 28); c.lineTo(cx - 10, hy + 42); c.quadraticCurveTo(cx - 60, hy + 50, cx - 66, y0 + h - 6); c.lineTo(cx + 66, y0 + h - 6); c.quadraticCurveTo(cx + 60, hy + 50, cx + 10, hy + 42); c.lineTo(cx + 9, hy + 28); c.closePath(); c.fill();
+    c.globalAlpha = fl * .9; c.strokeStyle = cy; c.lineWidth = 1.2; c.beginPath(); c.ellipse(cx, hy, 25, 31, 0, 0, 6.2832); c.stroke();
+    c.beginPath(); c.moveTo(cx - 11, hy - 6); c.lineTo(cx - 4, hy - 6); c.moveTo(cx + 4, hy - 6); c.lineTo(cx + 11, hy - 6); c.moveTo(cx - 7, hy + 14); c.lineTo(cx + 7, hy + 14 + (fr ? 3 : 0)); c.stroke();
+    c.globalAlpha = .1; c.fillStyle = '#000'; for (let yy = y0 + 2; yy < y0 + h; yy += 3) c.fillRect(x0 + 1, yy, w - 2, 1);
+    if (fr) { c.globalAlpha = .18 * fl; c.fillStyle = cy; c.fillRect(x0 + 2, y0 + 30 + ((now / 31) % (h - 40)), w - 4, 3); }
+    c.restore(); T(nmS.toUpperCase().slice(0, 24), x0 + w, y0 + h + 18, 12, 'right', cy, 700); T('· COMMS ·', x0, y0 - 8, 10, 'left', dim, 700);
+  }
   if ((xr || hudForce) && jpOpen) {                                         // in a headset the lists are drawn here, since the page cannot be seen
     c.fillStyle = 'rgba(4,10,18,.97)'; c.fillRect(110, 170, 780, 560); line([[110, 170], [890, 170], [890, 730], [110, 730], [110, 170]], main, 2);
     T($('jh').textContent.toUpperCase(), 136, 208, 22, 'left', amb, 700); T($('jc').textContent.slice(0, 80), 136, 234, 14, 'left', dim);
@@ -6766,7 +6803,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.6';
+const BUILD = 'v1.95.7';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7101,7 +7138,9 @@ function gatePanel() {
   // Gates go to the other places in this system; only the system's own gate (its first place) has lanes to other systems.
   // Planet skies aren't on the gate: you fly down to a world (and that's where oxygen comes from).
   const list = [], home = SYS.loc === 0;
+  list.push({ name: 'In this system', kind: 'SAME PLANETS', desc: 'Other places around ' + SYS.name + '\'s star' });   // v1.95.7: two groups, so it is clear which jumps bring new planets
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
+  if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: 'Lanes to other stars: new worlds, new names' });
   if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id]; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
   panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
