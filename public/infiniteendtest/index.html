@@ -234,6 +234,9 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
 // v1.95.1: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
 const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
+// v1.95.6: the road is the Lidar Howl: it finds gravitational-wave variance ahead and lets you slipstream it. On/off in Settings > Flight (own key ieLidar)
+let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
+let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears "Higher Than" first, from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
 let rdFirst = NEWU ? 1 : 0;
@@ -265,7 +268,7 @@ const DGSW = [
   ['skyfx', 'Sky extras', 'Galaxy, light ribbon, ringworld, black hole and sky phenomena'],
   ['skyground', 'World below (from the sky)', 'The detailed ground pattern seen from high in a planet sky (off = plain colour)'],
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
-  ['track', 'Racing line', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
+  ['track', 'Lidar Howl', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
   ['hlfree', 'Free-direction hyperlight', 'Hyperlight without a READY target jumps straight ahead, up to 60 Mm (off = target only)'],
@@ -3044,7 +3047,7 @@ function hudPaint() {
   at(RX); tag('TARGET', 908, 236, 'right'); T(cur ? cur.name : 'NONE', 892, 284, 22, 'right', amb, 700);
   if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 306, 12, 'right', dim, 600); }
   if (cur && cur.npc) { T('SHD', 736, 304, 11, 'right', dim, 700); bar(742, 296, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 318, 11, 'right', dim, 700); bar(742, 310, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
-  tag('DISTANCE', 908, 366, 'right'); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
+  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('LIDAR HOWL · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
@@ -3425,8 +3428,10 @@ function cruiseTick(dt, fly) {
       const st = Math.max(0, near - nt) / cr; sysS[0] += D[0] * st; sysS[1] += D[1] * st; sysS[2] += D[2] * st; locMove(D[0], D[1], D[2], st, dt, 2500);
       v126Heat = Math.max(v126Heat, .25 + .75 * Math.pow(p, 1.25)); heatFlare = Math.max(heatFlare, sm(.78, 1, p)); entFlip = p >= 1; }   // v1.67: one clock: the flare peaks at p = 1 and the flip fires on that same tick
   } else { entLock = 0; entPN = 1e9; }
-  if (!hl && !drift && !SYS.atm && !entLock) { sysS[0] += vx * dt * 1e-6; sysS[1] += vy * dt * 1e-6; sysS[2] += vz * dt * 1e-6;
-    if (bst > .05) { const nf = nk >= 0 ? Math.max(.06, Math.min(1, (near - .02) / .25)) : 1, bv = bst * TUNE.boostSys * (1 + .5 * bRamp) * nf * dt; sysS[0] += sFx * bv; sysS[1] += sFy * bv; sysS[2] += sFz * bv; locMove(sFx, sFy, sFz, bv, dt, 180); } }   // v1.56: boost crosses the system at ~15-30 km/s (easing off near a world): enough to circle a planet   // v1.55: your own speed moves you across the system (m/s → Mm): at boost speeds a planet is many minutes away
+  if (!hl && !drift && !SYS.atm && !entLock) { const s0 = sysS[0], s1 = sysS[1], s2 = sysS[2]; sysS[0] += vx * dt * 1e-6; sysS[1] += vy * dt * 1e-6; sysS[2] += vz * dt * 1e-6;
+    if (bst > .05) { const nf = nk >= 0 ? Math.max(.06, Math.min(1, (near - .02) / .25)) : 1, bv = bst * TUNE.boostSys * (1 + .5 * bRamp) * nf * dt; sysS[0] += sFx * bv; sysS[1] += sFy * bv; sysS[2] += sFz * bv; locMove(sFx, sFy, sFz, bv, dt, 180); }
+    lhK += ((LHON && trkOn && trk && (nk < 0 || near > .6) ? 1 : 0) - lhK) * Math.min(1, dt / 1.5);   // v1.95.6: riding the Lidar Howl slipstreams you toward the target: the system-map step toward it counts four times; nothing local changes
+    if (lhK > .01) { const e = trk.P[trk.n], ux = e[0] - px, uy = e[1] - py, uz = e[2] - pz, ul = Math.hypot(ux, uy, uz) || 1, pr = ((sysS[0] - s0) * ux + (sysS[1] - s1) * uy + (sysS[2] - s2) * uz) / ul; if (pr > 0) { const k = pr * 3 * lhK / ul; sysS[0] += ux * k; sysS[1] += uy * k; sysS[2] += uz * k; } } }   // v1.56: boost crosses the system at ~15-30 km/s (easing off near a world): enough to circle a planet   // v1.55: your own speed moves you across the system (m/s → Mm): at boost speeds a planet is many minutes away
   if (hl) { drift = 0; driftV = 0; apOn = 0; scE = hlFx * .7; fogX = Math.max(fogX, .0032 * hlFx); return; }   // v1.36: hyperlight carries you; boost no longer creeps you across the system
   if (!drift) { driftV = 0; apOn = 0;
     // light drift is the top of the boost range: a planet targeted and ahead, boost held until it has built all the way, and the drive tips over into drift
@@ -5083,7 +5088,7 @@ function setUi() {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'Lidar Howl (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -5113,6 +5118,7 @@ setP.onclick = (e) => {
   if (k === 'vrMo') { CFG.vrMo = CFG.vrMo === 0 ? 1 : 0; setUi(); return; }
   if (k === 'vrMoK') { CFG.vrMoK = cyc(CFG.vrMoK || 1, [1, 1.3, 1.7, .6, .8]); setUi(); return; }
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
+  if (k === 'lidar') { LHON = !LHON; keep('ieLidar', LHON ? '1' : '0'); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
   else if (k === 'suno') window.open('https://suno.com/playlist/12f42e02-78a5-4eb2-bf7e-f605817e4c06', '_blank', 'noopener');
   else if (k === 'wipe') { setP.style.display = 'none'; newUniverse(); return; }
@@ -6760,7 +6766,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.5';
+const BUILD = 'v1.95.6';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -6855,7 +6861,7 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
     const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
   trkJ = bj; return bq; }
 function trkTick(dt, fly) {
-  if (!TRX || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
+  if (!TRX || !LHON || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
   const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
   if (c.id !== trkId) { trkId = c.id; trk = null; trkHold = 0; trkRv = 0; trkGps = 0; trkOn = 0; trkJ = 0; }
   trkHold += dt; trkGps = Math.min(1, trkGps + dt / .5); if (trkHold > 1.1) trkRv = Math.min(1, trkRv + dt / 1.6);
@@ -6868,7 +6874,7 @@ function trkTick(dt, fly) {
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
-  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the line · the track redraws toward you; fly back onto it', 2500); } }
+  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the Lidar Howl · it redraws toward you; fly back onto it', 2500); } }
   if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
     vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
   else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
