@@ -3087,6 +3087,7 @@ function holoLoad(h) {
   return holoRdy[h.k];
 }
 const holoParts = (id) => { const mir = /m$/.test(id), b = id.replace(/m$/, ''); if (b[0] === 'x') { const p = b.slice(1).split('.'); return { mir, top: p[0], low: p[1], ex: +p[2] || 0 }; } return { mir, top: b, low: null, ex: 0 }; };
+const HOLOMIX = 0;   /* v1.95.18: made faces off until sheets with even eye and mouth heights arrive (1 turns them back on) */
 const holoFem = (f) => HSH[f[0]].fem.includes(+f.slice(1)), holoWt = (f) => HSH[f[0]].w * (holoFem(f) ? 4 : 1);
 let ieFaces = null; const holoTmp = new Map();
 function faceFor(name) {
@@ -3097,7 +3098,7 @@ function faceFor(name) {
   const pickW = (L) => { let t = 0; for (const f of L) t += holoWt(f); let r = Math.random() * t; for (const f of L) { r -= holoWt(f); if (r <= 0) return f; } return L[L.length - 1]; };
   let L = all.filter((f) => !recent.has(f)); if (!L.length) L = all;
   const top = pickW(L); let id = top;
-  if (HSH[top[0]].gen && Math.random() < .5) {
+  if (HOLOMIX && HSH[top[0]].gen && Math.random() < .5) {
     const sk = (f) => holoSkin[f] == null ? 128 : holoSkin[f];
     const lows = all.filter((f) => f !== top && HSH[f[0]].gen && HSH[f[0]].talk[+f.slice(1)].length && holoFem(f) === holoFem(top) && Math.abs(sk(f) - sk(top)) < 38);
     if (lows.length) { const low = pickW(lows.filter((f) => !recent.has(f)).length ? lows.filter((f) => !recent.has(f)) : lows); let ex = 0; if (Math.random() < .55) { ex |= 1 << (Math.random() * 6 | 0); if (Math.random() < .3) ex |= 1 << (Math.random() * 6 | 0); } id = 'x' + top + '.' + low + '.' + ex; }
@@ -6962,7 +6963,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.17';
+const BUILD = 'v1.95.18';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
