@@ -2681,6 +2681,7 @@ function objective() {                                        // what to do next
   { const eo = lifeObjective(); if (eo) return eo; }
   const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
   const gateTo = (pl) => `Fly to the WARP GATE · press ${F} there · choose ${pl}`;
+  if (FARE && FARE.ph === 'drop') return { text: `Fare · ${FARE.ch.n} · ${FARE.enjoy | 0}% · ${farePay()} cr → drop-off at the ${FARE.ship ? FARE.ship.name : 'ship'}`, key: `DROP-OFF is targeted · fly within 300 m of the ${FARE.ship ? FARE.ship.name : 'ship'} to set them down`, nav: 'fare' };
   if (FARE && FARE.ph === 'ride') { d = FARE.dest; pre = `Fare · ${FARE.ch.n} · ${FARE.kind === 'rush' ? 'in a rush' : 'enjoying the ride'} ${FARE.enjoy | 0}% · ${farePay()} cr → `; if (sameSec(d.sec, SYS.sec) && !SYS.atm && d.loc !== SYS.loc) { const hk = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })(); return { text: `${pre}${d.pl}`, key: FARE.kind === 'rush' ? `Target ${d.pl.toUpperCase()} (${T}) · hyperlight there (${hk}) · or the gate (${F})` : `Ride the GravPath to the WARP GATE · press ${F} · choose ${d.pl}`, nav: FARE.kind === 'rush' ? 'L' + d.loc : 'gate' }; } }
   else if (j) {
     d = jobDest(j); pre = j.title + ': ';
@@ -2895,7 +2896,7 @@ function npcTick(dt) {
   for (let n = NPCS.length - 1; n >= 0; n--) {                 // raiders hunt
     const a = NPCS[n]; if (a.big || a.lead) continue;
     const qx = a.x - px, qy = a.y - py, qz = a.z - pz, qd = Math.hypot(qx, qy, qz) || 1;
-    if (!a.greet && qd < 420 && flying()) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto) { navId = 'n' + a.i; navT = 0; } }
+    if (!a.greet && qd < 420 && flying() && performance.now() > commT - 1500) { a.greet = 1; comm(a.role === 5 ? `${a.name} on open band: "${call()}, cut your engines and we keep this short."` : `${call()}, ${a.name}, we have you visual at ${Math.round(qd / 10) * 10} metres. ${a.role === 1 ? 'Cutting in progress, keep clear of the beam.' : a.role === 2 ? 'Patrol on station. Fly safe.' : 'Passing port to port.'}`); if (navAuto) { navId = 'n' + a.i; navT = 0; } }
     if (a.role === 1 && a.hold && !(a.st & 1)) for (let k = 1; k < 9; k++) { const f = k / 9 * 130, w = .5 + .5 * Math.sin(tm * 40 + k); put(DPa, qx + a.fx * f, qy + a.fy * f - k * 1.5, qz + a.fz * f, 2.2 + w * 1.5 + (k === 8 ? 7 : 0), 0, 0, 0, k * .11, 1, .32, .1, 0); }
     if (a.role === 2) { let en = null, ed = 3500; for (const b of NPCS) if (b.role === 5) { const e = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (e < ed) { ed = e; en = b; } }
       if (en) { a.hold = 0; a.wp = [en.x, en.y, en.z]; if (ed < 700) { const u = (tm * 2.2 + a.seed) % 1; for (let k = 0; k < 3; k++) { const f = (u + k / 3) % 1; put(DPa, qx + (en.x - a.x) * f, qy + (en.y - a.y) * f, qz + (en.z - a.z) * f, 3.5, 0, 0, 0, k * .3, .3, .8, 1, 0); } { const q = dt * 14, t = Math.min(en.sh, q); en.sh -= t; en.hp -= q - t; en.shT = tm; } en.brk = 2; if (en.hp <= 0) { fxAdd(en.x, en.y, en.z, 60, 1, .6, .3); en.dead = 1; navT = 0; } } } }
@@ -2980,6 +2981,7 @@ function navBuild() {
   for (const [, a] of near) N.push({ id: 'n' + a.i, name: (ROLE[a.role] + ' ' + a.name).toUpperCase(), kind: 'ship', x: a.x, y: a.y, z: a.z, npc: a });
   for (let k = 0; k < NPL; k++) if (!SYS.atm && SYS.pr[k] > 0 && SYS.planets[k]) N.push({ id: 'p' + k, name: SYS.planets[k].name.toUpperCase() + (SYS.planets[k].moonOf != null ? ' · MOON' : '') + (SYS.locs.some((l) => l.atm === k + 1) ? '' : ' · NO AIR'), kind: 'planet', far: 1, x: px + SYS.pl[k * 4] * 4e6, y: py + SYS.pl[k * 4 + 1] * 4e6, z: pz + SYS.pl[k * 4 + 2] * 4e6 });
   if (!SYS.atm && sysP) SYS.locs.forEach((l, i) => { if (l.atm || i === SYS.loc || !sysPL[i]) return; const O = sysPL[i], x = O[0] - sysO[0] - sysS[0], y = O[1] - sysO[1] - sysS[1], z = O[2] - sysO[2] - sysS[2], d = Math.hypot(x, y, z) || 1; N.push({ id: 'L' + i, name: l.name.toUpperCase(), kind: 'place', loc: i, far: 1, x: px + x / d * 4e6, y: py + y / d * 4e6, z: pz + z / d * 4e6 }); });   // v1.36: the system's other places, where they really are: hyperlight there
+  if (FARE && FARE.ph === 'drop') { const a = FARE.ship, P = a && !a.dead ? [a.x, a.y, a.z] : FARE.dp; N.push({ id: 'fare', name: 'DROP-OFF · ' + (a ? a.name : 'SHIP').toUpperCase(), kind: 'ship', x: P[0], y: P[1], z: P[2] }); }
   if (STORM) N.push({ id: 'storm', name: 'ION STORM', kind: 'storm', x: STORM.x, y: STORM.y, z: STORM.z });
   if (SYS.atm && !quietSky()) N.push({ id: 'settle', name: SYS.atm === 1 ? 'CLOUD HARVESTER' : SYS.atm === 2 ? 'SETTLEMENT' : 'ICE STATION', kind: 'settle', x: 2600, y: -1400, z: 2600 });
   if (ESC || CM) for (const a of NPCS) if ((a.esc || a.escHunt || a.comms || a.hunter) && !a.dead && !N.some((n) => n.npc === a)) N.push({ id: 'n' + a.i, name: ((a.role === 5 ? 'RAIDER ' : a.esc ? 'CONVOY ' : '') + a.name).toUpperCase(), kind: 'ship', x: a.x, y: a.y, z: a.z, npc: a });
@@ -5021,6 +5023,7 @@ function fareTick(dt) {
   if (!FARE) { fareT -= dt; if (fareT <= 0) { fareT = 20; if (!CM && !ESC && !jpOpen && !jumpTo && !hl && fareNear()) { fareT = 140 + Math.random() * 100; fareOffer(); } } return; }
   const F = FARE; F.t += dt;
   if (F.ph === 'offer') { if (!(jpOpen && items === F.pi)) { if (F.ph === 'offer') FARE = null; return; } if (F.t > 25) { closePanel(); FARE = null; } return; }
+  if (F.ph === 'drop') { if (!isHere(F.dest)) { F.ph = 'ride'; return; } const a = F.ship, P = a && !a.dead ? [a.x, a.y, a.z] : F.dp; if (Math.hypot(P[0] - px, P[1] - py, P[2] - pz) < 300) fareDone(); return; }
   if (SYS.atm) return;
   const spd = Math.hypot(vx, vy, vz), on = trkOn && LHON;
   if (F.kind === 'ride') { F.enjoy += dt * (on ? 2.2 : spd < 25 ? -.6 : .15) - dt * (bst > .5 ? .8 : 0); }
@@ -5036,8 +5039,16 @@ function fareTick(dt) {
     else fareSay(pickL(PAX.talk)); }
 }
 function fareHit(a) { const F = FARE; if (!F || F.ph !== 'ride') return; F.enjoy = Math.max(0, F.enjoy - Math.min(25, 4 + a)); if (F.bumpT <= 0) { F.bumpT = 12; fareSay(pickL(PAX.bump)); } }
+// v1.95.32: at the destination a ship waits for them; the drop-off is alongside it (DROP-OFF target), and that is where you are paid
 function fareArrive() {
   const F = FARE; if (!F || F.ph !== 'ride' || !isHere(F.dest)) return;
+  const a0 = Math.random() * 6.283, d0 = 1300 + Math.random() * 600, x = Math.cos(a0) * d0, z = 760 + Math.sin(a0) * d0 * .6 - 500, y = 30 + (Math.random() - .5) * 300;
+  const a = mkShip(0, x, y, z, pickL(NPN), { hold: 1, sp: 0, t: 1e9, fac: SYS.fac }); ensureWp(a); a.wp = [x, y, z];
+  F.ph = 'drop'; F.ship = a; F.dp = [x, y, z]; navAuto = 1; navT = 0;
+  fareSay(pickL([`Here we are. My ride is the ${a.name}, just off your bow. Set me down alongside?`, `That is the ${a.name} waiting for me. Bring us in close, ${call()}.`, `See the ${a.name}? That is me. Alongside, please, and gently.`]));
+}
+function fareDone() {
+  const F = FARE; if (!F) return; const a = F.ship; if (a && !a.dead) { a.hold = 0; a.t = 0; a.sp = 70; a.wp = [a.x + a.fx * 6000, a.y + 300, a.z + a.fz * 6000]; }
   const pay = farePay(), e = F.enjoy; FARE = null; ST.credits += pay; gain({ xp: 10 + (e / 5 | 0) }); remember(F.ch, 'rode', e >= 70 ? 12 : e >= 40 ? 5 : -5);
   FARE = F; fareSay(pickL(e >= 70 ? PAX.bye.hi : e >= 40 ? PAX.bye.mid : PAX.bye.lo)); FARE = null;
   let ref = ''; if (e >= 75 && rp().jobs.length < 3 && Math.random() < .6) { const j = mkJob(mulberry32((Date.now() ^ SYS.salt) >>> 0), 'r' + (Date.now() % 1e6)); rp().jobs.push(j); navAuto = 1; ref = ` · ${F.ch.n} put you onto work: ${j.title}`; }
@@ -7076,7 +7087,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.31';
+const BUILD = 'v1.95.32';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
