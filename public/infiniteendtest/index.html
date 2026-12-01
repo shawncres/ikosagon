@@ -3696,7 +3696,10 @@ function sysMap() {
       if (sysG.every((g, k) => !g || Math.hypot(O[0] - g[0], O[1] - g[1], O[2] - g[2]) > PR[k] * TUNE.orbitMin * 1.7)) return O; }
     return [0, Dm * .4, 0];
   };
-  sysO = place(SYS.loc); sysPL = SYS.locs.map((l, i) => l.atm ? null : place(i));
+  // v1.95.22: no gate within 12 radii of any world's centre (well clear of the approach pull and the air): one too close is
+  // pushed straight out from that world, again until it is clear of every world. Places already clear stay where they were.
+  const clear = (O) => { O = O.slice(); for (let it = 0; it < 16; it++) { let mv = 0; for (let k = 0; k < NPL; k++) { const g = sysG[k]; if (!g) continue; const dx = O[0] - g[0], dy = O[1] - g[1], dz = O[2] - g[2], d = Math.hypot(dx, dy, dz), m = PR[k] * 12; if (d < m) { const v = d > 1e-9 ? [dx / d, dy / d, dz / d] : [0, 1, 0]; O = [g[0] + v[0] * m, g[1] + v[1] * m, g[2] + v[2] * m]; mv = 1; } } if (!mv) break; } return O; };
+  sysO = clear(place(SYS.loc)); sysPL = SYS.locs.map((l, i) => l.atm ? null : clear(place(i)));
 }
 function sysInit() { syncPR(); sysS = [0, 0, 0]; drift = 0; driftV = 0; aimK = -1; aimT = apT = 0; noAuto = -1; if (SYS.atm) { sysP = null; return; } sysMap(); sysP = sysG.map((g) => g ? [g[0] - sysO[0], g[1] - sysO[1], g[2] - sysO[2]] : null); }
 function driftToggle() { if (SYS.atm) return tip('Climb out of the atmosphere first: hold the nose up at full throttle', 4000); drift = drift ? 0 : 1; if (!drift) { noAuto = aimK; aimT = apT = 0; bHold = 0; } tip(drift ? 'Light drift: throttle sets the pace, the sky is the map. Point at a world and hold. G drops out.' : 'Dropped out of light drift', 5000); }
@@ -6978,7 +6981,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.21';
+const BUILD = 'v1.95.22';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
