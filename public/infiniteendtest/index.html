@@ -3137,7 +3137,7 @@ function hudPaint() {
   if (performance.now() < commT) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
     const w = commS.split(' '), L = []; let ln = ''; for (const x of w) { if ((ln + ' ' + x).length > 86 && ln) { L.push(ln); ln = x; } else ln = ln ? ln + ' ' + x : x; } if (ln) L.push(ln);
     const sh = L.slice(0, 3); if (L.length > 3) sh[2] = sh[2].slice(0, 82) + '…'; sh.forEach((t, i) => T(t, 500, 612 - (sh.length - 1 - i) * 19, 15, 'center', cy, 600)); }
-  if (CM && CM.ph === 'offer') T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
+  if (CM && CM.ph === 'offer' && !jpOpen) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
   popDraw(c, T);
   if (sysWarn) T(sysWarn, 500, 676, 15, 'center', sysWarnC, 700);
   else if (obj.text) T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600);
@@ -4760,12 +4760,21 @@ function cmTick(dt) {
       ch.met++; ch.t = Date.now(); save(); } return; }
   if (c.ph === 'talk' && c.t > 5.5) { c.t = 0;
     if (c.off.ty === 'grudge') { cmLine(ch2(c) < -40 && Math.random() < .6 ? 'I brought some friends this time.' : 'Stay out of my way, and I will stay out of yours.'); if (ch2(c) < -40) cmAmbush(2, 'player'); c.ph = 'leave'; return cmLeave(); }
-    cmLine(c.off.text); c.ph = c.off.ty === 'tip' ? 'tip' : 'offer'; return; }
+    cmLine(c.off.text); c.ph = c.off.ty === 'tip' ? 'tip' : 'offer'; if (c.ph === 'offer') cmPanel(); return; }
   if (c.ph === 'tip' && c.t > 6) { cmLine(say(pickL(VOICE.bye[c.ch.tr]), c.ch)); return cmLeave(); }
-  if (c.ph === 'offer' && c.t > 20) { remember(c.ch, 'declined', -3); cmLine(say(pickL(VOICE.bye[c.ch.tr]), c.ch)); return cmLeave(); }
+  if (c.ph === 'offer' && c.pi && !(jpOpen && items === c.pi)) { c.pi = null; remember(c.ch, 'declined', -3); cmLine(say(pickL(VOICE.bye[c.ch.tr]), c.ch)); return cmLeave(); }
+  if (c.ph === 'offer' && c.t > 20) { if (c.pi && jpOpen && items === c.pi) { c.pi = null; closePanel(); } remember(c.ch, 'declined', -3); cmLine(say(pickL(VOICE.bye[c.ch.tr]), c.ch)); return cmLeave(); }
   if (c.ph === 'leave') { if (d > 3500 || c.t > 25) { fxAdd(a.x, a.y, a.z, 40, .5, .8, 1); a.dead = 1; CM = null; } }
 }
 const ch2 = (c) => c.ch.rel;
+// v1.95.10: a pilot's offer is a panel like every other: Accept is highlighted, the wheel moves, a click accepts, a right click closes it
+// (a right click passes; if the offer lapses, the panel closes). F and the number keys still work.
+function cmPanel() {
+  if (xr || jpOpen || !CM || CM.ph !== 'offer') return; const c = CM;
+  panel(`${c.ch.n} · ${c.ch.sh}`, c.off.text, [
+    { name: 'Accept', kind: c.off.pay ? c.off.pay + ' CR' : c.off.ty === 'job' && c.off.job ? c.off.job.pay + ' CR' : '', desc: 'Take what they are offering', run: () => { if (CM === c && c.ph === 'offer') cmAccept(); } },
+    { name: 'Pass', kind: '', desc: 'Let them go on their way', run: () => { if (CM === c && c.ph === 'offer') { remember(c.ch, 'declined', -3); cmLine(say(pickL(VOICE.bye[c.ch.tr]), c.ch)); cmLeave(); } } }], ''); c.pi = items;
+}
 function cmLeave() { const c = CM; c.ph = 'leave'; c.t = 0; const a = c.a; a.lead = null; a.sp = 260; const rx = sFy * sUz - sFz * sUy, rz = sFx * sUy - sFy * sUx; a.wp = [a.x + rx * 3000 + sFx * 2000, a.y + 400, a.z + rz * 3000 + sFz * 2000]; if (navId === 'n' + a.i) { navId = 'gate'; navAuto = 1; } }
 function cmAccept() {
   const c = CM, ch = c.ch, o = c.off; if (!c || c.ph !== 'offer') return false;
@@ -6856,7 +6865,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.9';
+const BUILD = 'v1.95.10';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
