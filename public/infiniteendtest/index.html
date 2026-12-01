@@ -2595,7 +2595,16 @@ function gain(o) {
   showCargo(); save();
 }
 const JT = ['Deliver sealed freight', 'Fill a mineral order', 'Survey a place', 'Recover a flight recorder', 'Carry a message', 'Collect a bounty'];
-function mkJob(R, k) {
+// v1.95.12: scan, wreck, message and bounty work can't be done in a planet's sky (no traffic there, and a gas giant's floor is its
+// cloud deck), so those contracts always point at a place in space. Deliveries may still go down into the air.
+function jobFix(j) {
+  if (!j || j.stage || j.ty < 2 || j.ty > 5) return j; const same = sameSec(j.sec, SYS.sec), s = same ? SYS : mkSys(sysIdAt(j.sec[0], j.sec[1], j.sec[2]));
+  if (!s.locs[j.loc] || !s.locs[j.loc].atm) return j;
+  const ok = s.locs.filter((l) => !l.atm && !(same && l.i === SYS.loc)), L = ok.length ? ok[j.loc % ok.length] : s.locs[0], old = j.pl;
+  j.loc = L.i; j.pl = L.name; j.text = j.text.split(old).join(L.name); return j;
+}
+function mkJob(R, k) { return jobFix(mkJob0(R, k)); }
+function mkJob0(R, k) {
   const ty = R() * 6 | 0, tn = pickN(R, RDN), nb = reach(SYS.sec), far = R() < .4 && nb.length > 0, sec = far ? nb[R() * nb.length | 0] : SYS.sec, s = far ? mkSys(sysIdAt(sec[0], sec[1], sec[2])) : SYS;
   let loc = R() * s.locs.length | 0; if (!far && loc === SYS.loc) loc = (loc + 1) % s.locs.length;
   const fac = ty === 3 ? 3 : ty === 2 ? (R() < .5 ? 1 : 3) : R() * 4 | 0, tier = 1 + (R() * 3 | 0), n = 3 + (R() * 5 | 0), here = SYS.locs[SYS.loc].name, pl = s.locs[loc].name, wh = pl + (far ? ' in ' + s.name : '');
@@ -2682,7 +2691,7 @@ function encTick(dt) {
   if (ENC.t > 10 && d < 480) { ENC.open = 1; eventPanel(); }
 }
 function rpgArrive() {
-  const r = rp(); npcSpawn(); scanned = {}; { const R = mulberry32(SYS.salt ^ 0x5702), a = R() * 6.283, d = 3200 + R() * 2600; STORM = !hasTerr() && R() < (SYS.atm === 1 ? .85 : .3 + .1 * SYS.danger) ? { x: Math.cos(a) * d, y: (R() - .5) * 900, z: Math.sin(a) * d, r: 900 + R() * 900, warned: 0 } : null; } sysInit(); scK = 0; scOut = 0; navAuto = 1; navId = ''; scanT = 0; routeK = '';
+  const r = rp(); npcSpawn(); scanned = {}; { const R = mulberry32(SYS.salt ^ 0x5702), a = R() * 6.283, d = 3200 + R() * 2600; STORM = !hasTerr() && R() < (SYS.atm === 1 ? .85 : .3 + .1 * SYS.danger) ? { x: Math.cos(a) * d, y: (R() - .5) * 900, z: Math.sin(a) * d, r: 900 + R() * 900, warned: 0 } : null; } sysInit(); scK = 0; scOut = 0; navAuto = 1; navId = ''; scanT = 0; routeK = ''; for (const j of r.jobs) jobFix(j);
   for (const j of r.jobs.slice()) { const d = jobDest(j); if (!isHere(d)) continue; if (j.ty === 0) jobDone(j); else if (j.stage && (j.ty === 1 || j.ty === 3)) { if (j.ty === 1) cargo[j.tier] = Math.max(0, cargo[j.tier] - j.n); jobDone(j); } }
   ENC = null; trailPend = null;
   if (r.trail < 6 && isHere(trail()[r.trail])) { const i = r.trail++; gain({ xp: 80, cr: 100 }); trailPend = { i, t: 0 }; }
@@ -6883,7 +6892,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.11';
+const BUILD = 'v1.95.12';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
