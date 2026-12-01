@@ -3270,7 +3270,7 @@ function hudPaint() {
   { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK'}`, 892, 209, 11, 'right', dim, 700); }   // v1.95.23: the bound key, spelled out
   if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
   if (cur && cur.npc) { T('SHD', 736, 322, 11, 'right', dim, 700); bar(742, 314, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 336, 11, 'right', dim, 700); bar(742, 328, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
-  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('GRAVPATH · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
+  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5 || gpRep) T((lhK > .5 ? 'GRAVPATH · SLIPSTREAM ×4' : 'GRAVPATH') + (gpRep ? ' · REPAIRING' : ''), 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
@@ -7076,7 +7076,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.30';
+const BUILD = 'v1.95.31';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7170,6 +7170,8 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
   for (let i = Math.max(0, trkJ - 4); i < trk.n; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1; let t = ((px - a[0]) * ex + (py - a[1]) * ey + (pz - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
   trkJ = bj; return bq; }
+// v1.95.31: close to the GravPath it dims and deepens (gpIn); riding inside it the ship pulses and slowly repairs
+let gpIn = 0, gpPT = 0, gpRep = 0;
 function trkTick(dt, fly) {
   if (!TRX || !LHON || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
   const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
@@ -7185,15 +7187,20 @@ function trkTick(dt, fly) {
   const W = trkW;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
   else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the GravPath · it redraws toward you; fly back onto it', 2500); } }
+  gpIn += ((trkOn || trkLat < W * 1.6 ? 1 : 0) - gpIn) * Math.min(1, dt * 2);
+  gpRep = trkOn && ST.hull < 100 && tm - shHit > 3 ? 1 : 0;
+  if (trkOn) { gpPT += dt; if (gpPT > 1.4) { gpPT = 0; if (gpRep) { ST.hull = Math.min(100, ST.hull + .6); showCargo(); } gpPulse(); } } else gpPT = 0;
   if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
     vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
   else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
 }
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
+function gpPulse() { try { let e = document.getElementById('gpp'); if (!e) { e = document.createElement('div'); e.id = 'gpp'; e.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .9s ease-out;background:radial-gradient(ellipse at center,transparent 55%,rgb(var(--hcr) / .22) 100%)'; document.body.appendChild(e); }
+  if (xr) return; e.style.transition = 'none'; e.style.opacity = gpRep ? '1' : '.6'; void e.offsetWidth; e.style.transition = 'opacity .9s ease-out'; e.style.opacity = '0'; } catch (e) {} }
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
   const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2) * GPBR), j0 = Math.max(0, trkJ - 1);
-  const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k, cr[2] * k, 0); };
+  const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; k *= 1 - gpIn * .65 * (1 - Math.min(1, d / 450)); put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k * (1 - gpIn * .15), cr[2] * k * (1 - gpIn * .3), 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
   const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.3 : 1;
   for (let i = j0; i < ng; i += 2) seg(P[i], P[i + 1], trkRv > .99 ? .5 : 1.4, .35);          // the GPS line: dashed, along the centre
