@@ -259,6 +259,8 @@ const DGT = !document.querySelector('link[rel~="manifest"]:not([data-mob])');   
 const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
 // v1.95.6: the road is the Lidar Howl: it finds gravitational-wave variance ahead and lets you slipstream it. On/off in Settings > Flight (own key ieLidar)
 let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
+// v1.95.25: the Lidar Howl is now the GravPath, with a look: streaks (default), beads, LED strip, chevrons (own key ieGpStyle)
+const GPSTN = ['streaks', 'beads', 'LED strip', 'chevrons']; let GPST = 0; try { GPST = Math.max(0, Math.min(3, +localStorage.ieGpStyle || 0)); } catch {}
 let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
@@ -296,7 +298,7 @@ const DGSW = [
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
   ['holo', 'Holo portrait', 'While someone talks to you, a hologram portrait (placeholder figure, two frames, codec style) shows in the HUD\'s bottom-right corner with their name (off = no portrait)'],
   ['earthnames', 'Endless planet names', 'Planets get Earth-flavoured names from a far bigger pool (explorers, myths, rivers, peaks, cities, in many forms), so they rarely repeat (off = the old list of 40)'],
-  ['track', 'Lidar Howl', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
+  ['track', 'GravPath', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
   ['hlfree', 'Free-direction hyperlight', 'Hyperlight without a READY target jumps straight ahead, up to 60 Mm (off = target only)'],
@@ -3253,7 +3255,7 @@ function hudPaint() {
   { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK'}`, 892, 209, 11, 'right', dim, 700); }   // v1.95.23: the bound key, spelled out
   if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
   if (cur && cur.npc) { T('SHD', 736, 322, 11, 'right', dim, 700); bar(742, 314, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 336, 11, 'right', dim, 700); bar(742, 328, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
-  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('LIDAR HOWL · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
+  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('GRAVPATH · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
@@ -5317,7 +5319,7 @@ function setUi() {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'Lidar Howl (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'GravPath (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'GravPath style', GPSTN[GPST]) + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -5348,6 +5350,7 @@ setP.onclick = (e) => {
   if (k === 'vrMoK') { CFG.vrMoK = cyc(CFG.vrMoK || 1, [1, 1.3, 1.7, .6, .8]); setUi(); return; }
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
   if (k === 'lidar') { LHON = !LHON; keep('ieLidar', LHON ? '1' : '0'); setUi(); return; }
+  if (k === 'gpst') { GPST = (GPST + 1) % GPSTN.length; keep('ieGpStyle', String(GPST)); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
   else if (k === 'suno') window.open('https://suno.com/playlist/12f42e02-78a5-4eb2-bf7e-f605817e4c06', '_blank', 'noopener');
   else if (k === 'wipe') { setP.style.display = 'none'; newUniverse(); return; }
@@ -6995,7 +6998,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.24';
+const BUILD = 'v1.95.25';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7103,7 +7106,7 @@ function trkTick(dt, fly) {
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
-  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the Lidar Howl · it redraws toward you; fly back onto it', 2500); } }
+  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the GravPath · it redraws toward you; fly back onto it', 2500); } }
   if (trkOn && !bst) { const k = 2.6, lvx = vx - T[0] * (vx * T[0] + vy * T[1] + vz * T[2]), lvy = vy - T[1] * (vx * T[0] + vy * T[1] + vz * T[2]), lvz = vz - T[2] * (vx * T[0] + vy * T[1] + vz * T[2]);
     vx += (-lx * k - lvx * .6) * dt; vy += (-ly * k - lvy * .6) * dt; vz += (-lz * k - lvz * .6) * dt; }
   else if (trkOn) { vx -= lx * .9 * dt; vy -= ly * .9 * dt; vz -= lz * .9 * dt; }
@@ -7118,6 +7121,16 @@ function trkDraw() {
   for (let i = j0; i < ng; i += 2) seg(P[i], P[i + 1], trkRv > .99 ? .5 : 1.4, .35);          // the GPS line: dashed, along the centre
   if (trkRv <= 0) return;
   const prof = [[-1, .05], [-.5, -.08], [0, -.12], [.5, -.08], [1, .05]];                        // the curved racing surface, across
+  if (GPST) { const now = performance.now() / 1000;
+    for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 1.5 ? 3 - age : 1, k = 1.6 * fl * onK, Ti = trk.T[i], st = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1], P[i + 1][2] - P[i][2]);
+      const dot = (q, kk, w, f) => { const L = st * (f || .1); seg(q, [q[0] + Ti[0] * L, q[1] + Ti[1] * L, q[2] + Ti[2] * L], kk, w); };
+      if (GPST === 1) { dot(at(i, -W, W * .05), k * 1.4, 1.1); dot(at(i, W, W * .05), k * 1.4, 1.1); if (!(i & 1)) dot(at(i, 0, -W * .1), k, .9); }   // beads
+      else if (GPST === 2) { for (let d = 0; d < 3; d++) { const ch = .35 + 1.65 * Math.max(0, Math.sin((i * 3 + d) * .7 - now * 9)) ** 4, f0 = d / 3, A = (sd) => at(i, sd, W * .05);
+          const a = A(-W), b = at(i + 1, -W, W * .05), c2 = A(W), e2 = at(i + 1, W, W * .05), lp = (x, y, t) => [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t];
+          seg(lp(a, b, f0), lp(a, b, f0 + .22), k * ch, .5); seg(lp(c2, e2, f0), lp(c2, e2, f0 + .22), k * ch, .5); } }   // LED strip: a light chasing down the rails
+      else { seg(at(i, -W, W * .05), at(i + 1, -W, W * .05), .5 * onK, .3); seg(at(i, W, W * .05), at(i + 1, W, W * .05), .5 * onK, .3);
+        if (!(i & 1)) { const tip0 = at(i + 1, 0, 0); seg(at(i, -W * .65, 0), tip0, k * 1.1, .45); seg(at(i, W * .65, 0), tip0, k * 1.1, .45); } } }   // chevrons
+  } else
   for (let i = j0; i < n && i < nr; i++) { const age = nr - i, fl = age < 1.5 ? 3 - age : 1, k = 1.6 * fl * onK;
     seg(at(i, -W, W * .05), at(i + 1, -W, W * .05), k); seg(at(i, W, W * .05), at(i + 1, W, W * .05), k);   // rails
     seg(at(i, -W * .5, -W * .08), at(i + 1, -W * .5, -W * .08), .45 * onK, .3); seg(at(i, W * .5, -W * .08), at(i + 1, W * .5, -W * .08), .45 * onK, .3);
