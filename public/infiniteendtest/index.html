@@ -254,6 +254,7 @@ const BRX = !DGOFF.has('burnalt');
 const TRX = !DGOFF.has('track');
 const ENX = !DGOFF.has('earthnames');
 const HPX = !DGOFF.has('holo');
+let ckHk = [1, .5, .13], ckHkH = -1;
 const SPX = !DGOFF.has('spice') && !/[?&]fuel\b/.test(location.search);
 // purple spice: hyperlight charges (ST.hyp, 25 per charge, 4 charges). With the flag off it is the old single spice meter.
 const spP = (v) => { if (SPX) ST.hyp = Math.min(100, (ST.hyp == null ? 100 : ST.hyp) + v); else ST.spice = Math.min(100, (ST.spice || 0) + v); };
@@ -1276,7 +1277,7 @@ void main(){vec3 l=aP,n=aN;
 // materials: 0 hull, 1 trim, 2-4 screens, 5 lamps, 6 warm lamps, 7 grip, 8 red cap, 9 instrument panel, 10 glass,
 // 11 cyan strip, 12 frame alloy. uDm = how damaged the ship is (0..1).
 const COCK_F = HD + `
-in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform sampler2D uPip;out vec4 o;
+in vec3 vL,vW,vN,vM;in vec2 vU;uniform vec2 uAt;uniform vec4 uCk,uSt,uCg;uniform float uDm,uHt;uniform vec3 uHc;uniform vec4 uHk;uniform sampler2D uPip;out vec4 o;
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float bar(vec2 q,float y,float h,float f){return step(abs(q.y-y),h)*step(-.8,q.x)*step(q.x,-.8+1.6*f);}
 float pool(vec3 c,float k){vec3 d=vL-c;return exp(-dot(d,d)*k);}
@@ -1292,7 +1293,7 @@ void plate(inout vec3 alb,inout vec3 em,inout float sp,inout float gs,vec3 AM){
  em=AM*trim*(.45+.55*step(.25,fract(TIME*.12+n*5.)));
  em+=mix(AM,vec3(.3,.85,1.),.35)*step(.91,hh(floor(g)+2.))*smoothstep(.028,.008,length(f-vec2(.8,.22)))*(.35+.65*step(.55,fract(TIME*.07+hh(floor(g)))));}
 void cockMain(){
- vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=vec3(1.,.5,.13);float id=vU.x,sp=.35,gs=40.;
+ vec3 N=normalize(vN),Vd=normalize(vW),V=-Vd,L=uSun.xyz,alb=vec3(.014,.016,.021),em=vec3(0),AM=mix(vec3(1.,.5,.13),uHk.rgb,uHk.w);float id=vU.x,sp=.35,gs=40.;
  float fn=texture(uNz,vL*7.).r,warn=step(.3,uDm)*step(.5,fract(TIME*1.3));
  if(id>12.5){                                                  // the living quarters: fabrics, wood, paper, ceramic, warm bulbs; and the aux screen
 #ifdef CABIN
@@ -1331,7 +1332,7 @@ void cockMain(){
 #endif
  }
  else if(id>11.5){float br=texture(uNz,vL*vec3(1.5,70.,1.5)).r;alb=vec3(.055,.058,.062)*(.7+.45*br);sp=.95;gs=70.;}        // brushed frame alloy
- else if(id>10.5){o=vec4(mix(vec3(.2,.9,1.),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
+ else if(id>10.5){o=vec4(mix(mix(vec3(.2,.9,1.),uHk.rgb,uHk.w),vec3(1.,.15,.1),warn)*(.5+.3*step(.5,fract(TIME*.5+vL.x*3.))),-1.);return;}
  else if(id>9.5){                                             // canopy: fresnel, edge thickness, faint scratches, a soft sun streak. One cheap pass, no refraction.
   vec3 Ng=faceforward(N,Vd,N),R=reflect(Vd,Ng);float nd=abs(dot(Ng,Vd)),fr=.03+.97*pow(1.-nd,3.2);
   float e=min(vL.y+.97,1.45-vL.y),edge=smoothstep(0.,.28,e);
@@ -3032,21 +3033,13 @@ const HOLOSRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWAAAAAmCAQAAABQH
 let holoImg = null, holoOK = 0;
 function holoFace(name, tint) {
   if (!holoImg) { holoImg = new Image(); holoImg.onload = () => { holoOK = 1; HFC.clear(); }; holoImg.src = HOLOSRC; }
-  if (!holoOK) return holoFaceGen(name, tint);
+  if (!holoOK) return null;
   const key = 'c|' + name + '|' + tint; if (HFC.has(key)) return HFC.get(key);
   let h = 2166136261; for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619); h >>>= 0;
   const idx = h % HOLON, R = mulberry32(h ^ 0x5EED), ring = R() < .6, suitL = .25 + R() * .3;
   const tr = parseInt(tint.slice(1, 3), 16), tg = parseInt(tint.slice(3, 5), 16), tb = parseInt(tint.slice(5, 7), 16), sh = (l, a = 1) => `rgba(${tr * l | 0},${tg * l | 0},${tb * l | 0},${a})`;
   const tile = document.createElement('canvas'); tile.width = HOLOTW; tile.height = HOLOTH; { const t = tile.getContext('2d'); t.drawImage(holoImg, idx * HOLOTW, 0, HOLOTW, HOLOTH, 0, 0, HOLOTW, HOLOTH); t.globalCompositeOperation = 'source-in'; t.fillStyle = tint; t.fillRect(0, 0, HOLOTW, HOLOTH); }
-  const make = (fr) => {
-    const W = 40, H = 54, cv2 = document.createElement('canvas'); cv2.width = W; cv2.height = H; const x = cv2.getContext('2d'), cx = W / 2;
-    x.fillStyle = sh(suitL); x.beginPath(); x.moveTo(1, H); x.quadraticCurveTo(2, 42, cx - 8, 39); x.lineTo(cx + 8, 39); x.quadraticCurveTo(W - 2, 42, W - 1, H); x.fill();   // suit and shoulders
-    x.fillStyle = sh(suitL + .3); x.fillRect(4, 45, 7, 3); x.fillRect(W - 11, 45, 7, 3);   // shoulder pads
-    x.strokeStyle = sh(.95); x.lineWidth = 1.6; x.beginPath(); x.ellipse(cx, 40, 10, 3, 0, 3.3, 6.12); x.stroke(); x.fillStyle = sh(1.1); x.fillRect(cx + 6, 40, 2, 1);   // collar ring and its light
-    x.globalAlpha = .95; x.drawImage(tile, 4, fr ? 1 : 0); x.globalAlpha = 1;
-    if (ring) { x.strokeStyle = sh(.9, .5); x.lineWidth = 1.5; x.beginPath(); x.ellipse(cx, 20, 18, 21, 0, 0, 6.2832); x.stroke(); }   // an open helmet ring
-    return cv2;
-  };
+  const make = (fr) => { const cv2 = document.createElement('canvas'); cv2.width = HOLOTW; cv2.height = HOLOTH + 1; cv2.getContext('2d').drawImage(tile, 0, fr ? 1 : 0); return cv2; };   // v1.95.9: just the face, in the HUD colour
   const f = [make(0), make(1)]; if (HFC.size > 24) HFC.delete(HFC.keys().next().value); HFC.set(key, f); return f;
 }
 // v1.95.8: holo faces. One small face per caller, seeded from their name (same face every call), in space attire,
@@ -3183,8 +3176,8 @@ function hudPaint() {
     const now = performance.now(), x0 = 958, y0 = 682, w = 132, h = 150, fr = (now / 190 | 0) & 1, fl = .78 + .22 * Math.sin(now / 47) * Math.sin(now / 113), nmS = commS.indexOf(':') > 0 && commS.indexOf(':') < 44 ? commS.slice(0, commS.indexOf(':')) : 'INCOMING';
     c.save(); c.globalAlpha = fl; c.fillStyle = 'rgba(4,14,22,.55)'; c.fillRect(x0, y0, w, h);
     c.strokeStyle = cy; c.lineWidth = 1.5; const k = 14; for (const [a, b, sx, sy] of [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]) { c.beginPath(); c.moveTo(a + sx * k, b); c.lineTo(a, b); c.lineTo(a, b + sy * k); c.stroke(); }
-    { const F = holoFace(nmS, cy.length === 7 ? cy : '#7fe6ff'), im = F[fr], sc = Math.min((w - 12) / im.width, (h - 10) / im.height), dw = im.width * sc | 0, dh = im.height * sc | 0;   // v1.95.8: the caller's holo face
-      c.imageSmoothingEnabled = false; c.globalAlpha = fl * .92; c.drawImage(im, x0 + (w - dw) / 2 + (fr ? 1 : 0), y0 + h - dh - 2, dw, dh); c.imageSmoothingEnabled = true; }
+    { const F = holoFace(nmS, cy.length === 7 ? cy : '#7fe6ff'); if (F) { const im = F[fr], sc = Math.min((w - 12) / im.width, (h - 10) / im.height), dw = im.width * sc | 0, dh = im.height * sc | 0;   // v1.95.8: the caller's holo face
+      c.imageSmoothingEnabled = false; c.globalAlpha = fl * .92; c.drawImage(im, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh); c.imageSmoothingEnabled = true; } }
     c.globalAlpha = .1; c.fillStyle = '#000'; for (let yy = y0 + 2; yy < y0 + h; yy += 3) c.fillRect(x0 + 1, yy, w - 2, 1);
     if (fr) { c.globalAlpha = .18 * fl; c.fillStyle = cy; c.fillRect(x0 + 2, y0 + 30 + ((now / 31) % (h - 40)), w - 4, 3); }
     c.restore(); T(nmS.toUpperCase().slice(0, 24), x0 + w, y0 + h + 18, 12, 'right', cy, 700); T('· COMMS ·', x0, y0 - 8, 10, 'left', dim, 700);
@@ -6863,7 +6856,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.8';
+const BUILD = 'v1.95.9';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7735,6 +7728,7 @@ function eye(fb, x, y, w, h, tw, th) {
       gl.uniform4f(C.u.uCk, thr, gunSpin, Math.max(bst, jk), muzzle); gl.uniform4f(C.u.uSt, stx, sty, Math.min(1, Math.hypot(vx, vy, vz) / 660), cg(5)); gl.uniform4f(C.u.uCg, cg(1), cg(2), cg(3), cg(4)); gl.uniform1f(C.u.uDm, 1 - ST.hull / 100); gl.uniform2f(C.u.uAt, Math.asin(Math.max(-1, Math.min(1, sFy))), Math.atan2(sRy, sUy));
       if (C.u.uHt) gl.uniform1f(C.u.uHt, Math.max(0, 1 - (tm - hitPing) / .5)); if (C.u.uPh) gl.uniform4f(C.u.uPh, v126Heat, heatFlare * TUNE.heatPeak, tm, TUNE.vigStr);
       if (C.u.uHc) gl.uniform3f(C.u.uHc, PIP.col[0], PIP.col[1], PIP.col[2]);
+      if (C.u.uHk) { if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][0], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); } gl.uniform4f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2], 1); }   // v1.95.9: the cabin's lights take the HUD colour
       gl.drawElements(gl.TRIANGLES, b - a, gl.UNSIGNED_SHORT, a * 2);
     }
     gl.depthRange(0, 1);
