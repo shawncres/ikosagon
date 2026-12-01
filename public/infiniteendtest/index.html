@@ -2662,22 +2662,34 @@ function trail() {
   for (let i = 0; i < 6; i++) { for (let st = 1 + (R() * 2 | 0); st > 0; st--) { const nb = reach(sec); if (nb.length) sec = nb[R() * nb.length | 0]; } const s = mkSys(sysIdAt(sec[0], sec[1], sec[2])), loc = R() * s.locs.length | 0; TRAIL.push({ sec: sec.slice(), loc, pl: s.locs[loc].name, sy: s.name }); }
   return TRAIL;
 }
+// v1.95.24: every step says where to go and, on a second line (key), what to press, with the keys as they are bound now.
+// With no contract the waypoint is more work: the trader's board, else a ship to hail.
+const objKey = (a) => { if (mob) return { tgt: 'TGT', use: 'USE', gate: 'GATE', fire: 'FIRE' }[a]; try { return a === 'fire' ? 'LEFT CLICK' : KN({ tgt: CFG.ctl === 2 ? 'KeyE' : 'KeyT', use: 'KeyF', gate: 'KeyJ' }[a]).toUpperCase(); } catch (e) { return { tgt: 'E', use: 'F', gate: 'J' }[a]; } };
 function objective() {                                        // what to do next, and where the HUD should point
   { const eo = lifeObjective(); if (eo) return eo; }
-  const r = rp(), j = r.jobs[0]; let d, pre = '';
+  const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
+  const gateTo = (pl) => `Fly to the WARP GATE · press ${F} there · choose ${pl}`;
   if (j) {
     d = jobDest(j); pre = j.title + ': ';
-    if (!d) return { text: `${pre}mine ${TIERS[j.tier]} ${j.got}/${j.n}`, nav: 'rock' };
-    if (isHere(d) && !j.stage) return j.ty === 2 ? { text: `${pre}scan things here ${j.got}/3 (target them and hold them ahead)`, nav: '' } : j.ty === 3 ? { text: pre + 'find the wreck signal', nav: 'wreck' } : j.ty === 4 ? { text: pre + 'target a ship and hail it', nav: 'npc' } : j.ty === 5 ? { text: `${pre}hunt down the raider ${j.tn}`, nav: 'bounty' } : { text: pre + 'arriving', nav: 'gate' };
+    if (!d) return { text: `${pre}mine ${TIERS[j.tier]} ${j.got}/${j.n}`, key: `RICH ROCK is targeted · shoot rocks with the mining laser (weapon 1) · fly through the ore`, nav: 'rock' };
+    if (isHere(d) && !j.stage) return j.ty === 2 ? { text: `${pre}scan 3 things here (${j.got}/3)`, key: `Target something (${T}) · keep it centred until it reads SCANNED`, nav: '' }
+      : j.ty === 3 ? { text: pre + 'find the wreck signal', key: `WRECK SIGNAL is targeted · fly within 130 m to take the recorder`, nav: 'wreck' }
+      : j.ty === 4 ? { text: pre + 'hand the message to a ship here', key: `Target a ship (${T}) · fly close · press ${F} to hail it`, nav: 'npc' }
+      : j.ty === 5 ? { text: `${pre}hunt down the raider ${j.tn}`, key: `The raider is targeted when in range · close in and fire (${objKey('fire')})`, nav: 'bounty' }
+      : { text: pre + 'arriving', key: '', nav: 'gate' };
   } else if (r.course && !sameSec(r.course, SYS.sec)) { const s = mkSys(sysIdAt(r.course[0], r.course[1], r.course[2])); d = { sec: r.course, loc: 0, pl: s.locs[0].name, sy: s.name }; pre = 'Plotted course: '; }
-  else if (r.trail < 6) { d = trail()[r.trail]; pre = 'The trail: '; } else return { text: 'No contract. Traders post work on their boards.', nav: '' };
-  if (isHere(d)) return { text: pre + 'you are here', nav: '' };
+  else if (r.trail < 6 || trailPend) {
+    if (trailPend) return { text: `The trail: something is waiting at ${SYS.locs[SYS.loc].name}`, key: `Fly to the UNKNOWN SIGNAL (targeted · ${T} if not) · within 1 km it reads out`, nav: 'signal' };
+    d = trail()[r.trail]; pre = 'The trail: '; }
+  else return trader && !SYS.atm ? { text: 'No contract · the trader here posts work', key: `Fly to the TRADER · press ${F} · Contract board`, nav: 'trader' }
+    : { text: 'No contract · ask the ships here for work', key: `Target a ship (${T}) · fly close · press ${F} · Ask for work`, nav: 'npc' };
+  if (isHere(d)) return { text: pre + 'here', key: '', nav: '' };
   if (sameSec(d.sec, SYS.sec)) { const L = SYS.locs[d.loc];
-    if (L && L.atm) return SYS.atm ? { text: `${pre}climb out, then fly down to ${SYS.planets[L.atm - 1].name}`, nav: '' } : { text: `${pre}fly down to ${SYS.planets[L.atm - 1].name} (hold course on it)`, nav: 'p' + (L.atm - 1) };
-    return SYS.atm ? { text: `${pre}climb out of the air, then the gate to ${d.pl}`, nav: 'settle' } : { text: `${pre}warp gate → ${d.pl}`, nav: 'gate', loc: d.loc }; }
-  if (SYS.loc !== 0) return SYS.atm ? { text: `${pre}climb out, then ${SYS.locs[0].name}, on toward ${d.sy}`, nav: 'settle' } : { text: `${pre}warp gate → ${SYS.locs[0].name}, this system's gate, then on toward ${d.sy}`, nav: 'gate', loc: 0 };
-  const hop = route(d.sec);
-  return { text: hop ? `${pre}warp gate → ${mkSys(sysIdAt(hop[0], hop[1], hop[2])).name}, on the way to ${d.pl}, ${d.sy}` : `${pre}${d.pl}, ${d.sy} (sector ${d.sec.join(' ')}) is beyond charted routes`, nav: SYS.atm ? 'settle' : 'gate' };
+    if (L && L.atm) return SYS.atm ? { text: `${pre}climb out, then down to ${SYS.planets[L.atm - 1].name}`, key: 'Pull up and climb until the stars come back', nav: '' } : { text: `${pre}fly down to ${SYS.planets[L.atm - 1].name}`, key: `${SYS.planets[L.atm - 1].name.toUpperCase()} is targeted · fly at it and nose down into its air`, nav: 'p' + (L.atm - 1) };
+    return SYS.atm ? { text: `${pre}climb out, then the gate to ${d.pl}`, key: 'Pull up and climb until the stars come back', nav: 'settle' } : { text: `${pre}${d.pl}`, key: gateTo(d.pl), nav: 'gate', loc: d.loc }; }
+  if (SYS.loc !== 0) return SYS.atm ? { text: `${pre}climb out, on toward ${d.sy}`, key: 'Pull up and climb until the stars come back', nav: 'settle' } : { text: `${pre}${d.pl}, ${d.sy} · first this system's main gate`, key: gateTo(SYS.locs[0].name), nav: 'gate', loc: 0 };
+  const hop = route(d.sec), hn = hop ? mkSys(sysIdAt(hop[0], hop[1], hop[2])).name : '';
+  return { text: hop ? `${pre}${d.pl}, ${d.sy}${hn !== d.sy ? ' · next jump ' + hn : ''}` : `${pre}${d.pl}, ${d.sy} (sector ${d.sec.join(' ')}) is beyond charted routes`, key: hop ? gateTo(hn) : '', nav: SYS.atm ? 'settle' : 'gate' };
 }
 const EV = [
   ['A hauler drifts dark off {p}. Its beacon asks, politely, for a jump-start.', [['Lend it power', 'It coughs awake. The crew send ore across and promise to speak well of you.', { min: [2, 3], rep: 6, xp: 15 }], ['Take a part for your trouble', 'Nobody is watching. Probably. The part sells well.', { cr: 140, rep: -8 }], ['Fly on', 'You leave it blinking behind you.', {}]]],
@@ -2699,6 +2711,7 @@ function eventPanel() {
   panel('Encounter', SYS.locs[SYS.loc].name + ' · ' + FAC[SYS.fac][0], [{ name: 'Contact', desc: f(e[0]) }].concat(e[1].map((o) => ({ name: o[0], desc: '', run: () => { gain(o[2]); panel('Encounter', SYS.locs[SYS.loc].name, [{ name: o[0], desc: f(o[1]) }, { name: 'Carry on', desc: '', run: () => {} }], 'Press a number · right click to close'); } }))), 'Press a number to choose');
 }
 function encTick(dt) {
+  if (!trailPend && flying() && !SYS.atm && !jumpTo) { const r = rp(); if (r.trail < 6 && isHere(trail()[r.trail])) { const i = r.trail++; gain({ xp: 80, cr: 100 }); trailPend = { i, t: 0 }; save(); } }   // v1.95.24
   if (trailPend && flying() && !jpOpen && !jumpTo) {
     trailPend.t += dt;
     const d = Math.hypot(bcn[0] - px, bcn[1] - py, bcn[2] - pz);
@@ -2742,7 +2755,7 @@ const rpgTrade = () => [{ name: 'Crew quarters', kind: `${Object.keys(rp().crew 
 function journalPanel() {
   const r = rp(), o = objective(), list = [{ name: rankName(), kind: r.xp + ' xp', desc: `${r.done} contracts done · trail ${Math.min(r.trail, 6)}/6 · fittings: ` + UPS.map(([k, n]) => n.split(' ')[0] + ' ' + upLv(k)).join(', ') }];
   { const L = ledger(); if (L) list.push({ name: 'Trade ledger', kind: holdN() + '/' + holdMax() + ' hold', desc: L }); }
-  list.push({ name: 'Next', kind: '', desc: o.text });
+  list.push({ name: 'Next', kind: '', desc: o.text + (o.key ? ' · ' + o.key : '') });
   { const cw = rp().crew || {}, n = Object.keys(cw); if (n.length) list.push({ name: 'Crew', kind: n.length + '/3', desc: n.map((k) => `${cw[k]}, ${CREW[k][0].toLowerCase()}`).join(' · ') }); list.push({ name: 'Ship\'s log', kind: Object.keys(rp().lore || {}).length + ' entries', desc: 'Stop or slow down close to things. The log notices.' }); }
   for (const j of r.jobs) list.push({ name: j.title, kind: `${j.pay} cr · ${FAC[j.fac][0]}`, desc: j.text, run: () => { r.jobs = r.jobs.filter((x) => x !== j); gain({ rep: -3, fac: j.fac }); tip('Contract abandoned', 4000); } });
   list.push({ name: SYS.name, kind: SYS.star, desc: `${FAC[SYS.fac][0]} space · danger ${SYS.danger} · ${SYS.belt || 'mixed'} belt · economy: ${SYS.econ}${SYS.ph ? ' · in its sky: ' + ['', 'a supernova remnant', 'a planetary nebula', 'a pulsar', 'a companion star', 'a comet', 'a globular cluster'][SYS.ph] : ''} · ` + SYS.planets.filter((p) => p.type !== 'none').map((p) => p.moonOf != null ? `${p.name}: a moon of ${SYS.planets[p.moonOf].name}, ${p.sub || p.type}` : `${p.name}: ${p.rare || ''} ${p.type}, ${p.orbit} AU, ${p.moons} moons${p.anomaly ? ', ' + p.anomaly : ''}${p.pop && p.pop !== 'none' ? ', ' + p.pop : ''}`).join(' · ') });
@@ -2945,7 +2958,7 @@ const scanR = () => 1500 * (1 + .5 * upLv('scn')) * (crew('nav') ? 1.3 : 1) * (t
 function navBuild() {
   const N = SYS.atm ? [] : [{ id: 'gate', name: 'WARP GATE', kind: 'gate', x: 0, y: 0, z: 0 }];
   if (trader) N.push({ id: 'trader', name: 'TRADER', kind: 'dock', x: 430, y: -70, z: 260 });
-  if (!ST.found[mkey()]) N.push({ id: 'signal', name: 'UNKNOWN SIGNAL', kind: 'signal', x: bcn[0], y: bcn[1], z: bcn[2] });
+  if (!ST.found[mkey()] || trailPend) N.push({ id: 'signal', name: 'UNKNOWN SIGNAL', kind: 'signal', x: bcn[0], y: bcn[1], z: bcn[2] });
   for (const j of rp().jobs) if (j.ty === 3 && !j.stage && isHere(jobDest(j))) { const w = wreckAt(j); N.push({ id: 'wreck', name: 'WRECK SIGNAL', kind: 'wreck', x: w[0], y: w[1], z: w[2], job: j }); }
   { const L = LG, D = L.d; let best = 1e9, bx = 0, by = 0, bz = 0;                                    // the nearest geode: a rich rock worth the trip
     for (let i = 0; i < L.n; i++) { const o = i * F, w = (v, m) => ((v - m + L.N * 1.5) % L.N) - L.N * .5, x = (w(D[o], L.mx) + D[o + 4]) * L.C - L.fx, y = (w(D[o + 1], L.my) + D[o + 5]) * L.C - L.fy, z = (w(D[o + 2], L.mz) + D[o + 6]) * L.C - L.fz, d = x * x + y * y + z * z; if (d < best) { best = d; bx = x; by = y; bz = z; } }
@@ -3253,7 +3266,7 @@ function hudPaint() {
   if (CM && CM.ph === 'offer' && !jpOpen) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
   popDraw(c, T);
   if (sysWarn) T(sysWarn, 500, 676, 15, 'center', sysWarnC, 700);
-  else if (obj.text) T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600);
+  else if (obj.text) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
   // v1.84: bottom: a 3D scanner in the ship's own frame. The disc is your horizontal plane (ahead is up the screen); each contact
   // sits on it at its bearing and range (log scale out to 8 km) with a stalk up or down to its height above or below you.
   // Far things (planets, places across the system) ride the rim. The target is amber and named; hostiles are red.
@@ -6982,7 +6995,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.23';
+const BUILD = 'v1.95.24';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
