@@ -2714,7 +2714,7 @@ function encTick(dt) {
   if (ENC.t > 10 && d < 480) { ENC.open = 1; eventPanel(); }
 }
 function rpgArrive() {
-  const r = rp(); npcSpawn(); scanned = {}; { const R = mulberry32(SYS.salt ^ 0x5702), a = R() * 6.283, d = 3200 + R() * 2600; STORM = !hasTerr() && R() < (SYS.atm === 1 ? .85 : .3 + .1 * SYS.danger) ? { x: Math.cos(a) * d, y: (R() - .5) * 900, z: Math.sin(a) * d, r: 900 + R() * 900, warned: 0 } : null; } sysInit(); scK = 0; scOut = 0; navAuto = 1; navId = ''; scanT = 0; routeK = ''; for (const j of r.jobs) jobFix(j);
+  const r = rp(); npcSpawn(); scanned = {}; { const R = mulberry32(SYS.salt ^ 0x5702), a = R() * 6.283, d = 3200 + R() * 2600; STORM = !hasTerr() && R() < (SYS.atm === 1 ? .85 : .3 + .1 * SYS.danger) ? { x: Math.cos(a) * d, y: (R() - .5) * 900, z: Math.sin(a) * d, r: 900 + R() * 900, warned: 0 } : null; } sysInit(); scK = 0; scOut = 0; navAuto = 1; navId = ''; navLock = ''; scanT = 0; routeK = ''; for (const j of r.jobs) jobFix(j);
   for (const j of r.jobs.slice()) { const d = jobDest(j); if (!isHere(d)) continue; if (j.ty === 0) jobDone(j); else if (j.stage && (j.ty === 1 || j.ty === 3)) { if (j.ty === 1) cargo[j.tier] = Math.max(0, cargo[j.tier] - j.n); jobDone(j); } }
   ENC = null; trailPend = null;
   if (r.trail < 6 && isHere(trail()[r.trail])) { const i = r.trail++; gain({ xp: 80, cr: 100 }); trailPend = { i, t: 0 }; }
@@ -2938,6 +2938,7 @@ function npcTick(dt) {
 }
 
 // ---- navigation: what can be pointed at here, which one is selected, scanning ----
+let navLock = '', navLockGone = 0, eDn = 0, eTm = 0, eSh = 0;   /* v1.95.21: hold E to lock the target until it is reached (or, for a ship, until it leaves) */
 let NAV = [], navId = '', navAuto = 1, navT = 0, scanT = 0, scanned = {}, psel = 0, hudTipS = '', hudTipT = 0, hudLast = 0, obj = { text: '', nav: '' };
 const wreckAt = (j) => { const R = mulberry32(SYS.salt ^ (j.pay * 977 + j.n * 31)), a = R() * 6.283, y = R() * .5 - .25, c = Math.sqrt(1 - y * y), d = 1500 + R() * 2500; return [Math.cos(a) * c * d, y * d, Math.sin(a) * c * d]; };
 const scanR = () => 1500 * (1 + .5 * upLv('scn')) * (crew('nav') ? 1.3 : 1) * (typeof shipMul === 'function' ? shipMul('sc') : 1);
@@ -2970,6 +2971,7 @@ const navCur = () => { for (const n of NAV) if (n.id === navId) { if (n.npc) { n
 let atK = '', atT = 0, manT = -99, atkBy = null, atkT = -99, tgtT = -99, tgtPrev = '';
 const atNeed = (n) => (n.kind === 'planet' ? 1.5 : 3) * (bst > .5 ? .55 : 1);   // v1.56: boosting at something locks it sooner
 function autoTarget(dt) {                                    // hold something roughly ahead for a moment and it becomes the target
+  if (navLock) { atT = 0; return; }
   if (jpOpen || tm - manT < (bst > .5 ? 2.5 : 6) || (Math.hypot(vx, vy, vz) < 15 && bst < .2)) { atT = 0; return; }
   const dirTo = (n) => { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, d = Math.hypot(x, y, z) || 1; return (x * sFx + y * sFy + z * sFz) / d; };
   const cone = (n) => Math.cos(n.kind === 'planet' ? Math.max(.3, SYS.pl[+n.id[1] * 4 + 3] * 1.5) : .17);
@@ -2982,7 +2984,8 @@ function autoTarget(dt) {                                    // hold something r
 // v1.95.20: cycling goes round a fixed order (gate, places, worlds, trader, signals, then ships by name), not the list as last
 // sorted by distance, so a press never jumps past something because a ship moved.
 const NAVR = { gate: 0, place: 1, planet: 2, dock: 3, signal: 4, wreck: 5, storm: 6, rock: 7, ship: 8 };
-function navCycle(s) { manT = tm; if (!NAV.length) return; const L = NAV.slice().sort((a, b) => ((NAVR[a.kind] ?? 9) - (NAVR[b.kind] ?? 9)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); let i = L.findIndex((n) => n.id === navId); i = i < 0 ? (s > 0 ? 0 : L.length - 1) : (i + s + L.length) % L.length; navId = L[i].id; navAuto = 0; scanT = 0; tip('Target: ' + L[i].name, 2500); }
+function navLockToggle() { manT = tm; if (navLock) { navLock = ''; tip('Target released', 2000); return; } const c = navCur(); if (!c) { tip('Nothing to lock', 2000); return; } navLock = c.id; navId = c.id; navAuto = 0; navLockGone = 0; tip('Target locked: ' + c.name + (c.npc ? ' · held while they are here' : ' · until you reach it') + ' · hold E to release', 4500); }
+function navCycle(s) { manT = tm; if (!NAV.length) return; navLock = ''; const L = NAV.slice().sort((a, b) => ((NAVR[a.kind] ?? 9) - (NAVR[b.kind] ?? 9)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); let i = L.findIndex((n) => n.id === navId); i = i < 0 ? (s > 0 ? 0 : L.length - 1) : (i + s + L.length) % L.length; navId = L[i].id; navAuto = 0; scanT = 0; tip('Target: ' + L[i].name, 2500); }
 function interact() {
   if (jpOpen) return pick(psel);
   if (CM && CM.ph === 'offer') return cmAccept();   // answering a pilot alongside
@@ -2997,6 +3000,10 @@ function interact() {
 function navTick(dt, fly) {
   navT -= dt; if (navT <= 0) { navT = .4; navBuild(); }
   if (!fly) return;
+  if (navLock) { const L = NAV.find((n) => n.id === navLock);
+    if (!L) { navLockGone += dt; if (navLockGone > 3) { navLock = ''; tip('Target gone · lock released', 3000); } }
+    else { navLockGone = 0; navId = navLock; navAuto = 0; const dl = Math.hypot((L.npc ? L.npc.x : L.x) - px, (L.npc ? L.npc.y : L.y) - py, (L.npc ? L.npc.z : L.z) - pz), reach = L.id === 'gate' ? 2600 : L.id === 'trader' ? 900 : L.far || L.npc ? -1 : 600;
+      if (reach > 0 && dl < reach) { navLock = ''; tip('Reached ' + L.name + ' · lock released', 3000); } } }
   autoTarget(dt);
   const c = navCur(); if (!c) return;
   const dx = c.x - px, dy = c.y - py, dz = c.z - pz, d = Math.hypot(dx, dy, dz) || 1, al = (dx * sFx + dy * sFy + dz * sFz) / d;
@@ -3229,7 +3236,7 @@ function hudPaint() {
     line([[ax - ar * .55, ay], [ax - ar * .18, ay], [ax - ar * .08, ay + 7], [ax, ay], [ax + ar * .08, ay + 7], [ax + ar * .18, ay], [ax + ar * .55, ay]], amb, 2);
     c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.arc(ax, ay, ar, 0, 6.2832); c.stroke();
     T((pi >= 0 ? '+' : '') + Math.round(pi * 57.3) + '°', ax + ar + 12, ay + 6, 17, 'left', main, 700); }
-  at(RX); tag('TARGET', 908, 236, 'right'); T(cur ? cur.name : 'NONE', 892, 284, 22, 'right', amb, 700);
+  at(RX); tag('TARGET', 908, 236, 'right'); T(cur ? cur.name : 'NONE', 892, 284, 22, 'right', amb, 700); if (navLock && cur && cur.id === navLock) T('LOCKED', 892, 258, 13, 'right', main, 700);
   if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 306, 12, 'right', dim, 600); }
   if (cur && cur.npc) { T('SHD', 736, 304, 11, 'right', dim, 700); bar(742, 296, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 318, 11, 'right', dim, 700); bar(742, 310, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
   tag('DISTANCE', 908, 366, 'right'); if (lhK > .5) T('LIDAR HOWL · SLIPSTREAM ×4', 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
@@ -3430,7 +3437,7 @@ function keysShow() {
     [['Mouse', 0], 'Steer: pitch and turn'], [kk('KeyA', 'KeyD'), 'Roll left / right'], [kk('KeyW', 'KeyS'), 'Throttle up / down'],
     [['Shift / right click', 0], 'Boost (hold). Keep holding and it builds'], [['Ctrl', 0], 'Throttle to zero · hold for reverse'], [['Z / X', 0], 'Sink / rise'],
     [['Left click / Space', 0], 'Fire'], [['Wheel · 1 to 5', 0], 'Weapon: mining laser, Gatling, scatter, lance, seekers'],
-    [['Middle click', 0], 'Look behind (hold)'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target'],
+    [['Middle click', 0], 'Look behind (hold)'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target · hold E to lock the target until you reach it'],
     [kk('KeyF'), 'Hail, dock or open what you point at'], [kk('Tab'), 'Console: status, cargo, missions, gate, map, log, comms (Q E switch tabs)'], [['I · B · J · N · L', 0], 'Console straight to cargo, missions, gate, map, log'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [kk('KeyC', 'KeyV'), 'Cockpit view (off: a screen HUD) · VR'], [['H', 0], 'HUD on / off'],
     [[kk('Comma')[0] + '  ' + kk('Period')[0], 0], 'Glance left, right'], [['M · F3 · Esc', 0], 'Mute · stats · menu']] : [
@@ -4162,7 +4169,8 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const box = document.createElement('div'); box.id = 'tbx'; box.style.cssText = mob ? 'position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:none;grid-template-columns:repeat(4,54px);gap:7px' : 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
   for (const [t, f] of [['TGT', () => navCycle(1)], ['USE', () => interact()], ['WPN', () => wpnCycle()], ['GATE', () => gatePanel()], ['HOLD', () => invShow('hold')], ['LOG', () => (jpOpen ? closePanel() : journalPanel())], ['MAP', () => starMap()]]) {
     const b = document.createElement('button'); b.textContent = t; if (!mob) b.style.cssText = 'width:58px;height:44px;border:1px solid rgba(99,226,255,.6);background:rgba(4,10,16,.55);color:#63e2ff;font:600 12px system-ui;letter-spacing:.08em;border-radius:6px;touch-action:manipulation';
-    b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); b.onclick = f; box.appendChild(b);
+    if (t === 'TGT') { let lt = 0; b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(lt); lt = setTimeout(() => { lt = 0; navLockToggle(); }, 450); }, { passive: false }); b.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); if (lt) { clearTimeout(lt); lt = 0; f(); } }, { passive: false }); b.onclick = f; }   /* v1.95.21: hold TGT to lock the target */
+    else { b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); b.onclick = f; } box.appendChild(b);
   }
   document.body.appendChild(box); setInterval(() => { box.style.display = document.body.className[0] === 'g' ? (mob ? 'grid' : 'flex') : 'none'; }, 400);
 }
@@ -6970,7 +6978,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.20';
+const BUILD = 'v1.95.21';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7360,7 +7368,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'F3') { e.preventDefault(); stats = !stats; if (!stats) $('i').textContent = ''; }
   if (e.code === 'KeyH' && flying()) { hudHide = !hudHide; tip(hudHide ? 'HUD off · H brings it back' : 'HUD on', 1800); }
   if (e.code === 'KeyX' && !CFG.ctl) thr = 0;
-  if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) { if (e.code === 'KeyQ') hlKey(); if (e.code === 'KeyE') navCycle(e.shiftKey ? -1 : 1); }
+  if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) { if (e.code === 'KeyQ') hlKey(); if (e.code === 'KeyE' && !e.repeat) { eDn = e.timeStamp || 1; eSh = e.shiftKey; clearTimeout(eTm); eTm = setTimeout(() => { if (eDn) { eDn = 0; navLockToggle(); } }, 450); } }
   if (e.code === 'KeyV' && started) vr();
   if (e.code === 'KeyJ' && flying()) jpOpen ? closePanel() : pipOpen('GATE');
   if (e.code === 'KeyL' && flying()) jpOpen ? closePanel() : pipOpen('LOG');
@@ -7379,7 +7387,7 @@ addEventListener('keydown', (e) => {
   if (flying() && jpOpen && /^Digit[1-9]$/.test(e.code)) { const ri = items.map((d, i) => d.run ? i : -1).filter((i) => i >= 0); pick(ri[+e.code[5] - 1]); }   // the n-th row you can choose: text rows carry no number
   if (flying() && /^(Key[WASDQEX]|Space|Arrow|Tab)/.test(e.code)) e.preventDefault();
 });
-addEventListener('keyup', (e) => { K[e.code] = 0; });
+addEventListener('keyup', (e) => { K[e.code] = 0; if (e.code === 'KeyE' && eDn) { const held = e.timeStamp - eDn >= 450; eDn = 0; clearTimeout(eTm); if (CFG.ctl === 2 && flying() && !jpOpen && !PIP.big) held ? navLockToggle() : navCycle(eSh ? -1 : 1); } });
 addEventListener('blur', () => { for (const k in K) K[k] = 0; mFire = 0; mBoost = 0; rearV = 0; });
 const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} };
 cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
