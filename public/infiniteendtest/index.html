@@ -260,7 +260,8 @@ const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
 // v1.95.6: the road is the Lidar Howl: it finds gravitational-wave variance ahead and lets you slipstream it. On/off in Settings > Flight (own key ieLidar)
 let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
 // v1.95.25: the Lidar Howl is now the GravPath, with a look: streaks (default), beads, LED strip, chevrons (own key ieGpStyle)
-const GPSTN = ['streaks', 'beads', 'LED strip', 'chevrons']; let GPST = 0; try { GPST = Math.max(0, Math.min(3, +localStorage.ieGpStyle || 0)); } catch {}
+const GPSTN = ['streaks', 'beads', 'LED strip', 'chevrons']; let GPST = 2; try { const v = localStorage.ieGpStyle; if (v != null) GPST = Math.max(0, Math.min(3, +v || 0)); } catch {}   // v1.95.28: LED strip unless you chose another
+const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1; try { const v = +localStorage.ieGpBr; if (GPBRV.includes(v)) GPBR = v; } catch {}   // GravPath brightness (own key ieGpBr)
 let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
@@ -2671,7 +2672,8 @@ function objective() {                                        // what to do next
   { const eo = lifeObjective(); if (eo) return eo; }
   const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
   const gateTo = (pl) => `Fly to the WARP GATE · press ${F} there · choose ${pl}`;
-  if (j) {
+  if (FARE && FARE.ph === 'ride') { d = FARE.dest; pre = `Fare · ${FARE.ch.n} · ${FARE.kind === 'rush' ? 'in a rush' : 'enjoying the ride'} ${FARE.enjoy | 0}% · ${farePay()} cr → `; if (sameSec(d.sec, SYS.sec) && !SYS.atm && d.loc !== SYS.loc) { const hk = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })(); return { text: `${pre}${d.pl}`, key: FARE.kind === 'rush' ? `Target ${d.pl.toUpperCase()} (${T}) · hyperlight there (${hk}) · or the gate (${F})` : `Ride the GravPath to the WARP GATE · press ${F} · choose ${d.pl}`, nav: FARE.kind === 'rush' ? 'L' + d.loc : 'gate' }; } }
+  else if (j) {
     d = jobDest(j); pre = j.title + ': ';
     if (!d) return { text: `${pre}mine ${TIERS[j.tier]} ${j.got}/${j.n}`, key: `RICH ROCK is targeted · shoot rocks with the mining laser (weapon 1) · fly through the ore`, nav: 'rock' };
     if (isHere(d) && !j.stage) return j.ty === 2 ? { text: `${pre}scan 3 things here (${j.got}/3)`, key: `Target something (${T}) · keep it centred until it reads SCANNED`, nav: '' }
@@ -2730,7 +2732,7 @@ function encTick(dt) {
 }
 function rpgArrive() {
   const r = rp(); npcSpawn(); scanned = {}; { const R = mulberry32(SYS.salt ^ 0x5702), a = R() * 6.283, d = 3200 + R() * 2600; STORM = !hasTerr() && R() < (SYS.atm === 1 ? .85 : .3 + .1 * SYS.danger) ? { x: Math.cos(a) * d, y: (R() - .5) * 900, z: Math.sin(a) * d, r: 900 + R() * 900, warned: 0 } : null; } sysInit(); scK = 0; scOut = 0; navAuto = 1; navId = ''; navLock = ''; scanT = 0; routeK = ''; for (const j of r.jobs) jobFix(j);
-  for (const j of r.jobs.slice()) { const d = jobDest(j); if (!isHere(d)) continue; if (j.ty === 0) jobDone(j); else if (j.stage && (j.ty === 1 || j.ty === 3)) { if (j.ty === 1) cargo[j.tier] = Math.max(0, cargo[j.tier] - j.n); jobDone(j); } }
+  fareArrive(); for (const j of r.jobs.slice()) { const d = jobDest(j); if (!isHere(d)) continue; if (j.ty === 0) jobDone(j); else if (j.stage && (j.ty === 1 || j.ty === 3)) { if (j.ty === 1) cargo[j.tier] = Math.max(0, cargo[j.tier] - j.n); jobDone(j); } }
   ENC = null; trailPend = null;
   if (r.trail < 6 && isHere(trail()[r.trail])) { const i = r.trail++; gain({ xp: 80, cr: 100 }); trailPend = { i, t: 0 }; }
   else if (!SYS.atm && !r.seen[mkey()]) { r.seen[mkey()] = 1; if (mulberry32(SYS.salt ^ 0xE7)() < (typeof encRate === 'function' ? encRate() : .45)) { const R = mulberry32(SYS.salt ^ 0xE11C), a = R() * 6.283, el = (R() - .5) * .35, dist = 1600 + R() * 700, ce = Math.cos(el); ENC = { x: Math.cos(a) * ce * dist, y: Math.sin(el) * dist * .6, z: Math.sin(a) * ce * dist, t: 0, open: 0 }; } }
@@ -3119,6 +3121,7 @@ function holoLoad(h) {
 }
 const holoParts = (id) => { const mir = /m$/.test(id), b = id.replace(/m$/, ''); if (b[0] === 'x') { const p = b.slice(1).split('.'); return { mir, top: p[0], low: p[1], ex: +p[2] || 0 }; } return { mir, top: b, low: null, ex: 0 }; };
 const HOLOMIX = 0;   /* v1.95.18: made faces off until sheets with even eye and mouth heights arrive (1 turns them back on) */
+const NMF = new Set(['Amara', 'Priya', 'Ingrid', 'Leila', 'Nadia', 'Sofia', 'Aiyana', 'Mei', 'Fatima', 'Elena', 'Saoirse', 'Noor', 'Thandiwe', 'Zara', 'Ines', 'Hana', 'Grace', 'Freya', 'Esme', 'Adaeze', 'Mira', 'Lucia', 'Wren', 'Celeste']), NMM = new Set(['Mateo', 'Kofi', 'Hiroshi', 'Tomas', 'Emeka', 'Ravi', 'Lars', 'Diego', 'Callum', 'Yusuf', 'Kwame', 'Arjun', 'Bjorn', 'Luca', 'Oren', 'Malik', 'Rafael', 'Tariq', 'Kenji', 'Soren', 'Dmitri']);   /* v1.95.28: a face that fits the name */
 const holoFem = (f) => HSH[f[0]].fem.includes(+f.slice(1)), holoWt = (f) => HSH[f[0]].w * (holoFem(f) ? 4 : 1);
 let ieFaces = null; const holoTmp = new Map();
 function faceFor(name) {
@@ -3127,6 +3130,7 @@ function faceFor(name) {
   const tmp = name[0] === '~', recent = new Set(); for (const r of ieFaces.r) { const p = holoParts(r); recent.add(p.top); if (p.low) recent.add(p.low); }
   const all = []; for (const h of HOLOS) { if (h.off || (tmp && !h.gen)) continue; for (let i = 0; i < h.n; i++) all.push(h.k + i); }
   const pickW = (L) => { let t = 0; for (const f of L) t += holoWt(f); let r = Math.random() * t; for (const f of L) { r -= holoWt(f); if (r <= 0) return f; } return L[L.length - 1]; };
+  { const fn = name.replace(/^~/, '').split(/[ ,]/)[0], want = NMF.has(fn) ? 1 : NMM.has(fn) ? 0 : -1; if (want >= 0) { const g = all.filter((f) => holoFem(f) === !!want); if (g.length) all.splice(0, all.length, ...g); } }
   let L = all.filter((f) => !recent.has(f)); if (!L.length) L = all;
   const top = pickW(L); let id = top;
   if (HOLOMIX && HSH[top[0]].gen && Math.random() < .5) {
@@ -3164,7 +3168,7 @@ function holoTile(P, topIx, lowIx, dy, tint) {
   o.globalCompositeOperation = 'source-in'; o.fillStyle = tint; o.fillRect(0, 0, W, H + 1); return f;
 }
 function holoFace(name, tint) {
-  for (const h of HOLOS) if (!holoLoad(h)) return null;
+  let hok = 1; for (const h of HOLOS) if (!holoLoad(h)) hok = 0; if (!hok) return null;
   const id = faceFor(name), key = 'c|' + id + '|' + tint; if (HFC.has(key)) return HFC.get(key);
   const P = holoParts(id), tn = +P.top.slice(1); let f;
   if (P.low) { const ln = +P.low.slice(1); f = [holoTile(P, tn, ln, 0, tint)]; for (const t of HSH[P.low[0]].talk[ln]) f.push(holoTile(P, tn, t, 0, tint)); }
@@ -4841,7 +4845,7 @@ const say = (s, ch) => s.replace(/\{c\}/g, call()).replace(/\{me\}/g, ch.n).repl
 const pickL = (l) => l[Math.random() * l.length | 0];
 function castNew() {
   const R = mulberry32((Date.now() ^ (cmSeq++ * 7919) ^ SYS.salt) >>> 0), id = 'c' + (R() * 1e9 | 0);
-  const ch = { id, n: personName(R), sh: pickN(R, NPN), fac: R() < .6 ? SYS.fac : R() * 4 | 0, tr: R() * 6 | 0, home: SYS.sec.slice(), rel: 0, met: 0, mem: [], t: Date.now() };
+  const fw = [...NMF], mw = [...NMM], ch = { id, n: (R() < .7 ? pickN(R, fw) : pickN(R, mw)) + ' ' + pickN(R, NM.last), sh: pickN(R, NPN), fac: R() < .6 ? SYS.fac : R() * 4 | 0, tr: R() * 6 | 0, home: SYS.sec.slice(), rel: 0, met: 0, mem: [], t: Date.now() };
   const C = cast(), ks = Object.keys(C); if (ks.length >= 60) { ks.sort((a, b) => (C[a].met - C[b].met) || (C[a].t - C[b].t)); delete C[ks[0]]; }
   return C[id] = ch;
 }
@@ -4969,9 +4973,71 @@ function escEnd(ok, why) {
     for (const s of alive) { s.esc = 0; s.lead = null; s.sp = 200; s.wp = NPT.far[0]; } }
   for (const r of E.raiders) r.escHunt = 0;
 }
+// ---- v1.95.27: passengers. Near a world, now and then someone asks for a lift. A fare in a rush pays for speed (hyperlight, purple
+// spice, is what they want); a fare along for the ride pays for comfort (the GravPath, smooth flying, no hits). The holo shows
+// them while they talk: small talk, flirting with a pilot they like, and word of work elsewhere. A great ride brings a referral,
+// and now and then a vial of purple spice for the hyperlight. ----
+const PAX = {
+  ask: { rush: ['{c}, I need {to} and I needed it ten minutes ago. Fast as you like, I pay for speed.', 'Please tell me you are headed for {to}. I am late, very late, and I tip for hyperlight.', '{c}! {to}, quick as you can. There is a bonus in it if we beat the clock.'],
+    ride: ['No hurry, {c}. Take me to {to} the pretty way? I hear the GravPath sings out here.', 'Room for one more? {to}, whenever. I just want a smooth ride and a view.', '{c}, would you fly me to {to}? Gently, if you can. I spill easily.'] },
+  yes: ['Bless you. Strapping in.', 'You are a star. Well, nearly.', 'Lovely. Where does the bag go?', 'Thank you. I will try not to touch anything.'],
+  talk: ['Is that the GravPath? It hums when you ride it. I can feel it in my teeth.', 'I used to haul ice out here, before the gates went quiet.', 'Do you ever sleep, or do you just fly?', 'My sister swears the Silence talks back if you listen long enough.', 'Nice cab. Smells like coffee and solder.', 'The Lantern Order blessed my last ship. It still blew up.', 'I collect sunsets. You get a lot of them out here, if you know where to sit.'],
+  flirt: ['You fly like you mean it. I like that.', 'Smooth hands, {c}. Very smooth.', 'Keep this up and I will buy you a drink at {to}.', 'If every pilot looked like you, I would take more rides.', 'Is it warm in here, or is it just your flying?', 'I might need a lift back. And maybe dinner.'],
+  bump: ['Was that a rock? Was that a ROCK?', 'My drink is on the ceiling, {c}.', 'I felt that in my spine.', 'Are we being shot at? Tell me we are not being shot at.'],
+  slow: ['Can this thing go any faster?', 'Tick tock, {c}.', 'I could walk faster. In a vacuum.'],
+  hyRush: ['YES. That is what I am paying for!', 'Now we are moving!', 'Oh, I felt that in my soul. Do it again.'],
+  hyRide: ['Oh. We skipped the view.', 'That was fast. A bit too fast.', 'My hair is somewhere behind us.'],
+  path: ['Ooh, the GravPath. Hear that? Lovely.', 'This is the good part. Stay on it.', 'Riding the wave. I could get used to this.'],
+  bye: { hi: ['Best ride I have had all year. Here, a little extra.', 'Perfect. If you are ever back this way, call me.', 'You are wasted on cargo, {c}. Thank you.'], mid: ['Thanks for the lift.', 'Good enough. Thanks, {c}.', 'We made it. That is what counts.'], lo: ['Well. We are alive.', 'I will be walking back, thank you.', 'Never again. Here is your fare.'] },
+  pass: ['Fine. I will find someone with manners.', 'Your loss, {c}.', 'Suit yourself.'] };
+MEM.rode = 'that ride you gave me';
+let FARE = null, fareT = 70;
+const farePay = () => { const F = FARE, tf = F.kind === 'rush' ? Math.max(.5, Math.min(1.4, 1.4 - F.t / F.lim * .45)) : 1; return Math.round(F.base * tf * (.4 + F.enjoy / 100) * (F.enjoy >= 80 ? 1.25 : 1)); };
+function fareSay(l) { if (!FARE) return; const F = FARE; comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); commT = performance.now() + Math.max(7000, l.length * 75); }
+function fareNear() { if (SYS.atm || !sysP) return false; for (let k = 0; k < NPL; k++) { const P = sysP[k]; if (P && PR[k] && Math.hypot(P[0] - sysS[0], P[1] - sysS[1], P[2] - sysS[2]) < PR[k] * 30) return true; } return false; }
+function fareOffer() {
+  const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
+  let dest; const others = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc);
+  if (others.length && Math.random() < .85) { const L = others[Math.random() * others.length | 0]; dest = { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }; }
+  else { const nb = reach(SYS.sec); if (!nb.length) return; const sc = nb[Math.random() * nb.length | 0], s2 = mkSys(sysIdAt(sc[0], sc[1], sc[2])); dest = { sec: sc.slice(), loc: 0, pl: s2.locs[0].name, sy: s2.name }; }
+  const far = !sameSec(dest.sec, SYS.sec), kind = Math.random() < .5 ? 'rush' : 'ride', base = far ? 250 + (Math.random() * 16 | 0) * 10 : 90 + (Math.random() * 10 | 0) * 10;
+  FARE = { ch, kind, dest, base, far, lim: far ? 240 : 100, ph: 'offer', t: 0, enjoy: 60, chatT: 14, bumpT: 0, slowT: 0, hyp: 0, pathT: 0 };
+  fareSay(pickL(PAX.ask[kind]));
+  panel(`${ch.n} · passenger`, `${kind === 'rush' ? 'In a rush' : 'Along for the ride'} · to ${dest.pl}${far ? ', ' + dest.sy : ''}`, [
+    { name: 'Take them aboard', kind: `about ${base} cr`, desc: kind === 'rush' ? 'Get there fast: they pay more the sooner you arrive, and they love hyperlight' : 'Make it a nice ride: the GravPath and smooth flying pay best; hits and fights cost you', run: () => { if (FARE && FARE.ch === ch) { FARE.ph = 'ride'; FARE.t = 0; ch.met = (ch.met || 0) + 1; fareSay(pickL(PAX.yes)); navAuto = 1; save(); } } },
+    { name: 'Not today', kind: '', desc: 'Let them find another pilot', run: () => { if (FARE && FARE.ch === ch) { fareSay(pickL(PAX.pass)); FARE = null; } } }], '');
+  FARE.pi = items;
+}
+function fareTick(dt) {
+  if (!FARE) { fareT -= dt; if (fareT <= 0) { fareT = 20; if (!CM && !ESC && !jpOpen && !jumpTo && !hl && fareNear()) { fareT = 140 + Math.random() * 100; fareOffer(); } } return; }
+  const F = FARE; F.t += dt;
+  if (F.ph === 'offer') { if (!(jpOpen && items === F.pi)) { if (F.ph === 'offer') FARE = null; return; } if (F.t > 25) { closePanel(); FARE = null; } return; }
+  if (SYS.atm) return;
+  const spd = Math.hypot(vx, vy, vz), on = trkOn && LHON;
+  if (F.kind === 'ride') { F.enjoy += dt * (on ? 2.2 : spd < 25 ? -.6 : .15) - dt * (bst > .5 ? .8 : 0); }
+  else { F.enjoy += dt * ((bst > .5 || hl ? 1.2 : 0) + (on ? .5 : 0) - (spd < 60 && !hl ? 1.4 : 0)); }
+  if (hl && !F.hyp) { F.hyp = 1; if (F.kind === 'rush') { F.enjoy += 15; fareSay(pickL(PAX.hyRush)); } else { F.enjoy -= 8; fareSay(pickL(PAX.hyRide)); } }
+  if (!hl) F.hyp = 0;
+  if (on && F.kind === 'ride') { F.pathT += dt; if (F.pathT > 6 && F.pathT < 6 + dt * 1.5) fareSay(pickL(PAX.path)); } else F.pathT = 0;
+  if (F.kind === 'rush' && spd < 60 && !hl) { F.slowT += dt; if (F.slowT > 18) { F.slowT = 0; fareSay(pickL(PAX.slow)); } } else F.slowT = 0;
+  F.enjoy = Math.max(0, Math.min(100, F.enjoy)); F.bumpT -= dt;
+  F.chatT -= dt; if (F.chatT <= 0 && performance.now() > commT) { F.chatT = 24 + Math.random() * 20; const r = Math.random();
+    if (F.ch.fl && F.enjoy > 65 && r < .4) fareSay(pickL(PAX.flirt));
+    else if (r < .7) { const L = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc && l.i !== F.dest.loc); fareSay(L.length && Math.random() < .5 ? `Word is ${L[Math.random() * L.length | 0].name} is short of pilots. Good money on their board, if you want it.` : pickL(PAX.talk)); }
+    else fareSay(pickL(PAX.talk)); }
+}
+function fareHit(a) { const F = FARE; if (!F || F.ph !== 'ride') return; F.enjoy = Math.max(0, F.enjoy - Math.min(25, 4 + a)); if (F.bumpT <= 0) { F.bumpT = 12; fareSay(pickL(PAX.bump)); } }
+function fareArrive() {
+  const F = FARE; if (!F || F.ph !== 'ride' || !isHere(F.dest)) return;
+  const pay = farePay(), e = F.enjoy; FARE = null; ST.credits += pay; gain({ xp: 10 + (e / 5 | 0) }); remember(F.ch, 'rode', e >= 70 ? 12 : e >= 40 ? 5 : -5);
+  FARE = F; fareSay(pickL(e >= 70 ? PAX.bye.hi : e >= 40 ? PAX.bye.mid : PAX.bye.lo)); FARE = null;
+  let ref = ''; if (e >= 75 && rp().jobs.length < 3 && Math.random() < .6) { const j = mkJob(mulberry32((Date.now() ^ SYS.salt) >>> 0), 'r' + (Date.now() % 1e6)); rp().jobs.push(j); navAuto = 1; ref = ` · ${F.ch.n} put you onto work: ${j.title}`; }
+  let sp = ''; if (SPX && Math.random() < (F.kind === 'rush' ? .45 : .25) + (e >= 70 ? .15 : 0)) { spP(25); sp = ' · and a vial of purple spice (one hyperlight charge)'; pop('PURPLE SPICE +1 CHARGE', '#b46bff'); }
+  tip(`Fare paid · ${F.ch.n} · +${pay} credits · enjoyed it ${e | 0}%${sp}${ref}`, 9000); showCargo(); save();
+}
 function lifeTick(dt) {
   PL.x = px; PL.y = py; PL.z = pz; PL.vx = vx; PL.vy = vy; PL.vz = vz; PL.fx = sFx; PL.fy = sFy; PL.fz = sFz; PL.ux = sUx; PL.uy = sUy; PL.uz = sUz;
-  if (!flying()) return; cmTick(dt); escTick(dt);
+  if (!flying()) return; cmTick(dt); escTick(dt); fareTick(dt);
 }
 function lifeReset() { try { if (ESC) escEnd(0, 'left'); CM = null; ST.jumps = (ST.jumps || 0) + 1; const q = typeof v123Quiet === 'function' ? v123Quiet() : 38; cmT = q + 12 + Math.random() * 20; quietUntil = tm + q; } catch {} }   // a jump or a new sky: known pilots wait, but the lane itself is already busy
 const lifeObjective = () => { if (!ESC) return null; const E = ESC, alive = E.ships.filter((s) => !s.dead && NPCS.includes(s)), L = alive[0]; if (!L) return null;
@@ -5321,7 +5387,7 @@ function setUi() {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'GravPath (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'GravPath style', GPSTN[GPST]) + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'GravPath (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'GravPath style', GPSTN[GPST]) + row('gpbr', 'GravPath brightness', Math.round(GPBR * 100) + '%') + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -5353,6 +5419,7 @@ setP.onclick = (e) => {
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
   if (k === 'lidar') { LHON = !LHON; keep('ieLidar', LHON ? '1' : '0'); setUi(); return; }
   if (k === 'gpst') { GPST = (GPST + 1) % GPSTN.length; keep('ieGpStyle', String(GPST)); setUi(); return; }
+  if (k === 'gpbr') { GPBR = GPBRV[(GPBRV.indexOf(GPBR) + 1) % GPBRV.length]; keep('ieGpBr', String(GPBR)); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
   else if (k === 'suno') window.open('https://suno.com/playlist/12f42e02-78a5-4eb2-bf7e-f605817e4c06', '_blank', 'noopener');
   else if (k === 'wipe') { setP.style.display = 'none'; newUniverse(); return; }
@@ -7000,7 +7067,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.26';
+const BUILD = 'v1.95.28';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7116,7 +7183,7 @@ function trkTick(dt, fly) {
 const trkTgtDist = (c) => { const T = trkTgt(c); return Math.hypot(T[0] - px, T[1] - py, T[2] - pz); };
 function trkDraw() {
   DRT.n = 0; if (!trk || !trkGps) return;
-  const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2)), j0 = Math.max(0, trkJ - 1);
+  const P = trk.P, S = trk.S, U = trk.U, n = trk.n, W = trkW, hc = HCOL[CFG.hud][1][3], cr = [1, 3, 5].map((i) => Math.pow(parseInt(hc.slice(i, i + 2), 16) / 255, 2.2) * GPBR), j0 = Math.max(0, trkJ - 1);
   const seg = (a, b, k, w) => { const ax = a[0] - px, ay = a[1] - py, az = a[2] - pz, d = Math.hypot(ax, ay, az); if (d > 9000) return; put(DRT, ax, ay, az, (w || .45) + d * .0011, b[0] - a[0], b[1] - a[1], b[2] - a[2], 0, cr[0] * k, cr[1] * k, cr[2] * k, 0); };
   const at = (i, s, h) => [P[i][0] + S[i][0] * s + U[i][0] * h, P[i][1] + S[i][1] * s + U[i][1] * h, P[i][2] + S[i][2] * s + U[i][2] * h];
   const ng = Math.floor(n * trkGps), nr = n * trkRv, onK = trkOn ? 1.3 : 1;
@@ -7292,7 +7359,7 @@ function mission() {
 }
 const taskText = (t) => t.done ? 'Task here complete' : t.ty === 0 ? `Survey: bring aboard three different minerals from this place (${t.got.length}/3)` : t.ty === 1 ? `Collect ${t.n} ${TIERS[t.tier]} here (${t.got}/${t.n})` : 'A faint signal repeats somewhere out here. Find its source.';
 let hitPing = -9, hitAng = 0, hitFromX = 0, hitFromY = 0, hitFromZ = 0, hullHitT = -9;
-function hurt(a) { a *= TUNE.dmg; buzz(Math.min(1, .35 + a / 25), 170);
+function hurt(a) { a *= TUNE.dmg; if (FARE) fareHit(a); buzz(Math.min(1, .35 + a / 25), 170);
   a *= 1 - .2 * upLv('plt');
   const incoming = a;
   a = shieldTake(a);
