@@ -9,6 +9,8 @@
 <meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
 <meta name=apple-mobile-web-app-title content="The Infinite End">
 <meta name=theme-color content=#04050a>
+<link rel=manifest href="/infiniteendtest/manifest.webmanifest" data-mob>
+<link rel=apple-touch-icon href="/infiniteendtest/icon-180.png">
 <link rel=preconnect href=https://fonts.googleapis.com>
 <link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=Syncopate:wght@400;700&display=swap">
 <style>
@@ -155,6 +157,23 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #jl span { grid-column: 2 / 4; font-size: .84em; color: var(--dim); }
 #fire { left: 1.6em; bottom: 6.5em; width: 5em; height: 5em; border-radius: 50%; letter-spacing: .15em; touch-action: none; }
 @media (pointer: coarse) { .g #fire { display: block; } }
+/* v1.95.14 phones: the touch controls wear the HUD colour and keep clear of the readouts */
+#tbst, #ihs { display: none; }
+@media (pointer: coarse) {
+  #fire, #tbst { border: 1.5px solid rgb(var(--hcr) / .75); background: rgb(var(--hcr) / .1); color: rgb(var(--hcr)); font-family: inherit; }
+  #fire { left: max(1.6em, env(safe-area-inset-left)); bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 5.9em); }
+  #tbst { position: absolute; display: none; left: calc(max(1.6em, env(safe-area-inset-left)) + 5.9em); bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 6.3em); width: 4.2em; height: 4.2em; border-radius: 50%; letter-spacing: .12em; font-size: .9em; touch-action: none; }
+  .g #tbst { display: block; } .p #tbst { display: none; }
+  #o, #jb { border-color: rgb(var(--hcr) / .6); color: rgb(var(--hcr)); top: max(.8em, env(safe-area-inset-top)); }
+  #o { right: max(.8em, env(safe-area-inset-right)); }
+  #tbx button { width: 54px; height: 36px; border: 1px solid rgb(var(--hcr) / .6); background: rgb(var(--hcr) / .08); color: rgb(var(--hcr)); font: 600 11px inherit; font-family: inherit; letter-spacing: .1em; border-radius: 6px; touch-action: manipulation; padding: 0; }
+  #tbx button:active, #tbst:active, #fire:active { background: rgb(var(--hcr) / .35); }
+  #ihs { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: #04050ad0; }
+  #ihs.on { display: flex; }
+  #ihs div { max-width: min(30em, 88vw); padding: 1.4em 1.6em; border: 1px solid #35f2d666; background: #070b12f2; color: var(--ink); font-size: .95em; line-height: 1.55; }
+  #ihs b { display: block; color: var(--t); letter-spacing: .2em; margin-bottom: .6em; }
+  #ihs button { margin-top: 1em; padding: .5em 1.4em; border: 1px solid #35f2d680; background: none; color: var(--t); font: inherit; letter-spacing: .15em; }
+}
 #i { position: absolute; top: 1em; left: 1.2em; margin: 0; font: .76em/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; text-shadow: 0 1px 4px #000; pointer-events: none; }
 #ver{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:500 11px/1 system-ui,sans-serif;letter-spacing:.2em;color:rgba(170,215,240,.45);display:none;z-index:9;pointer-events:none}
 body.m #ver{display:block}
@@ -167,6 +186,8 @@ body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messa
 <canvas id=c tabindex=0></canvas>
 <div id=hud><p id=gm></p><p id=sec></p><div id=thr><div id=tf></div></div><div id=cargo></div><p id=tip></p></div>
 <button id=fire>FIRE</button>
+<button id=tbst>BOOST</button>
+<div id=ihs><div><b>ADD TO HOME SCREEN</b><span id=ihsT></span><br><button id=ihsX>OK</button></div></div>
 <button id=jb>JUMP</button>
 <div id=jp><h2 id=jh></h2><p id=jc></p><ol id=jl></ol><p class=k id=jk></p></div>
 <div id=m>
@@ -231,13 +252,13 @@ if (!gl) throw Error('This scene needs WebGL 2. Try a current Chrome, Edge, Fire
 // - After a graphics reset, a stall, or a session that didn't end cleanly, a report names the likely culprit and offers
 //   switches to turn that system off. F10 opens the same panel any time.
 // ============================================================================
-const DGT = !document.querySelector('link[rel~="manifest"]');   // the browser test build has no app manifest link
+const DGT = !document.querySelector('link[rel~="manifest"]:not([data-mob])');   // v1.95.14: the phone home-screen manifest (data-mob) doesn't count   // the browser test build has no app manifest link
 // v1.95.1: the browser build is public facing: no test tools, tuning console or TEST button unless the address has ?test (or ?tune)
 const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
 // v1.95.6: the road is the Lidar Howl: it finds gravitational-wave variance ahead and lets you slipstream it. On/off in Settings > Flight (own key ieLidar)
 let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
 let lhK = 0;
-// v1.95.4: a new player (no settings saved yet) hears "Higher Than" first, from the start, through the launch
+// v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
 let rdFirst = NEWU ? 1 : 0;
 try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
@@ -4081,12 +4102,12 @@ function rockAssist(dt) {
 
 // ---- touch screens: the actions that have keys get buttons ----
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  const box = document.createElement('div'); box.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
+  const box = document.createElement('div'); box.id = 'tbx'; box.style.cssText = mob ? 'position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:6;display:none;grid-template-columns:repeat(4,54px);gap:7px' : 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
   for (const [t, f] of [['TGT', () => navCycle(1)], ['USE', () => interact()], ['WPN', () => wpnCycle()], ['GATE', () => gatePanel()], ['HOLD', () => invShow('hold')], ['LOG', () => (jpOpen ? closePanel() : journalPanel())], ['MAP', () => starMap()]]) {
-    const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'width:58px;height:44px;border:1px solid rgba(99,226,255,.6);background:rgba(4,10,16,.55);color:#63e2ff;font:600 12px system-ui;letter-spacing:.08em;border-radius:6px;touch-action:manipulation';
+    const b = document.createElement('button'); b.textContent = t; if (!mob) b.style.cssText = 'width:58px;height:44px;border:1px solid rgba(99,226,255,.6);background:rgba(4,10,16,.55);color:#63e2ff;font:600 12px system-ui;letter-spacing:.08em;border-radius:6px;touch-action:manipulation';
     b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); b.onclick = f; box.appendChild(b);
   }
-  document.body.appendChild(box); setInterval(() => { box.style.display = document.body.className[0] === 'g' ? 'flex' : 'none'; }, 400);
+  document.body.appendChild(box); setInterval(() => { box.style.display = document.body.className[0] === 'g' ? (mob ? 'grid' : 'flex') : 'none'; }, 400);
 }
 
 // ---- lettering for the display: thin strokes on a 4 x 6 grid, corners rounded, drawn in code (no font file) ----
@@ -4173,7 +4194,7 @@ function rdCount() { try { if (!rdNew || !DGT || !navigator.sendBeacon) return; 
 function radioNext(seek) {
   radioLoad(); if (!rdList || !rdA) return;
   let t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0];
-  if (rdFirst === 1) { const h = rdList.find((x) => /^higher than$/i.test(String(x.title || '').trim())); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
+  if (rdFirst === 1) { const ttl = (x) => String(x.title || '').trim(), h = rdList.find((x) => /^instruments\s*2$/i.test(ttl(x))) || rdList.find((x) => /^higher than$/i.test(ttl(x))); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
   rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
@@ -6892,7 +6913,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.13';
+const BUILD = 'v1.95.14';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7352,13 +7373,15 @@ const touch = (e) => {
   tn = n; if (!n) tdx = tdy = 0;
 };
 for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) cv.addEventListener(t, touch, { passive: false });
+let tBoost = 0; for (const [t, v] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) $('tbst').addEventListener(t, (e) => { e.preventDefault(); tBoost = v; }, { passive: false });
 for (const [t, v] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) $('fire').addEventListener(t, (e) => { e.preventDefault(); tFire = v; }, { passive: false });
 
 const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = performance.now() + Math.min(ms, 6000); const e = $('tip'); e.textContent = t; e.className = 'on'; clearTimeout(tip.t); tip.t = setTimeout(() => { e.className = ''; }, ms); };
 function go() {
   if (!started) setTimeout(() => cue('theme', 1), 9000);     // the first flight opens with the theme
   B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
-  const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;   // launching goes full screen (Settings can turn it off; F11 works any time)
+  const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
+  if (mob && fsP) fsP.then(() => { try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (r && r.catch) r.catch(() => {}); } catch {} });   // v1.95.14: phones hold landscape once full screen (Android)   // launching goes full screen (Settings can turn it off; F11 works any time)
   if (!mob && !TEST && !xr) {
     lock();
     if (fsP) fsP.then(() => setTimeout(() => { if (!locked && flying()) lock(); }, 60));   // the browser can refuse mouse capture mid-switch to full screen: ask again once it has settled
@@ -7368,7 +7391,21 @@ function go() {
 }
 $('ver').textContent = BUILD;
 function menu() { closePanel(); B.className = 'm'; if (document.pointerLockElement) document.exitPointerLock(); for (const k in K) K[k] = 0; mFire = 0; steer = 0; }
-$('launch').onclick = go; $('o').onclick = menu; if ($('fresh')) $('fresh').onclick = () => { if (started) menu(); newUniverse(); };
+$('launch').onclick = go;
+// v1.95.14: phones get an Add to Home Screen row: from the home screen the game opens full screen, with no browser bars
+(() => { try {
+  const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+  if (!mob || standalone || /OculusBrowser|Quest|Pico/i.test(navigator.userAgent)) return;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let dp = null; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); dp = e; });
+  const li = document.createElement('li'); li.innerHTML = '<button id=ahs>Add to Home Screen<i>full screen</i></button>'; $('opts').insertBefore(li, $('opts').children[1]);
+  $('ihsX').onclick = () => $('ihs').classList.remove('on');
+  $('ahs').onclick = () => {
+    if (dp) { dp.prompt(); dp.userChoice.finally(() => { dp = null; }); return; }
+    $('ihsT').textContent = ios ? 'In Safari, tap the Share button (the square with an arrow), then Add to Home Screen. Open The Infinite End from the new icon: it runs full screen, with no browser bars.' : 'Open your browser menu (the three dots), then Install app or Add to Home screen. Open The Infinite End from the new icon: it runs full screen, with no browser bars.';
+    $('ihs').classList.add('on');
+  };
+} catch {} })(); $('o').onclick = menu; if ($('fresh')) $('fresh').onclick = () => { if (started) menu(); newUniverse(); };
 // Installed from the Meta Horizon Store (a packaged web app): VR is the only way in, so the main button enters the headset
 // and the desktop-only items (separate VR button, keyboard controls, the full-screen note) step aside.
 const PWA = typeof window.getDigitalGoodsService === 'function' || QS.has('pwa');
@@ -8069,7 +8106,7 @@ function frame(now, xf) {
       ms = rt - lf; mu = (K.KeyE ? 1 : 0) - (K.KeyQ ? 1 : 0);
     }
     boost = K.ShiftLeft || K.ShiftRight || (CFG.ctl === 2 && mBoost) ? 1 : 0;
-    if (tn) { thr = 1; boost = tn > 1 ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
+    if (tn || tBoost) { thr = 1; boost = tn > 1 || tBoost ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
     if (steer && !locked) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
     gpFire = 0; gpBoost = 0; if (!xr) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
