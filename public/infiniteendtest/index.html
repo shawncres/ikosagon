@@ -178,12 +178,21 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #i { position: absolute; top: 1em; left: 1.2em; margin: 0; font: .76em/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; text-shadow: 0 1px 4px #000; pointer-events: none; }
 #ver{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font:500 11px/1 system-ui,sans-serif;letter-spacing:.2em;color:rgba(170,215,240,.45);display:none;z-index:9;pointer-events:none}
 body.m #ver{display:block}
+/* v1.95.29: a tips ticker along the bottom of the start screen (CSS only, gone in flight) */
+#tick{position:fixed;left:0;right:0;bottom:0;height:calc(2.1em + env(safe-area-inset-bottom));overflow:hidden;z-index:3;display:none;pointer-events:none;background:#04050ab3;border-top:1px solid #35f2d626;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+body.m #tick,body.l #tick{display:block}
+#tick span{display:inline-block;white-space:nowrap;padding-left:100%;margin-top:.62em;font:500 .78em/1 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(170,215,240,.62);animation:tickA 90s linear infinite}
+#tick b{color:var(--a);font-weight:600;margin:0 .9em}
+@keyframes tickA{to{transform:translateX(-100%)}}
+body.m #ver{bottom:calc(2.6em + env(safe-area-inset-bottom))}
+@media (max-height: 30em) { #m { bottom: calc(2.1em + env(safe-area-inset-bottom)); } #opts button { padding: .26em 0 !important; } #opts #launch { padding: .32em 0 !important; } #col { padding-bottom: 1.2vh !important; } }
 body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
 </style>
 </head>
 <body class=l>
 <div id=ldsky></div>
 <div id=ver></div>
+<div id=tick><span id=tickT></span></div>
 <canvas id=c tabindex=0></canvas>
 <div id=hud><p id=gm></p><p id=sec></p><div id=thr><div id=tf></div></div><div id=cargo></div><p id=tip></p></div>
 <button id=fire>FIRE</button>
@@ -7067,7 +7076,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.28';
+const BUILD = 'v1.95.29';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7556,6 +7565,12 @@ function go() {
 $('ver').textContent = BUILD;
 function menu() { closePanel(); B.className = 'm'; if (document.pointerLockElement) document.exitPointerLock(); for (const k in K) K[k] = 0; mFire = 0; steer = 0; }
 $('launch').onclick = go;
+// v1.95.29: the ticker, with the keys as they are bound now (rebuilt when they change)
+let tickK = ''; setInterval(() => { try { if (!/^[ml]/.test(B.className)) return;
+  const k = (c, d) => { try { return KN(c).toUpperCase(); } catch (e) { return d; } }, pil = CFG.ctl === 2, tg = pil ? k('KeyE', 'E') : k('KeyT', 'T'), F = k('KeyF', 'F'), R = k('KeyR', 'R'), hy = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })();
+  const L = mob ? ['Jobs of the future', 'Hold the screen to fly, slide to steer, BOOST or a second finger to boost', 'Hold TGT to lock a target until you reach it', 'Near a world, passengers ask for rides: rush fares love hyperlight, the rest love the GravPath', 'Add to Home Screen: the game runs full screen', 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', 'The music that rules the universe: Ikosagon radio']
+    : ['Jobs of the future', `Skip tracks with two presses of ${R} (radio off, then on) · ] skips too`, `Tap ${tg} for the next target · hold ${tg} to lock it until you reach it`, 'Hold a target and the GravPath draws out to it: ride it to slipstream', `Near a world, passengers ask for rides: rush fares love hyperlight (${hy}), the rest love the GravPath`, 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', `${F} hails, docks and opens what you point at`, 'In menus: the wheel picks, left click accepts, right click closes', 'The music that rules the universe: Ikosagon radio'];
+  const t = L.join(' ◆ '); if (t === tickK) return; tickK = t; const e = $('tickT'); e.innerHTML = L.map((x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])).join('<b>◆</b>'); e.style.animationDuration = Math.round(t.length * .2) + 's'; } catch (e) {} }, 1000);
 // v1.95.14: phones get an Add to Home Screen row: from the home screen the game opens full screen, with no browser bars
 (() => { try {
   const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
