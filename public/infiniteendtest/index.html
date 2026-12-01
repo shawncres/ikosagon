@@ -2636,7 +2636,7 @@ const EV = [
 let ENC = null, trailPend = null;
 function eventPanel() {
   const R = mulberry32(SYS.salt ^ 0xE7E), e = EV[R() * EV.length | 0], f = (s) => s.replace('{p}', SYS.locs[SYS.loc].name).replace('{s}', SYS.name);
-  panel('Encounter', SYS.locs[SYS.loc].name + ' · ' + FAC[SYS.fac][0], [{ name: 'Contact', desc: f(e[0]) }].concat(e[1].map((o) => ({ name: o[0], desc: '', run: () => { gain(o[2]); panel('Encounter', SYS.locs[SYS.loc].name, [{ name: o[0], desc: f(o[1]) }, { name: 'Carry on', desc: '', run: () => {} }], 'Press a number · J to close'); } }))), 'Press a number to choose');
+  panel('Encounter', SYS.locs[SYS.loc].name + ' · ' + FAC[SYS.fac][0], [{ name: 'Contact', desc: f(e[0]) }].concat(e[1].map((o) => ({ name: o[0], desc: '', run: () => { gain(o[2]); panel('Encounter', SYS.locs[SYS.loc].name, [{ name: o[0], desc: f(o[1]) }, { name: 'Carry on', desc: '', run: () => {} }], 'Press a number · right click to close'); } }))), 'Press a number to choose');
 }
 function encTick(dt) {
   if (trailPend && flying() && !jpOpen && !jumpTo) {
@@ -2644,7 +2644,7 @@ function encTick(dt) {
     const d = Math.hypot(bcn[0] - px, bcn[1] - py, bcn[2] - pz);
     if (trailPend.t > 5 && d < 1100) {
       const i = trailPend.i; trailPend = null;
-      panel('The trail', `Part ${i + 1} of 6 · ${SYS.locs[SYS.loc].name}`, [{ name: 'Found', desc: LORE[i] }, { name: i < 5 ? 'Next' : 'Done', desc: i < 5 ? `It points on, to ${trail()[i + 1].pl} in ${trail()[i + 1].sy}.` : 'There is nothing further to follow. The rest is yours.' }], 'J to close');
+      panel('The trail', `Part ${i + 1} of 6 · ${SYS.locs[SYS.loc].name}`, [{ name: 'Found', desc: LORE[i] }, { name: i < 5 ? 'Next' : 'Done', desc: i < 5 ? `It points on, to ${trail()[i + 1].pl} in ${trail()[i + 1].sy}.` : 'There is nothing further to follow. The rest is yours.' }], 'Right click to close');
     }
   }
   if (!ENC || ENC.open || !flying() || SYS.atm || jumpTo || jpOpen) return;
@@ -2672,11 +2672,11 @@ function boardPanel() {
   for (let k = 0; k < 3; k++) { const j = mkJob(R, k); if (r.took[j.id]) continue; list.push({ name: j.title, kind: `${j.pay} cr · ${FAC[j.fac][0]}`, desc: j.text, run: () => { if (r.jobs.length >= 3) return tip('Three contracts is all your log will hold', 4000); r.took[j.id] = 1; r.jobs.push(j); save(); tip('Contract taken: ' + j.title, 4000); navAuto = 1; } }); }
   if (!list.length) list.push({ name: 'The board is empty', desc: 'New work is posted every day.' });
   for (const j of r.jobs) list.push({ name: 'Active · ' + j.title, kind: `${j.pay} cr`, desc: j.text });
-  panel('Contract board', `${SYS.locs[SYS.loc].name} · ${FAC[SYS.fac][0]} (${repName(r.rep[SYS.fac])})`, list, 'Press a number to accept · J to close');
+  panel('Contract board', `${SYS.locs[SYS.loc].name} · ${FAC[SYS.fac][0]} (${repName(r.rep[SYS.fac])})`, list, 'Press a number to accept · right click to close');
 }
 function outfitPanel() {
   const r = rp();
-  panel('Outfitter', `You hold ${ST.credits} credits`, UPS.map(([k, n, d]) => { const lv = upLv(k), cost = 300 * 3 ** lv; return lv >= 3 ? { name: n + ' III', kind: 'fitted', desc: d } : { name: `${n} ${'I'.repeat(lv + 1)}`, kind: cost + ' cr', desc: d + (ST.credits < cost ? ' · not enough credits' : ''), run: ST.credits >= cost ? () => { ST.credits -= cost; r.up[k] = lv + 1; save(); showCargo(); tip(n + ' fitted', 4000); outfitPanel(); } : undefined }; }), 'Press a number to buy · J to close');
+  panel('Outfitter', `You hold ${ST.credits} credits`, UPS.map(([k, n, d]) => { const lv = upLv(k), cost = 300 * 3 ** lv; return lv >= 3 ? { name: n + ' III', kind: 'fitted', desc: d } : { name: `${n} ${'I'.repeat(lv + 1)}`, kind: cost + ' cr', desc: d + (ST.credits < cost ? ' · not enough credits' : ''), run: ST.credits >= cost ? () => { ST.credits -= cost; r.up[k] = lv + 1; save(); showCargo(); tip(n + ' fitted', 4000); outfitPanel(); } : undefined }; }), 'Press a number to buy · right click to close');
 }
 const rpgTrade = () => [{ name: 'Crew quarters', kind: `${Object.keys(rp().crew || {}).length}/3 aboard`, desc: 'Hire an engineer, a gunner, a navigator', run: crewPanel }, { name: 'Market', kind: `${holdN()}/${holdMax()} in the hold`, desc: 'Buy and sell trade goods. Prices follow what each place makes and lacks.', run: () => { closePanel(); invShow('market'); } }, { name: 'Contract board', kind: `${rp().jobs.length}/3 active`, desc: 'Deliveries, mineral orders, surveys, salvage, messages', run: boardPanel }, { name: 'Outfitter', kind: 'ship fittings', desc: 'Engine, plating, scanner, refinery', run: outfitPanel }];
 function journalPanel() {
@@ -2691,19 +2691,19 @@ function journalPanel() {
   list.push({ name: 'The Infinite End', kind: 'why you are out here', desc: 'The outer gates went quiet three centuries ago. The Survey calls it the Silence. You hold a pathfinder licence to go past the last reliable lane and bring the charts home. The Combine pays for them. The Lantern Order says the old rites still open a door. The kettle at the end of the trail was warm.' });
   { const arcs = Object.values(cast()).filter((c) => c.arc && !c.dead); if (arcs.length) list.push({ name: 'Oaths', kind: arcs.length + ' open', desc: arcs.slice(0, 4).map((c) => `${c.n} · ${c.arc.id} ${c.arc.done ? 'kept' : 'step ' + (c.arc.step + 1)}`).join(' · ') }); }
   { const gone = (ST.deadNames || []).slice(-4); if (gone.length) list.push({ name: 'The dead', kind: 'they do not return', desc: gone.join(' · ') }); }
-  panel('Journal', SYS.locs[SYS.loc].name, list, 'Press a contract\'s number to abandon it · B or J to close');
+  panel('Journal', SYS.locs[SYS.loc].name, list, 'Press a contract\'s number to abandon it · B or right click to close');
 }
 const RUM = ['They say the {k} here is worth the trip.', 'Traders pay better where the {e} runs short. Not here.', 'Watch the big ships: they keep to their lanes and expect you to keep to yours.', 'If your hull is singing, the outfitter sells plating. Mine saved me twice.'];
 function hailPanel(a) {
   const r = rp(), f = a.fac, list = [{ name: `${ROLE[a.role]} ${a.name}`, kind: FAC[f][0], desc: `"${call()}, ${a.name}, ${r.rep[f] >= 25 ? 'reading you five by five. Good to hear a friendly voice. Go ahead.' : r.rep[f] <= -8 ? 'receiving. Keep it brief.' : 'receiving, go ahead.'}"` }];
   const msg = r.jobs.find((j) => j.ty === 4 && !j.stage && isHere(jobDest(j)));
   if (msg) list.push({ name: 'Pass on the message', desc: 'They read it twice, and nod.', run: () => jobDone(msg) });
-  list.push({ name: 'Ask for news', desc: '', run: () => { const R = mulberry32((a.seed * 1e9) | 0), t = r.trail < 6 && R() < .5 ? `"Odd signal out at ${trail()[r.trail].pl}, ${trail()[r.trail].sy}. Not ours."` : '"' + RUM[R() * RUM.length | 0].replace('{k}', SYS.locs[R() * SYS.locs.length | 0].name).replace('{e}', SYS.econ) + '"'; if (!a.told) { a.told = 1; gain({ xp: 5 }); } panel('Hail', a.name, [{ name: a.name, desc: t }], 'J to close'); } });
+  list.push({ name: 'Ask for news', desc: '', run: () => { const R = mulberry32((a.seed * 1e9) | 0), t = r.trail < 6 && R() < .5 ? `"Odd signal out at ${trail()[r.trail].pl}, ${trail()[r.trail].sy}. Not ours."` : '"' + RUM[R() * RUM.length | 0].replace('{k}', SYS.locs[R() * SYS.locs.length | 0].name).replace('{e}', SYS.econ) + '"'; if (!a.told) { a.told = 1; gain({ xp: 5 }); } panel('Hail', a.name, [{ name: a.name, desc: t }], 'Right click to close'); } });
   let v = 0; for (let i = 1; i < 6; i++) v += cargo[i] * TVAL[i]; v = Math.round(v * .85);
   if (a.role < 2 && v) list.push({ name: 'Sell them your ore', kind: v + ' cr', desc: 'A little under the trader\'s rate, but they are right here.', run: () => { ST.credits += v; cargo.fill(0); showCargo(); save(); tip(`Sold · +${v} credits`, 4000); } });
-  if (a.role < 2 && !a.px) list.push({ name: 'Ask what is selling elsewhere', desc: '', run: () => { a.px = 1; const li = (SYS.loc + 1 + (a.i % Math.max(1, SYS.locs.length - 1))) % SYS.locs.length, P = GOODS.map((_, q) => priceAt(SYS, li, q)), pm = r.px || (r.px = {}), best = P.map((p, q) => [p / GOODS[q][1], q]).sort((x, y) => y[0] - x[0])[0][1]; pm[SYS.id + ':' + li] = { n: SYS.locs[li].name, p: P, t: Date.now() }; save(); panel('Hail', a.name, [{ name: a.name, desc: `"Just came from ${SYS.locs[li].name}. ${GOODS[best][0]} was fetching ${P[best]} there. I have put their board in your ledger."` }], 'J to close'); } });
-  if (!a.asked && r.jobs.length < 3) list.push({ name: 'Ask for work', desc: '', run: () => { a.asked = 1; const j = mkJob(mulberry32((a.seed * 7e8) | 0), 'h' + a.i); r.jobs.push(j); save(); navAuto = 1; panel('Hail', a.name, [{ name: j.title, kind: j.pay + ' cr', desc: '"As it happens, yes." ' + j.text }], 'J to close'); } });
-  panel('Hail', `${SYS.locs[SYS.loc].name} · ${(Math.hypot(a.x - px, a.y - py, a.z - pz)) | 0} m`, list, 'Press a number · J to close');
+  if (a.role < 2 && !a.px) list.push({ name: 'Ask what is selling elsewhere', desc: '', run: () => { a.px = 1; const li = (SYS.loc + 1 + (a.i % Math.max(1, SYS.locs.length - 1))) % SYS.locs.length, P = GOODS.map((_, q) => priceAt(SYS, li, q)), pm = r.px || (r.px = {}), best = P.map((p, q) => [p / GOODS[q][1], q]).sort((x, y) => y[0] - x[0])[0][1]; pm[SYS.id + ':' + li] = { n: SYS.locs[li].name, p: P, t: Date.now() }; save(); panel('Hail', a.name, [{ name: a.name, desc: `"Just came from ${SYS.locs[li].name}. ${GOODS[best][0]} was fetching ${P[best]} there. I have put their board in your ledger."` }], 'Right click to close'); } });
+  if (!a.asked && r.jobs.length < 3) list.push({ name: 'Ask for work', desc: '', run: () => { a.asked = 1; const j = mkJob(mulberry32((a.seed * 7e8) | 0), 'h' + a.i); r.jobs.push(j); save(); navAuto = 1; panel('Hail', a.name, [{ name: j.title, kind: j.pay + ' cr', desc: '"As it happens, yes." ' + j.text }], 'Right click to close'); } });
+  panel('Hail', `${SYS.locs[SYS.loc].name} · ${(Math.hypot(a.x - px, a.y - py, a.z - pz)) | 0} m`, list, 'Press a number · right click to close');
 }
 
 // ---- traffic: every ship has somewhere to be. Haulers run between the gate and the dock, miners work a field and
@@ -3524,13 +3524,13 @@ function marketPanel() {
   const pxm = r.px || (r.px = {}); pxm[mkey()] = { n: SYS.locs[SYS.loc].name, p: P, t: Date.now() }; const ks = Object.keys(pxm); if (ks.length > 14) delete pxm[ks.sort((a, b) => pxm[a].t - pxm[b].t)[0]];
   save();
   const ev = mktEvent(SYS);
-  panel('Market', `${SYS.econ} · ${ev[1] ? 'shortage of' : 'glut of'} ${GOODS[ev[0]][0]} across ${SYS.name} today · ${ST.credits} cr · hold ${holdN()}/${holdMax()}`, GOODS.map(([n], g) => ({ name: n, kind: `${P[g]} cr · you hold ${h[g] || 0}`, desc: (e[0].includes(g) || kd[0].includes(g) ? 'Made here: cheap. ' : e[1].includes(g) || kd[1].includes(g) ? 'Wanted here: sells high. ' : '') + (r.cost && r.cost[g] && h[g] ? `You paid about ${Math.round(r.cost[g])} each.` : ''), run: () => goodPanel(g) })), 'Press a number for a good · J to close');
+  panel('Market', `${SYS.econ} · ${ev[1] ? 'shortage of' : 'glut of'} ${GOODS[ev[0]][0]} across ${SYS.name} today · ${ST.credits} cr · hold ${holdN()}/${holdMax()}`, GOODS.map(([n], g) => ({ name: n, kind: `${P[g]} cr · you hold ${h[g] || 0}`, desc: (e[0].includes(g) || kd[0].includes(g) ? 'Made here: cheap. ' : e[1].includes(g) || kd[1].includes(g) ? 'Wanted here: sells high. ' : '') + (r.cost && r.cost[g] && h[g] ? `You paid about ${Math.round(r.cost[g])} each.` : ''), run: () => goodPanel(g) })), 'Press a number for a good · right click to close');
 }
 function goodPanel(g) {
   const r = rp(), h = r.hold || (r.hold = {}), c = r.cost || (r.cost = {}), p = priceAt(SYS, SYS.loc, g), sell = Math.round(p * .92), have = h[g] || 0, room = roomFor(IT['g' + g]), key = mkey();
   const buy = (n) => () => { n = Math.min(n, room, Math.floor(ST.credits / p)); if (n < 1) return tip(room < 1 ? 'The hold is full' : 'Not enough credits', 3000); c[g] = ((c[g] || 0) * have + p * n) / (have + n); h[g] = have + n; ST.credits -= p * n; stock(key, g, -n); save(); showCargo(); goodPanel(g); };
   const sel = (n) => () => { n = Math.min(n, have); if (n < 1) return; const pr = Math.round((sell - (c[g] || sell)) * n); h[g] = have - n; ST.credits += sell * n; stock(key, g, n); gain({ xp: Math.max(1, Math.round(pr / 12)), rep: pr > 60 ? 1 : 0 }); tip(`Sold ${n} ${GOODS[g][0]} · ${pr >= 0 ? 'profit' : 'loss'} ${Math.abs(pr)} credits`, 4000); goodPanel(g); };
-  panel(GOODS[g][0], `${p} to buy · ${sell} to sell · you hold ${have} · ${ST.credits} credits · room for ${room}`, [{ name: 'Buy 1', kind: p + ' cr', run: buy(1) }, { name: 'Buy 5', kind: p * 5 + ' cr', run: buy(5) }, { name: 'Fill the hold', kind: '', run: buy(999) }, { name: 'Sell 1', kind: sell + ' cr', run: have ? sel(1) : undefined }, { name: 'Sell all', kind: sell * have + ' cr', run: have ? sel(999) : undefined }, { name: 'Back to the market', kind: '', run: marketPanel }], 'Press a number · J to close');
+  panel(GOODS[g][0], `${p} to buy · ${sell} to sell · you hold ${have} · ${ST.credits} credits · room for ${room}`, [{ name: 'Buy 1', kind: p + ' cr', run: buy(1) }, { name: 'Buy 5', kind: p * 5 + ' cr', run: buy(5) }, { name: 'Fill the hold', kind: '', run: buy(999) }, { name: 'Sell 1', kind: sell + ' cr', run: have ? sel(1) : undefined }, { name: 'Sell all', kind: sell * have + ' cr', run: have ? sel(999) : undefined }, { name: 'Back to the market', kind: '', run: marketPanel }], 'Press a number · right click to close');
 }
 
 // ---- the hold: one slot grid for ore, trade goods and ship supplies. Each slot takes one kind, stacked to a limit. ----
@@ -3783,17 +3783,17 @@ function hailThing(c, d) {
     const k = +c.id[1], p = SYS.planets[k], loc = SYS.locs.findIndex((l) => l.atm === k + 1), P = loc >= 0 ? GOODS.map((_, g) => [priceAt(SYS, loc, g) / GOODS[g][1], g]).sort((a, b) => a[0] - b[0]) : null;
     const list = [{ name: p.name + ' traffic', kind: p.type, desc: `"${p.orbit} AU out, ${p.moons} moons, ${p.pop && p.pop !== 'none' ? p.pop : k ? 'survey crews only' : 'harvesters in the upper cloud'}. Hold us ahead at speed and your drive will bring you down."` }];
     if (P) list.push({ name: 'Ask what sells', desc: `"${GOODS[P[0][1]][0]} is cheap down here at ${priceAt(SYS, loc, P[0][1])}. We are short of ${GOODS[P[7][1]][0]}: ${priceAt(SYS, loc, P[7][1])} a unit."`, run: () => once('pp' + k, { xp: 5 }) });
-    if (rp().jobs.length < 3 && !hailed[mkey() + 'pj' + k]) list.push({ name: 'Ask for work', desc: '', run: () => { hailed[mkey() + 'pj' + k] = 1; const j = mkJob(mulberry32(SYS.salt ^ (k * 7717 + 3)), 'p' + k); rp().jobs.push(j); save(); navAuto = 1; panel(p.name, 'Traffic control', [{ name: j.title, kind: j.pay + ' cr', desc: j.text }], 'J to close'); } });
-    return panel('Hail', p.name, list, 'Press a number · J to close');
+    if (rp().jobs.length < 3 && !hailed[mkey() + 'pj' + k]) list.push({ name: 'Ask for work', desc: '', run: () => { hailed[mkey() + 'pj' + k] = 1; const j = mkJob(mulberry32(SYS.salt ^ (k * 7717 + 3)), 'p' + k); rp().jobs.push(j); save(); navAuto = 1; panel(p.name, 'Traffic control', [{ name: j.title, kind: j.pay + ' cr', desc: j.text }], 'Right click to close'); } });
+    return panel('Hail', p.name, list, 'Press a number · right click to close');
   }
-  if (c.kind === 'life') { const L = LIFEN[c.li]; return panel('Contact', here, [{ name: L[0][0] + L[0].slice(1).toLowerCase(), desc: L[3] }, { name: 'Hold still and listen', desc: 'The sound goes through the hull and through you. Something in the ship settles.', run: () => once('lf' + c.li, { xp: 12, hull: 6 }) }, { name: 'Answer with a scanner ping', desc: 'It answers in kind, and sheds a little bright dust as it turns away.', run: () => once('lp' + c.li, { xp: 8, min: [3, 1] }) }], 'Press a number · J to close'); }
-  if (c.kind === 'station') { if (d < 3500) { comm(`${call()}, ${ctl()}, you are cleared to the outer berths. Services are open.`); return tradePanel(); } return panel('Station control', here, [{ name: ctl(), desc: `"${call()}, ${ctl()}, we read you at ${(d / 1000).toFixed(1)} kilometres. Close to within three and a half for berthing and services. Traffic is light."` }], 'J to close'); }
+  if (c.kind === 'life') { const L = LIFEN[c.li]; return panel('Contact', here, [{ name: L[0][0] + L[0].slice(1).toLowerCase(), desc: L[3] }, { name: 'Hold still and listen', desc: 'The sound goes through the hull and through you. Something in the ship settles.', run: () => once('lf' + c.li, { xp: 12, hull: 6 }) }, { name: 'Answer with a scanner ping', desc: 'It answers in kind, and sheds a little bright dust as it turns away.', run: () => once('lp' + c.li, { xp: 8, min: [3, 1] }) }], 'Press a number · right click to close'); }
+  if (c.kind === 'station') { if (d < 3500) { comm(`${call()}, ${ctl()}, you are cleared to the outer berths. Services are open.`); return tradePanel(); } return panel('Station control', here, [{ name: ctl(), desc: `"${call()}, ${ctl()}, we read you at ${(d / 1000).toFixed(1)} kilometres. Close to within three and a half for berthing and services. Traffic is light."` }], 'Right click to close'); }
   if (c.kind === 'settle') return tradePanel();
-  if (c.kind === 'gate') return panel('Gate authority', here, [{ name: 'Gate control', desc: `"You are ${(d / 1000).toFixed(1)} km out. ${reach(SYS.sec).length} routes open from here, ${SYS.locs.length - 1} local. No toll for ${rankName().toLowerCase()}s."` }, ST.credits >= 25 ? { name: 'Ask for a tow', kind: '25 cr', desc: 'A tug brings you in to the gate.', run: () => { ST.credits -= 25; px = 0; py = 30; pz = 760; vx = vy = vz = 0; showCargo(); save(); } } : { name: 'A tow costs 25 credits', desc: '' }], 'Press a number · J to close');
-  if (c.kind === 'rock') { const R = mulberry32((c.x * 13 + c.z * 7) | 0), t = 2 + (R() * 4 | 0); once('rk' + (c.x | 0), { xp: 6 }); return panel('Assay', 'Long-range spectrometer', [{ name: 'Composition', desc: `Strong ${TIERS[t]} lines, with ${TIERS[Math.max(1, t - 1)]} in the crust. ${(d / 1000).toFixed(1)} km. Break the shell and collect what comes out.` }], 'J to close'); }
-  if (c.kind === 'storm') return panel('Weather', here, [{ name: 'Automated buoy', desc: `"Ion cell, ${(STORM.r / 1000).toFixed(1)} km across. Strikes every few seconds inside. Capacitor harvesting is legal and inadvisable."` }], 'J to close');
-  if (c.kind === 'wreck') return panel('Wreck', here, [{ name: 'No answer', desc: 'A carrier tone and nothing else. The recorder will have the rest.' }], 'J to close');
-  once('sg', { xp: 3 }); panel('Signal', here, [{ name: 'It answers', desc: `Your hail comes back a half-second late, pitched down. ${(d / 1000).toFixed(1)} km. Whatever it is, it is listening.` }], 'J to close');
+  if (c.kind === 'gate') return panel('Gate authority', here, [{ name: 'Gate control', desc: `"You are ${(d / 1000).toFixed(1)} km out. ${reach(SYS.sec).length} routes open from here, ${SYS.locs.length - 1} local. No toll for ${rankName().toLowerCase()}s."` }, ST.credits >= 25 ? { name: 'Ask for a tow', kind: '25 cr', desc: 'A tug brings you in to the gate.', run: () => { ST.credits -= 25; px = 0; py = 30; pz = 760; vx = vy = vz = 0; showCargo(); save(); } } : { name: 'A tow costs 25 credits', desc: '' }], 'Press a number · right click to close');
+  if (c.kind === 'rock') { const R = mulberry32((c.x * 13 + c.z * 7) | 0), t = 2 + (R() * 4 | 0); once('rk' + (c.x | 0), { xp: 6 }); return panel('Assay', 'Long-range spectrometer', [{ name: 'Composition', desc: `Strong ${TIERS[t]} lines, with ${TIERS[Math.max(1, t - 1)]} in the crust. ${(d / 1000).toFixed(1)} km. Break the shell and collect what comes out.` }], 'Right click to close'); }
+  if (c.kind === 'storm') return panel('Weather', here, [{ name: 'Automated buoy', desc: `"Ion cell, ${(STORM.r / 1000).toFixed(1)} km across. Strikes every few seconds inside. Capacitor harvesting is legal and inadvisable."` }], 'Right click to close');
+  if (c.kind === 'wreck') return panel('Wreck', here, [{ name: 'No answer', desc: 'A carrier tone and nothing else. The recorder will have the rest.' }], 'Right click to close');
+  once('sg', { xp: 3 }); panel('Signal', here, [{ name: 'It answers', desc: `Your hail comes back a half-second late, pitched down. ${(d / 1000).toFixed(1)} km. Whatever it is, it is listening.` }], 'Right click to close');
 }
 
 // ---- the star map grows as you travel: every system you have entered, the routes between them, and where the unknown begins ----
@@ -4115,7 +4115,7 @@ const CNAME = Array.from({ length: 24 }, (_, i) => personName(mulberry32(0xC4E3 
 const crew = (k) => !!(ST.rp && ST.rp.crew && ST.rp.crew[k]);
 function crewPanel() {
   const r = rp(), cw = r.crew || (r.crew = {}), R = mulberry32(SYS.salt ^ 0xC2E7);
-  panel('Crew quarters', `${SYS.locs[SYS.loc].name} · ${ST.credits} credits`, Object.keys(CREW).map((k) => { const [role, cost, d] = CREW[k], nm = CNAME[R() * CNAME.length | 0]; return cw[k] ? { name: `${cw[k]} · ${role}`, kind: 'aboard', desc: d } : { name: `${nm} · ${role}`, kind: cost + ' cr', desc: d + (ST.credits < cost ? ' · not enough credits' : ''), run: ST.credits >= cost ? () => { ST.credits -= cost; cw[k] = nm; save(); showCargo(); tip(`${nm} has come aboard as your ${role.toLowerCase()}`, 5000); crewPanel(); } : undefined }; }), 'Press a number to hire · J to close');
+  panel('Crew quarters', `${SYS.locs[SYS.loc].name} · ${ST.credits} credits`, Object.keys(CREW).map((k) => { const [role, cost, d] = CREW[k], nm = CNAME[R() * CNAME.length | 0]; return cw[k] ? { name: `${cw[k]} · ${role}`, kind: 'aboard', desc: d } : { name: `${nm} · ${role}`, kind: cost + ' cr', desc: d + (ST.credits < cost ? ' · not enough credits' : ''), run: ST.credits >= cost ? () => { ST.credits -= cost; cw[k] = nm; save(); showCargo(); tip(`${nm} has come aboard as your ${role.toLowerCase()}`, 5000); crewPanel(); } : undefined }; }), 'Press a number to hire · right click to close');
 }
 
 // ---- the ship's log: come to rest close to something and it has a story to tell, once per thing per place ----
@@ -4144,7 +4144,7 @@ function lingerTick(dt) {
   const list = [{ name: 'Ship\'s log', desc: text }];
   if (lead) { const s = mkSys(sysIdAt(lead[0], lead[1], lead[2])); list.push({ name: 'Follow it up', kind: s.name, desc: `Something about it points toward ${s.name}. Plot a course there.`, run: () => { rp().course = lead.slice(); routeK = ''; navT = 0; save(); tip('Course plotted: ' + s.name, 4000); } }); }
   list.push({ name: 'Carry on', desc: '', run: () => {} });
-  panel('Observation', `${SYS.locs[SYS.loc].name} · beside the ${best.name.toLowerCase()}`, list, 'Press a number · J to close');
+  panel('Observation', `${SYS.locs[SYS.loc].name} · beside the ${best.name.toLowerCase()}`, list, 'Press a number · right click to close');
 }
 
 // ---- damage to other ships: shields first, then hull; they answer, run or die accordingly ----
@@ -4937,7 +4937,7 @@ priceAt = function (s, loc, g) {
 const tradePanel0 = tradePanel;
 tradePanel = function () {
   const rep = (rp().rep && rp().rep[SYS.fac]) || 0;
-  if (rep <= -40) return panel('Berth refused', FAC[SYS.fac][0], [{ name: 'They will not have you', desc: 'Your name is posted here. Another faction will still sell to you, or you can earn this one back.' }], xr ? 'B to close' : 'J to close');
+  if (rep <= -40) return panel('Berth refused', FAC[SYS.fac][0], [{ name: 'They will not have you', desc: 'Your name is posted here. Another faction will still sell to you, or you can earn this one back.' }], xr ? 'B to close' : 'Right click to close');
   return tradePanel0();
 };
 
@@ -4956,7 +4956,7 @@ function outfitPanel() {
     const ore = ORECOST[lv], have = cargo[ore[0]] || 0;
     if (have < ore[1] || ST.credits >= 300 * 3 ** lv) return null;
     return { name: `Fit ${n} with ${TIERS[ore[0]]}`, kind: `${ore[1]} held`, desc: 'Credits are short. The hold covers it.', run: () => { cargo[ore[0]] -= ore[1]; r.up[k] = lv + 1; save(); showCargo(); tip(n + ' fitted from the hold', 4000); outfitPanel(); } };
-  }).filter(Boolean)), xr ? 'A to select · B to close' : 'Press a number · J to close');
+  }).filter(Boolean)), xr ? 'A to select · B to close' : 'Press a number · right click to close');
 }
 
 EV.push(
@@ -4972,7 +4972,7 @@ function eventPanel() {
   if ((SYS.danger || 0) >= 3) pool = EV.filter((e, i) => i >= EV.length - 3 || i % 2 === 1);
   else if (rep >= 25) pool = EV.filter((e, i) => i < 8 || i === EV.length - 2);
   const e = pool[R() * pool.length | 0];
-  panel('Encounter', SYS.locs[SYS.loc].name + ' · ' + FAC[SYS.fac][0], [{ name: 'Contact', desc: f(e[0]) }].concat(e[1].map((o) => ({ name: o[0], desc: '', run: () => { gain(o[2]); panel('Encounter', SYS.locs[SYS.loc].name, [{ name: o[0], desc: f(o[1]) }, { name: 'Carry on', desc: '', run: () => {} }], xr ? 'A to select · B to close' : 'Press a number · J to close'); } }))), xr ? 'A to select · B to close' : 'Press a number to choose');
+  panel('Encounter', SYS.locs[SYS.loc].name + ' · ' + FAC[SYS.fac][0], [{ name: 'Contact', desc: f(e[0]) }].concat(e[1].map((o) => ({ name: o[0], desc: '', run: () => { gain(o[2]); panel('Encounter', SYS.locs[SYS.loc].name, [{ name: o[0], desc: f(o[1]) }, { name: 'Carry on', desc: '', run: () => {} }], xr ? 'A to select · B to close' : 'Press a number · right click to close'); } }))), xr ? 'A to select · B to close' : 'Press a number to choose');
 }
 
 const KITN = ['MC', 'LANTERN', 'HAULER', 'SURVEY'];
@@ -6760,7 +6760,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.4';
+const BUILD = 'v1.95.5';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7081,10 +7081,11 @@ let items = [], jpOpen = 0, jumpTo = null, jumpT = 0, jumped = 0, gateIn = 0;
 let panelCap = 0, panelGot = null;
 function panel(title, sub, list, foot) { if (panelCap) { panelGot = { title, sub, list }; return; } evLog('Panel · ' + title);
   if (xr && !jpOpen) xrBuzz(.45, 50);   // a short buzz on the Touch Plus, so a panel is not missed
-  if (!list.some((d) => d.run)) foot = xr ? 'B to close' : 'Click, or press J, to close'; else if (xr && foot && /number|press/i.test(foot)) foot = 'Right stick to choose · A to select · B to close';
+  if (!list.some((d) => d.run)) foot = xr ? 'B to close' : 'Right click to close'; else if (xr && foot && /number|press/i.test(foot)) foot = 'Right stick to choose · A to select · B to close';
+  if (!xr && list.some((d) => d.run)) foot = 'Wheel to choose · click to accept · right click to close · number keys work too';   // v1.95.5: the same mouse rule in every panel
   items = list; psel = Math.max(0, list.findIndex((d) => d.run)); $('jh').textContent = title; $('jc').textContent = sub; $('jk').textContent = foot;
   $('jl').innerHTML = list.map((d, i) => `<li data-i=${i} class="${d.far ? 'far ' : ''}${d.run ? '' : 'ro'}"><b>${d.name}</b><i>${d.kind || ''}</i><span>${d.desc || ''}</span></li>`).join('');
-  $('jp').className = 'on'; jpOpen = 1;
+  $('jp').className = 'on'; jpOpen = 1; jpHi();
 }
 const closePanel = () => { $('jp').className = ''; jpOpen = 0; };
 const pick = (i) => { const d = items[i]; if (d && d.run) { closePanel(); d.run(); } };
@@ -7096,7 +7097,7 @@ function gatePanel() {
   const list = [], home = SYS.loc === 0;
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
   if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id]; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
-  panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · J to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · J to close`);
+  panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
 function tradePanel() {
   let v = 0; for (let i = 1; i < 6; i++) v += cargo[i] * TVAL[i];
@@ -7107,7 +7108,7 @@ function tradePanel() {
   if (typeof v122Berth === 'function') v122Berth(list);
   list.push(ST.courier ? { name: 'You are carrying a case', kind: ST.courier.name, desc: `${ST.courier.pay} credits on delivery` } : { name: 'Carry a sealed case', kind: to.name, desc: `${pay} credits when it arrives. No hurry.`, run: () => { ST.courier = { sec: SYS.sec, loc: to.i, name: to.name, pay }; save(); tip(`Case aboard for ${to.name}`, 4000); } });
   list.push(...rpgTrade());
-  panel('Trader', `A quiet word off ${SYS.locs[SYS.loc].name} · you hold ${ST.credits} credits`, list, 'Press a number · J to close');
+  panel('Trader', `A quiet word off ${SYS.locs[SYS.loc].name} · you hold ${ST.credits} credits`, list, 'Press a number · right click to close');
 }
 function logPanel() {
   const vs = Object.values(ST.visited), list = [{ name: 'Here', kind: SYS.locs[SYS.loc].kind, desc: taskText(mission()) }];
@@ -7116,10 +7117,18 @@ function logPanel() {
   list.push({ name: 'Hold', kind: `${ST.credits} credits`, desc: [5, 4, 3, 2, 1].map((i) => `${cargo[i]} ${TIERS[i]}`).join(' · ') });
   list.push({ name: SYS.name, kind: `${ST.visited[SYS.id].locs.length}/${SYS.locs.length} places`, desc: SYS.locs.map((l) => (ST.visited[SYS.id].locs.includes(l.i) ? '● ' : '○ ') + l.name).join('   ') });
   list.push({ name: 'Systems visited', kind: String(vs.length), desc: vs.slice(-8).map((s) => s.name + (s.charted ? ' ✓' : '')).join(' · ') });
-  panel('Log', `${Object.keys(ST.found).length} discoveries · ${ST.dead.length} rocks broken`, list, 'L or J to close');
+  panel('Log', `${Object.keys(ST.found).length} discoveries · ${ST.dead.length} rocks broken`, list, 'L or right click to close');
 }
 function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
 $('jl').onclick = (e) => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i); };
+// v1.95.5: panels on the mouse: the wheel moves the highlight, a click accepts (the row under the pointer, else the highlighted one), a right click closes
+function jpHi() { try { const L = $('jl').children; for (let i = 0; i < L.length; i++) L[i].classList.toggle('cur', i === psel); if (L[psel]) L[psel].scrollIntoView({ block: 'nearest' }); } catch {} }
+$('jl').addEventListener('mouseover', (e) => { const li = e.target.closest && e.target.closest('li'); if (li && items[+li.dataset.i] && items[+li.dataset.i].run) { psel = +li.dataset.i; jpHi(); } });
+addEventListener('wheel', (e) => { if (!jpOpen || xr || !items.length) return; e.stopImmediatePropagation(); const d = e.deltaY > 0 ? 1 : -1; let i = psel; for (let n = 0; n < items.length; n++) { i = (i + d + items.length) % items.length; if (items[i].run) break; } psel = i; jpHi(); }, { capture: true, passive: true });
+addEventListener('mousedown', (e) => { if (!jpOpen || xr) return; const li = e.target.closest && e.target.closest('#jl li');
+  if (e.button === 2) { e.preventDefault(); e.stopImmediatePropagation(); closePanel(); return; }
+  if (e.button === 0 && !li && !(e.target.closest && e.target.closest('#jb'))) { e.preventDefault(); e.stopImmediatePropagation(); if (items.some((d) => d.run)) pick(psel); else closePanel(); } }, true);
+addEventListener('contextmenu', (e) => { if (jpOpen) e.preventDefault(); }, true);
 $('jb').onclick = () => jpOpen ? closePanel() : gatePanel();
 
 addEventListener('keydown', (e) => {
