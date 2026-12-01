@@ -3376,8 +3376,16 @@ function hudDraw(k) { if (hudOp <= .01 && !(xr && jpOpen)) return;   // v1.37: H
       if (c.id !== tgtPrev) { tgtPrev = c.id; tgtT = tm; }   // v1.56: a fresh lock pulses in; the box frames the target's real size; hostiles in red
       const hos = !!(c.npc && (c.npc === atkBy && tm - atkT < 25 || c.npc.role === 5 && !c.npc.fled)), dist = Math.hypot(dx, dy, dz) || 1;
       const ang = c.kind === 'planet' ? (SYS.pl[+c.id[1] * 4 + 3] || 0) : c.npc ? (c.npc.size || 20) * 1.4 / dist : 0, pul = 1 + .9 * Math.max(0, 1 - (tm - tgtT) / .35);
-      const bs = ic ? .045 * hs2 : Math.max(.042 * hs2, Math.min(.5 * hs2, ang * HZ * 1.15)) * pul, u0 = (hos ? .5 : 0) + (ic ? .25 : 0);
-      gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, hx0, hy0, bs, bs); gl.uniform4f(P.u.uZ, HZ, rot, Math.min(1, .7 + .5 * hudOp + .45 * Math.min(1, (veil || 0) * 1.6)), 0); gl.uniform4f(P.u.uUV, u0, 0, u0 + .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const hp2 = hos && !ic ? 1.3 + .08 * Math.sin(tm * 6) : 1;   // v1.95.35: a hostile on screen gets a bigger, brighter, gently pulsing box
+      const bs = ic ? .045 * hs2 : Math.max(.042 * hs2, Math.min(.5 * hs2, ang * HZ * 1.15)) * pul * hp2, u0 = (hos ? .5 : 0) + (ic ? .25 : 0);
+      gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, hx0, hy0, bs, bs); gl.uniform4f(P.u.uZ, HZ, rot, hos && !ic ? 1 : Math.min(1, .7 + .5 * hudOp + .45 * Math.min(1, (veil || 0) * 1.6)), 0); gl.uniform4f(P.u.uUV, u0, 0, u0 + .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // v1.95.35: the lead pip: where to aim for this weapon's shots to meet the target (target and ship motion, projectile speed)
+      if (c.npc && !ic && wpn !== 4 && WSH[wpn] && (hos || tm - lastFire < 3)) { const a = c.npc, v0 = WSH[wpn][2], rng = v0 * WSH[wpn][3], rvx = (a.vx || 0) - vx, rvy = (a.vy || 0) - vy, rvz = (a.vz || 0) - vz;
+        const qa = rvx * rvx + rvy * rvy + rvz * rvz - v0 * v0, qb = 2 * (dx * rvx + dy * rvy + dz * rvz), qc = dx * dx + dy * dy + dz * dz; let t = -1;
+        if (Math.abs(qa) < 1e-6) t = qb < 0 ? -qc / qb : -1; else { const D = qb * qb - 4 * qa * qc; if (D >= 0) { const r = Math.sqrt(D), t1 = (-qb - r) / (2 * qa), t2 = (-qb + r) / (2 * qa); t = Math.min(t1 > 0 ? t1 : 1e9, t2 > 0 ? t2 : 1e9); if (t > 1e8) t = -1; } }
+        if (t > 0 && v0 * t < rng * 1.15) { const ax = dx + rvx * t, ay = dy + rvy * t, az = dz + rvz * t, lzA = -(ax * sFx + ay * sFy + az * sFz);
+          if (lzA < -1e-3) { const px2 = (ax * sRx + ay * sRy + az * sRz) / -lzA * -HZ, py2 = (ax * sUx + ay * sUy + az * sUz) / -lzA * -HZ;
+            if (Math.abs(px2) < .95 * hw && Math.abs(py2 - cy0) < .9 * hs2) { gl.uniform4f(P.u.uR, px2, py2, .04 * hs2, .04 * hs2); gl.uniform4f(P.u.uZ, HZ, .785, 1, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } } }
     }
   }
   if (atT > 0 && atK && atK !== navId) { const n = NAV.find((q) => q.id === atK); if (n) { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, lz = -(x * sFx + y * sFy + z * sFz);   // the lock closing in on a new target
@@ -7103,7 +7111,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.34';
+const BUILD = 'v1.95.35';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
