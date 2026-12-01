@@ -240,6 +240,8 @@ const $ = (id) => document.getElementById(id), cv = $('c'), B = document.body;
 const QS = new URLSearchParams(location.search), TEST = QS.has('test') || !!window.ES_TEST;
 const mob = matchMedia('(pointer:coarse)').matches;
 const keep = (k, v) => { try { localStorage[k] = v; } catch {} };
+// v1.95.38: the player's own tracks on the radio (kept in this browser only, never uploaded): mode 0 off, 1 mixed in, 2 only mine
+const MYT = []; let MYMODE = 1, myIdx = -1, myAlt = 0, myForce = 0; try { const v = localStorage.ieMyMode; if (v != null) MYMODE = +v || 0; } catch {}
 let LV = null;
 try { LV = localStorage.esLevel; } catch {}
 if (QS.has('lv')) LV = QS.get('lv');
@@ -3439,7 +3441,7 @@ function setUi() {
   const row = (k, name, val) => `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgb(var(--hcr) / .14);padding:7px 0"><span>${name}</span><button data-k="${k}" style="min-width:150px;padding:6px 14px;background:${rebind === k ? 'var(--hc)' : 'rgb(var(--hcr) / .06)'};color:${rebind === k ? '#000' : 'var(--hc)'};border:1px solid rgb(var(--hcr) / .5);font:inherit;cursor:pointer">${val}</button></div>`;
   const hd = (t) => `<h3 style="margin:26px 0 6px;font-weight:600;letter-spacing:.25em;font-size:13px;color:var(--hc);text-shadow:0 0 10px rgb(var(--hcr) / .45)">${t}</h3>`;
   setP.innerHTML = `<div style="max-width:720px;margin:auto"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-weight:300;letter-spacing:.3em;margin:0">SETTINGS</h2><button data-k="close" style="background:rgb(var(--hcr) / .08);border:1px solid var(--hc);color:var(--hc);padding:6px 18px;font:inherit;cursor:pointer">Done</button></div>`
-    + hd('DISPLAY') + row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', Math.round(CFG.op * 100) + '%') + row('size', 'HUD size', Math.round(CFG.size * 100) + '%') + row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + hd('LENS EFFECTS') + row('fxVisor', 'Curved visor (HUD wraps at the edges)', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass (tinted rim)', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing at the edges', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow and sun rays', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare from the sun', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off') + hd('RADIO') + row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('rord', 'Radio order', RDORD ? 'newest first' : 'shuffle') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'My playlist (streams now and then)', CFG.pl ? 'on' : 'off') + hd('VOLUME') + row('vEng', 'Engine and boost', pct(CFG.vEng)) + row('vCht', 'Radio chatter (pilots, traffic control)', pct(CFG.vCht)) + row('vRad', 'Music stream', pct(CFG.vRad)) + row('suno', 'Suno playlist page', 'open in a new tab')
+    + hd('DISPLAY') + row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', Math.round(CFG.op * 100) + '%') + row('size', 'HUD size', Math.round(CFG.size * 100) + '%') + row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + hd('LENS EFFECTS') + row('fxVisor', 'Curved visor (HUD wraps at the edges)', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass (tinted rim)', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing at the edges', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow and sun rays', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare from the sun', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off') + hd('RADIO') + row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('rord', 'Radio order', RDORD ? 'newest first' : 'shuffle') + row('mytrk', 'My tracks (stay on this device)', MYT.length ? MYT.length + ' · add more' : 'add') + (MYT.length ? row('mymode', 'Play my tracks', ['off', 'mixed in', 'only mine'][MYMODE]) + row('myclr', 'Clear my tracks', MYT.length + ' saved') : '') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'My playlist (streams now and then)', CFG.pl ? 'on' : 'off') + hd('VOLUME') + row('vEng', 'Engine and boost', pct(CFG.vEng)) + row('vCht', 'Radio chatter (pilots, traffic control)', pct(CFG.vCht)) + row('vRad', 'Music stream', pct(CFG.vRad)) + row('suno', 'Suno playlist page', 'open in a new tab')
     + hd('FLIGHT') + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]) + row('sens', 'Mouse sensitivity', Math.round(CFG.sens * 100) + '%') + row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('wipe', 'New universe', 'start fresh, with a confirmation')
     + hd('KEYS · click one, then press the new key') + ACTS.map(([k, n]) => row('key:' + k, n, rebind === 'key:' + k ? 'press a key…' : keyName(CFG.keys[k] || k))).join('') + row('reset', 'All keys', 'reset to defaults') + '</div>';
   if (isPWA()) {   // the store app is played in a headset: desktop-only settings step aside, and the VR ones join
@@ -4302,14 +4304,30 @@ function rdCount() { try { if (!rdNew || !DGT || !navigator.sendBeacon) return; 
   navigator.sendBeacon('/api/ie-plays', JSON.stringify({ song, build: 'test', ts: now })); } catch {} }
 // v1.95.37: the radio plays newest first by default: songs are added to the end of the list as they are made, so it walks the
 // list backwards from the latest, round and round. Settings > Radio order switches back to shuffle (own key ieRadOrd).
+const myDb = () => new Promise((res, rej) => { const r = indexedDB.open('ieMyRadio', 1); r.onupgradeneeded = () => r.result.createObjectStore('t', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function myLoad() { try { const d = await myDb(), q = d.transaction('t').objectStore('t').getAll(); q.onsuccess = () => { for (const x of q.result || []) MYT.push({ id: x.id, title: x.name, url: URL.createObjectURL(x.blob), mine: 1 }); try { setUi(); } catch (e) {} }; } catch (e) {} }
+async function myAdd(files) {
+  const ok = [...files].filter((f) => /audio|\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(f.type + ' ' + f.name) && f.size < 60e6).slice(0, Math.max(0, 8 - MYT.length));
+  if (!ok.length) { tip(MYT.length >= 8 ? 'Your radio holds 8 tracks: clear some first' : 'Pick an audio file (mp3, wav, m4a, ogg) under 60 MB', 4000); return; }
+  let d = null; try { d = await myDb(); } catch (e) {}
+  for (const f of ok) { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 7), name = f.name.replace(/\.[^.]+$/, '').slice(0, 40);
+    if (d) await new Promise((res) => { try { const tx = d.transaction('t', 'readwrite'); tx.objectStore('t').put({ id, name, blob: f, added: Date.now() }); tx.oncomplete = res; tx.onerror = res; } catch (e) { res(); } });
+    MYT.push({ id, title: name, url: URL.createObjectURL(f), mine: 1 }); }
+  if (!MYMODE) { MYMODE = 1; keep('ieMyMode', '1'); } myIdx = MYT.length - ok.length - 1;
+  tip(`${ok.length} track${ok.length > 1 ? 's' : ''} added to your radio · they stay on this device`, 4500); setUi();
+  if (CFG.radio && rdA) { myForce = 1; radioNext(0); }
+}
+async function myClear() { try { const d = await myDb(); d.transaction('t', 'readwrite').objectStore('t').clear(); } catch (e) {} for (const t of MYT) URL.revokeObjectURL(t.url); MYT.length = 0; myIdx = -1; setUi(); tip('Your tracks are cleared from this device', 2500); }
+myLoad();
 let RDORD = 1, rdQi = -1; try { if (localStorage.ieRadOrd === '0') RDORD = 0; } catch {}
 function radioNext(seek) {
-  radioLoad(); if (!rdList || !rdA) return;
-  let t;
-  if (RDORD) { const L = rdList.slice().reverse(); rdQi = (rdQi + 1) % L.length; t = L[rdQi]; if (L.length > 1 && t.url === rdLast) { rdQi = (rdQi + 1) % L.length; t = L[rdQi]; } }
+  radioLoad(); const mineOk = MYT.length && MYMODE; if ((!rdList && !mineOk) || !rdA) return;
+  let t; const useMine = mineOk && (myForce || MYMODE === 2 || !rdList || (myAlt = (myAlt + 1) % 2) === 0); myForce = 0;
+  if (useMine) { myIdx = (myIdx + 1) % MYT.length; t = MYT[myIdx]; seek = 0; }
+  else if (RDORD) { const L = rdList.slice().reverse(); rdQi = (rdQi + 1) % L.length; t = L[rdQi]; if (L.length > 1 && t.url === rdLast) { rdQi = (rdQi + 1) % L.length; t = L[rdQi]; } }
   else { t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0]; }
-  if (rdFirst === 1) { const ttl = (x) => String(x.title || '').trim(), h = rdList.find((x) => /^instruments\s*2$/i.test(ttl(x))) || rdList.find((x) => /^higher than$/i.test(ttl(x))); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
-  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
+  if (rdFirst === 1 && !useMine) { const ttl = (x) => String(x.title || '').trim(), h = rdList.find((x) => /^instruments\s*2$/i.test(ttl(x))) || rdList.find((x) => /^higher than$/i.test(ttl(x))); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
+  rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = t.mine ? 0 : 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
   const p = rdA.play(); if (p && p.catch) p.catch(() => { rdRetry = 1; });
 }
@@ -5433,7 +5451,7 @@ function setUi() {
     if (headset) body += row('vrRs', 'Render scale', rsN + ' · next entry') + row('vrFov', 'Fixed foveation', fovN) + row('ck', 'Cockpit', cockpit ? 'on' : 'off') + `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Quest 3 budget is 13.9 ms at 72 Hz, 11.1 ms at 90, 8.3 ms at 120. A steady 72 is kinder than a 120 that drops frames. Foveation cheapens the edge of each eye. This game draws the world to an offscreen buffer first, so the foveation mostly helps the final pass. Drop the render scale if the frame time slips. Quest 3S has no 120 Hz mode.</p>`;
     else body += row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + row('fxVisor', 'Curved visor', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off');
   } else if (tab === 'Audio') {
-    body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('rord', 'Radio order', RDORD ? 'newest first' : 'shuffle') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
+    body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('rord', 'Radio order', RDORD ? 'newest first' : 'shuffle') + row('mytrk', 'My tracks (stay on this device)', MYT.length ? MYT.length + ' · add more' : 'add') + (MYT.length ? row('mymode', 'Play my tracks', ['off', 'mixed in', 'only mine'][MYMODE]) + row('myclr', 'Clear my tracks', MYT.length + ' saved') : '') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
     body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'GravPath (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'GravPath style', GPSTN[GPST]) + row('gpbr', 'GravPath brightness', Math.round(GPBR * 100) + '%') + row('wipe', 'New universe', 'asks first');
@@ -5468,6 +5486,9 @@ setP.onclick = (e) => {
   if (k === 'vrMoInv') { CFG.vrMoInv = CFG.vrMoInv ? 0 : 1; setUi(); return; }
   if (k === 'lidar') { LHON = !LHON; keep('ieLidar', LHON ? '1' : '0'); setUi(); return; }
   if (k === 'gpst') { GPST = (GPST + 1) % GPSTN.length; keep('ieGpStyle', String(GPST)); setUi(); return; }
+  if (k === 'mytrk') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,.mp3,.wav,.m4a,.ogg'; inp.multiple = true; inp.onchange = () => { if (inp.files && inp.files.length) myAdd(inp.files); }; inp.click(); return; }
+  if (k === 'mymode') { MYMODE = (MYMODE + 1) % 3; keep('ieMyMode', String(MYMODE)); setUi(); if (CFG.radio && rdA && MYMODE) { myForce = MYMODE === 2 ? 1 : 0; if (MYMODE === 2) radioNext(0); } return; }
+  if (k === 'myclr') { myClear(); return; }
   if (k === 'rord') { RDORD = RDORD ? 0 : 1; rdQi = -1; keep('ieRadOrd', String(RDORD)); setUi(); return; }
   if (k === 'gpbr') { GPBR = GPBRV[(GPBRV.indexOf(GPBR) + 1) % GPBRV.length]; keep('ieGpBr', String(GPBR)); setUi(); return; }
   if (k === 'reset') CFG.keys = {};
@@ -7117,7 +7138,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.37';
+const BUILD = 'v1.95.38';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
