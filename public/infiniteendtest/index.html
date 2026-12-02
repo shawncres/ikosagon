@@ -270,9 +270,9 @@ const DGT = !document.querySelector('link[rel~="manifest"]:not([data-mob])');   
 const DGX = DGT && /[?&](test|tune)\b/.test(location.search);
 // v1.95.6: the road is the Lidar Howl: it finds gravitational-wave variance ahead and lets you slipstream it. On/off in Settings > Flight (own key ieLidar)
 let LHON = true; try { LHON = localStorage.ieLidar !== '0'; } catch {}
-// v1.95.25: the Lidar Howl is now the GravPath, with a look: streaks (default), beads, LED strip, chevrons (own key ieGpStyle)
+// v1.95.25: the Lidar Howl is now the Star Path, with a look: streaks (default), beads, LED strip, chevrons (own key ieGpStyle)
 const GPSTN = ['streaks', 'beads', 'LED strip', 'chevrons']; let GPST = 2; try { const v = localStorage.ieGpStyle; if (v != null) GPST = Math.max(0, Math.min(3, +v || 0)); } catch {}   // v1.95.28: LED strip unless you chose another
-const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1.5;   /* v1.95.30: 150% unless you chose another */ try { const v = +localStorage.ieGpBr; if (GPBRV.includes(v)) GPBR = v; } catch {}   // GravPath brightness (own key ieGpBr)
+const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1.5;   /* v1.95.30: 150% unless you chose another */ try { const v = +localStorage.ieGpBr; if (GPBRV.includes(v)) GPBR = v; } catch {}   // Star Path brightness (own key ieGpBr)
 let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
@@ -310,7 +310,7 @@ const DGSW = [
   ['skystars', 'Big stars', 'The few large bright stars in the sky'],
   ['holo', 'Holo portrait', 'While someone talks to you, a hologram portrait (placeholder figure, two frames, codec style) shows in the HUD\'s bottom-right corner with their name (off = no portrait)'],
   ['earthnames', 'Endless planet names', 'Planets get Earth-flavoured names from a far bigger pool (explorers, myths, rivers, peaks, cities, in many forms), so they rarely repeat (off = the old list of 40)'],
-  ['track', 'GravPath', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
+  ['track', 'Star Path', 'Hold a target and a laser racing track draws out to it, threading the gaps between big rocks; fly on it and it holds you (off = no track)'],
   ['burnalt', 'Burn by altitude', 'Re-entry and exit visuals follow altitude only; the space/sky swap happens at the peak inside the cloud deck (off = the timed burn)'],
   ['ground', 'Ground vehicle', 'Touch down slowly on a planet and the ship drives: W S, A D steer, Shift boost, Space hop, Q launches (off = flight only)'],
   ['hlfree', 'Free-direction hyperlight', 'Hyperlight without a READY target jumps straight ahead, up to 60 Mm (off = target only)'],
@@ -2684,7 +2684,7 @@ function objective() {                                        // what to do next
   const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
   const gateTo = (pl) => `Fly to the WARP GATE · press ${F} there · choose ${pl}`;
   if (FARE && FARE.ph === 'drop') return { text: `Fare · ${FARE.ch.n} · ${FARE.enjoy | 0}% · ${farePay()} cr → drop-off at the ${FARE.ship ? FARE.ship.name : 'ship'}`, key: `DROP-OFF is targeted · fly within 300 m of the ${FARE.ship ? FARE.ship.name : 'ship'} to set them down`, nav: 'fare' };
-  if (FARE && FARE.ph === 'ride') { d = FARE.dest; pre = `Fare · ${FARE.ch.n} · ${FARE.kind === 'rush' ? 'in a rush' : 'enjoying the ride'} ${FARE.enjoy | 0}% · ${farePay()} cr → `; if (sameSec(d.sec, SYS.sec) && !SYS.atm && d.loc !== SYS.loc) { const hk = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })(); return { text: `${pre}${d.pl}`, key: FARE.kind === 'rush' ? `Target ${d.pl.toUpperCase()} (${T}) · hyperlight there (${hk}) · or the gate (${F})` : `Ride the GravPath to the WARP GATE · press ${F} · choose ${d.pl}`, nav: FARE.kind === 'rush' ? 'L' + d.loc : 'gate' }; } }
+  if (FARE && FARE.ph === 'ride') { d = FARE.dest; pre = `Fare · ${FARE.ch.n} · ${FARE.kind === 'rush' ? 'in a rush' : 'enjoying the ride'} ${FARE.enjoy | 0}% · ${farePay()} cr → `; if (sameSec(d.sec, SYS.sec) && !SYS.atm && d.loc !== SYS.loc) { const hk = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })(); return { text: `${pre}${d.pl}`, key: FARE.kind === 'rush' ? `Target ${d.pl.toUpperCase()} (${T}) · hyperlight there (${hk}) · or the gate (${F})` : `Ride the Star Path to the WARP GATE · press ${F} · choose ${d.pl}`, nav: FARE.kind === 'rush' ? 'L' + d.loc : 'gate' }; } }
   else if (j) {
     d = jobDest(j); pre = j.title + ': ';
     if (!d) return { text: `${pre}mine ${TIERS[j.tier]} ${j.got}/${j.n}`, key: `RICH ROCK is targeted · shoot rocks with the mining laser (weapon 1) · fly through the ore`, nav: 'rock' };
@@ -2967,6 +2967,9 @@ function npcTick(dt) {
 }
 
 // ---- navigation: what can be pointed at here, which one is selected, scanning ----
+// v1.95.39: things that change pop in the HUD for a moment (target, lock hint, credits, radio)
+const MAG = {}, magHit = (k) => { MAG[k] = performance.now(); }, magS = (k, ms = 900) => { const a = (performance.now() - (MAG[k] || -1e9)) / ms; return a < 1 ? 1 + .55 * (1 - a) * (1 - a) : 1; };
+let magT = '', magR = '', magC = -1, welT = 0;
 let navLock = '', navLockGone = 0, eDn = 0, eTm = 0, eSh = 0, eC = '';   /* v1.95.21: hold E to lock the target until it is reached (or, for a ship, until it leaves) */
 let NAV = [], navId = '', navAuto = 1, navT = 0, scanT = 0, scanned = {}, psel = 0, hudTipS = '', hudTipT = 0, hudLast = 0, obj = { text: '', nav: '' };
 const wreckAt = (j) => { const R = mulberry32(SYS.salt ^ (j.pay * 977 + j.n * 31)), a = R() * 6.283, y = R() * .5 - .25, c = Math.sqrt(1 - y * y), d = 1500 + R() * 2500; return [Math.cos(a) * c * d, y * d, Math.sin(a) * c * d]; };
@@ -3014,7 +3017,7 @@ function autoTarget(dt) {                                    // hold something r
 // v1.95.20: cycling goes round a fixed order (gate, places, worlds, trader, signals, then ships by name), not the list as last
 // sorted by distance, so a press never jumps past something because a ship moved.
 const NAVR = { gate: 0, place: 1, planet: 2, dock: 3, signal: 4, wreck: 5, storm: 6, rock: 7, ship: 8 };
-function navLockToggle() { manT = tm; if (navLock) { navLock = ''; tip('Target released', 2000); return; } const c = navCur(); if (!c) { tip('Nothing to lock', 2000); return; } navLock = c.id; navId = c.id; navAuto = 0; navLockGone = 0; tip('Target locked: ' + c.name + (c.npc ? ' · held while they are here' : ' · until you reach it') + ' · hold E to release', 4500); }
+function navLockToggle() { manT = tm; magHit('lock'); magHit('hint'); if (navLock) { navLock = ''; tip('Target released', 2000); return; } const c = navCur(); if (!c) { tip('Nothing to lock', 2000); return; } navLock = c.id; navId = c.id; navAuto = 0; navLockGone = 0; tip('Target locked: ' + c.name + (c.npc ? ' · held while they are here' : ' · until you reach it') + ' · hold E to release', 4500); }
 function navCycle(s) { manT = tm; if (!NAV.length) return; navLock = ''; const L = NAV.slice().sort((a, b) => ((NAVR[a.kind] ?? 9) - (NAVR[b.kind] ?? 9)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); let i = L.findIndex((n) => n.id === navId); i = i < 0 ? (s > 0 ? 0 : L.length - 1) : (i + s + L.length) % L.length; navId = L[i].id; navAuto = 0; scanT = 0; tip('Target: ' + L[i].name, 2500); }
 function interact() {
   if (jpOpen) return pick(psel);
@@ -3259,7 +3262,7 @@ function hudPaint() {
   // left: speed, hull state. right: target, distance
   if (tm - hitPing < 1.2) { const u = 1 - (tm - hitPing) / 1.2, ang = hitAng || 0, rad = 230, cx = 500 + Math.sin(ang) * rad, cy = 460 - Math.cos(ang) * 150; c.save(); c.translate(cx, cy); c.rotate(ang); c.globalAlpha = .4 + .6 * u; c.fillStyle = '#ff5d4f'; c.beginPath(); c.moveTo(0, -16); c.lineTo(11, 10); c.lineTo(0, 4); c.lineTo(-11, 10); c.closePath(); c.fill(); c.restore(); }
   at(LX); tag('SPEED', 92, 236); T(String(spd | 0), 108, 290, 50, 'left', main, 700); T('U/S', 108 + gW(String(spd | 0), 50) + 10, 270, 15, 'left', dim, 700);
-  tag(SYS.atm ? 'ALTITUDE' : 'CREDITS', 92, 366); T(SYS.atm ? (v126Alt() != null ? v126Alt().toFixed(v126Alt() < 10 ? 2 : 1) : ((Math.max(700, Math.min(30000, 2600 + py * .5)) / 100 | 0) / 10).toFixed(1)) : String((() => { const now = performance.now(), dtc = Math.min(.1, (now - (crT || now)) / 1000); crT = now; if (crShow == null || ST.credits < crShow) crShow = ST.credits; else if (crShow < ST.credits) { crShow = Math.min(ST.credits, crShow + Math.max(1, (ST.credits - crShow) * dtc * 2.2, dtc * 60)); if (now - crTick > 70 && AC && AC.state === 'running') { crTick = now; note(mf(96), AC.currentTime, .04, 'sine', .05, 0); } } return crShow | 0; })()), 108, 420, 40, 'left', crShow < ST.credits ? cy : main, 700); if (SYS.atm) T('KM', 108 + gW('00.0', 40) + 12, 402, 15, 'left', dim, 700);
+  tag(SYS.atm ? 'ALTITUDE' : 'CREDITS', 92, 366); T(SYS.atm ? (v126Alt() != null ? v126Alt().toFixed(v126Alt() < 10 ? 2 : 1) : ((Math.max(700, Math.min(30000, 2600 + py * .5)) / 100 | 0) / 10).toFixed(1)) : String((() => { const now = performance.now(), dtc = Math.min(.1, (now - (crT || now)) / 1000); crT = now; if (crShow == null || ST.credits < crShow) crShow = ST.credits; else if (crShow < ST.credits) { crShow = Math.min(ST.credits, crShow + Math.max(1, (ST.credits - crShow) * dtc * 2.2, dtc * 60)); if (now - crTick > 70 && AC && AC.state === 'running') { crTick = now; note(mf(96), AC.currentTime, .04, 'sine', .05, 0); } } return crShow | 0; })()), 108, 420, Math.round(40 * Math.max(crShow < ST.credits ? 1.25 : 1, (() => { if (magC < 0) magC = ST.credits; if (ST.credits > magC) magHit('cr'); magC = ST.credits; return magS('cr', 1400); })())), 'left', crShow < ST.credits ? cy : main, 700); if (SYS.atm) T('KM', 108 + gW('00.0', 40) + 12, 402, 15, 'left', dim, 700);
   if (SYS.atm) {   // v1.34: attitude: a small horizon ball under the altitude, banked and pitched with the ship, and the pitch in degrees
     const ax = 152, ay = 520, ar = 46, pi = Math.asin(Math.max(-1, Math.min(1, sFy))), bk = Math.atan2(-sRy, sUy), off = Math.max(-1, Math.min(1, pi / .8)) * ar, ca = Math.cos(bk), sa = Math.sin(bk);
     c.save(); c.beginPath(); c.arc(ax, ay, ar, 0, 6.2832); c.clip();
@@ -3270,11 +3273,11 @@ function hudPaint() {
     line([[ax - ar * .55, ay], [ax - ar * .18, ay], [ax - ar * .08, ay + 7], [ax, ay], [ax + ar * .08, ay + 7], [ax + ar * .18, ay], [ax + ar * .55, ay]], amb, 2);
     c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.arc(ax, ay, ar, 0, 6.2832); c.stroke();
     T((pi >= 0 ? '+' : '') + Math.round(pi * 57.3) + '°', ax + ar + 12, ay + 6, 17, 'left', main, 700); }
-  at(RX); tag('TARGET', 908, 236, 'right'); T(cur ? cur.name : 'NONE', 892, 284, 22, 'right', amb, 700); if (navLock && cur && cur.id === navLock) T('LOCKED', 892, 258, 13, 'right', main, 700);
-  { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK'}`, 892, 209, 11, 'right', dim, 700); }   // v1.95.23: the bound key, spelled out
+  at(RX); tag('TARGET', 908, 236, 'right'); { const id = cur ? cur.id : ''; if (id !== magT) { magT = id; if (id) { magHit('tgt'); magHit('hint'); } } } T(cur ? cur.name : 'NONE', 892, 284, Math.round(22 * magS('tgt')), 'right', magS('tgt') > 1.05 ? cy : amb, 700); if (navLock && cur && cur.id === navLock) T('LOCKED', 892, 258, Math.round(13 * magS('lock', 1200)), 'right', main, 700);
+  { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); const hs = magS('hint', 2600); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK STAR PATH'}`, 892, 209, Math.round(11 * hs), 'right', hs > 1.03 ? cy : dim, 700); }   // v1.95.23: the bound key, spelled out
   if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
   if (cur && cur.npc) { T('SHD', 736, 322, 11, 'right', dim, 700); bar(742, 314, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 336, 11, 'right', dim, 700); bar(742, 328, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
-  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5 || gpRep) T((lhK > .5 ? 'GRAVPATH · SLIPSTREAM ×4' : 'GRAVPATH') + (gpRep ? ' · REPAIRING' : ''), 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
+  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5 || gpRep) T((lhK > .5 ? 'STAR PATH · SLIPSTREAM ×4' : 'STAR PATH') + (gpRep ? ' · REPAIRING' : ''), 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
@@ -3286,6 +3289,13 @@ function hudPaint() {
     const sh = L.slice(0, 3); if (L.length > 3) sh[2] = sh[2].slice(0, 82) + '…'; sh.forEach((t, i) => T(t, 500, 612 - (sh.length - 1 - i) * 19, 15, 'center', cy, 600)); }
   if (CM && CM.ph === 'offer' && !jpOpen) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
   popDraw(c, T); fareBanner(c, T, main, amb, cy);
+  if (!xr && flying()) { if (!welT) { let seen = 0; try { seen = localStorage.ieWelcome; } catch (e) {} welT = seen ? -1 : performance.now() + 2500; }
+    if (welT > 0) { const a = (performance.now() - welT) / 16000; if (a >= 1) { welT = -1; keep('ieWelcome', '1'); } else if (a > 0) { const al = Math.min(1, a * 10, (1 - a) * 6); c.save(); c.globalAlpha = al;
+      const k = (cd, d) => { try { return KN(cd).toUpperCase(); } catch (e) { return d; } }, tg = mob ? 'TGT' : CFG.ctl === 2 ? k('KeyE', 'E') : k('KeyT', 'T'), F = mob ? 'USE' : k('KeyF', 'F'), R = k('KeyR', 'R');
+      const L = mob ? [['Tap TGT to pick a target · hold TGT to lock the Star Path to it', cy], ['Ride the Star Path: it carries you faster and repairs your hull', main], ['Hold the screen to fly · slide to steer · BOOST to boost', main], ['USE hails, docks and opens what you point at', main]]
+        : [[`Tap ${tg} to pick a target · hold ${tg} to lock the Star Path to it`, cy], ['Ride the Star Path: it carries you faster and repairs your hull', main], [`${F} hails, docks and opens · ${R} twice skips the radio`, main], ['Near a world, passengers ask for rides. Jobs of the future.', main]];
+      c.fillStyle = 'rgba(4,10,16,.66)'; c.fillRect(170, 226, 660, 52 + L.length * 26); c.strokeStyle = amb; c.lineWidth = 1.5; c.strokeRect(170, 226, 660, 52 + L.length * 26);
+      T('WELCOME, PILOT', 500, 260, 24, 'center', amb, 700); L.forEach((l, i) => T(l[0], 500, 292 + i * 26, 14, 'center', l[1], 700)); c.restore(); } } }
   if (sysWarn) T(sysWarn, 500, 676, 15, 'center', sysWarnC, 700);
   else if (obj.text) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
   // v1.84: bottom: a 3D scanner in the ship's own frame. The disc is your horizontal plane (ahead is up the screen); each contact
@@ -3316,7 +3326,7 @@ function hudPaint() {
       T(n.name.slice(0, 18), tx + (tx > mx ? 10 : -10), ty - 8, 11, tx > mx ? 'left' : 'right', amb, 700);
       T((lf < 0 ? 'BEHIND · ' : '') + (el >= 0 ? '+' : '') + el + '°', tx + (tx > mx ? 10 : -10), ty + 7, 10, tx > mx ? 'left' : 'right', amb, 600); }
     T('SCAN 8 KM', mx + RX - 4, my + RY + 22, 10, 'right', dim, 700); }
-  { const rk = keyName(CFG.keys.KeyR || 'KeyR'); if (rdOn && rdName) T(`${rk} · IKOSAGON RADIO · ` + rdName, 300, 848, 12, 'right', cy, 700); else T(`${rk} · RADIO ${CFG.radio ? '…' : 'OFF'}`, 300, 848, 12, 'right', dim, 700); }
+  { const rk = keyName(CFG.keys.KeyR || 'KeyR'); if (rdOn && rdName) { if (rdName !== magR) { magR = rdName; magHit('rd'); } T(`${rk} · IKOSAGON RADIO · ` + rdName, 300, 848, Math.round(12 * magS('rd', 2200)), 'right', cy, 700); } else T(`${rk} · RADIO ${CFG.radio ? '…' : 'OFF'}`, 300, 848, 12, 'right', dim, 700); }
   T(rankName().toUpperCase(), 300, 800, 14, 'right', dim, 700); T(rp().jobs.length + '/3 CONTRACTS', 300, 822, 14, 'right', dim, 700);
   T(ST.credits + ' CR', 700, 800, 14, 'left', dim, 700); T(SYS.star.toUpperCase(), 700, 822, 14, 'left', dim, 700);
   if (HPX && !xr && performance.now() < commT) {   // v1.95.7: the holo portrait, codec style: a placeholder figure in two frames while someone talks
@@ -5016,20 +5026,20 @@ function escEnd(ok, why) {
   for (const r of E.raiders) r.escHunt = 0;
 }
 // ---- v1.95.27: passengers. Near a world, now and then someone asks for a lift. A fare in a rush pays for speed (hyperlight, purple
-// spice, is what they want); a fare along for the ride pays for comfort (the GravPath, smooth flying, no hits). The holo shows
+// spice, is what they want); a fare along for the ride pays for comfort (the Star Path, smooth flying, no hits). The holo shows
 // them while they talk: small talk, flirting with a pilot they like, and word of work elsewhere. A great ride brings a referral,
 // and now and then a vial of purple spice for the hyperlight. ----
 const PAX = {
   ask: { rush: ['{c}, I need {to} and I needed it ten minutes ago. Fast as you like, I pay for speed.', 'Please tell me you are headed for {to}. I am late, very late, and I tip for hyperlight.', '{c}! {to}, quick as you can. There is a bonus in it if we beat the clock.'],
-    ride: ['No hurry, {c}. Take me to {to} the pretty way? I hear the GravPath sings out here.', 'Room for one more? {to}, whenever. I just want a smooth ride and a view.', '{c}, would you fly me to {to}? Gently, if you can. I spill easily.'] },
+    ride: ['No hurry, {c}. Take me to {to} the pretty way? I hear the Star Path sings out here.', 'Room for one more? {to}, whenever. I just want a smooth ride and a view.', '{c}, would you fly me to {to}? Gently, if you can. I spill easily.'] },
   yes: ['Bless you. Strapping in.', 'You are a star. Well, nearly.', 'Lovely. Where does the bag go?', 'Thank you. I will try not to touch anything.'],
-  talk: ['My grandmother said the Scatter is a god\'s blood, still cooling.', 'Nothing should live in the Scatter, they say. Then you see the swarms.', 'Every rock out here was part of something alive once. Maybe still is.', 'See that colour? My father said that is what a god looks like on the inside.', 'The big rocks out deep are not rocks. They are fingers.', 'Is that the GravPath? It hums when you ride it. I can feel it in my teeth.', 'I used to haul ice out here, before the gates went quiet.', 'Do you ever sleep, or do you just fly?', 'My sister swears the Silence talks back if you listen long enough.', 'Nice cab. Smells like coffee and solder.', 'The Lantern Order blessed my last ship. It still blew up.', 'I collect sunsets. You get a lot of them out here, if you know where to sit.'],
+  talk: ['My grandmother said the Scatter is a god\'s blood, still cooling.', 'Nothing should live in the Scatter, they say. Then you see the swarms.', 'Every rock out here was part of something alive once. Maybe still is.', 'See that colour? My father said that is what a god looks like on the inside.', 'The big rocks out deep are not rocks. They are fingers.', 'Is that the Star Path? It hums when you ride it. I can feel it in my teeth.', 'I used to haul ice out here, before the gates went quiet.', 'Do you ever sleep, or do you just fly?', 'My sister swears the Silence talks back if you listen long enough.', 'Nice cab. Smells like coffee and solder.', 'The Lantern Order blessed my last ship. It still blew up.', 'I collect sunsets. You get a lot of them out here, if you know where to sit.'],
   flirt: ['You fly like you mean it. I like that.', 'Smooth hands, {c}. Very smooth.', 'Keep this up and I will buy you a drink at {to}.', 'If every pilot looked like you, I would take more rides.', 'Is it warm in here, or is it just your flying?', 'I might need a lift back. And maybe dinner.'],
   bump: ['Was that a rock? Was that a ROCK?', 'My drink is on the ceiling, {c}.', 'I felt that in my spine.', 'Are we being shot at? Tell me we are not being shot at.'],
   slow: ['Can this thing go any faster?', 'Tick tock, {c}.', 'I could walk faster. In a vacuum.'],
   hyRush: ['YES. That is what I am paying for!', 'Now we are moving!', 'Oh, I felt that in my soul. Do it again.'],
   hyRide: ['Oh. We skipped the view.', 'That was fast. A bit too fast.', 'My hair is somewhere behind us.'],
-  path: ['Ooh, the GravPath. Hear that? Lovely.', 'This is the good part. Stay on it.', 'Riding the wave. I could get used to this.'],
+  path: ['Ooh, the Star Path. Hear that? Lovely.', 'This is the good part. Stay on it.', 'Riding the wave. I could get used to this.'],
   bye: { hi: ['Best ride I have had all year. Here, a little extra.', 'Perfect. If you are ever back this way, call me.', 'You are wasted on cargo, {c}. Thank you.'], mid: ['Thanks for the lift.', 'Good enough. Thanks, {c}.', 'We made it. That is what counts.'], lo: ['Well. We are alive.', 'I will be walking back, thank you.', 'Never again. Here is your fare.'] },
   pass: ['Fine. I will find someone with manners.', 'Your loss, {c}.', 'Suit yourself.'] };
 MEM.rode = 'that ride you gave me';
@@ -5060,7 +5070,7 @@ function fareOffer() {
   FARE = { ch, kind, dest, base, far, lim: far ? 240 : 100, ph: 'offer', t: 0, enjoy: 60, chatT: 14, bumpT: 0, slowT: 0, hyp: 0, pathT: 0 };
   fareSay(pickL(PAX.ask[kind]));
   panel(`${ch.n} · passenger`, `${kind === 'rush' ? 'In a rush' : 'Along for the ride'} · to ${dest.pl}${far ? ', ' + dest.sy : ''}`, [
-    { name: 'Take them aboard', kind: `about ${base} cr`, desc: kind === 'rush' ? 'Get there fast: they pay more the sooner you arrive, and they love hyperlight' : 'Make it a nice ride: the GravPath and smooth flying pay best; hits and fights cost you', run: () => { if (FARE && FARE.ch === ch) { FARE.ph = 'ride'; FARE.t = 0; ch.met = (ch.met || 0) + 1; fareSay(pickL(PAX.yes)); navAuto = 1; save(); } } },
+    { name: 'Take them aboard', kind: `about ${base} cr`, desc: kind === 'rush' ? 'Get there fast: they pay more the sooner you arrive, and they love hyperlight' : 'Make it a nice ride: the Star Path and smooth flying pay best; hits and fights cost you', run: () => { if (FARE && FARE.ch === ch) { FARE.ph = 'ride'; FARE.t = 0; ch.met = (ch.met || 0) + 1; fareSay(pickL(PAX.yes)); navAuto = 1; save(); } } },
     { name: 'Not today', kind: '', desc: 'Let them find another pilot', run: () => { if (FARE && FARE.ch === ch) { fareSay(pickL(PAX.pass)); FARE = null; } } }], '');
   FARE.pi = items;
 }
@@ -5454,7 +5464,7 @@ function setUi() {
     body = row('radio', 'Ikosagon radio', CFG.radio ? 'on' : 'off') + row('rord', 'Radio order', RDORD ? 'newest first' : 'shuffle') + row('mytrk', 'My tracks (stay on this device)', MYT.length ? MYT.length + ' · add more' : 'add') + (MYT.length ? row('mymode', 'Play my tracks', ['off', 'mixed in', 'only mine'][MYMODE]) + row('myclr', 'Clear my tracks', MYT.length + ' saved') : '') + row('mus', 'Score style', MUSN[CFG.mus] || MUSN.mix) + row('pl', 'Playlist between songs', CFG.pl ? 'on' : 'off') + row('vEng', 'Engine and boost', relSet(CFG.vEng, .5)) + row('vCht', 'Radio chatter', relSet(CFG.vCht, 1)) + row('vRad', 'Music', relSet(CFG.vRad, 1));
     if (!headset && !touch) body += row('suno', 'Suno playlist', 'open');
   } else if (tab === 'Flight') {
-    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'GravPath (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'GravPath style', GPSTN[GPST]) + row('gpbr', 'GravPath brightness', Math.round(GPBR * 100) + '%') + row('wipe', 'New universe', 'asks first');
+    body = row('host', 'Other pilots', ['peaceful', 'wary', 'hostile'][CFG.host]) + row('inv', 'Invert pitch', CFG.inv ? 'on' : 'off') + row('lidar', 'Star Path (finds gravitational-wave variance; ride it to slipstream)', LHON ? 'on' : 'off') + row('gpst', 'Star Path style', GPSTN[GPST]) + row('gpbr', 'Star Path brightness', Math.round(GPBR * 100) + '%') + row('wipe', 'New universe', 'asks first');
     if (!touch) body += row('ctl', 'Controls', ['standard', 'space sim', 'pilot (mouse, roll)'][CFG.ctl || 0]);
     if (touch) body += `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Hold to fly. Slide to steer. A second finger boosts. The FIRE button shoots. The aux display, gate and journal stay on their own controls.</p>`;
   } else {
@@ -7138,7 +7148,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.38';
+const BUILD = 'v1.95.39';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7232,7 +7242,7 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
   for (let i = Math.max(0, trkJ - 4); i < trk.n; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1; let t = ((px - a[0]) * ex + (py - a[1]) * ey + (pz - a[2]) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
     const qx = a[0] + ex * t, qy = a[1] + ey * t, qz = a[2] + ez * t, d = (px - qx) ** 2 + (py - qy) ** 2 + (pz - qz) ** 2; if (d < best) { best = d; bj = i; bq = [qx, qy, qz, t]; } }
   trkJ = bj; return bq; }
-// v1.95.31: close to the GravPath it dims and deepens (gpIn); riding inside it the ship pulses and slowly repairs
+// v1.95.31: close to the Star Path it dims and deepens (gpIn); riding inside it the ship pulses and slowly repairs
 let gpIn = 0, gpPT = 0, gpRep = 0;
 function trkTick(dt, fly) {
   if (!TRX || !LHON || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; return; }
@@ -7248,7 +7258,7 @@ function trkTick(dt, fly) {
   else if (trkLat > 1800) { trkBuild(c); trkJ = 0; }
   const W = trkW;
   if (!trkOn && trkRv > .9 && trkLat < W * 1.1 && along > .8) { trkOn = 1; buzz(.3, 90); }
-  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the GravPath · it redraws toward you; fly back onto it', 2500); } }
+  else if (trkOn && (trkLat > W * 2.2 || along < .45)) { trkOn = 0; if (tm > trkTip) { trkTip = tm + 25; tip('Off the Star Path · it redraws toward you; fly back onto it', 2500); } }
   gpIn += ((trkOn || trkLat < W * 1.6 ? 1 : 0) - gpIn) * Math.min(1, dt * 2);
   gpRep = trkOn && ST.hull < 100 && tm - shHit > 3 ? 1 : 0;
   if (trkOn) { gpPT += dt; if (gpPT > 1.4) { gpPT = 0; if (gpRep) { ST.hull = Math.min(100, ST.hull + .6); showCargo(); } gpPulse(); } } else gpPT = 0;
@@ -7637,8 +7647,8 @@ $('launch').onclick = go;
 // v1.95.29: the ticker, with the keys as they are bound now (rebuilt when they change)
 let tickK = ''; setInterval(() => { try { if (!/^[ml]/.test(B.className)) return;
   const k = (c, d) => { try { return KN(c).toUpperCase(); } catch (e) { return d; } }, pil = CFG.ctl === 2, tg = pil ? k('KeyE', 'E') : k('KeyT', 'T'), F = k('KeyF', 'F'), R = k('KeyR', 'R'), hy = (() => { try { return KY('hyper').toUpperCase(); } catch (e) { return 'Q'; } })();
-  const L = mob ? ['Jobs of the future', 'Hold the screen to fly, slide to steer, BOOST or a second finger to boost', 'Hold TGT to lock a target until you reach it', 'Near a world, passengers ask for rides: rush fares love hyperlight, the rest love the GravPath', 'Add to Home Screen: the game runs full screen', 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', 'The Scatter: a graveyard of god-mechs, part machine, part living thing. The iridescent skies are their insides', 'The music that rules the universe: Ikosagon radio']
-    : ['Jobs of the future', `Skip tracks with two presses of ${R} (radio off, then on) · ] skips too`, `Tap ${tg} for the next target · hold ${tg} to lock it until you reach it`, 'Hold a target and the GravPath draws out to it: ride it to slipstream', `Near a world, passengers ask for rides: rush fares love hyperlight (${hy}), the rest love the GravPath`, 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', `${F} hails, docks and opens what you point at`, 'In menus: the wheel picks, left click accepts, right click closes', 'The Scatter: a graveyard of god-mechs, part machine, part living thing. The iridescent skies are their insides', 'The music that rules the universe: Ikosagon radio'];
+  const L = mob ? ['Jobs of the future', 'Hold the screen to fly, slide to steer, BOOST or a second finger to boost', 'Hold TGT to lock a target until you reach it', 'Near a world, passengers ask for rides: rush fares love hyperlight, the rest love the Star Path', 'Add to Home Screen: the game runs full screen', 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', 'The Scatter: a graveyard of god-mechs, part machine, part living thing. The iridescent skies are their insides', 'The music that rules the universe: Ikosagon radio']
+    : ['Jobs of the future', `Skip tracks with two presses of ${R} (radio off, then on) · ] skips too`, `Tap ${tg} for the next target · hold ${tg} to lock it until you reach it`, 'Hold a target and the Star Path draws out to it: ride it to slipstream', `Near a world, passengers ask for rides: rush fares love hyperlight (${hy}), the rest love the Star Path`, 'Purple spice charges hyperlight: linger near living things out in space', 'Red spice is bullet time', `${F} hails, docks and opens what you point at`, 'In menus: the wheel picks, left click accepts, right click closes', 'The Scatter: a graveyard of god-mechs, part machine, part living thing. The iridescent skies are their insides', 'The music that rules the universe: Ikosagon radio'];
   const t = L.join(' ◆ '); if (t === tickK) return; tickK = t; const e = $('tickT'); e.innerHTML = L.map((x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])).join('<b>◆</b>'); e.style.animationDuration = Math.round(t.length * .2) + 's'; } catch (e) {} }, 1000);
 // v1.95.14: phones get an Add to Home Screen row: from the home screen the game opens full screen, with no browser bars
 (() => { try {
