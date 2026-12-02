@@ -5066,15 +5066,38 @@ const fareParts = () => { const F = FARE, tf = F.kind === 'rush' ? Math.max(.5, 
 const farePay = () => { const p = fareParts(); return p[0] + p[1]; };
 // v1.95.34: a finished fare pays out on screen: a banner with the rating and the breakdown, a chime, and the credits counting up
 let FARB = null, crShow = null, crT = 0, crTick = 0;
-function fareChime() { if (!AC || AC.state !== 'running') return; const t = AC.currentTime; [[84, 0], [88, .07], [91, .14], [96, .24]].forEach(([m, d]) => note(mf(m), t + d, .22, 'sine', .55, 1)); note(mf(72), t, .12, 'triangle', .3, 0); }
+const FARBQ = []; let FARBL = null;
+// v1.95.43: rewards land one at a time: a second one waits until the first has had its moment
+function farb(o) { FARBL = o; const now = performance.now(); if (FARB && now - FARB.t < 3800) { o.t = 0; FARBQ.push(o); if (FARBQ.length > 2) FARBQ.shift(); } else { o.t = now; FARB = o; fareChime(o); } return o; }
+function fareChime(o) {
+  if (!AC || AC.state !== 'running') return; const t = AC.currentTime, st = o && o.stars != null ? o.stars : 3, n = o && o.lines ? o.lines.length : 3;
+  [[84, 0], [88, .07], [91, .14], [96, .24]].forEach(([m, d]) => note(mf(m), t + d, .22, 'sine', .5, 1)); note(mf(72), t, .14, 'triangle', .3, 0);
+  for (let i = 0; i < st; i++) note(mf(86 + i * 2), t + .3 + i * .12, .1, 'triangle', .32, 1);
+  const l0 = .3 + 5 * .12 + .1; for (let i = 0; i < n - 1; i++) { note(mf(98), t + l0 + i * .22, .05, 'square', .07, 1); note(mf(105), t + l0 + i * .22 + .05, .09, 'sine', .2, 1); }
+  const tf = t + l0 + (n - 1) * .22; [72, 76, 79, 84, 88].forEach((m, k) => note(mf(m), tf + k * .015, .9, 'sine', .3, 1)); note(mf(48), tf, .6, 'triangle', .3, 0);
+}
 function fareBanner(c, T, main, amb, cy) {
-  if (!FARB) return; const a = (performance.now() - FARB.t) / 6000; if (a >= 1) { FARB = null; return; }
-  const al = Math.min(1, a * 8, (1 - a) * 4), sc = 1 + Math.max(0, .12 - a * 1.2); c.save(); c.globalAlpha = al;
-  c.fillStyle = 'rgba(4,10,16,.55)'; c.fillRect(330, 210, 340, 64 + FARB.lines.length * 24 + 30);
-  c.strokeStyle = amb; c.lineWidth = 1.5; c.strokeRect(330, 210, 340, 64 + FARB.lines.length * 24 + 30);
-  T('FARE COMPLETE', 500, 246, Math.round(24 * sc), 'center', amb, 700);
-  for (let i = 0; i < 5; i++) { const cx = 444 + i * 28, cy0 = 266, on = i < FARB.stars; c.beginPath(); for (let k = 0; k < 10; k++) { const r = k & 1 ? 4.4 : 10, an = -Math.PI / 2 + k * Math.PI / 5; c[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * r, cy0 + Math.sin(an) * r); } c.closePath(); if (on) { c.fillStyle = amb; c.fill(); } else { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.stroke(); } }
-  FARB.lines.forEach((l, i) => T(l[0], 500, 306 + i * 24, l[2] || 16, 'center', l[1] === 'cy' ? cy : l[1] === 'amb' ? amb : main, 700));
+  if (!FARB) return; const now = performance.now(), B = FARB, D = B.dur || 7000, s = (now - B.t) / 1000, a = (now - B.t) / D;
+  if (a >= 1) { FARB = null; if (FARBQ.length) { const o = FARBQ.shift(); o.t = now; FARB = o; fareChime(o); } return; }
+  const n = B.lines.length, W = 400, H = 104 + n * 26 + 12, x0 = 500 - W / 2, y0 = 196, cx = 500, ccy = y0 + H / 2, al = Math.min(1, s * 6, (1 - a) * 5), e = 1 + .22 * Math.exp(-s * 8) * Math.cos(s * 22);
+  if (!B.sp) { B.sp = []; for (let k = 0; k < 34; k++) B.sp.push([Math.random() * 6.283, 140 + Math.random() * 260, Math.random() < .5]); }
+  c.save(); c.globalAlpha = al;
+  if (s < 2.6) { const ra = .16 * (1 - s / 2.6); c.save(); c.translate(cx, y0 + 40); c.rotate(s * .35); c.fillStyle = amb; c.globalAlpha = al * ra; for (let k = 0; k < 18; k++) { const an = k / 18 * 6.283; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(an - .05) * 360, Math.sin(an - .05) * 360); c.lineTo(Math.cos(an + .05) * 360, Math.sin(an + .05) * 360); c.closePath(); c.fill(); } c.restore(); }
+  c.translate(cx, ccy); c.scale(e, e); c.translate(-cx, -ccy);
+  c.fillStyle = 'rgba(4,10,16,.74)'; c.fillRect(x0, y0, W, H); c.shadowColor = amb; c.shadowBlur = 14; c.strokeStyle = amb; c.lineWidth = 1.6; c.strokeRect(x0, y0, W, H); c.shadowBlur = 0;
+  c.lineWidth = 3; const k = 16; for (const [px0, py0, sx, sy] of [[x0, y0, 1, 1], [x0 + W, y0, -1, 1], [x0, y0 + H, 1, -1], [x0 + W, y0 + H, -1, -1]]) { c.beginPath(); c.moveTo(px0 + sx * k, py0 - sy * 3); c.lineTo(px0 - sx * 3, py0 - sy * 3); c.lineTo(px0 - sx * 3, py0 + sy * k); c.stroke(); }
+  if (s > .15 && s < 1.1) { const sx = x0 + (s - .15) / .95 * (W + 120) - 60; c.save(); c.beginPath(); c.rect(x0, y0, W, H); c.clip(); const g = c.createLinearGradient(sx - 50, 0, sx + 50, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(sx - 50, y0, 100, H); c.restore(); }
+  c.shadowColor = amb; c.shadowBlur = 10; T(B.h || 'FARE COMPLETE', cx, y0 + 40, 26, 'center', amb, 700); c.shadowBlur = 0;
+  if (B.sub) T(String(B.sub).toUpperCase().slice(0, 44), cx, y0 + 62, 12, 'center', main, 600);
+  const st = B.stars || 0; for (let i = 0; i < 5; i++) { const t0 = .3 + i * .12; if (s < t0) continue; const q = Math.min(1, (s - t0) / .22), sc2 = 1 + .7 * (1 - q) * (1 - q), scx = 444 + i * 28, scy = y0 + 86, on = i < st;
+    c.beginPath(); for (let m = 0; m < 10; m++) { const r = (m & 1 ? 4.6 : 10.5) * (on ? sc2 : 1), an = -Math.PI / 2 + m * Math.PI / 5; c[m ? 'lineTo' : 'moveTo'](scx + Math.cos(an) * r, scy + Math.sin(an) * r); } c.closePath();
+    if (on) { c.shadowColor = amb; c.shadowBlur = 8 * q; c.fillStyle = amb; c.fill(); c.shadowBlur = 0; } else { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.stroke(); } }
+  const l0 = .3 + 5 * .12 + .1;
+  B.lines.forEach((l, i) => { const t0 = l0 + i * .22; if (s < t0) return; const q = Math.min(1, (s - t0) / .18), last = i === n - 1, cnt = Math.min(1, (s - t0) / (last ? .7 : .45));
+    const txt = String(l[0]).replace(/\+(\d+)/, (m0, d) => '+' + Math.round(+d * cnt)), col = l[1] === 'cy' ? cy : l[1] === 'amb' ? amb : main, sz = (l[2] || 16) * (last && cnt >= 1 ? 1 + .05 * Math.sin((s - t0) * 6) : 1);
+    c.globalAlpha = al * q; if (last) { c.shadowColor = amb; c.shadowBlur = 12; } T(txt, cx, y0 + 116 + i * 26 + (1 - q) * 8, Math.round(sz), 'center', col, 700); c.shadowBlur = 0; c.globalAlpha = al; });
+  c.restore(); c.save();
+  if (s < 2.2) for (const [an, v, alt] of B.sp) { const x = cx + Math.cos(an) * v * s, y = y0 + 40 + Math.sin(an) * v * s + 160 * s * s, r = alt ? 4 : 2.6; c.globalAlpha = al * Math.max(0, 1 - s / 2.2); c.fillStyle = alt ? amb : cy; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); }
   c.restore();
 }
 function fareSay(l) { if (!FARE) return; const F = FARE; comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); }
@@ -5127,7 +5150,7 @@ function fareDone() {
   let ref = ''; if (e >= 75 && rp().jobs.length < 3 && Math.random() < .6) { const j = mkJob(mulberry32((Date.now() ^ SYS.salt) >>> 0), 'r' + (Date.now() % 1e6)); rp().jobs.push(j); navAuto = 1; ref = ` · ${F.ch.n} put you onto work: ${j.title}`; }
   let sp = ''; if (SPX && Math.random() < (F.kind === 'rush' ? .45 : .25) + (e >= 70 ? .15 : 0)) { spP(25); sp = ' · and a vial of purple spice (one hyperlight charge)'; pop('PURPLE SPICE +1 CHARGE', '#b46bff'); }
   { const L = [[`FARE  +${pp[0]} CR`, 'main', 16]]; if (pp[1]) L.push([`TIP  +${pp[1]} CR`, 'cy', 16]); if (sp) L.push(['PURPLE SPICE  +1 CHARGE', 'cy', 14]); if (ref) L.push(['NEW CONTRACT FROM ' + F.ch.n.toUpperCase(), 'amb', 13]); L.push([`TOTAL  +${pay} CR`, 'amb', 20]);
-    FARB = { t: performance.now(), stars: e >= 90 ? 5 : e >= 75 ? 4 : e >= 55 ? 3 : e >= 35 ? 2 : 1, lines: L }; fareChime(); }
+    farb({ sub: F.ch.n + ' · ' + F.dest.pl, stars: e >= 90 ? 5 : e >= 75 ? 4 : e >= 55 ? 3 : e >= 35 ? 2 : 1, lines: L }); }
   tip(`Fare paid · ${F.ch.n} · +${pay} credits${pp[1] ? ` (tip ${pp[1]})` : ''}${sp}${ref}`, 9000); showCargo(); save();
 }
 function lifeTick(dt) {
@@ -5379,10 +5402,19 @@ jobDone = function (j) {
   let note = '';
   if (j.tw === 'clock' && j.dl) { const ok = Date.now() <= j.dl; j.pay = Math.round(j.pay * (ok ? 1.5 : .7) / 10) * 10; note = ok ? 'ON TIME · PAY ×1.5' : 'LATE · PAY DOCKED'; }
   if (j.tw === 'vip') j.rep = (j.rep || 4) * 2;
+  const rk0 = rankName(), cr0 = ST.credits;
   jobDone2(j);
   if (rp().jobs.includes(j)) return;
-  if (j.tw === 'spice') { spP(25); pop('PURPLE SPICE +1 CHARGE', '#b46bff'); }
-  if (note) pop(note, note[0] === 'L' ? '#ff8a6a' : '#7fe6ff');
+  if (j.tw === 'spice') spP(25);
+  try { hudTipT = 0; } catch (e) {}
+  { const fn = FAC[j.fac][0].toUpperCase(), L = [[`PAYMENT  +${Math.max(0, ST.credits - cr0)} CR`, 'main', 16]];
+    if (note) L.push([note, note[0] === 'L' ? 'main' : 'cy', 14]);
+    if (j.tw === 'raid') L.push(['RAIDERS SEEN OFF', 'cy', 14]); else if (j.tw === 'storm') L.push(['FLEW THROUGH THE STORM', 'cy', 14]); else if (j.tw === 'vip') L.push([`WELL CONNECTED · ${fn} STANDING ×2`, 'cy', 13]); else if (j.tw === 'spice') L.push(['PURPLE SPICE  +1 CHARGE', 'cy', 14]);
+    L.push([`${fn}  +${j.rep} STANDING  ·  XP +${j.xp}`, 'main', 13]);
+    if (rankName() !== rk0) L.push([`RANK UP · ${rankName().toUpperCase()}`, 'amb', 16]);
+    if (j.cs) L.push([`${CHT[j.cs.th].n.toUpperCase()} · PART ${j.cs.step} OF ${j.cs.len}`, 'cy', 13]);
+    L.push([`TOTAL  +${Math.max(0, ST.credits - cr0)} CR`, 'amb', 20]);
+    farb({ h: 'CONTRACT COMPLETE', sub: j.title, stars: Math.min(5, 3 + (j.tw ? 1 : 0) + (j.cs || (note && note[0] === 'O') ? 1 : 0)), lines: L }); }
   chainNext(j);
 };
 function chainNext(j) {
@@ -5404,7 +5436,7 @@ function chainOffer() {
 function chainEnd(cs) {
   const T0 = CHT[cs.th], ch = cast()[cs.ch], b = 120 * cs.len; ST.credits += b; spP(25); gain({ xp: 60 * cs.len });
   if (ch) { ch.rel = Math.min(100, ch.rel + 15); comm(`${ch.n}, ${ch.sh}: "${pickL(T0.x).replace(/\{c\}/g, call())}"`); }
-  FARB = { t: performance.now(), stars: 5, lines: [[T0.n.toUpperCase() + ' · STORY COMPLETE', 'amb', 16], [`STORY BONUS  +${b} CR`, 'cy', 16], ['PURPLE SPICE  +1 CHARGE', 'cy', 14], [`RANK XP  +${60 * cs.len}`, 'main', 14]] }; fareChime(); showCargo(); save();
+  farb({ h: 'STORY COMPLETE', sub: T0.n + (ch ? ' · ' + ch.n : ''), stars: 5, dur: 8500, lines: [[`${cs.len} PARTS · ${ch ? ch.n.toUpperCase() : 'THE CLIENT'} WILL REMEMBER YOU`, 'main', 13], [`STORY BONUS  +${b} CR`, 'cy', 16], ['PURPLE SPICE  +1 CHARGE', 'cy', 14], [`XP  +${60 * cs.len}`, 'main', 14], [`TOTAL  +${b} CR`, 'amb', 22]] }); showCargo(); save();
 }
 // fares: some passengers are VIPs, some are hunted, some change their minds; good fares chain into a streak
 const PAX2 = {
@@ -5431,7 +5463,7 @@ const fareDone2 = fareDone;
 fareDone = function () {
   const F = FARE; if (!F) return; const sk = F.sk || 1, e = F.enjoy, c0 = ST.credits; fareDone2(); const paid = ST.credits - c0;
   if (e >= 40) { ST.fs = sk; ST.fsT = Date.now(); } else ST.fs = 0;
-  if (sk > 1 && e >= 40 && paid > 0) { const ex = Math.round(paid * Math.min(1, .15 * (sk - 1))); ST.credits += ex; if (FARB) { FARB.lines.pop(); FARB.lines.push([`STREAK ×${sk}  +${ex} CR`, 'cy', 15], [`TOTAL  +${paid + ex} CR`, 'amb', 20]); } }
+  if (sk > 1 && e >= 40 && paid > 0) { const ex = Math.round(paid * Math.min(1, .15 * (sk - 1))); ST.credits += ex; if (FARBL) { FARBL.lines.pop(); FARBL.lines.push([`STREAK ×${sk}  +${ex} CR`, 'cy', 15], [`TOTAL  +${paid + ex} CR`, 'amb', 20]); } }
   if (e >= 40 && !SYS.atm && Math.random() < .7) { fareNx = 1; fareT = 7; setTimeout(() => { if (fareNx) tip(`Another passenger is waving you down · keep the streak going (×${sk + 1})`, 4500); }, 4000); }
   showCargo(); save();
 };
@@ -7311,7 +7343,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.42';
+const BUILD = 'v1.95.43';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
