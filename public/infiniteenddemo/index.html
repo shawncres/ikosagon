@@ -7552,7 +7552,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.62';
+const BUILD = 'v1.95.63';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8072,7 +8072,8 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { K[e.code] = 0; if (eDn && e.code === eC) { const held = e.timeStamp - eDn >= 450; eDn = 0; clearTimeout(eTm); if (flying() && !jpOpen && !PIP.big && (eC === 'KeyT' || CFG.ctl === 2)) held ? navLockToggle() : navCycle(eSh ? -1 : 1); } });
 addEventListener('blur', () => { for (const k in K) K[k] = 0; mFire = 0; mBoost = 0; rearV = 0; });
 const lock = () => { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} };
-cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; mFire = 1; cv.focus(); if (!locked) lock(); });   // a click always tries to capture the mouse again
+let goCap = 0;
+cv.addEventListener('mousedown', (e) => { if (!flying() || e.button) return; cv.focus(); if (!locked && goCap) { goCap = 0; lock(); return; } mFire = 1; if (!locked) lock(); });   // v1.95.63: if the capture still missed, the first click after returning only takes the mouse, it does not fire   // a click always tries to capture the mouse again
 // v1.82 pilot controls: right button boosts, the middle button looks straight behind, the wheel picks the weapon
 let gvOn = 0, gvSpd = 0, gvVy = 0, gvHopT = 0, gvNo = 0, btMan = 0, ygT = 0, hudHide = 0, mBoost = 0, rearV = 0, rearP = 0, ctlT = 0, whAcc = 0;
 cv.addEventListener('mousedown', (e) => { if (!flying() || CFG.ctl !== 2) return; if (e.button === 2) mBoost = 1; if (e.button === 1) { e.preventDefault(); rearV = 1; tip('Rear view', 900); } });
@@ -8107,7 +8108,7 @@ function thrMove(d) { if (!d || hl || bst > .5 || entLock || exCommit) return;  
   if (d < 0 && thr > 0 && thr + d <= 0) { thr = 0; thrStop = 1; if (tm > thrTip) { thrTip = tm + 30; tip('Throttle at zero · let go and pull again for reverse', 2500); } return; }
   if (d < 0 && thr === 0 && thrStop && tm - prevT < .3) return;
   thrStop = 0; thr = Math.max(-.25, Math.min(1, thr + d)); }
-document.addEventListener('pointerlockchange', () => {
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) goCap = 0;
   const was = locked; locked = document.pointerLockElement === cv;
   if (locked) steer = 0;   // a late capture (after full screen settles) takes over from cursor steering
   if (flying()) { B.className = locked ? 'g p' : 'g'; if (was && !locked && !PIP.big && !tuneOpen) menu(); }   // the aux display lets go of the mouse on purpose: that is not a pause
@@ -8156,10 +8157,10 @@ const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = perf
 function go() {
   if (!started) setTimeout(() => cue('theme', 1), 9000);     // the first flight opens with the theme
   if (!started) { setTimeout(() => { try { introStart(); } catch (e) {} }, 1800); setTimeout(faceObjective, 2300); } B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
+  if (!mob && !TEST && !xr) { goCap = 1; lock(); }   // v1.95.63: capture the mouse first: asking for full screen uses up the click, and a capture asked for after it is refused
   const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
   if (mob && fsP) fsP.then(() => { try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (r && r.catch) r.catch(() => {}); } catch {} });   // v1.95.14: phones hold landscape once full screen (Android)   // launching goes full screen (Settings can turn it off; F11 works any time)
   if (!mob && !TEST && !xr) {
-    lock();
     if (fsP) fsP.then(() => setTimeout(() => { if (!locked && flying()) lock(); }, 60));   // the browser can refuse mouse capture mid-switch to full screen: ask again once it has settled
     // no mouse capture available (e.g. inside a frame): steer with the cursor's position instead, no button needed
     setTimeout(() => { if (!locked && flying()) { steer = 1; tip('Move the mouse to steer · Space to fire · J to jump'); } }, fsP ? 1600 : 700);
