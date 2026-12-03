@@ -7553,7 +7553,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.64';
+const BUILD = 'v1.95.65';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7617,7 +7617,7 @@ await dgGate();
 // keeps you on the line ("gravity"); steer off hard and you break free, and a laser connector redraws toward the track ahead.
 let trkBias = [0, 0, 0], trk = null, trkId = '', trkHold = 0, trkRv = 0, trkGps = 0, trkOn = 0, trkJ = 0, trkTip = 0, trkLat = 1e9, trkW = 30, trkT0 = 0;
 const trkH = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) / 4294967296; };
-function trkPush(p) { for (const [L, at, m] of [[LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
+function trkPush(p) { for (const [L, at, m] of [[LTi, titanAt, 1.2], [LH, hugeAt, 1.25], [LB, bigAt, 1.35]]) { const C = L.C, cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
   for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const s = at(C, cx + i, cy + j, cz + k); if (!s) continue;
     const ox = (cx + i + gj0) * C, oy = (cy + j + gj1) * C, oz = (cz + k + gj2) * C, dx = p[0] - ox, dy = p[1] - oy, dz = p[2] - oz, d = Math.hypot(dx, dy, dz), need = s * m + trkW + 25;
     if (d < need && d > 1e-3) { const B = trkBias; let ux = dx / d + B[0], uy = dy / d + B[1], uz = dz / d + B[2]; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;   /* v1.95.54: each path has its own way round a rock: over, under, round the side, or straight out */
@@ -7638,6 +7638,11 @@ function trkBuild(c, from) {
     for (let q = 0; q < 3; q++) p[q] = a * O[q] + b * (O[q] + F[q] * L * .35) + cc * (E[q] - u[q] * L * .3) + e * E[q] + B[q] * s1 + N[q] * s2;
     if (i > 0) trkPush(p); P.push(p); }
   for (let pass = 0; pass < 3; pass++) for (let i = 1; i < n; i++) for (let q = 0; q < 3; q++) P[i][q] = (P[i - 1][q] + 2 * P[i][q] + P[i + 1][q]) / 4;
+  for (let i = 1; i <= n; i++) trkPush(P[i]);
+  /* v1.95.65: the stretches between points are checked too: a rock in the middle of a stretch moves both ends out, until the whole road is clear */
+  for (let it = 0; it < 3; it++) for (let i = 1; i <= n; i++) { const a = P[i - 1], b = P[i];
+    for (const f of [.25, .5, .75]) { const m = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f], m0 = m.slice(); trkPush(m); const d = [m[0] - m0[0], m[1] - m0[1], m[2] - m0[2]];
+      if (d[0] || d[1] || d[2]) for (let q = 0; q < 3; q++) { if (i - 1 > 0) a[q] += d[q] * (1 - f) * 1.15; b[q] += d[q] * f * 1.15; } } }
   for (let i = 1; i <= n; i++) trkPush(P[i]);
   // frames: tangent, a side vector carried along (parallel transport) and banked into the turns, and the track's up
   const Tn = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; });
@@ -9014,6 +9019,7 @@ function frame(now, xf) {
     }
   } else if (gvOn) gvOn = 0;
   cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt);
+  if (cHit && trkOn && trkLat < trkW * 1.8) { const vn = vx * cNx + vy * cNy + vz * cNz; if (vn < 0) { vx -= cNx * vn; vy -= cNy * vn; vz -= cNz * vn; } px += cNx * 2; py += cNy * 2; pz += cNz * 2; cHit = 0; }   // v1.95.65: on the Star Path you are safe: a rock only slides you past it, no knock, no damage
   if (cHit) {                                                // a real knock: the ship rebounds, shakes, and above a gentle touch the hull pays for it
     const vn = vx * cNx + vy * cNy + vz * cNz;
     if (vn < 0) {
