@@ -107,7 +107,7 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #hh { display: none; margin-top: 1.4em; color: var(--dim); font-size: .85em; }
 .l #card { visibility: hidden; }
 @media (pointer: coarse), (max-height: 34em), (max-width: 60em) { #m { grid-template-columns: 1fr; } }
-@media (max-height: 30em) { #tag, #kick, #hh { display: none !important; } h1 { font-size: 2.4em; } #opts { margin-top: .8em; } #opts button { padding: .32em 0; } #opts #launch { padding: .4em 0; font-size: 1.15em; } #col { padding-bottom: 3vh !important; } }
+@media (max-height: 30em), (pointer: coarse) and (orientation: portrait) and (max-width: 30em) { #tag, #kick, #hh { display: none !important; } h1 { font-size: 2.4em; } #opts { margin-top: .8em; } #opts button { padding: .32em 0; } #opts #launch { padding: .4em 0; font-size: 1.15em; } #col { padding-bottom: 3vh !important; } }
 @media (pointer: coarse) { #hh { display: block; } #col { padding-bottom: 5vh; } }
 
 /* in flight */
@@ -167,6 +167,19 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
   #tbst { position: absolute; display: none; right: max(1.6em, env(safe-area-inset-right)); bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 5.4em); width: 5.2em; height: 5.2em; border-radius: 50%; font-size: .85em; touch-action: none; }
   #fire:active, #tbst:active { transform: scale(.93); box-shadow: 0 0 22px rgb(var(--hcr) / .55), inset 0 0 18px rgb(var(--hcr) / .35); }
   .g #tbst { display: block; } .p #tbst { display: none; }
+  /* v1.95.60 (phones only): FIRE bottom right, BOOST above it; double-tap either to lock it on, tap to release. Steering is a floating left stick. */
+  #fire { left: auto !important; right: max(1.6em, env(safe-area-inset-right)) !important; }
+  #tbst { width: 4.4em; height: 4.4em; right: calc(max(1.6em, env(safe-area-inset-right)) + .5em); bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 13.6em); }
+  #fire.lk, #tbst.lk { border-color: rgb(var(--hcr)); background: radial-gradient(circle at 50% 40%, rgb(var(--hcr) / .45), rgb(var(--hcr) / .14) 70%); box-shadow: 0 0 26px rgb(var(--hcr) / .7), inset 0 0 18px rgb(var(--hcr) / .45); animation: lkp 1.2s ease-in-out infinite; }
+  #fire.lk::after, #tbst.lk::after { content: 'LOCK'; position: absolute; left: 0; right: 0; top: 104%; font-size: .62em; letter-spacing: .2em; color: rgb(var(--hcr)); }
+  @keyframes lkp { 50% { box-shadow: 0 0 12px rgb(var(--hcr) / .4), inset 0 0 10px rgb(var(--hcr) / .3); } }
+  #stk { position: absolute; z-index: 5; pointer-events: none; display: none; border-radius: 50%; border: 1.5px solid rgb(var(--hcr) / .55); background: radial-gradient(circle, rgb(var(--hcr) / .1), rgb(var(--hcr) / .03) 70%); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .2s; }
+  #stk i { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%; background: rgb(var(--hcr) / .35); border: 1.5px solid rgb(var(--hcr) / .85); box-shadow: 0 0 12px rgb(var(--hcr) / .4); }
+  #stk b { position: absolute; left: 0; right: 0; top: 78%; white-space: nowrap; text-align: center; font-size: 8px; letter-spacing: .14em; color: rgb(var(--hcr) / .7); }
+  #stk.idle { opacity: .45; } .g #stk { display: block; } .p #stk { display: none; }
+  /* panels never run off the screen: capped to the screen and scrolling, above the button pad */
+  #jp { z-index: 8; max-height: calc(100% - 4em); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; bottom: max(1em, env(safe-area-inset-bottom)); }
+  #jp::-webkit-scrollbar { display: none; }
   #o, #jb { border-color: rgb(var(--hcr) / .6); color: rgb(var(--hcr)); top: max(.8em, env(safe-area-inset-top)); border-radius: 999px; background: rgb(4 10 16 / .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   #o { right: max(.8em, env(safe-area-inset-right)); }
   #tbx button { width: 46px; height: 30px; border: 1px solid rgb(var(--hcr) / .55); background: rgb(4 10 16 / .45); color: rgb(var(--hcr)); font: 600 10px inherit; font-family: inherit; letter-spacing: .1em; border-radius: 999px; touch-action: manipulation; padding: 0; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .08s, background .08s; }
@@ -193,7 +206,8 @@ body.m #tick,body.l #tick{display:block}
 #tick b{color:var(--a);font-weight:600;margin:0 .9em}
 @keyframes tickA{to{transform:translateX(-100%)}}
 body.m #ver{bottom:calc(2.6em + env(safe-area-inset-bottom))}
-@media (max-height: 30em) { #m { bottom: calc(2.1em + env(safe-area-inset-bottom)); } #opts button { padding: .26em 0 !important; } #opts #launch { padding: .32em 0 !important; } #col { padding-bottom: 1.2vh !important; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 30em), (pointer: coarse) and (orientation: portrait) and (max-width: 30em) { #jp { font-size: .8em; padding: .9em 1.1em; width: min(34em, 66%); } #jl li { padding: .38em .25em; grid-template-columns: 1.6em 10em 1fr; } #jl span { font-size: .78em; } .m #pitch { display: none; } .m h1 { font-size: 1.9em !important; } #col { max-height: 100%; overflow-y: auto; scrollbar-width: none; } }   /* v1.95.60: short phone screens, either way up */
+@media (max-height: 30em), (pointer: coarse) and (orientation: portrait) and (max-width: 30em) { #m { bottom: calc(2.1em + env(safe-area-inset-bottom)); } #opts button { padding: .26em 0 !important; } #opts #launch { padding: .32em 0 !important; } #col { padding-bottom: 1.2vh !important; } }
 body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
 </style>
 </head>
@@ -7351,7 +7365,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.44';
+const BUILD = 'v1.95.60';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7821,15 +7835,44 @@ document.addEventListener('pointerlockchange', () => {
   if (flying()) { B.className = locked ? 'g p' : 'g'; if (was && !locked && !PIP.big && !tuneOpen) menu(); }   // the aux display lets go of the mouse on purpose: that is not a pause
 });
 const tp = (t) => { const pr = matchMedia('(orientation:portrait) and (pointer:coarse)').matches; return pr ? [t.clientY, -t.clientX] : [t.clientX, t.clientY]; };
+// v1.95.60: a floating left stick. A touch on the left half sets the stick down under the thumb; the knob's push steers. The right half is
+// for FIRE and BOOST (hold, or double-tap to lock on).
+let stk = null, stkEl = null;
+const stkPr = () => matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
+const stkLoc = (t) => (stkPr() ? [t.clientY, innerWidth - t.clientX] : [t.clientX, t.clientY]);
+const stkW = () => (stkPr() ? [innerHeight, innerWidth] : [innerWidth, innerHeight]);
+const stkR = () => Math.max(44, Math.min(...stkW()) * .15);
+function stkDraw(cx, cy, kx, ky, idle) {
+  if (!stkEl) { stkEl = document.createElement('div'); stkEl.id = 'stk'; stkEl.innerHTML = '<i></i><b></b>'; document.body.appendChild(stkEl); }
+  const R = stkR(); stkEl.style.width = stkEl.style.height = R * 2 + 'px'; stkEl.style.left = cx - R + 'px'; stkEl.style.top = cy - R + 'px'; stkEl.firstChild.style.transform = `translate(${kx}px,${ky}px)`;
+  stkEl.classList.toggle('idle', !!idle); stkEl.lastChild.textContent = idle ? 'STEER' : '';
+}
+const stkRest = () => { const [W, H] = stkW(), R = stkR(); stkDraw(R * 1.7 + 12, H - R - 74, 0, 0, 1); };
+addEventListener('resize', () => { if (!stk && stkEl) stkRest(); });
 const touch = (e) => {
-  e.preventDefault(); const n = e.touches.length;
-  if (n && (!tn || e.type === 'touchstart' && n === 1)) { [tx0, ty0] = tp(e.touches[0]); tdx = tdy = 0; }
-  if (n && e.type === 'touchmove') { const [x, y] = tp(e.touches[0]), k = 1 / Math.min(innerWidth, innerHeight); tdx = (x - tx0) * k; tdy = (y - ty0) * k; }
-  tn = n; if (!n) tdx = tdy = 0;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const [lx, ly] = stkLoc(t);
+    if (e.type === 'touchstart') { if (!stk && lx < stkW()[0] * .5) { stk = { id: t.identifier, x0: lx, y0: ly }; tdx = tdy = 0; stkDraw(lx, ly, 0, 0, 0); } }
+    else if (e.type === 'touchmove') { if (stk && t.identifier === stk.id) { const R = stkR(); let dx = lx - stk.x0, dy = ly - stk.y0; const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } tdx = dx / R * .34; tdy = dy / R * .34; stkDraw(stk.x0, stk.y0, dx, dy, 0); } }
+    else if (stk && t.identifier === stk.id) { stk = null; tdx = tdy = 0; stkRest(); }
+  }
+  tn = stk ? 1 : 0;
 };
+setTimeout(() => { if (mob) stkRest(); }, 0);
 for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) cv.addEventListener(t, touch, { passive: false });
-let tBoost = 0; for (const [t, v] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) $('tbst').addEventListener(t, (e) => { e.preventDefault(); tBoost = v; }, { passive: false });
-for (const [t, v] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) $('fire').addEventListener(t, (e) => { e.preventDefault(); tFire = v; }, { passive: false });
+let tBoost = 0;
+function lockBtn(id, set, name) {   // v1.95.60: hold to use; double-tap to lock it on; tap again to release
+  const b = $(id); let last = 0, lk = 0; const upd = () => b.classList.toggle('lk', !!lk);
+  b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); const now = performance.now();
+    if (lk) { lk = 0; set(0); upd(); last = 0; return; }
+    if (now - last < 320) { lk = 1; set(1); upd(); last = 0; tip(`${name} locked on · tap ${name} to release`, 2500); return; }
+    last = now; set(1); }, { passive: false });
+  for (const t of ['touchend', 'touchcancel']) b.addEventListener(t, (e) => { e.preventDefault(); e.stopPropagation(); if (!lk) set(0); }, { passive: false });
+  return () => { lk = 0; set(0); upd(); };
+}
+const boostFree = lockBtn('tbst', (v) => { tBoost = v; }, 'BOOST');
+const fireFree = lockBtn('fire', (v) => { tFire = v; }, 'FIRE');
 
 const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = performance.now() + Math.min(ms, 6000); const e = $('tip'); e.textContent = t; e.className = 'on'; clearTimeout(tip.t); tip.t = setTimeout(() => { e.className = ''; }, ms); };
 function go() {
@@ -7845,7 +7888,7 @@ function go() {
   }
 }
 $('ver').textContent = BUILD;
-function menu() { closePanel(); B.className = 'm'; if (document.pointerLockElement) document.exitPointerLock(); for (const k in K) K[k] = 0; mFire = 0; steer = 0; }
+function menu() { closePanel(); B.className = 'm'; if (document.pointerLockElement) document.exitPointerLock(); for (const k in K) K[k] = 0; mFire = 0; steer = 0; try { stk = null; tn = 0; tdx = tdy = 0; fireFree(); boostFree(); if (mob) stkRest(); } catch (e) {} }   // v1.95.60: a finger held when the menu opened never lifts in the game: let go of everything
 $('launch').onclick = go;
 // v1.95.29: the ticker, with the keys as they are bound now (rebuilt when they change)
 let tickK = ''; setInterval(() => { try { if (!/^[ml]/.test(B.className)) return;
@@ -8567,7 +8610,7 @@ function frame(now, xf) {
       ms = rt - lf; mu = (K.KeyE ? 1 : 0) - (K.KeyQ ? 1 : 0);
     }
     boost = K.ShiftLeft || K.ShiftRight || (CFG.ctl === 2 && mBoost) ? 1 : 0;
-    if (tn || tBoost) { thr = 1; boost = tn > 1 || tBoost ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
+    if (tn || tBoost) { thr = 1; boost = tBoost ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
     if (steer && !locked) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
     gpFire = 0; gpBoost = 0; if (!xr) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
