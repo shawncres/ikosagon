@@ -64,6 +64,37 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         </div>
       </header>
 
+      {project.watchUrl ? (
+        <figure className="card-surface mb-10 overflow-hidden rounded-2xl border border-border/80">
+          <div className="border-b border-border/80 px-5 py-4 md:px-6">
+            <p className="mb-1 font-mono text-xs text-accent">{project.watchLabel ?? "Watch on X"}</p>
+            {project.watchDescription ? (
+              <p className="max-w-3xl text-sm text-zinc-400">{project.watchDescription}</p>
+            ) : null}
+          </div>
+          <a
+            href={project.watchUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="relative block aspect-video w-full bg-black"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- static public poster */}
+            <img
+              src={project.cover}
+              alt={project.watchDescription ?? project.watchLabel ?? `Watch ${project.title} on X`}
+              width={1200}
+              height={675}
+              className="h-full w-full object-cover"
+            />
+            <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/70 px-4 py-2 text-sm text-white">
+                {project.watchLabel ?? "Watch on X"}
+              </span>
+            </span>
+          </a>
+        </figure>
+      ) : null}
+
       {project.tracks?.length ? (
         <AudioPlaylist
           tracks={project.tracks}
@@ -133,6 +164,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         {project.live ? (
           <a href={project.live} target="_blank" rel="noreferrer" className="text-accent">
             Live Site
+          </a>
+        ) : null}
+        {project.watchUrl ? (
+          <a href={project.watchUrl} target="_blank" rel="noreferrer" className="text-accent">
+            {project.watchLabel ?? "Watch on X"}
           </a>
         ) : null}
       </footer>
