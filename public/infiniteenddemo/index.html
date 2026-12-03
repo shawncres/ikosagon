@@ -7552,7 +7552,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.61';
+const BUILD = 'v1.95.62';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7657,6 +7657,17 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
 // both through what the Star Path does as you find it: the line, its pull, the thrusters, the rail, slipping off, hyperlight.
 // ======================================================================================================================
 let INTRO = null, PORT = null;
+// v1.95.62: launch facing the objective: the ship turns smoothly to the current objective (on a first flight, the locked place)
+const objective3 = objective;
+objective = function () {   // v1.95.62: while the Star Path is showing and you are not yet in its slipstream, the hint is the path itself
+  const o = objective3(); try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
+};
+function faceObjective() {
+  try { if (!flying() || SYS.atm) return; let id = navId; try { const o = objective(); if (o && o.nav) id = o.nav; } catch (e) {}
+    const n = NAV.find((q) => q.id === (navLock || id)) || NAV.find((q) => q.id === id); if (!n) return;
+    const dx = n.x - px, dy = n.y - py, dz = n.z - pz, l = Math.hypot(dx, dy, dz); if (l < 1) return;
+    QA = qYP(Math.atan2(dx / l, -dz / l), Math.asin(Math.max(-1, Math.min(1, dy / l))) * .9); } catch (e) {}
+}
 function introStart() {
   let done = 0; try { done = localStorage.ieIntro === '1'; } catch (e) {} if (done || (TEST && !QS.has('intro')) || SYS.atm || FARE) return;
   const Ls = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc), L = Ls.find((l) => l.body >= 0) || Ls[0]; if (!L) return;
@@ -8144,7 +8155,7 @@ const fireFree = lockBtn('fire', (v) => { tFire = v; }, 'FIRE');
 const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = performance.now() + Math.min(ms, 6000); const e = $('tip'); e.textContent = t; e.className = 'on'; clearTimeout(tip.t); tip.t = setTimeout(() => { e.className = ''; }, ms); };
 function go() {
   if (!started) setTimeout(() => cue('theme', 1), 9000);     // the first flight opens with the theme
-  if (!started) setTimeout(() => { try { introStart(); } catch (e) {} }, 1800); B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
+  if (!started) { setTimeout(() => { try { introStart(); } catch (e) {} }, 1800); setTimeout(faceObjective, 2300); } B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
   const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
   if (mob && fsP) fsP.then(() => { try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (r && r.catch) r.catch(() => {}); } catch {} });   // v1.95.14: phones hold landscape once full screen (Android)   // launching goes full screen (Settings can turn it off; F11 works any time)
   if (!mob && !TEST && !xr) {
