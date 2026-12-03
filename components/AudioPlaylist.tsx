@@ -5,6 +5,8 @@ export type PlaylistTrack={title:string;src:string;note?:string;artist?:string};
 type P={tracks:PlaylistTrack[];heading?:string};
 type Ph="idle"|"trying"|"playing"|"muted"|"blocked";
 const SONG_DIR="/projects/ai-recording-artist/";
+/* v2 so any earlier saved "on" value is ignored once; later toggles still persist */
+const SHUFFLE_KEY="ikoartist-shuffle-v2";
 /* the song id the Infinite End station counts plays under: the file name in the songs folder, without its extension */
 function songId(src:string){if(!src.startsWith(SONG_DIR))return"";const f=decodeURIComponent(src.slice(SONG_DIR.length));return f&&!f.includes("/")?f.replace(/\.[^.]+$/,""):"";}
 function fmt(sec:number){if(!Number.isFinite(sec)||!(sec>=0))return"0:00";const m=Math.floor(sec/60),s=Math.floor(sec%60);return`${m}:${s.toString().padStart(2,"0")}`;}
@@ -12,15 +14,17 @@ function shuf(n:number,prefer?:number){const o=Array.from({length:n},(_,i)=>i);f
 export function AudioPlaylist({tracks,heading="Demo playlist"}:P){
 const aR=uR(null as HTMLAudioElement|null),tried=uR(false);
 const[index,setIndex]=uS(0),[playing,setPlaying]=uS(false),[t,setT]=uS(0),[dur,setDur]=uS(0);
-const[vol,setVol]=uS(0.85),[muted,setMuted]=uS(false),[shuffle,setShuffle]=uS(true);
-const[order,setOrder]=uS(()=>tracks.length?shuf(tracks.length,0):([] as number[]));
+const[vol,setVol]=uS(0.85),[muted,setMuted]=uS(false),[shuffle,setShuffle]=uS(false);
+const[order,setOrder]=uS(()=>Array.from({length:tracks.length},(_,i)=>i));
 const[phase,setPhase]=uS("idle" as Ph);
 const[plays,setPlays]=uS({} as Record<string,number>);
 uE(()=>{let gone=false;for(const tr of tracks){const id=songId(tr.src);if(!id)continue;fetch(`/api/ie-plays?song=${encodeURIComponent(id)}`).then(r=>r.ok?r.json():null).then(j=>{if(!gone&&j&&typeof j.plays==="number"&&j.plays>0)setPlays(p=>({...p,[tr.src]:j.plays}));}).catch(()=>{});}return()=>{gone=true;};},[tracks]);
 const track=tracks[index];
 const oI=uM(()=>{const at=order.indexOf(index);return at>=0?at:0;},[index,order]);
 const rebuild=uC((cur:number,on:boolean)=>{if(!tracks.length)return setOrder([]);setOrder(on?shuf(tracks.length,cur):Array.from({length:tracks.length},(_,i)=>i));},[tracks.length]);
-uE(()=>{rebuild(0,true);},[tracks,rebuild]);
+const idxR=uR(0);idxR.current=index;
+uE(()=>{try{const v=localStorage.getItem(SHUFFLE_KEY);if(v==="1")setShuffle(true);}catch{}},[]);
+uE(()=>{rebuild(idxR.current,shuffle);},[tracks,rebuild,shuffle]);
 const playIndex=uC(async(next:number,opts?:{muted?:boolean})=>{const a=aR.current;if(!a||!tracks[next])return false;setIndex(next);a.src=tracks[next].src;if(opts?.muted!==undefined){a.muted=opts.muted;setMuted(opts.muted);}try{await a.play();setPlaying(true);return true;}catch{setPlaying(false);return false;}},[tracks]);
 const unlock=uC(async()=>{const a=aR.current;if(!a||!track)return;a.muted=false;setMuted(false);a.volume=vol;if(!a.src||!a.src.includes(track.src))a.src=track.src;try{await a.play();setPlaying(true);setPhase("playing");}catch{setPlaying(false);setPhase("blocked");}},[track,vol]);
 const toggle=uC(async()=>{const a=aR.current;if(!a||!track)return;if(playing){a.pause();setPlaying(false);return;}await unlock();},[playing,track,unlock]);
@@ -41,7 +45,7 @@ h("div",{className:"mb-4 flex flex-wrap items-center gap-3"},
 h("button",{type:"button",onClick:()=>step(-1),className:btn,"aria-label":"Previous track"},h(SkipBack,{className:"h-5 w-5"})),
 h("button",{type:"button",onClick:()=>void toggle(),className:"rounded-xl bg-accent px-4 py-2 font-semibold text-black transition hover:opacity-90","aria-label":playing?"Pause":"Play"},h("span",{className:"inline-flex items-center gap-2"},playing?h(Pause,{className:"h-5 w-5"}):h(Play,{className:"h-5 w-5"}),playing?"Pause":"Play")),
 h("button",{type:"button",onClick:()=>step(1),className:btn,"aria-label":"Next track"},h(SkipForward,{className:"h-5 w-5"})),
-h("button",{type:"button",onClick:()=>setShuffle(prev=>{const n=!prev;rebuild(index,n);return n;}),className:"rounded-xl border p-2 transition "+(shuffle?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-200 hover:border-accent/50"),"aria-label":shuffle?"Shuffle on":"Shuffle off","aria-pressed":shuffle,title:shuffle?"Shuffle on (default)":"Shuffle off"},h(Shuffle,{className:"h-5 w-5"})),
+h("button",{type:"button",onClick:()=>setShuffle(prev=>{const n=!prev;try{localStorage.setItem(SHUFFLE_KEY,n?"1":"0");}catch{}rebuild(index,n);return n;}),className:"rounded-xl border p-2 transition "+(shuffle?"border-accent/50 bg-accent/10 text-accent":"border-border text-zinc-200 hover:border-accent/50"),"aria-label":shuffle?"Shuffle on":"Shuffle off","aria-pressed":shuffle,title:shuffle?"Shuffle on":"Shuffle off (default)"},h(Shuffle,{className:"h-5 w-5"})),
 h("div",{className:"ml-auto flex min-w-[10rem] flex-1 items-center gap-2 sm:max-w-xs"},
 h("button",{type:"button",onClick:()=>setMuted(m=>!m),className:btn,"aria-label":muted||vol===0?"Unmute":"Mute"},muted||vol===0?h(VolumeX,{className:"h-5 w-5"}):h(Volume2,{className:"h-5 w-5"})),
 h("label",{className:"sr-only",htmlFor:"playlist-volume"},"Volume"),
