@@ -203,10 +203,10 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
   #phR em { font-size: 15px; font-weight: 700; color: #ffb347; letter-spacing: .06em; text-transform: uppercase; margin-top: .1em; }
   #phR b { font-size: 22px; font-weight: 700; color: var(--hc); font-variant-numeric: tabular-nums; }
   #phR i { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; margin-top: .2em; }
-  #phC { position: absolute; left: 23%; bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 4.9em); max-width: min(24em, 31%); padding: .45em .8em .5em; border-radius: 10px; background: rgba(4, 10, 16, .6); border-left: 2px solid rgb(var(--hcr) / .7); text-shadow: none; }
-  #phC s { color: #ffb347; font-size: 10.5px; } #phC i { font-size: 13.5px; line-height: 1.32; color: rgba(232, 242, 250, .96); margin-top: .15em; } .p #coach, .m #coach { display: none; }
-  #coach b { display: block; font-size: 15px; font-weight: 700; letter-spacing: .12em; color: #ffb347; }
-  #coach i { display: block; font-style: normal; font-size: 12.5px; line-height: 1.3; margin-top: .25em; color: rgba(232, 242, 250, .94); }
+  #phC { position: absolute; left: 23%; bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 4.9em); max-width: min(21em, 29%); padding: .45em .8em .5em; border-radius: 10px; background: rgba(4, 10, 16, .6); border-left: 2px solid rgb(var(--hcr) / .7); text-shadow: none; }
+  #phC s { color: #ffb347; font-size: 9.5px; } #phC i { font-size: 12px; line-height: 1.32; color: rgba(232, 242, 250, .96); margin-top: .15em; } .p #coach, .m #coach { display: none; }
+  #coach b { display: block; font-size: 14px; font-weight: 700; letter-spacing: .12em; color: #ffb347; }
+  #coach i { display: block; font-style: normal; font-size: 12px; line-height: 1.3; margin-top: .25em; color: rgba(232, 242, 250, .94); }
   #coach s { display: block; text-decoration: none; font-size: 10.5px; letter-spacing: .08em; margin-top: .35em; color: rgb(var(--hcr) / .8); }
   @keyframes tbgo { 50% { box-shadow: 0 0 16px rgb(var(--hcr) / .85); background: rgb(var(--hcr) / .25); } }
   #tbx button:active { background: rgb(var(--hcr) / .35); transform: scale(.92); box-shadow: 0 0 12px rgb(var(--hcr) / .45); }
@@ -4307,11 +4307,11 @@ function coachTick() {
     else if (!COACH.l && tm - COACH.at > 45 && navCur() && navCur().far) { t = 'HOLD TGT TO LOCK'; d = 'Hold TGT: the Star Path stays on this target until you get there'; COACH.btn = 'TGT'; if (navLock) { COACH.l = 1; coachSave(); } }
     else { let o = null; try { o = objective(); } catch (e) {}
       if (FARE && FARE.ph === 'drop') { const a = FARE.ship, P = a && !a.dead ? [a.x, a.y, a.z] : FARE.dp, dd = Math.hypot(P[0] - px, P[1] - py, P[2] - pz); t = 'DROP-OFF · ' + (dd < 1000 ? Math.round(dd) + ' M' : (dd / 1000).toFixed(1) + ' KM'); d = `Fly within 300 m of the ${a ? a.name : 'waiting ship'}: your passenger steps across`; COACH.btn = 'TGT'; }
-      else if (o && o.text) { t = o.text.length > 64 ? o.text.slice(0, 62) + '…' : o.text; d = o.key || ''; } }
-    if (performance.now() < hudTipT && hudTipS) x = hudTipS.length > 90 ? hudTipS.slice(0, 88) + '…' : hudTipS; }
+      else if (o && o.text) { const k = o.text + '|' + (o.key || ''); if (k !== COACH.ok) { COACH.ok = k; COACH.oT = performance.now(); } if (performance.now() - COACH.oT < 8000) { t = o.text.replace(/ · enjoying the ride.*?(?= · |$)/, '').replace(/\s*·\s*\d+ cr\b/, ''); t = t.length > 46 ? t.slice(0, 44) + '…' : t; d = (o.key || '').length > 80 ? o.key.slice(0, 78) + '…' : o.key || ''; } } } }
   const html = t ? `<b>${coachEsc(t)}</b>${d ? `<i>${coachEsc(d)}</i>` : ''}${x ? `<s>${coachEsc(x)}</s>` : ''}` : '';
   if (html) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.offsetParent) { let l = b0.offsetLeft, e = b0.offsetParent; while (e && e !== document.body) { l += e.offsetLeft; e = e.offsetParent; } const r = Math.max(8, document.body.clientWidth - l + 10) + 'px', mw = Math.max(170, Math.min(420, l - 10 - 96)) + 'px'; if (COACH.el.style.right !== r) COACH.el.style.right = r; if (COACH.el.style.maxWidth !== mw) COACH.el.style.maxWidth = mw; } }
   if (html !== COACH.html) { COACH.html = html; COACH.el.innerHTML = html; COACH.el.classList.toggle('on', !!html); }
+  if (!COACH.cb) { const cb = [...document.querySelectorAll('#tbx button')].find((b) => b.textContent === 'CONSOLE'); if (cb) { COACH.cb = 1; cb.style.fontSize = '.74em'; cb.style.letterSpacing = '.03em'; cb.style.paddingLeft = cb.style.paddingRight = '.5em'; } }
   try { $('tbst').classList.toggle('go', COACH.btn === 'BOOST' && !$('tbst').classList.contains('lk')); } catch (e) {}
 }
 setInterval(coachTick, 250);
@@ -4322,7 +4322,7 @@ function phudTick() {
   const l = `<b>${D.spd | 0}<u> U/S</u></b><i>${E(D.cr)}</i>`;
   const r = `<s>${D.lock ? 'TARGET · LOCKED' : 'TARGET'}</s><em>${E(D.tgt)}</em>${D.d ? `<b>${E(D.d)}<u> ${D.du}</u></b>` : ''}${D.lines.map((x) => `<i style="color:${x[1]}">${E(x[0])}</i>`).join('')}`;
   const cm = performance.now() < commT ? commS : '', ci = cm.indexOf(': '), who = ci > 0 && ci < 44 ? cm.slice(0, ci) : '', body = (who ? cm.slice(ci + 2) : cm).replace(/^"|"$/g, '');
-  const c = cm ? `${who ? `<s>${E(who.toUpperCase())}</s>` : ''}<i>${E(body.length > 170 ? body.slice(0, 168) + '…' : body)}</i>` : '';
+  const c = cm ? `${who ? `<s>${E(who.toUpperCase())}</s>` : ''}<i>${E(body.length > 120 ? body.slice(0, 118) + '…' : body)}</i>` : '';
   for (const [id, h] of [['phL', l], ['phR', r], ['phC', c]]) { const n = $(id); if (n._h !== h) { n._h = h; n.innerHTML = h; n.style.display = h ? 'block' : 'none'; } }
 }
 setInterval(phudTick, 100);
@@ -4330,7 +4330,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const box = document.createElement('div'); box.id = 'tbx'; box.style.cssText = mob ? 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(.8em,env(safe-area-inset-top)) + 3em);z-index:6;display:none;flex-direction:column;align-items:flex-end;gap:6px' : 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
   const radioTog = () => { CFG.radio = CFG.radio ? 0 : 1; setUi(); if (CFG.radio) radioJump(); tip(CFG.radio ? 'Ikosagon radio on · hold RADIO to skip' : 'Radio off: ship\'s score', 3000); };
   const hold = (b, tap, long) => { let lt = 0; b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); clearTimeout(lt); lt = setTimeout(() => { lt = 0; long(); }, 450); }, { passive: false }); b.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); if (lt) { clearTimeout(lt); lt = 0; tap(); } }, { passive: false }); b.onclick = tap; };
-  const B = {}, rows = mob ? [[['TGT', () => navCycle(1), navLockToggle], ['HYPER', () => hlKey()], ['USE', () => interact()], ['GATE', () => gatePanel()], ['RADIO', radioTog, () => { if (CFG.radio) { radioJump(); tip('Skipping to another song', 2000); } else radioTog(); }]], [['WPN', () => wpnCycle()], ['MAP', () => starMap()], ['LOG', () => (jpOpen ? closePanel() : journalPanel())], ['HOLD', () => invShow('hold')]]] : [[['TGT', () => navCycle(1), navLockToggle], ['HYPER', () => hlKey()], ['USE', () => interact()], ['WPN', () => wpnCycle()], ['GATE', () => gatePanel()], ['RADIO', radioTog, () => { if (CFG.radio) radioJump(); }], ['HOLD', () => invShow('hold')], ['LOG', () => (jpOpen ? closePanel() : journalPanel())], ['MAP', () => starMap()]]];
+  const B = {}, rows = mob ? [[['TGT', () => navCycle(1), navLockToggle], ['HYPER', () => hlKey()], ['USE', () => interact()], ['GATE', () => gatePanel()], ['RADIO', radioTog, () => { if (CFG.radio) { radioJump(); tip('Skipping to another song', 2000); } else radioTog(); }]], [['WPN', () => wpnCycle()], ['MAP', () => starMap()], [mob ? 'CONSOLE' : 'LOG', () => (mob ? (PIP.big ? pipClose() : (jpOpen && closePanel(), pipOpen())) : jpOpen ? closePanel() : journalPanel())], ['HOLD', () => invShow('hold')]]] : [[['TGT', () => navCycle(1), navLockToggle], ['HYPER', () => hlKey()], ['USE', () => interact()], ['WPN', () => wpnCycle()], ['GATE', () => gatePanel()], ['RADIO', radioTog, () => { if (CFG.radio) radioJump(); }], ['HOLD', () => invShow('hold')], [mob ? 'CONSOLE' : 'LOG', () => (mob ? (PIP.big ? pipClose() : (jpOpen && closePanel(), pipOpen())) : jpOpen ? closePanel() : journalPanel())], ['MAP', () => starMap()]]];
   rows.forEach((row, ri) => { const r = document.createElement('div'); r.style.cssText = mob ? 'display:flex;gap:6px' : 'display:flex;flex-direction:column;gap:10px'; if (mob && ri) r.className = 'tb2';
     for (const [t, f, lg] of row) { const b = document.createElement('button'); b.textContent = t; B[t] = b; if (!mob) b.style.cssText = 'width:58px;height:44px;border:1px solid rgba(99,226,255,.6);background:rgba(4,10,16,.55);color:#63e2ff;font:600 12px system-ui;letter-spacing:.08em;border-radius:6px;touch-action:manipulation';
       if (lg) hold(b, f, lg); else { b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); b.onclick = f; } r.appendChild(b); }
@@ -4850,7 +4850,7 @@ function pipPaint(x, W, ink, big) {
   A(.55, () => x.fillRect(18, 314, 604, 2));
   const loc = SYS.locs && SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].name : '', st = Math.floor(performance.now() / 1000), cl = [Math.floor(st / 3600) % 100, Math.floor(st / 60) % 60, st % 60].map((v) => String(v).padStart(2, '0')).join(':');
   T(loc.toUpperCase().slice(0, 20), 22, 336, 16, 600); T('CR ' + Math.round(ST.credits || 0) + '   T+ ' + cl, 618, 336, 16, 600, 'right');
-  if (big) A(.7, () => T((PIP.tabs[PIP.tab] === 'CARGO' ? 'ENTER USE · DEL JETTISON · ' : PIP.tabs[PIP.tab] === 'MISSIONS' ? 'ENTER TRACK · DEL DROP · ' : PIP.sub ? 'ESC BACK · ' : '') + 'Q E TABS · W S ROW · ENTER PICK · TAB CLOSE', 618, 302, 10, 600, 'right'));
+  if (big) A(.7, () => T(mob ? 'TAP A TAB · TAP A ROW TO PICK · TAP OUTSIDE OR CONSOLE TO CLOSE' : (PIP.tabs[PIP.tab] === 'CARGO' ? 'ENTER USE · DEL JETTISON · ' : PIP.tabs[PIP.tab] === 'MISSIONS' ? 'ENTER TRACK · DEL DROP · ' : PIP.sub ? 'ESC BACK · ' : '') + 'Q E TABS · W S ROW · ENTER PICK · TAB CLOSE', 618, 302, 10, 600, 'right'));
   else T('TAB' + ((t * 2 | 0) % 2 ? ' _' : ''), 430, 308, 14, 600, 'right');
 }
 // v1.83: console lists. MISSIONS, GATE and LOG come from the same builders as the old panels (captured, not opened);
@@ -7436,7 +7436,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.67';
+const BUILD = 'v1.95.69';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
