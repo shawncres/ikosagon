@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "phenomena": [
+  {
+   "id": "maw",
+   "name": "The Maw",
+   "kind": "maelstrom",
+   "stages": [
+    {
+     "stage": 0,
+     "clip": "/phenomena/maw/quiet-ring.mp4",
+     "label": "",
+     "scale": 0.08,
+     "palette": {
+      "colA": [
+       0.75,
+       0.5,
+       1
+      ],
+      "colB": [
+       0.35,
+       0.7,
+       1
+      ]
+     },
+     "story": {
+      "text": "The Maw. Everyone is flying away from it."
+     }
+    },
+    {
+     "stage": 1,
+     "clip": "/phenomena/maw/black-hole.mp4",
+     "label": "THE MAW SWELLS",
+     "scale": 0.1,
+     "palette": {
+      "colA": [
+       1,
+       0.55,
+       0.25
+      ],
+      "colB": [
+       0.6,
+       0.5,
+       1
+      ]
+     },
+     "story": {
+      "text": "It has swollen past the outer markers."
+     }
+    },
+    {
+     "stage": 2,
+     "clip": "/phenomena/maw/quiet-ring.mp4",
+     "label": "THE MAW SWELLS",
+     "scale": 0.13,
+     "palette": {
+      "colA": [
+       1,
+       0.32,
+       0.2
+      ],
+      "colB": [
+       0.8,
+       0.3,
+       0.65
+      ]
+     },
+     "story": {
+      "text": "It fills the sky now. Something is moving in the dark of it."
+     }
+    },
+    {
+     "stage": 3,
+     "clip": "/phenomena/maw/black-hole.mp4",
+     "label": "THE MAW · SOMETHING IS EMERGING",
+     "scale": 0.17,
+     "palette": {
+      "colA": [
+       1,
+       0.22,
+       0.14
+      ],
+      "colB": [
+       0.55,
+       0.2,
+       1
+      ]
+     },
+     "story": {
+      "text": "Something vast is climbing out of it."
+     }
+    }
+   ]
+  }
+ ]
+}
