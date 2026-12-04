@@ -105,6 +105,22 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #card dt.ch { color: var(--t); }
 #keyn { margin: 1em 0 0; color: var(--dim); font-size: .9em; }
 @media (pointer: coarse) { #keys { display: none !important; } }
+#duo { position: absolute; z-index: 6; left: max(2.2vw, env(safe-area-inset-left)); top: 48.5vh; width: min(25em, 32vw); pointer-events: none; display: none; font-family: inherit; }
+#duo.on { display: block; } .p #duo, .m #duo, .p #mban, .m #mban { display: none !important; }
+#duo .pp { display: flex; gap: .6em; } #duo .pp > div { position: relative; background: rgba(4, 12, 20, .6); border: 1px solid rgba(127, 230, 255, .35); border-radius: 8px; padding: 3px 3px 0; transition: border-color .2s, box-shadow .2s; }
+#duo .pp > div:nth-child(2) { border-color: rgba(255, 194, 122, .4); } #duo .pp > div:nth-child(1) { background: rgba(2, 6, 10, .8); } #duo .pp > div.tk { border-color: #fff; box-shadow: 0 0 14px rgba(255, 220, 170, .35); }
+#duo canvas { display: block !important; position: static !important; inset: auto !important; width: 72px !important; height: 84px !important; z-index: auto !important; image-rendering: pixelated; } #duo .pp b { display: block; font-size: 10px; letter-spacing: .14em; text-align: center; color: var(--dim); padding: 2px 0 3px; font-weight: 700; }
+#duoL { margin-top: .5em; } #duoL p { margin: 0 0 .35em; padding: .35em .6em; border-radius: 8px; background: rgba(4, 10, 16, .55); font-size: 13px; line-height: 1.35; color: rgba(232, 242, 250, .6); text-shadow: 0 1px 2px #000; }
+#duoL p.new { color: #fff; background: rgba(4, 10, 16, .72); } #duoL u { display: block; text-decoration: none; font-size: 10px; letter-spacing: .16em; font-weight: 700; margin-bottom: .1em; }
+#duoL p.me u { color: #7fe6ff; } #duoL p.pax u { color: #ffc27a; } #duoL p.pax.new { border-left: 2px solid #ffc27a; } #duoL p.ext u { color: #b9f3a8; } #duoL p.ext.new { border-left: 2px solid #b9f3a8; } #duo .pp > div:nth-child(3) { border-color: rgba(185, 243, 168, .4); } #duoL p.me.new { border-left: 2px solid #7fe6ff; }
+#mban { position: absolute; z-index: 6; left: 50%; top: 15.5vh; transform: translateX(-50%); width: max-content; max-width: min(40em, 60vw); padding: .6em 1.2em .65em; text-align: center; border-radius: 12px; background: rgba(4, 10, 16, .55); border: 1px solid rgba(255, 194, 122, .55); box-shadow: 0 0 26px rgba(255, 180, 90, .2); pointer-events: none; display: none; font-family: inherit; text-shadow: 0 1px 3px #000; }
+#mban.on { display: block; } #mban s, #mban b, #mban i, #mban em { display: block; text-decoration: none; font-style: normal; }
+#mban s { font-size: 11px; letter-spacing: .22em; color: #ffc27a; font-weight: 700; } #mban b { font-size: 21px; color: #fff; margin-top: .15em; letter-spacing: .02em; }
+#mban i { font-size: 14px; color: #9ff0ff; margin-top: .25em; } #mban em { font-size: 11px; letter-spacing: .16em; color: rgba(232, 242, 250, .75); margin-top: .4em; font-weight: 700; }
+@media (pointer: coarse) { #duo { top: auto; bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 4.9em); left: calc(max(.6em, env(safe-area-inset-left)) + 9.5em); width: min(19em, 34%); }
+  #duo canvas { width: 44px !important; height: 52px !important; } #duo .pp b { font-size: 8.5px; } #duoL p { font-size: 11.5px; } #duoL p:not(.new) { display: none; }
+  #mban { top: calc(max(.5em, env(safe-area-inset-top)) + 3.2em); padding: .45em .8em .5em; } #mban b { font-size: 15px; } #mban i { font-size: 11.5px; } #mban s, #mban em { font-size: 9.5px; } }
+@media (max-height: 760px) and (pointer: fine) { #duoL p:not(.new):not(:nth-last-child(2)) { display: none; } }
 #fsn { margin-top: 1.1em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
 @media (pointer: coarse) { #fsn { display: none; } }
 #sup { margin-top: .7em; color: var(--dim); font-size: .8em; letter-spacing: .04em; }
@@ -2651,7 +2667,7 @@ function collide(L, at) {
 // ================= head-up display, navigation, traffic and the text game =================
 // The HUD is painted on a 2D canvas, uploaded as a texture and drawn on a plane just inside the front glass, so it
 // is the same in a headset as on a flat screen. Target markers are separate quads so they track every frame.
-const HUDW = 1600, HUDH = 900, HZ = -2.42;
+const HUDW = 1600, HUDH = 900, HZ = -2.42; let CODEC_ON = 0;
 const hudC = document.createElement('canvas'); hudC.width = HUDW; hudC.height = HUDH;
 const hc = hudC.getContext('2d'), hudTex = gl.createTexture(), icoTex = gl.createTexture();
 function texFrom(t, cv) {
@@ -3331,7 +3347,7 @@ function hudPaint() {
   const hd = Math.atan2(sFx, -sFz) * 57.29578, CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], wrap = (a) => ((a + 540) % 360) - 180;
   for (let a = 0; a < 360; a += 5) { const x = 500 + wrap(a - hd) * 6.5; if (x < 250 || x > 750) continue; const m = a % 45 === 0; line([[x, 118], [x, m ? 134 : a % 15 ? 123 : 128]], m ? main : dim, m ? 2 : 1); if (m) T(CARD[a / 45], x, 156, 16, 'center', main, 700); }
   c.fillStyle = main; c.beginPath(); c.moveTo(500, 114); c.lineTo(493, 102); c.lineTo(507, 102); c.fill();
-  T(SYS.locs[SYS.loc].name + '  ·  ' + SYS.name, 500, 196, 15, 'center', dim, 700);
+  if (!INTRO) T(SYS.locs[SYS.loc].name + '  ·  ' + SYS.name, 500, 196, 15, 'center', dim, 700);
   let dist = 0;
   if (cur) { const dx = cur.x - px, dy = cur.y - py, dz = cur.z - pz; dist = Math.hypot(dx, dy, dz); const bx = Math.max(250, Math.min(750, 500 + wrap(Math.atan2(dx, -dz) * 57.29578 - hd) * 6.5)); c.fillStyle = amb; c.beginPath(); c.moveTo(bx, 108); c.lineTo(bx + 7, 116); c.lineTo(bx, 124); c.lineTo(bx - 7, 116); c.fill(); }
   // left: speed, hull state. right: target, distance
@@ -3359,7 +3375,7 @@ function hudPaint() {
   // throttle reads only in the top bar; the side ladders (throttle, pitch) are gone
   at(OX);
   if (performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
-  if (performance.now() < commT) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
+  if (performance.now() < commT && (xr || !CODEC_ON)) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
     const ci = commS.indexOf(': '), hasN = ci > 0 && ci < 44, who = hasN ? commS.slice(0, ci) : '', body = (hasN ? commS.slice(ci + 2) : commS).replace(/^"|"$/g, '');   // v1.95.42: a comm card: the speaker on top, their words below, on a dark backing
     const side = HPX && !xr, mx = side ? 40 : 70, w = (side ? body : commS).split(' '), L = []; let ln = ''; for (const x of w) { if ((ln + ' ' + x).length > mx && ln) { L.push(ln); ln = x; } else ln = ln ? ln + ' ' + x : x; } if (ln) L.push(ln);
     const sh = L.slice(0, side ? 4 : 3); if (L.length > sh.length) sh[sh.length - 1] = sh[sh.length - 1].slice(0, mx - 3) + '…';
@@ -3378,7 +3394,7 @@ function hudPaint() {
       c.fillStyle = 'rgba(4,10,16,.66)'; c.fillRect(170, 226, 660, 52 + L.length * 26); c.strokeStyle = amb; c.lineWidth = 1.5; c.strokeRect(170, 226, 660, 52 + L.length * 26);
       T('WELCOME, PILOT', 500, 260, 24, 'center', amb, 700); L.forEach((l, i) => T(l[0], 500, 292 + i * 26, 14, 'center', l[1], 700)); c.restore(); } } }
   if (sysWarn) T(sysWarn, 500, 676, 15, 'center', sysWarnC, 700);
-  else if (obj.text) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
+  else if (obj.text && !INTRO) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
   // v1.84: bottom: a 3D scanner in the ship's own frame. The disc is your horizontal plane (ahead is up the screen); each contact
   // sits on it at its bearing and range (log scale out to 8 km) with a stalk up or down to its height above or below you.
   // Far things (planets, places across the system) ride the rim. The target is amber and named; hostiles are red.
@@ -3412,7 +3428,7 @@ function hudPaint() {
   if (FEED && !SYS.atm) { const D = feedDist(FEED); T('DEEP SKY · ' + FEED.name.toUpperCase() + (D >= 0 ? (D < .5 ? ' · HERE' : ` · ${Math.round(D)} JUMPS`) : ''), 700, 848, 12, 'left', dim, 700); }
   T(rankName().toUpperCase(), 300, 800, 14, 'right', dim, 700); T(rp().jobs.length + '/3 CONTRACTS', 300, 822, 14, 'right', dim, 700);
   T(ST.credits + ' CR', 700, 800, 14, 'left', dim, 700); T(SYS.star.toUpperCase(), 700, 822, 14, 'left', dim, 700);
-  if (HPX && !xr && (performance.now() < commT || PORT && performance.now() < PORT.until)) {   // v1.95.7: the holo portrait, codec style: a placeholder figure in two frames while someone talks
+  if (HPX && !xr && !CODEC_ON && (performance.now() < commT || PORT && performance.now() < PORT.until)) {   // v1.95.7: the holo portrait, codec style: a placeholder figure in two frames while someone talks
     const now = performance.now(), x0 = 958, y0 = 682, w = 132, h = 150, fr = (now / 190 | 0) & 1, fl = .78 + .22 * Math.sin(now / 47) * Math.sin(now / 113), nmS = performance.now() >= commT && PORT ? PORT.name : commS.indexOf(':') > 0 && commS.indexOf(':') < 44 ? commS.slice(0, commS.indexOf(':')) : 'INCOMING';
     c.save(); c.globalAlpha = fl; c.fillStyle = 'rgba(4,14,22,.55)'; c.fillRect(x0, y0, w, h);
     c.strokeStyle = cy; c.lineWidth = 1.5; const k = 14; for (const [a, b, sx, sy] of [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]) { c.beginPath(); c.moveTo(a + sx * k, b); c.lineTo(a, b); c.lineTo(a, b + sy * k); c.stroke(); }
@@ -4609,7 +4625,7 @@ function npcHit(a, dmg, qd, hx, hy, hz, w = 0) {
 // ---- radio traffic: callsigns, who is being called, who is calling, what they want, and the answer ----
 let commS = '', commT = 0, chatT = 12, gateCall = '';
 const call = () => rp().call || (rp().call = 'Indigo ' + (10 + Math.random() * 89 | 0)), ctl = () => SYS.name + ' Control';
-function commShow(s) { commS = s; commT = performance.now() + Math.max(9000, s.length * 95); radioVoice(Math.min(2.2, .5 + s.length * .018)); }
+function commShow(s) { commS = s; commT = performance.now() + Math.max(9000, s.length * 95); if (CODEC_ON && !xr) { codecExt(s); return; } radioVoice(Math.min(2.2, .5 + s.length * .018)); }
 function comm(s) { const q = comm.q || (comm.q = []), now = performance.now(); if (s === commS && now < commT) return; if (commS && now < commT - 2500) { if (!q.includes(s)) { q.push(s); if (q.length > 2) q.shift(); } return; } commShow(s); }   // v1.95.42: a line already on screen keeps its time; the next waits its turn (two at most)
 function chatter(dt, fly) {
   if (!fly || jpOpen || CM || ESC && ESC.wave) return;
@@ -5248,7 +5264,7 @@ function fareBanner(c, T, main, amb, cy) {
   if (s < 2.2) for (const [an, v, alt] of B.sp) { const x = cx + Math.cos(an) * v * s, y = y0 + 40 + Math.sin(an) * v * s + 160 * s * s, r = alt ? 4 : 2.6; c.globalAlpha = al * Math.max(0, 1 - s / 2.2); c.fillStyle = alt ? amb : cy; c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); }
   c.restore();
 }
-function fareSay(l) { if (!FARE) return; const F = FARE; comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); }
+function fareSay(l) { if (!FARE) return; const F = FARE; if (CODEC_ON && !xr) { duoSay('pax', l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl), F.intro ? 'Dr. ' + DUO.doc : F.ch.n); return; } comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); }
 function fareNear() { if (SYS.atm || !sysP) return false; for (let k = 0; k < NPL; k++) { const P = sysP[k]; if (P && PR[k] && Math.hypot(P[0] - sysS[0], P[1] - sysS[1], P[2] - sysS[2]) < PR[k] * 30) return true; } return false; }
 function fareOffer() {
   const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
@@ -5294,7 +5310,7 @@ function fareArrive() {
 function fareDone() {
   const F = FARE; if (!F) return; const a = F.ship; if (a && !a.dead) { a.hold = 0; a.t = 0; a.sp = 70; a.wp = [a.x + a.fx * 6000, a.y + 300, a.z + a.fz * 6000]; }
   const pp = fareParts(), pay = pp[0] + pp[1], e = F.enjoy; FARE = null; ST.credits += pay; gain({ xp: 10 + (e / 5 | 0) }); remember(F.ch, 'rode', e >= 70 ? 12 : e >= 40 ? 5 : -5);
-  FARE = F; fareSay(pickL(e >= 70 ? PAX.bye.hi : e >= 40 ? PAX.bye.mid : PAX.bye.lo)); FARE = null;
+  if (F.intro) duoDone(1); else { FARE = F; fareSay(pickL(e >= 70 ? PAX.bye.hi : e >= 40 ? PAX.bye.mid : PAX.bye.lo)); FARE = null; }
   let ref = ''; if (e >= 75 && rp().jobs.length < 3 && Math.random() < .6) { const j = mkJob(mulberry32((Date.now() ^ SYS.salt) >>> 0), 'r' + (Date.now() % 1e6)); rp().jobs.push(j); navAuto = 1; ref = ` · ${F.ch.n} put you onto work: ${j.title}`; }
   let sp = ''; if (SPX && Math.random() < (F.kind === 'rush' ? .45 : .25) + (e >= 70 ? .15 : 0)) { spP(25); sp = ' · and a vial of purple spice (one hyperlight charge)'; pop('PURPLE SPICE +1 CHARGE', '#b46bff'); }
   { const L = [[`FARE  +${pp[0]} CR`, 'main', 16]]; if (pp[1]) L.push([`TIP  +${pp[1]} CR`, 'cy', 16]); if (sp) L.push(['PURPLE SPICE  +1 CHARGE', 'cy', 14]); if (ref) L.push(['NEW CONTRACT FROM ' + F.ch.n.toUpperCase(), 'amb', 13]); L.push([`TOTAL  +${pay} CR`, 'amb', 20]);
@@ -7553,7 +7569,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.65';
+const BUILD = 'v1.95.70';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7663,10 +7679,55 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
 // both through what the Star Path does as you find it: the line, its pull, the thrusters, the rail, slipping off, hyperlight.
 // ======================================================================================================================
 let INTRO = null, PORT = null;
+// ======================================================================================================================
+// v1.95.70: the codec. Three faces on the left: SHADOW (you, a silhouette), your passenger, and whoever is calling from outside.
+// Every voice lands here, one line at a time, a few seconds apart, the newest bright. It replaces the comm portrait on the right.
+// The first job runs through it: Dr. <name> begs you to get her home to her planet before the Maw engulfs it.
+// ======================================================================================================================
+CODEC_ON = 1;
+const DUO = { q: [], log: [], nextT: 0, el: null, ban: null, until: 0, cr0: 0, doc: '', me: '', pl: '', end: 0, ext: '', pax: '' };
+function duoSay(who, s, nm) { if (who === 'ext' && DUO.q.length > 3) DUO.q = DUO.q.filter((x) => x[0] !== 'ext'); DUO.q.push([who, s, nm || '']); }
+function codecExt(s) { const i = s.indexOf(': '), has = i > 0 && i < 44; duoSay('ext', (has ? s.slice(i + 2) : s).replace(/^"|"$/g, ''), has ? s.slice(0, i) : 'Comms'); }
+const DUOL = {
+  wake: [['pax', 'Dr. {d}. Thank you for stopping. Everyone is leaving, but my patients are still on {pl}.'], ['me', '{pl}? That is toward the Maw.'], ['pax', 'I know. Please, get me home before it engulfs it. I can still get people out.'], ['ext', 'All traffic: the evacuation order for {pl} stands. Outbound lanes only. The Maw is moving.', '{ctl}'], ['pax', 'They will not wait. So we cannot either.']],
+  path: [['pax', 'See that glowing line? Your HUD is drawing us a slipstream. Follow it: it is faster, and it threads between the rocks.']],
+  on: [['me', 'Got it. It is pulling us along.']],
+  kick: [['pax', 'Keep boost held and let it carry us. Please hurry.']],
+  off: [['pax', 'We slipped off the line. Ease back on, the rocks are thicker out there.']],
+  hyper: [['me', 'Hyperlight is ready.'], ['pax', 'Then {hk}. Please.']],
+  go: [['pax', 'There it is. It is swallowing the stars, and {pl} is right under it.']],
+  done: [['pax', 'We made it. Thank you, pilot. I will get them out. I will not forget this.'], ['me', 'Go. Fast.']],
+  fail: [['pax', 'Too late for today. Maybe they got out on their own.']]
+};
+function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I || I.said[k] || !FARE || !FARE.intro)) return; if (I) I.said[k] = 1;
+  const hk = mob ? 'tap HYPER' : 'press ' + KY('hyper'), f = (s) => s.replace('{d}', DUO.doc).replace(/\{pl\}/g, DUO.pl).replace('{hk}', hk).replace('{ctl}', ctl());
+  for (const [w, s, n] of DUOL[k]) duoSay(w, f(s), w === 'pax' ? 'Dr. ' + DUO.doc : n ? f(n) : ''); }
+function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; }
+function duoTick() {
+  if (!CODEC_ON || xr) return; const now = performance.now();
+  if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHADOW'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e;
+    const b = document.createElement('div'); b.id = 'mban'; document.body.appendChild(b); DUO.ban = b; }
+  if (DUO.q.length && now > DUO.nextT && flying()) { const [w, s, nm] = DUO.q.shift(); if (w === 'pax') DUO.pax = nm || DUO.pax; if (w === 'ext') DUO.ext = nm; DUO.log.push([w, s, now, nm]); if (DUO.log.length > 3) DUO.log.shift(); DUO.nextT = now + 2600 + s.length * 55; DUO.until = now + 7000 + s.length * 70; try { radioVoice(Math.min(2.2, .5 + s.length * .018)); } catch (e) {}
+    $('duoL').innerHTML = DUO.log.map(([w, s, t, nm], i) => `<p class="${w}${i === DUO.log.length - 1 ? ' new' : ''}"><u>${w === 'me' ? 'SHADOW' : (nm || 'COMMS').toUpperCase().slice(0, 30)}</u>${s.replace(/[&<>]/g, '')}</p>`).join(''); }
+  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); DUO.ban.classList.toggle('on', !!INTRO && flying() && !jpOpen && !PIP.big); if (!act) return;
+  const paxOn = !!(INTRO || FARE && FARE.ch && FARE.ph !== 'offer' || DUO.log.some((l) => l[0] === 'pax')), extOn = !!(INTRO || DUO.log.some((l) => l[0] === 'ext'));
+  $('duoBw').style.display = paxOn ? '' : 'none'; $('duoCw').style.display = extOn ? '' : 'none';
+  const pn = DUO.pax || (FARE && FARE.ch ? FARE.ch.n : ''); $('duoBn').textContent = pn ? pn.replace(/^Dr\. /, 'DR. ').split(' ').slice(-1)[0].toUpperCase().replace(/^/, pn.startsWith('Dr.') ? 'DR. ' : '') : 'PASSENGER'; $('duoCn').textContent = (DUO.ext || 'COMMS').toUpperCase().split(',')[0].slice(0, 14);
+  const last = DUO.log[DUO.log.length - 1], talk = (w) => last && last[0] === w && now - last[2] < 900 + last[1].length * 45;
+  for (const [id, nm, w, tint] of [['duoA', DUO.me || 'Kai pilot', 'me', '#13303c'], ['duoB', pn.replace(/^Dr\. /, '') || 'Ines Doe', 'pax', '#ffc27a'], ['duoC', '~' + (DUO.ext || 'Comms'), 'ext', '#7fe6ff']]) { const cv = $(id); if (cv.parentNode.style.display === 'none') continue; const F = holoFace(nm, tint); if (!F) continue; const x = cv.getContext('2d'), tk = talk(w), fr = tk && ((now / 150 | 0) & 1) ? F[1 + (now / 300 | 0) % (F.length - 1)] : F[0];
+    x.clearRect(0, 0, 72, 84); x.imageSmoothingEnabled = false; const sc = Math.min(70 / fr.width, 82 / fr.height); x.globalAlpha = tk ? 1 : .7; x.drawImage(fr, (72 - fr.width * sc) / 2, (84 - fr.height * sc) / 2, fr.width * sc, fr.height * sc);
+    if (w === 'me') { x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 0, 72, 0); g.addColorStop(0, 'rgba(127,230,255,.55)'); g.addColorStop(.18, 'rgba(127,230,255,0)'); g.addColorStop(.82, 'rgba(127,230,255,0)'); g.addColorStop(1, 'rgba(127,230,255,.55)'); x.fillStyle = g; x.fillRect(0, 0, 72, 84); x.globalCompositeOperation = 'source-over'; }
+    cv.parentNode.classList.toggle('tk', tk); }
+  if (INTRO) { const n = NAV.find((q) => q.id === 'L' + INTRO.L.i); let dd = ''; if (n) { const d = Math.hypot(n.x - px, n.y - py, n.z - pz); dd = d < 1000 ? Math.round(d) + ' M' : (d / 1000).toFixed(d < 1e4 ? 1 : 0) + ' KM'; }
+    const sur = DUO.doc.split(' ').pop(), h = `<s>FIRST JOB · DR. ${DUO.doc.toUpperCase()}</s><b>Get Dr. ${sur} home to ${DUO.pl} before the Maw engulfs it</b><i>Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids</i>${dd ? `<em>${INTRO.L.name.toUpperCase()} · ${dd}</em>` : ''}`;
+    if (DUO.ban._h !== h) { DUO.ban._h = h; DUO.ban.innerHTML = h; }
+    if (mob) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.style.display !== 'none') { const l = bx.offsetLeft + b0.offsetLeft; DUO.ban.style.right = Math.max(8, document.body.clientWidth - l + 10) + 'px'; DUO.ban.style.left = 'auto'; DUO.ban.style.transform = 'none'; DUO.ban.style.maxWidth = Math.max(180, Math.min(440, l - 10 - 175)) + 'px'; } } }
+}
+setInterval(duoTick, 150);
 // v1.95.62: launch facing the objective: the ship turns smoothly to the current objective (on a first flight, the locked place)
 const objective3 = objective;
 objective = function () {   // v1.95.62: while the Star Path is showing and you are not yet in its slipstream, the hint is the path itself
-  const o = objective3(); try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
+  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' home to ' + DUO.pl + ' before the Maw engulfs it'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
 };
 function faceObjective() {
   try { if (!flying() || SYS.atm) return; let id = navId; try { const o = objective(); if (o && o.nav) id = o.nav; } catch (e) {}
@@ -7676,12 +7737,13 @@ function faceObjective() {
     QA = qYP(Math.atan2(dx / l, -dz / l), Math.asin(Math.max(-1, Math.min(1, dy / l))) * .9); } catch (e) {}
 }
 function introStart() {
-  let done = 0; try { done = localStorage.ieIntro === '1'; } catch (e) {} if (done || (TEST && !QS.has('intro')) || SYS.atm || FARE) return;
-  const Ls = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc), L = Ls.find((l) => l.body >= 0) || Ls[0]; if (!L) return;
-  const ch = castNew(); ch.pax = 1; ch.fl = 0; ch.met = 1;
+  let done = 0; try { done = localStorage.ieIntro === '1' && !QS.has('intro'); } catch (e) {} if (done || (TEST && !QS.has('intro')) || SYS.atm || FARE) return;
+  const Ls = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc); let L = Ls.find((l) => l.body >= 0) || Ls[0]; if (!L) return;
+  try { const D = FEED && FEED.dir ? FEED.dir : [-.12, .42, -.9], dl = Math.hypot(D[0], D[1], D[2]) || 1, Lp = Ls.filter((l) => l.body >= 0); let bd = -2; for (const l of Lp.length ? Lp : Ls) { const n = NAV.find((q) => q.id === 'L' + l.i); if (!n) continue; const dx = n.x - px, dy = n.y - py, dz = n.z - pz, d = Math.hypot(dx, dy, dz) || 1, k = (dx * D[0] + dy * D[1] + dz * D[2]) / d / dl; if (k > bd) { bd = k; L = l; } } } catch (e) {}   /* v1.95.70: her planet is the one toward the Maw */
+  const ch = castNew(); ch.pax = 1; ch.fl = 0; ch.met = 1; { const R = Math.random, fw = [...NMF], mw = [...NMM]; ch.n = fw[R() * fw.length | 0] + ' ' + NM.last[R() * NM.last.length | 0]; ch.sh = 'doctor'; DUO.doc = ch.n; DUO.pax = 'Dr. ' + ch.n; DUO.me = mw[(call().length * 7) % mw.length] + ' pilot'; DUO.pl = L.name.indexOf(', ') > 0 ? L.name.slice(L.name.indexOf(', ') + 2) : L.name; }
   FARE = { ch, kind: 'rush', sub: '', dest: { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }, base: 160, far: false, lim: 600, ph: 'ride', t: 0, enjoy: 70, chatT: 1e9, bumpT: 0, slowT: 0, hyp: 0, pathT: 0, sk: 1, det: false, intro: 1 };
   navId = 'L' + L.i; navLock = navId; navAuto = 0; navLockGone = 0;
-  INTRO = { t: 0, said: {}, ch, L }; PORT = { name: ch.n + ', ' + ch.sh, until: performance.now() + 240000 };
+  INTRO = { t: 0, said: {}, ch, L }; PORT = null; DUO.cr0 = ST.credits; DUO.end = 0;
   try { localStorage.ieIntro = '1'; } catch (e) {}
 }
 const INL = {
@@ -7694,11 +7756,11 @@ const INL = {
   hyper: ['The panel says HYPERLIGHT READY. Is that... good? I think that is good.', 'HYPERLIGHT READY. I have read about that. Hold on to something.'],
   go: ['Oh. Oh. OH.', 'Everything is stretching. Is it supposed to stretch?']
 };
-function introSay(k) { const I = INTRO; if (!I || I.said[k] || !FARE || !FARE.intro) return; I.said[k] = 1; fareSay(pickL(INL[k])); PORT && (PORT.until = Math.max(PORT.until, performance.now() + 60000)); }
+function introSay(k) { if (DUOL[k]) duoKey(k); }
 function introTick(dt) {
-  const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (PORT) PORT.until = performance.now() + 8000; return; }
+  const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) duoDone(ST.credits > DUO.cr0); return; }
   I.t += dt; if (I.t > 2.5) introSay('wake');
-  if (I.said.wake && I.t > 10 && trk && trkRv > .9) introSay('path');
+  if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
   if (I.said.path && trkOn && !rail) introSay('on');
   if (I.said.on && pathInt > .35) introSay('kick');
   if (rail) introSay('rail');
