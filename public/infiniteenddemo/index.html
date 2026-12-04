@@ -1129,6 +1129,7 @@ void main(){
   else if(mid>.5)alb=mix(alb,(.5+.5*cos(6.283*(vI.y+vec3(0,.33,.67))))*.3,.8);
   else if(big>.5&&ap.y<.6){vec2 wg=q/(ps*.22),wi=floor(wg),wf=fract(wg);
    em=mix(vec3(1.,.8,.5),vec3(.6,.8,1.),step(.6,hh(wi+3.)))*step(.88,hh(wi*vec2(1.,.37)))*step(.45,hh(vec2(wi.y,7.)))*step(.25,wf.x)*step(wf.x,.75)*step(.3,wf.y)*step(wf.y,.7)*2.2;}
+  if(vI.y>2.02&&vI.y<2.08){float pz=.55+.45*sin(TIME*7.+vI.x*13.);alb*=vec3(1.3,.35,.3);em+=vec3(1.,.07,.03)*(.25+.55*pz)*(mid>4.5&&mid<5.5?3.:1.);}   /* v1.95.73: a rogue swarm glows blood red */
   if(big>.5&&mid<12.5){
    float dq=length(vP),det=1.-smoothstep(900.,4200.,dq);
    vec3 wp=q3;
@@ -1204,13 +1205,13 @@ void main(){
  }else{
   vec3 cc=c+vec3(sin(TIME*.02+sd*9.),sin(TIME*.017+sd*5.),cos(TIME*.019+sd*7.))*uCN.x*.25;
   vec3 ax=normalize(h3(sd*7.+k*1.37)-.5+vec3(.01)),o1=normalize(cross(ax,vec3(.3,1.,.2))),o2=cross(ax,o1);
-  float rr=sz*(5.+26.*fract(k*.618+sd))*(1.+.35*sin(TIME*.11+sd*20.)),t=TIME*(.18+.5*fract(k*.37+sd*3.))*(mod(k,2.)<1.?1.:-1.)+k*2.4;
-  P0=cc+(o1*cos(t)+o2*sin(t))*rr*(1.+.3*sin(t*1.7+k))+ax*sin(t*.6+k)*sz*5.;
+  float rr=sz*.4*(5.+26.*fract(k*.618+sd))*(1.+.35*sin(TIME*.11+sd*20.)),t=TIME*(.18+.5*fract(k*.37+sd*3.))*(mod(k,2.)<1.?1.:-1.)+k*2.4;
+  P0=cc+(o1*cos(t)+o2*sin(t))*rr*(1.+.3*sin(t*1.7+k))+ax*sin(t*.6+k)*sz*2.;
   Z=-normalize(-o1*sin(t)+o2*cos(t)+ax*.2*cos(t*.6+k));X=normalize(cross(ax,Z));Y=cross(Z,X);
  }
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
- vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*fd;
+ vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6:1.)*fd;
  vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=vec4(0);
  gl_Position=uVP*vec4(p,1);}`;
 
@@ -2570,7 +2571,8 @@ function vaoFor(L, m) {
 }
 
 // ---- what lives in a cell. cellRnd leaves the cell's hash, a position inside it and a seed in globals ----
-const dead = new Set(), dmg = new Map(); let SWRL = [];                     // destroyed cells, and damage taken so far
+const dead = new Set(), dmg = new Map(); let SWRL = [], SWPORT = [];
+const SWSC = 5, swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 2) === 0, swRogueAt = (g, x, y, z) => swRogue(g) && !SWPORT.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 2600);   /* v1.95.73: swarms far bigger, half of them rogue */                     // destroyed cells, and damage taken so far
 let gh = 0, gj0 = 0, gj1 = 0, gj2 = 0, gsd = 0;
 const hx = (k) => hs(gh + k) * U;
 function cellRnd(wx, wy, wz, s) { gh = h3(wx, wy, wz, s ^ SYS.salt); gj0 = (gh & 1023) / 1024; gj1 = (gh >>> 10 & 1023) / 1024; gj2 = (gh >>> 20 & 1023) / 1024; gsd = hx(77); }
@@ -2637,9 +2639,9 @@ function genSerpent(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 18); if (hx
 const home = (wx, wy, wz, on, j) => { if (wx | wy | wz || !on) return 0; gj0 = gj1 = gj2 = j; return 1; };   // the cell that holds the gate
 function genFleet(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 20); if (home(wx, wy, wz, SYS.a.fl >= .25, .06) || hx(1) < SYS.a.fl * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(L, 8 + 6 * hx(5), hx(3), 0, -1); } }
 function genFrig(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 21); if (home(wx, wy, wz, SYS.a.fr >= .15, .05) || hx(1) < SYS.a.fr * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(FV[gh >>> 4 & 1], 450 + 900 * hx(5), hx(3), .3, -1); } }
-function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.6 + 1.8 * hx(5), .67, .02, -1); } }   // menders: silver
-function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 2 + 1.6 * hx(5), .85, .02, -1); } }      // siphons: yellow, make fuel
-function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.4 + 1.4 * hx(5), .95, .02, -1); } }     // sparks: orange-red, charge the guns
+function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.6 + 1.8 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .67, .02, -1); } }   // menders: silver
+function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (2 + 1.6 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .85, .02, -1); } }      // siphons: yellow, make fuel
+function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.4 + 1.4 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .95, .02, -1); } }     // sparks: orange-red, charge the guns
 function genDark(L, wx, wy, wz, sx, sy, sz) {                // banks of dark dust that dim whatever is behind them
   cellRnd(wx, wy, wz, 23); const C = L.C;
   const a = (fG((wx + .5) * C + 900, (wy + .5) * C, (wz + .5) * C) - .45) * 4; if (a <= 0) return;
@@ -4290,7 +4292,7 @@ function droneTick(dt, fly) {
   if (ST.fuel == null) ST.fuel = 100; if (ST.wen == null) ST.wen = 100; if (ST.spice == null || ST.spice < 10 && !ST.spiceV) { ST.spice = 60; ST.spiceV = 1; }
   drT -= dt; if (drT <= 0) { drT = .4; [LDr, LDs, LDe].forEach((L, k) => { const r = nearInst(L); swN[k] = r[0] < 1e11 ? r : null; }); }
   swOn = -1; let bd = 1e12;
-  for (let k = 0; k < 3; k++) { const r = swN[k]; if (r && r[0] < 380 * 380 && r[0] < bd && !swRogueNear(r)) { bd = r[0]; swOn = k; } }
+  for (let k = 0; k < 3; k++) { const r = swN[k]; if (r && r[0] < 650 * 650 && r[0] < bd && !swRogueNear(r)) { bd = r[0]; swOn = k; } }
   const spd = Math.hypot(vx, vy, vz); swWork = 0;
   if (fly && swOn >= 0) {
     const k = swOn, S = SWM[k];
@@ -6099,34 +6101,33 @@ droneTick = function (dt, fly) {
 // will not work your ore, and if you come within about 500 m it strips your hull with needle beams until you shred it or outrun it.
 // ======================================================================================================================
 const SWR = { t: 0, hitT: 0, seen: 0 };
-const swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 8) === 0;
 function swScan() { const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
   for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
     const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
     const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
-    cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); out.push({ L, o, k, g: gh, x: px + cx, y: py + cy, z: pz + cz, r: swRogue(gh), size }); } });
-  const P = NAV.filter((n) => !n.far && !n.npc && (n.id === 'gate' || /^L\d/.test(n.id) || /^stn/.test(n.id))); for (const S of out) if (S.r && P.some((n) => Math.hypot(n.x - S.x, n.y - S.y, n.z - S.z) < 2600)) S.r = false; SWRL = out; }
-const swRogueNear = (r) => SWRL.some((S) => S.r && Math.hypot(S.x - px - r[1], S.y - py - r[2], S.z - pz - r[3]) < 120);
+    cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); out.push({ L, o, k, g: gh, x: px + cx, y: py + cy, z: pz + cz, r: 0, size }); } });
+  SWPORT = NAV.filter((n) => !n.far && !n.npc && (n.id === 'gate' || /^L\d/.test(n.id) || /^stn/.test(n.id))).map((n) => [n.x, n.y, n.z]); for (const S of out) S.r = swRogueAt(S.g, S.x, S.y, S.z); SWRL = out; }
+const swRogueNear = (r) => SWRL.some((S) => S.r && Math.hypot(S.x - px - r[1], S.y - py - r[2], S.z - pz - r[3]) < 200);
 function swKill(S) {
   dead.add(S.g); ST.dead.push(S.g); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(S.g); if (S.L.d[S.o + 3] === S.size) S.L.d[S.o + 3] = 0; S.L.root.cx = 1e9; SWRL = SWRL.filter((q) => q !== S);
-  const C = S.r ? [1, .25, .15] : SWM[S.k][6]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), r = 10 + Math.random() * 90; fxAdd(S.x + Math.cos(a) * q * r, S.y + b * r, S.z + Math.sin(a) * q * r, .25 + Math.random() * .9, C[0] * 2.4, C[1] * 2.4, C[2] * 2.4); }
+  const C = S.r ? [1, .25, .15] : SWM[S.k][6]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), r = 10 + Math.random() * 90; fxAdd(S.x + Math.cos(a) * q * r * 3, S.y + b * r * 3, S.z + Math.sin(a) * q * r * 3, .5 + Math.random() * 2, C[0] * 2.4, C[1] * 2.4, C[2] * 2.4); }
   try { boom(3, Math.hypot(S.x - px, S.y - py, S.z - pz)); } catch (e) {} trauma = Math.min(1, trauma + .12);
   if (S.r) { ST.credits += 30; try { gain({ xp: 25 }); } catch (e) {} pop('ROGUE SWARM SHREDDED · +30 CR', '#ff6a3d'); } else { pop(SWM[S.k][0] + ' SHREDDED', SWM[S.k][5]); tip('That swarm was working for anyone who passed. There are others.', 4500); }
   try { showCargo(); save(); } catch (e) {}
 }
 function swShots() {
   for (const S of SWRL) { const cx = S.x - px, cy = S.y - py, cz = S.z - pz; if (cx * cx + cy * cy + cz * cz > 2600 * 2600) continue;
-    for (let i = 0; i < NBU; i++) { if (bL[i] <= 0 || !bhit(i, cx, cy, cz, 60)) continue; const q = i * 6; bL[i] = 0;
+    for (let i = 0; i < NBU; i++) { if (bL[i] <= 0 || !bhit(i, cx, cy, cz, S.size * 8)) continue; const q = i * 6; bL[i] = 0;
       const il = 1 / (Math.hypot(bP[q + 3], bP[q + 4], bP[q + 5]) || 1); try { hit(px + bP[q] + bP[q + 3] * .5, py + bP[q + 1] + bP[q + 4] * .5, pz + bP[q + 2] + bP[q + 5] * .5, bP[q + 3] * il, bP[q + 4] * il, bP[q + 5] * il); } catch (e) {}
-      const d = (dmg.get(S.g) || 0) + (bW[i] === 2 ? 2 : 1); if (d >= 7) { swKill(S); return; } dmg.set(S.g, d); } }
+      const d = (dmg.get(S.g) || 0) + (bW[i] === 2 ? 2 : 1); if (d >= 12) { swKill(S); return; } dmg.set(S.g, d); } }
 }
 const droneTick1 = droneTick;
 droneTick = function (dt, fly) {
   droneTick1(dt, fly); SWR.t -= dt; if (SWR.t <= 0) { SWR.t = .3; try { swScan(); } catch (e) { SWRL = []; } }
   if (!fly || SYS.atm) return; let nr = null, nd = 1e12; for (const S of SWRL) if (S.r) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < nd) { nd = d; nr = S; } } if (!nr) return;
-  if (nd < 6000) for (let i = 0, m = Math.random() < dt * 24 ? 3 : 0; i < m; i++) fxAdd(nr.x + (Math.random() - .5) * 140, nr.y + (Math.random() - .5) * 100, nr.z + (Math.random() - .5) * 140, .5 + Math.random() * 1.6, 2.8, .3, .18);   /* enmity you can see from afar */
-  if (nd < 1500) { sysWarn = `ROGUE SWARM · ${nd | 0} M · ${nd < 520 ? 'STRIPPING YOUR HULL · ' : ''}SHOOT IT APART`; sysWarnC = '#ff5d4f'; if (!SWR.seen) { SWR.seen = 1; tip('A rogue drone swarm: red, and hungry. Shoot it apart, or outrun it', 6500); } }
-  if (nd < 520) { swarmFx(2, [0, nr.x - px, nr.y - py, nr.z - pz], dt * 2.5); SWR.hitT -= dt; if (SWR.hitT <= 0) { SWR.hitT = .6; hurt(1.1); } }
+  { let c = 0; for (const S of SWRL) { if (!S.r || c > 3) continue; const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d > 6000) continue; c++; if (Math.random() < dt * 14) fxAdd(S.x + (Math.random() - .5) * 420, S.y + (Math.random() - .5) * 300, S.z + (Math.random() - .5) * 420, 1.2 + Math.random() * 3, 2.8, .3, .18); } }   /* enmity you can see from afar */
+  if (nd < 1800) { sysWarn = `ROGUE SWARM · ${nd | 0} M · ${nd < 800 ? 'STRIPPING YOUR HULL · ' : ''}SHOOT IT APART`; sysWarnC = '#ff5d4f'; if (!SWR.seen) { SWR.seen = 1; tip('A rogue drone swarm: red, and hungry. Shoot it apart, or outrun it', 6500); } }
+  if (nd < 800) { swarmFx(2, [0, nr.x - px, nr.y - py, nr.z - pz], dt * 2.5); SWR.hitT -= dt; if (SWR.hitT <= 0) { SWR.hitT = .6; hurt(1.1); } }
 };
 
 const startJump0 = startJump;
@@ -7605,7 +7606,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.71';
+const BUILD = 'v1.95.73';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
