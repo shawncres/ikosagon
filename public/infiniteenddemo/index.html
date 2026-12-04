@@ -1082,7 +1082,7 @@ vec3 h3(float n){return fract(sin(vec3(n*127.1,n*269.5+1.3,n*419.2+2.7))*43758.5
 const VI = HD + `
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;
 layout(location=3)in vec4 iA;layout(location=4)in vec4 iB;layout(location=5)in vec4 iC;
-uniform vec3 uCell,uCam,uCN;uniform float uVd;
+uniform vec3 uCell,uCam,uCN;uniform float uVd;uniform float uSwT;   /* v1.95.77: swarm capability tier, 0..1 */
 vec3 ctr(){if(uCN.y<.5)return iA.xyz-uCam;vec3 r=mod(iA.xyz-uCell+uCN.y*.5,uCN.y)-uCN.y*.5;return(r+iB.xyz)*uCN.x-uCam;}
 vec4 rockQ(float s,float sp){return quat(normalize(h3(s*91.7)-.5+1e-3),s*40.+TIME*sp*(h1(s*3.)-.5)*2.);}
 vec3 rockS(float s){return .6+.4*h3(s*33.3+5.);}
@@ -1233,11 +1233,25 @@ void main(){
   else if(beh>1.5&&beh<2.5)P0=mix(P0,vec3(0.),smoothstep(2200.,280.,cam)*.5);
   Z=uu*sin(an)-ww*cos(an);Y=nn;X=cross(Y,Z);lp.y+=sin(TIME*(1.5+a*1.6)-lp.z*4.2)*.1*(.25+abs(lp.z));lp.x+=cos(TIME*1.05+lp.z*3.)*.05;
  }else{
+  float h0=h1(sd*91.7),h2=h1(sd*53.3+7.),h4=h1(sd*17.9+3.),h6=h1(sd*29.1+11.),m=floor(h0*6.),id=k+h2*9.;
+  vec3 ax=normalize(h3(sd*7.)-.5+vec3(.01)),o1=normalize(cross(ax,vec3(.3,1.,.2))),o2=cross(ax,o1);
+  float R=sz*(7.+9.*h4),g=id*2.39996+sd*40.,u=fract(id*.618034),fbm=sin(TIME*.31+id*1.7+sd*9.)*.5+sin(TIME*.73+id*3.1+sd*4.)*.3+sin(TIME*1.61+id*5.3)*.2;
+  vec3 fm;
+  if(m<.5){float r=R*sqrt(u);fm=o1*cos(g)*r+o2*sin(g)*r+ax*(u-.5)*R*.5;}                                                     /* motif 0: golden spiral */
+  else if(m<1.5){float rg=floor(mod(id,3.)),r=R*(.45+.3*rg),aa=id*(2.2+rg*.7)+TIME*(.12-rg*.05);fm=(o1*cos(aa)+o2*sin(aa))*r+ax*(rg-1.)*R*.12;}   /* motif 1: counter-rotating rings */
+  else if(m<2.5){float ix=mod(id,4.)-1.5,iy=mod(floor(id/4.),4.)-1.5,iz=mod(floor(id/16.),3.)-1.;fm=(o1*ix+o2*iy+ax*iz)*R*.42;}   /* motif 2: lattice */
+  else if(m<3.5){float tt=TIME*(.35+.5*h6)*(1.+uSwT)+id*.37,fa=2.+floor(h2*3.),fb=3.+floor(h4*3.);fm=o1*sin(fa*tt)*R*.9+o2*sin(fb*tt+1.3)*R*.7+ax*sin((fa+fb)*tt*.5)*R*.4;}   /* motif 3: Lissajous */
+  else if(m<4.5){float cx=sin(id*1.3)+sd*3.,cy=cos(id*2.1)+sd*5.,ca=-1.4-h2*.6,cb=1.6+h4*.4,cc=1.+h6*.5,cd=.7+h2*.6;   /* motif 4: de Jong attractor */
+   for(int j=0;j<4;j++){float nx=sin(ca*cy)-cos(cb*cx);cy=sin(cc*cx)-cos(cd*cy);cx=nx;}
+   fm=(o1*cx*.5+o2*cy*.5)*R*.8+ax*sin(id*2.7)*R*.15;}
+  else{float q=floor(mod(id,3.)),w1=sin(floor(id/3.)*1.7+sd*5.)*.5,w2=cos(floor(id/9.)*2.3+sd*8.)*.5;   /* motif 5: IFS, three rotated contractions */
+   fm=q<.5?(o1*.5+o2*w1)*R:q<1.5?(-o1*.3+o2*.5+ax*(w2+.4))*R*.9:(-o1*.3-o2*.45+ax*(w2-.3))*R*.9;fm+=o1*w2*R*.2;}
+  float sw=TIME*(.1+.25*h6)*(1.+1.4*uSwT)*(h4<.5?1.:-1.),cs=cos(sw),sn=sin(sw),d1=dot(fm,o1),d2=dot(fm,o2);fm=ax*dot(fm,ax)+o1*(d1*cs-d2*sn)+o2*(d1*sn+d2*cs);
+  fm*=1.-.35*uSwT;fm+=normalize(fm+vec3(1e-3))*fbm*R*(.16-.08*uSwT);                                                          /* higher tiers: tighter, steadier formations */
   vec3 cc=c+vec3(sin(TIME*.02+sd*9.),sin(TIME*.017+sd*5.),cos(TIME*.019+sd*7.))*uCN.x*.25;
-  vec3 ax=normalize(h3(sd*7.+k*1.37)-.5+vec3(.01)),o1=normalize(cross(ax,vec3(.3,1.,.2))),o2=cross(ax,o1);
-  float rr=sz*.4*(5.+26.*fract(k*.618+sd))*(1.+.35*sin(TIME*.11+sd*20.)),t=TIME*(.18+.5*fract(k*.37+sd*3.))*(mod(k,2.)<1.?1.:-1.)+k*2.4;
-  P0=cc+(o1*cos(t)+o2*sin(t))*rr*(1.+.3*sin(t*1.7+k))+ax*sin(t*.6+k)*sz*2.;
-  Z=-normalize(-o1*sin(t)+o2*cos(t)+ax*.2*cos(t*.6+k));X=normalize(cross(ax,Z));Y=cross(Z,X);
+  P0=cc+fm;
+  float ch=step(h1(id*3.7+sd*2.),uSwT*.55)*step(2.02,iC.z)*step(iC.z,2.08)*smoothstep(2600.,500.,length(cc));P0=mix(P0,vec3(0.),ch*.6);   /* rogue drones peel off toward the ship */
+  vec3 hd=normalize(fm+ax*.01),hv=cross(ax,hd);Z=-normalize(hv+hd*.15*fbm);X=normalize(cross(ax,Z));Y=cross(Z,X);
  }
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
@@ -1359,6 +1373,18 @@ void main(){
   if(uDark>.5)vK.rgb=vec3(a*.8);
  }else if(uMode==3){
   vec3 ax=iB.xyz;p=c+normalize(cross(ax,c))*sz*aP.x+ax*(aP.y*.5+.5);vK=vec4(iC.rgb,3.);
+ }else if(uMode==5){
+  float kind=iC.w,age=TIME-iB.w,u=age/max(iC.x,.01);                                                              /* v1.95.77: pooled explosion particles: age, motion and colour here */
+  if(u<0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+  float drag=kind>1.5&&kind<2.5?age:kind>.5&&kind<1.5?(1.-exp(-age*1.6))/.9:age*(1.-.35*u);
+  vec3 c2=c+iB.xyz*drag;
+  float sz2=sz*(kind>2.5?1.+u*2.2:kind>1.5?.3+u*5.:kind>.5?1.-u*.45:1.-u*.75);
+  vec2 q=aP.xy;if(kind>.5&&kind<1.5){float rr=sd*6.283+age*(h1(sd*3.)*6.-3.);q=vec2(q.x*cos(rr)-q.y*sin(rr),q.x*sin(rr)+q.y*cos(rr));}
+  p=c2+(uRt.xyz*q.x+uUp.xyz*q.y)*sz2;
+  float pl=iC.y;vec3 hot=pl<.5?vec3(1.,.95,.8):pl<1.5?vec3(1.,.2,.1):pl<2.5?vec3(.8,.88,1.):pl<3.5?vec3(1.,.85,.3):pl<4.5?vec3(1.,.45,.18):vec3(1.,.55,.3);
+  vec3 cool=pl<.5?vec3(.5,.1,.02):pl<1.5?vec3(.45,.02,.01):pl<2.5?vec3(.15,.2,.4):pl<3.5?vec3(.5,.25,.03):pl<4.5?vec3(.45,.08,.02):vec3(.4,.1,.03);
+  float br=(1.-u)*(1.-u)*(kind>2.5?1.6:kind>1.5?1.2:2.2);
+  vK=vec4(mix(hot,cool,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);vP=p;gl_Position=uVP*vec4(p,1);return;
  }else{
   p=c+(uRt.xyz*aP.x+uUp.xyz*aP.y)*sz;vK=vec4(iC.rgb,4.+iC.w);
  }
@@ -1372,7 +1398,11 @@ void main(){float r=dot(vC,vC),a;
  else if(vK.w<2.5){float n=texture(uNz,jt).r*texture(uNz,jt*2.7+.4).r*4.;a=smoothstep(1.,.1,r)*smoothstep(.25,1.15,n);}
  else if(vK.w<3.5)a=exp(-vC.x*vC.x*5.)*smoothstep(1.,.5,abs(vC.y));
  else if(vK.w<4.5)a=exp(-r*4.)-.018;
- else{float n=texture(uNz,jt).r*texture(uNz,jt*2.7+.4).r*4.;a=smoothstep(1.,.1,r)*smoothstep(.15,1.,n);}
+ else if(vK.w<5.5){float n=texture(uNz,jt).r*texture(uNz,jt*2.7+.4).r*4.;a=smoothstep(1.,.1,r)*smoothstep(.15,1.,n);}
+ else if(vK.w<6.5)a=exp(-r*5.);                                                                                    /* explosion: spark */
+ else if(vK.w<7.5)a=(1.-smoothstep(.55,1.,max(abs(vC.x),abs(vC.y))))*.9;                                            /* debris chunk */
+ else if(vK.w<8.5){float rr=sqrt(r);a=exp(-(rr-.82)*(rr-.82)*160.);}                                                /* shockwave ring */
+ else a=exp(-r*2.2)*.8+exp(-r*9.)*.6;                                                                              /* ember glow */
  if(vK.w>1.5&&vK.w<2.5){vec3 dd=normalize(vP);for(int i=0;i<8;i++){vec4 Q=uPlS[i];if(Q.w>0.){float an=acos(clamp(dot(dd,Q.xyz),-1.,1.)),rr=asin(min(Q.w,.999));a*=smoothstep(rr*.985,rr*1.03,an);}}}   // v1.52: the nebula sheets lie beyond the planets: a planet's disc hides them (they used to veil every world)
  o=vec4(vK.rgb*max(a,0.),0);}`;
 
@@ -3007,7 +3037,7 @@ function npcTick(dt) {
   for (let n = NPCS.length - 1; n >= 0; n--) {                 // every round in flight is tested against every hull it could reach this frame
     const a = NPCS[n], qd = Math.hypot(a.x - px, a.y - py, a.z - pz); if (qd > 3200) continue; const rr = a.big ? a.size * .45 : a.size * 1.4;
     for (let b = 0; b < NBU; b++) { if (bL[b] <= 0) continue; const o = b * 3, ex = bX[o] - a.x, ey = bX[o + 1] - a.y, ez = bX[o + 2] - a.z, bx2 = bV[o], by2 = bV[o + 1], bz2 = bV[o + 2], tt = Math.max(-dt, Math.min(0, -(ex * bx2 + ey * by2 + ez * bz2) / (bx2 * bx2 + by2 * by2 + bz2 * bz2))), cx = ex + bx2 * tt, cy = ey + by2 * tt, cz = ez + bz2 * tt;
-      if (cx * cx + cy * cy + cz * cz > rr * rr) continue; bL[b] = 0; npcHit(a, [9, 6, 45, 1.2, 0][bW[b]] * (crew('gun') ? 1.3 : 1), qd, a.x + cx, a.y + cy, a.z + cz, bW[b]); if (a.dead) break; }
+      if (cx * cx + cy * cy + cz * cz > rr * rr) continue; bL[b] = 0; npcHit(a, [9, 6, 45, 1.2, 0, 2.4][bW[b]] * (crew('gun') ? 1.3 : 1), qd, a.x + cx, a.y + cy, a.z + cz, bW[b]); if (a.dead) break; }
     if (a.dead) NPCS.splice(n, 1);
   }
   const calmP = fC(px, py, pz);
@@ -3167,7 +3197,7 @@ function navTick(dt, fly) {
 }
 // v1.56: the sky of a world no one lives on (gas giants, airless or empty worlds) is quiet: no settlement, no chatter, no encounters
 const quietSky = () => { if (!SYS.atm) return false; const p = SYS.planets[SYS.atm - 1]; return !p || !p.pop || p.pop === 'none' || p.kind === 0; };
-function rpgSim(dt, fly) { if (!quietSky()) { encTick(dt); chatter(dt, fly); } mslTick(dt); if (fly && crew('eng') && ST.hull < 100 && tm - shHit > 8) ST.hull = Math.min(100, ST.hull + dt * .25); if (wantedT > 0) { wantedT -= dt; if (wantedT <= 0) tip('The patrols have stood down. They will not forget.', 5000); } npcTick(dt); meteorTick(dt, fly); flareTick(dt, fly); if (!radioAir() && (!rdList || !CFG.radio)) playlistTick(dt, fly); fxTick(dt); droneTick(dt, fly); navTick(dt, fly); cruiseTick(dt, fly); stormTick(dt, fly); if (tm - shHit > 4) shield = Math.min(shMax(), shield + dt * (9 + 5 * upLv('shd'))); }
+function rpgSim(dt, fly) { if (!quietSky()) { encTick(dt); chatter(dt, fly); } mslTick(dt); if (fly && crew('eng') && ST.hull < 100 && tm - shHit > 8) ST.hull = Math.min(100, ST.hull + dt * .25); if (wantedT > 0) { wantedT -= dt; if (wantedT <= 0) tip('The patrols have stood down. They will not forget.', 5000); } npcTick(dt); meteorTick(dt, fly); flareTick(dt, fly); if (!radioAir() && (!rdList || !CFG.radio)) playlistTick(dt, fly); fxTick(dt); exTick(); droneTick(dt, fly); navTick(dt, fly); cruiseTick(dt, fly); stormTick(dt, fly); if (tm - shHit > 4) shield = Math.min(shMax(), shield + dt * (9 + 5 * upLv('shd'))); }
 
 // ---- controllers in a headset: everything that has a key has a button ----
 let hudForce = 0;
@@ -3375,7 +3405,7 @@ function hudPaint() {
     const seg4 = (x, y, w, f, col) => { for (let q = 0; q < 4; q++) { const on = Math.max(0, Math.min(1, f * 4 - q)), x0 = x + q * (w / 4 + 1); c.fillStyle = 'rgba(160,210,240,.22)'; c.fillRect(x0, y, w / 4 - 3, 7); c.fillStyle = col; c.fillRect(x0, y, (w / 4 - 3) * on, 7); } };
     if (SPX) { const hy = ST.hyp == null ? 100 : ST.hyp; if (!PHN) T('HYPER', 822, 74, 12, 'right', dim, 700); seg4(580, 66, 190, hy / 100, hy < 25 ? red : '#b57bff'); }
     else { if (!PHN) T('FUEL', 822, 74, 12, 'right', dim, 700); bar(580, 66, 190, fu / 100, gFlash[1] > .5 ? '#ffffff' : fu < 15 ? red : '#ffd84a'); }
-    if (!PHN) T(WPN[wpn][0].toUpperCase(), 572, 92, 11, 'right', dim, 600);
+    if (!PHN) T(WPN[wpn][0].toUpperCase() + (wpn === 5 ? ' · FERRITE ' + (cargo[1] || 0) + (fgSpin > .02 && fgSpin < .98 ? ' · SPIN ' + Math.round(fgSpin * 100) + '%' : '') : ''), 572, 92, 11, 'right', wpn === 5 ? '#ff6a5a' : dim, 600);   /* v1.95.77: gatling ammo readout */
     if (!PHN) T('WPNS' + (wpn === 4 ? ' ' + mslN : ''), 822, 92, 12, 'right', dim, 700); bar(580, 84, 190, we / 100, gFlash[2] > .5 ? '#ffffff' : we < 12 ? red : '#ff6a3d');
     if (!PHN) T(SPX ? 'B-TIME' : 'SPICE', 178, 93, 12, 'left', dim, 700); if (SPX) seg4(232, 85, 190, spc / 100, btT > 0 || btMan ? '#ffffff' : '#ff3b5c'); else bar(232, 85, 190, spc / 100, btT > 0 ? '#ffffff' : '#ff3b5c'); if (btMan) T('BULLET TIME', 500, 252, 15, 'center', '#ff3b5c', 700); if (btT > 0) { T('SLOW TIME', 500, 252, 15, 'center', '#ff3b5c', 700); line([[500 - 80 * btT / btMax, 262], [500 + 80 * btT / btMax, 262]], '#ff3b5c', 2); } }
   const hd = Math.atan2(sFx, -sFz) * 57.29578, CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], wrap = (a) => ((a + 540) % 360) - 180;
@@ -3412,7 +3442,7 @@ function hudPaint() {
     if (!SYS.atm && (hl || hlRdy > 0)) L.push([hl === 2 ? 'HYPERLIGHT' : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPER READY · TAP HYPER' : 'HYPER CHARGING · ' + Math.round(Math.min(1, hlRdy / 1.2) * 100) + '%', hl || hlRdy >= 1.2 ? cy : dim]);
     if (cur && cur.npc) L.push(['SHIELD ' + Math.round(cur.npc.sh / cur.npc.shM * 100) + '% · HULL ' + Math.round(cur.npc.hp / cur.npc.hpM * 100) + '%', cur.npc.hp < cur.npc.hpM * .35 ? red : dim]);
     if (cur && scanT > 0) L.push(['SCANNING…', cy]); else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) L.push([cur.npc ? 'TAP USE · HAIL' : cur.id === 'gate' ? 'TAP GATE · OPEN' : 'TAP USE · OPEN', cy]);
-    const fd = cur && cur.far; PHD = { spd, cr: SYS.atm ? 'ALT ' + (al != null ? al.toFixed(1) : '—') : ST.credits + ' CR', tgt: cur ? cur.name : 'NONE · TAP TGT', lock: !!(navLock && cur && cur.id === navLock), d: cur ? (fd ? plDist(cur) : dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0)) : '', du: fd ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', lines: L.slice(0, 3), bars: { hull: (hull | 0) + '%', sh: Math.round(shield / shMax() * 100) + '%', o2: Math.round((ST.o2 == null ? 100 : ST.o2)) + '%', thr: Math.round(thr * 100) + '%', hy: SPX ? Math.round((ST.hyp == null ? 100 : ST.hyp)) + '%' : Math.round((ST.fuel == null ? 100 : ST.fuel)) + '%', hyl: SPX ? 'HYPER' : 'FUEL', we: Math.round((ST.wen == null ? 100 : ST.wen)) + '%', wpn: WPN[wpn][0].toUpperCase(), sp: Math.round((ST.spice || 0)) + '%', spl: SPX ? 'B-TIME' : 'SPICE' } }; }
+    const fd = cur && cur.far; PHD = { spd, cr: SYS.atm ? 'ALT ' + (al != null ? al.toFixed(1) : '—') : ST.credits + ' CR', tgt: cur ? cur.name : 'NONE · TAP TGT', lock: !!(navLock && cur && cur.id === navLock), d: cur ? (fd ? plDist(cur) : dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0)) : '', du: fd ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', lines: L.slice(0, 3), bars: { hull: (hull | 0) + '%', sh: Math.round(shield / shMax() * 100) + '%', o2: Math.round((ST.o2 == null ? 100 : ST.o2)) + '%', thr: Math.round(thr * 100) + '%', hy: SPX ? Math.round((ST.hyp == null ? 100 : ST.hyp)) + '%' : Math.round((ST.fuel == null ? 100 : ST.fuel)) + '%', hyl: SPX ? 'HYPER' : 'FUEL', we: Math.round((ST.wen == null ? 100 : ST.wen)) + '%', wpn: WPN[wpn][0].toUpperCase() + (wpn === 5 ? ' · FE ' + (cargo[1] || 0) : ''), sp: Math.round((ST.spice || 0)) + '%', spl: SPX ? 'B-TIME' : 'SPICE' } }; }
   at(OX);
   if (!PHN && performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
   if (performance.now() < commT && (xr || !CODEC_ON)) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
@@ -3543,6 +3573,14 @@ function hudDraw(k) { if (hudOp <= .01 && !(xr && jpOpen)) return;   // v1.37: H
   if (atT > 0 && atK && atK !== navId) { const n = NAV.find((q) => q.id === atK); if (n) { const x = (n.npc ? n.npc.x : n.x) - px, y = (n.npc ? n.npc.y : n.y) - py, z = (n.npc ? n.npc.z : n.z) - pz, lz = -(x * sFx + y * sFy + z * sFz);   // the lock closing in on a new target
       if (lz < -1e-3) { const f = Math.min(1, atT / atNeed(n)), s = (.045 + .12 * (1 - f)) * hs2; gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, (x * sRx + y * sRy + z * sRz) / -lz * -HZ, (x * sUx + y * sUy + z * sUz) / -lz * -HZ, s, s); gl.uniform4f(P.u.uZ, HZ, 0, .65 + .35 * f, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } }
   if (!xr && tm - lastFire < .6) { gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, gmx * -HZ, gmy * -HZ, .022, .022); gl.uniform4f(P.u.uZ, HZ, .785, 1, 0); gl.uniform4f(P.u.uUV, 0, 0, .25, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }   // where the guns point
+  if (wpn === 5 && SWRL.length) {   /* v1.95.77: ferrite gatling lead pip on the nearest swarm ahead: bolts fly at 2400 u/s plus the ship's own velocity, so you aim ahead of a moving swarm */
+    let bs = null, bd = 2600 * 2600; for (const S of SWRL) { const x = S.x - px, y = S.y - py, z = S.z - pz, d = x * x + y * y + z * z; if (d < bd && x * sFx + y * sFy + z * sFz > 0) { bd = d; bs = S; } }
+    if (bs) { const dx = bs.x - px, dy = bs.y - py, dz = bs.z - pz, v0 = WSH[5][2], rvx = -vx, rvy = -vy, rvz = -vz;
+      const qa = rvx * rvx + rvy * rvy + rvz * rvz - v0 * v0, qb = 2 * (dx * rvx + dy * rvy + dz * rvz), qc = dx * dx + dy * dy + dz * dz, D = qb * qb - 4 * qa * qc; let t = -1;
+      if (D >= 0 && Math.abs(qa) > 1e-6) { const r = Math.sqrt(D), t1 = (-qb - r) / (2 * qa), t2 = (-qb + r) / (2 * qa); t = Math.min(t1 > 0 ? t1 : 1e9, t2 > 0 ? t2 : 1e9); if (t > 1e8) t = -1; }
+      if (t > 0) { const ax = dx + rvx * t, ay = dy + rvy * t, az = dz + rvz * t, lzA = -(ax * sFx + ay * sFy + az * sFz);
+        if (lzA < -1e-3) { const px2 = (ax * sRx + ay * sRy + az * sRz) / -lzA * -HZ, py2 = (ax * sUx + ay * sUy + az * sUz) / -lzA * -HZ;
+          if (Math.abs(px2) < .95 * hw && Math.abs(py2 - cy0) < .9 * hs2) { gl.bindTexture(gl.TEXTURE_2D, icoTex); gl.uniform4f(P.u.uR, px2, py2, .03 * hs2, .03 * hs2); gl.uniform4f(P.u.uZ, HZ, .785, 1, 0); gl.uniform4f(P.u.uUV, .5, 0, .75, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } } } } }
   gl.activeTexture(gl.TEXTURE0); gl.disable(gl.BLEND); gl.bindVertexArray(VA0);
 }
 
@@ -4306,12 +4344,13 @@ function starMap() {
 
 // ---- weapons: R (or the left stick click, or WPN on a touch screen) changes what the trigger does to other ships ----
 // name, cone (radians), damage rate, loudness, pitch, range
-const WPN = [['Gatling', .02, 1, .3, 115, 1500], ['Scatter', .09, .55, .34, 80, 800], ['Lance', .012, 2.6, .26, 190, 2600], ['Mining laser', .02, .3, .12, 420, 750], ['Seeker', .02, 1, .3, 60, 3000]];
-// v1.82: the order on the number keys and the wheel: mining laser first. WPN keeps its own order (the code checks weapons by index).
-const WSLOT = [3, 0, 1, 2, 4];
+const WPN = [['Gatling', .02, 1, .3, 115, 1500], ['Scatter', .09, .55, .34, 80, 800], ['Lance', .012, 2.6, .26, 190, 2600], ['Mining laser', .02, .3, .12, 420, 750], ['Seeker', .02, 1, .3, 60, 3000], ['Ferrite gatling', .014, 1, .3, 130, 1700]];
+/* v1.82: the order on the number keys and the wheel: mining laser first. WPN keeps its own order (the code checks weapons by index).
+   v1.95.77: the ferrite gatling is slot 1, ahead of the mining laser. Its usefulness sits between the mining laser and base fire. */
+const WSLOT = [5, 3, 0, 1, 2, 4];
 let wpn = 3;
 function wpnCycle(d = 1) { const i = WSLOT.indexOf(wpn); wpnSet(WSLOT[(i + d + WSLOT.length) % WSLOT.length]); }
-function wpnSet(i) { if (i < 0 || i >= WPN.length) return; wpn = i; tip(`${WSLOT.indexOf(wpn) + 1} · ` + `Weapon: ${WPN[wpn][0]} · ${['amber rounds: the all-rounder', 'green shot: six at once, strips shields up close', 'violet lance: slow, fast and far, breaks hulls', 'blue mining laser: barely scratches a ship, but the best way to open rocks: more ore from every one, and almost no weapons energy', 'homing seekers: four in the rack, need a ship targeted'][wpn]}`, 3000); }
+function wpnSet(i) { if (i < 0 || i >= WPN.length) return; wpn = i; if (wpn === 5 && !fgUsed) { fgUsed = 1; try { localStorage.ieFgUsed = '1'; } catch (e) {} ieStoryAdd('gatling_unlocked', { ammo: 'ferrite', ferrite: cargo[1] || 0 }); }   /* v1.95.77: first time the ferrite gatling is chosen */ tip(`${WSLOT.indexOf(wpn) + 1} · ` + `Weapon: ${WPN[wpn][0]} · ${['amber rounds: the all-rounder', 'green shot: six at once, strips shields up close', 'violet lance: slow, fast and far, breaks hulls', 'blue mining laser: barely scratches a ship, but the best way to open rocks: more ore from every one, and almost no weapons energy', 'homing seekers: four in the rack, need a ship targeted', 'red ferrite bolts: spins up, fires very fast, shreds drone swarms, modest against hulls, burns ferrite'][wpn]}`, 3000); }
 
 // ---- short-lived flashes: jumps and kills ----
 const FXL = [];
@@ -4322,7 +4361,7 @@ function fxTick(dt) { for (let i = FXL.length - 1; i >= 0; i--) { const f = FXL[
 // Menders (silver) work Ferrite into hull plate, siphons (yellow) crack Pyrite into fuel, sparks (red) charge the weapons
 // from Cinnabar. Any of the three ores will do at half the yield. With nothing in the hold they can only watch.
 const SWM = [['MENDERS', 'hull', [1, 2, 3], 12, 8, '#c3ccdc', [.8, .86, 1]], ['SIPHONS', 'fuel', [2, 1, 3], 20, 10, '#ffd84a', [1, .82, .25]], ['SPARKS', 'weapons', [3, 2, 1], 24, 14, '#ff6a3d', [1, .32, .14]]];
-const WEN = [.35, 1.6, 4, .02, 3];                                      // gun energy per shot, by weapon
+const WEN = [.35, 1.6, 4, .02, 3, .05];                                      /* gun energy per shot, by weapon */
 let btHold = 0, nearSeen = new Set(), cHitT = -9, BLOOMS = [], bloomT = 6, drT = 0, swN = [null, null, null], swOn = -1, swCred = [0, 0, 0], swTip = [0, 0, 0], swWork = 0, strandT = 0, fuelTip = 0, sysWarn = '', sysWarnC = '', spiceAcc = 0, spiceTip = 0, btT = 0, btMax = 2, btCool = 0, raT = 0, raThr = null;
 const sysLv = (k) => k === 0 ? ST.hull : k === 1 ? ST.fuel : ST.wen;
 function sysAdd(k, v) { if (k === 0) ST.hull = Math.min(100, ST.hull + v); else if (k === 1) ST.fuel = Math.min(100, ST.fuel + v); else ST.wen = Math.min(100, ST.wen + v); }
@@ -4705,13 +4744,13 @@ function lingerTick(dt) {
 
 // ---- damage to other ships: shields first, then hull; they answer, run or die accordingly ----
 function npcHit(a, dmg, qd, hx, hy, hz, w = 0) {
-  const sm = [1, 1.6, .55, 1, 1.2][w], hm = [1, .6, 1.7, .5, 1][w];                              // each weapon is better at one job: scatter for shields, lance for hulls
+  const sm = [1, 1.6, .55, 1, 1.2, .8][w], hm = [1, .6, 1.7, .5, 1, .45][w];                              /* each weapon is better at one job: scatter for shields, lance for hulls */
   a.shT = tm; const t = Math.min(a.sh, dmg * sm), hull = (dmg - t / sm) * hm; a.sh -= t; a.hp -= hull;
   fxAdd(hx, hy, hz, hull > 0 ? 9 : 14, hull > 0 ? 1 : .25, hull > 0 ? .55 : .7, hull > 0 ? .2 : 1);              // blue off the shield, orange off the plating
   if (a.role === 5) a.brk = 1.2;
   else if (!a.hit) { a.hit = 1; if (a.cast && cast()[a.cast]) remember(cast()[a.cast], 'shot', -30); wantedT = Math.max(wantedT, 75); gain({ rep: -6, fac: a.fac }); comm(`Mayday, mayday, ${a.name} taking fire from ${call()}! ${ctl()}, respond!`); if (!a.big) { a.sp *= 1.5; a.hold = 0; a.wp = NPT.far[a.i % 3]; } }
   if (a.hp > 0) return;
-  a.dead = 1; noteKill(a); fxAdd(a.x, a.y, a.z, a.size * 7, 1, .6, .3); fxAdd(a.x, a.y, a.z, a.size * 3, 1, 1, .9); boom(a.big ? a.size : Math.max(36, a.size * 4), qd); flash = Math.max(flash, a.big ? .6 : .3); navT = 0;
+  exNpcBoom(a);   a.dead = 1; noteKill(a); fxAdd(a.x, a.y, a.z, a.size * 7, 1, .6, .3); fxAdd(a.x, a.y, a.z, a.size * 3, 1, 1, .9); boom(a.big ? a.size : Math.max(36, a.size * 4), qd); flash = Math.max(flash, a.big ? .6 : .3); navT = 0;
   if (a.role === 5) { gain({ cr: 80, xp: 25, rep: 3 }); if (a.bounty) jobDone(a.bounty); tip('Raider destroyed · 80 credit bounty', 5000); comm(`${ctl()} to ${call()}: good kill. Bounty is on its way.`); }
   else { gain({ rep: -25, fac: a.fac }); wantedT = 150; tip(`${a.name} destroyed. ${FAC[a.fac][0]} have put a price on you.`, 7000); }
 }
@@ -5276,7 +5315,7 @@ function escHunt(a, dt) {                                                       
   if (el < 480 && a.cd <= 0 && (a.fx * ex + a.fy * ey + a.fz * ez) / el > .95) { a.cd = .45;
     const t = Math.min(tgt.sh, 4); tgt.sh -= t; tgt.hp -= 4 - t; tgt.shT = tm; fxAdd(tgt.x + (Math.random() - .5) * 8, tgt.y, tgt.z + (Math.random() - .5) * 8, 10, 1, .5, .2);
     for (let k = 0; k < 3; k++) { const f = (k + 1) / 4; put(DPa, a.x + ex * f - px, a.y + ey * f - py, a.z + ez * f - pz, 3.2, 0, 0, 0, .1, 1.4, .3, .2, 0); }
-    if (tgt.hp <= 0 && !tgt.dead) { tgt.dead = 1; fxAdd(tgt.x, tgt.y, tgt.z, 80, 1, .6, .3); fxAdd(tgt.x, tgt.y, tgt.z, 30, 1, 1, .9); boom(40, Math.hypot(tgt.x - px, tgt.y - py, tgt.z - pz));
+    if (tgt.hp <= 0 && !tgt.dead) { exNpcBoom(tgt); tgt.dead = 1; fxAdd(tgt.x, tgt.y, tgt.z, 80, 1, .6, .3); fxAdd(tgt.x, tgt.y, tgt.z, 30, 1, 1, .9); boom(40, Math.hypot(tgt.x - px, tgt.y - py, tgt.z - pz));
       comm(`${ESC.ch.n}: "We lost the ${tgt.name}! ${call()}, do something!"`); } }
   return true;
 }
@@ -6203,14 +6242,29 @@ function swKill(S) {
   dead.add(S.g); ST.dead.push(S.g); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(S.g); if (S.L.d[S.o + 3] === S.size) S.L.d[S.o + 3] = 0; S.L.root.cx = 1e9; SWRL = SWRL.filter((q) => q !== S);
   const C = S.r ? [1, .25, .15] : SWM[S.k][6]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), r = 10 + Math.random() * 90; fxAdd(S.x + Math.cos(a) * q * r * 3, S.y + b * r * 3, S.z + Math.sin(a) * q * r * 3, .5 + Math.random() * 2, C[0] * 2.4, C[1] * 2.4, C[2] * 2.4); }
   try { boom(3, Math.hypot(S.x - px, S.y - py, S.z - pz)); } catch (e) {} trauma = Math.min(1, trauma + .12);
+  { const pal = S.r ? 1 : 2 + S.k, seed = S.L.d[S.o + 7], sc = Math.max(18, S.size * 5);   /* v1.95.77: the whole swarm goes up: one big burst, then staggered sub-explosions where its drones flew */
+    exBurst(S.x, S.y, S.z, sc * 1.3, pal, seed, 0, 1.4);
+    const n = mob ? 4 : 7; for (let i = 0; i < n; i++) { exSeed = ((seed * 7919 + i * 104729) >>> 0) || 3; const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), d = sc * (1.2 + exR() * 2.4);
+      exQueue(S.x + Math.cos(a) * r * d, S.y + b * d, S.z + Math.sin(a) * r * d, tm + .08 + i * (.07 + exR() * .08), sc * (.45 + exR() * .35), pal, seed + i); }
+    ieStoryAdd('swarm_destroyed', { seed: +seed.toFixed(4), tier: +exTier.toFixed(2), rogue: S.r ? 1 : 0, kind: SWM[S.k][0] });
+    try { exSnd(S.x - px, S.y - py, S.z - pz, 1.2); } catch (e) {} }
   if (S.r) { ST.credits += 30; try { gain({ xp: 25 }); } catch (e) {} pop('ROGUE SWARM SHREDDED · +30 CR', '#ff6a3d'); ieStoryAdd('rogue_shredded', {}); } else { pop(SWM[S.k][0] + ' SHREDDED', SWM[S.k][5]); tip('That swarm was working for anyone who passed. There are others.', 4500); }
   try { showCargo(); save(); } catch (e) {}
+}
+/* v1.95.77: ferrite gatling splash: other swarms within 140 m of the impact take 1 damage (each swarm once) */
+function fgSplash(S0, x, y, z) {
+  for (const T of SWRL) { if (T === S0 || T.g === S0.g) continue; const dx = T.x - x, dy = T.y - y, dz = T.z - z; if (dx * dx + dy * dy + dz * dz > 140 * 140) continue;
+    const d = (dmg.get(T.g) || 0) + 1; if (d >= 12 * (1 + exTier * .8)) { swKill(T); return; } dmg.set(T.g, d); }
 }
 function swShots() {
   for (const S of SWRL) { const cx = S.x - px, cy = S.y - py, cz = S.z - pz; if (cx * cx + cy * cy + cz * cz > 2600 * 2600) continue;
     for (let i = 0; i < NBU; i++) { if (bL[i] <= 0 || !bhit(i, cx, cy, cz, S.size * 8)) continue; const q = i * 6; bL[i] = 0;
       const il = 1 / (Math.hypot(bP[q + 3], bP[q + 4], bP[q + 5]) || 1); try { hit(px + bP[q] + bP[q + 3] * .5, py + bP[q + 1] + bP[q + 4] * .5, pz + bP[q + 2] + bP[q + 5] * .5, bP[q + 3] * il, bP[q + 4] * il, bP[q + 5] * il); } catch (e) {}
-      const d = (dmg.get(S.g) || 0) + (bW[i] === 2 ? 2 : 1); if (d >= 12) { swKill(S); return; } dmg.set(S.g, d); } }
+      const w = bW[i], hx0 = px + bP[q] + bP[q + 3] * hT, hy0 = py + bP[q + 1] + bP[q + 4] * hT, hz0 = pz + bP[q + 2] + bP[q + 5] * hT;
+      if (w !== 3) exBurst(hx0, hy0, hz0, w === 5 ? 5 : 3, w === 5 ? 1 : 0, i + 1, 0, .18);   /* v1.95.77: impact sparks from the explosion pool */
+      const d = (dmg.get(S.g) || 0) + (w === 2 ? 2 : w === 5 ? 3 : 1), need = 12 * (1 + exTier * .8);   /* ferrite gatling: 3 per bolt; swarms get tougher with tier */
+      if (w === 5) fgSplash(S, hx0, hy0, hz0);
+      if (d >= need) { swKill(S); return; } dmg.set(S.g, d); } }
 }
 const droneTick1 = droneTick;
 droneTick = function (dt, fly) {
@@ -7697,7 +7751,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.76';
+const BUILD = 'v1.95.77';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8086,6 +8140,46 @@ const LAYERS = [LTi, LH, LB, LS, LG, LD, LR, LMg, LJ, LQ, LM, LY, LWh, LSp, LW, 
 if (typeof v122Boot === 'function') v122Boot();
 const SHOOT = [...HV, ...BF, ...BN, ...SV, LG];             // everything the gun can break
 const DRT = Dyn(640), DGt = Dyn(1), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
+/* v1.95.77: one pooled, GPU-instanced explosion system. A fixed ring buffer of particles (written once at spawn, never allocated per frame);
+   the sprite shader (uMode 5) works out age, drag, spin, size and colour. Dead particles collapse to a point off screen, so the whole pool is one draw call.
+   Positions are stored relative to a fixed origin (doubles on the CPU) and the origin offset is folded into the camera uniform, so large worlds stay precise. */
+const EXN = mob ? 192 : 512, DEX = Dyn(EXN), EXQ = new Float32Array(32 * 8);
+let exDirty = 0, exHead = 0, exLive = 0, exLast = -99, exQn = 0, exOx = 0, exOy = 0, exOz = 0, exSeed = 1, exTier = 0;
+const exTierNow = () => Math.min(1, Math.max(Math.hypot(px, py, pz) / 90000, Math.min(1, tm / 720)));   /* capability ramp: distance from the start and time played */
+function exPut(x, y, z, vx, vy, vz, size, life, delay, pal, kind) {
+  if (!exLive || (tm - exLast > 6 && !exQn)) { exLive = 0; exHead = 0; exOx = px; exOy = py; exOz = pz; }
+  exLast = tm; exDirty = 1; const o = exHead * F; exHead = (exHead + 1) % EXN; exLive++;
+  const D = DEX.d; D[o] = x - exOx; D[o + 1] = y - exOy; D[o + 2] = z - exOz; D[o + 3] = size;
+  D[o + 4] = vx; D[o + 5] = vy; D[o + 6] = vz; D[o + 7] = tm + delay; D[o + 8] = life; D[o + 9] = pal; D[o + 10] = 0; D[o + 11] = kind;
+}
+const exR = () => (exSeed = (exSeed * 1664525 + 1013904223) >>> 0) / 4294967296;
+/* one burst: sparks, debris chunks, a shockwave ring and an ember, mixed by a seed so each explosion differs */
+function exBurst(x, y, z, scale, pal, seed, delay = 0, power = 1) {
+  exSeed = ((seed || 1) * 2654435761 + (exHead * 40503)) >>> 0 || 7;
+  const q = mob ? .55 : 1, nS = Math.round((10 + 14 * exR()) * q * power), nD = Math.round((3 + 5 * exR()) * q * power);
+  for (let i = 0; i < nS; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (1.2 + exR() * 3.2); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.035 + exR() * .05), .35 + exR() * .55, delay, pal, 0); }
+  for (let i = 0; i < nD; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (.5 + exR() * 1.3); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.06 + exR() * .07), .9 + exR() * .9, delay, pal, 1); }
+  if (exR() < .85) exPut(x, y, z, 0, 0, 0, scale * .35, .45 + exR() * .3, delay, pal, 2);
+  exPut(x, y, z, 0, 0, 0, scale * (.5 + exR() * .3), .5 + exR() * .5, delay, pal, 3);
+}
+/* clustered: queue staggered sub-explosions (ring of 32) so a dying swarm cascades */
+function exQueue(x, y, z, t, scale, pal, seed) {
+  if (exQn >= 32) return; const o = exQn++ * 8; EXQ[o] = x; EXQ[o + 1] = y; EXQ[o + 2] = z; EXQ[o + 3] = t; EXQ[o + 4] = scale; EXQ[o + 5] = pal; EXQ[o + 6] = seed; EXQ[o + 7] = 0;
+}
+/* enemy ships explode too: palette 5, bigger for big hulls, with a couple of chained secondary blasts */
+function exNpcBoom(a) {
+  try { const sc = Math.max(14, (a.size || 20) * (a.big ? 2.2 : 1.1)), seed = ((a.seed || .37) * 1e6) | 0;
+    exBurst(a.x, a.y, a.z, sc, 5, seed, 0, a.big ? 1.6 : 1);
+    for (let i = 0, n = a.big ? 4 : 2; i < n; i++) { const an = i * 2.4 + (seed % 7); exQueue(a.x + Math.cos(an) * sc * 1.1, a.y + Math.sin(an * 1.7) * sc * .6, a.z + Math.sin(an) * sc * 1.1, tm + .12 + i * .11, sc * .5, 5, seed + i); }
+    exSnd(a.x - px, a.y - py, a.z - pz, a.big ? 1.6 : 1); } catch (e) {}
+}
+function exTick() {
+  exTier = exTierNow();
+  for (let i = exQn - 1; i >= 0; i--) { const o = i * 8; if (EXQ[o + 3] > tm) continue; exBurst(EXQ[o], EXQ[o + 1], EXQ[o + 2], EXQ[o + 4], EXQ[o + 5], EXQ[o + 6], 0, .6); exQn--; if (i !== exQn) EXQ.copyWithin(o, exQn * 8, exQn * 8 + 8); }
+  if (exLive && !exQn && tm - exLast > 6) exLive = 0;   /* idle: stop drawing the pool */
+  DEX.n = exLive ? EXN : 0;   /* dead slots collapse in the vertex shader */
+  DEX.fx = px - exOx; DEX.fy = py - exOy; DEX.fz = pz - exOz;
+}
 
 const G = new Float32Array(52), ubo = gl.createBuffer(), VA0 = gl.createVertexArray();
 gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferData(gl.UNIFORM_BUFFER, G.byteLength, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, ubo);
@@ -8314,7 +8408,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN' && flying() && !jpOpen) pipOpen('MAP');
   if (e.code === 'KeyR') { CFG.radio = CFG.radio ? 0 : 1; setUi(); if (CFG.radio) radioJump(); tip(CFG.radio ? 'Ikosagon radio on: tuning in somewhere new' : 'Radio off: ship\'s score', 3000); }
   if (e.code === 'BracketRight' && CFG.radio) radioJump();
-  if (flying() && !jpOpen && !invOpen && /^Digit[1-5]$/.test(e.code)) wpnSet(WSLOT[+e.code[5] - 1]);
+  if (flying() && !jpOpen && !invOpen && /^Digit[1-6]$/.test(e.code)) wpnSet(WSLOT[+e.code[5] - 1]);
   if (e.code === 'KeyI' && flying() && !jpOpen) pipOpen('CARGO');
   if ((e.code === 'Tab' || e.code === 'KeyU') && flying() && !jpOpen && !invOpen) pipOpen();   // the aux display, full screen (U is a quiet alias)
   if (e.code === 'KeyB' && flying()) jpOpen ? closePanel() : pipOpen('MISSIONS');
@@ -8585,6 +8679,66 @@ function thud(v) {
   o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + .3); g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0001, t + .45);
   o.connect(g).connect(AG); o.start(t); o.stop(t + .5); burst(t, .3, a * .6, 400, 60, 'lowpass');
 }
+/* v1.95.77: weapon and explosion sound, all procedural. Persistent voices (gatling spin whine, laser hum and sizzle, mechanical rattle) are built once;
+   per-shot transients are short one-shots behind a voice limit. Everything joins the existing master chain (compressor, limiter, soft clipper).
+   One shared feedback delay (DL) gives explosions their tail. */
+let sxBus = null, sxDLw = null, sxVoices = 0, sxSpin = null, sxSpinG = null, sxRat = null, sxRatG = null, sxLas = null, sxLasG = null, sxSiz = null, sxSizG = null, sxShotAlt = 0;
+function sxInit() {
+  if (sxBus || !AC) return;
+  sxBus = AC.createGain(); sxBus.gain.value = .9; sxBus.connect(AG);
+  if (DL) { sxDLw = AC.createGain(); sxDLw.gain.value = .35; sxDLw.connect(DL); }   /* explosions only send into the shared delay */
+  const mk = (type, f) => { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
+  sxSpin = mk('sawtooth', 90); const sf = AC.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 900; sf.Q.value = 2.2;
+  sxSpinG = AC.createGain(); sxSpinG.gain.value = 0; sxSpin.connect(sf).connect(sxSpinG).connect(sxBus);
+  sxRat = AC.createBufferSource(); sxRat.buffer = NB; sxRat.loop = true; sxRat.start(); const rf = AC.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2400; rf.Q.value = 1.1;
+  const ram = AC.createGain(); ram.gain.value = .5; const rl = mk('square', 23), rlg = AC.createGain(); rlg.gain.value = .5; rl.connect(rlg).connect(ram.gain);   /* rattle: noise chopped at the barrel rate */
+  sxRatG = AC.createGain(); sxRatG.gain.value = 0; sxRat.connect(rf).connect(ram).connect(sxRatG).connect(sxBus);
+  sxLas = mk('sawtooth', 68); const lf = AC.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 420;
+  sxLasG = AC.createGain(); sxLasG.gain.value = 0; sxLas.connect(lf).connect(sxLasG).connect(sxBus);
+  sxSiz = AC.createBufferSource(); sxSiz.buffer = NB; sxSiz.loop = true; sxSiz.start(); const zf = AC.createBiquadFilter(); zf.type = 'highpass'; zf.frequency.value = 3800;
+  sxSizG = AC.createGain(); sxSizG.gain.value = 0; sxSiz.connect(zf).connect(sxSizG).connect(sxBus);
+}
+function sxVoice(node, t, end) { sxVoices++; node.onended = () => { sxVoices--; }; node.stop(end); }
+function sxPan(v) { if (!AC.createStereoPanner) { const g = AC.createGain(); return g; } const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, v)); return p; }
+function sxNoise(t, dur, v, f0, f1, type, q, out) {
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; f.type = type; f.Q.value = q || 1;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .002); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f).connect(g).connect(out); s.start(t, Math.random()); sxVoice(s, t, t + dur + .03);
+}
+function sxTone(t, dur, v, f0, f1, type, out) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(15, f1), t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(out); o.start(t); sxVoice(o, t, t + dur + .03);
+}
+/* per-shot: ferrite gatling = punchy transient (noise crack + low thump) with alternating stereo pan; base fire = beefier layered thump */
+function wpnSnd(w) {
+  if (!AC || AC.state !== 'running') return; sxInit(); if (sxVoices > 10) return;
+  const t = AC.currentTime;
+  if (w === 5) { sxShotAlt ^= 1; const pn = sxPan(sxShotAlt ? .22 : -.22); pn.connect(sxBus);
+    sxNoise(t, .045, .32, 5200, 900, 'bandpass', 1.4, pn); sxNoise(t, .07, .2, 1400, 300, 'lowpass', 1, pn); sxTone(t, .09, .38, 150, 48, 'sine', pn); }
+  else if (w === 3) { sxNoise(t, .06, .05, 6000, 3000, 'highpass', 1, sxBus); }
+  else if (w === 0) { sxNoise(t, .06, .22, 3200, 500, 'bandpass', .9, sxBus); sxTone(t, .16, .42, 120, 38, 'sine', sxBus); sxTone(t, .08, .12, 330, 110, 'triangle', sxBus); }
+  else gunSnd();
+}
+/* gatling spin whine and rattle follow the spin; laser hum and sizzle while the mining laser fires */
+function fgSndTick(prev, firing) {
+  if (!AC || AC.state !== 'running') return; sxInit(); const t = AC.currentTime, sp = wpn === 5 ? fgSpin : 0;
+  sxSpin.frequency.setTargetAtTime(70 + sp * 520, t, .05); sxSpinG.gain.setTargetAtTime(sp * .07, t, .04);
+  sxRatG.gain.setTargetAtTime(sp * (firing && wpn === 5 ? .16 : .06), t, .03);
+  const lz = firing && wpn === 3 ? 1 : 0; sxLasG.gain.setTargetAtTime(lz * .09, t, lz ? .03 : .12); sxSizG.gain.setTargetAtTime(lz * .07, t, lz ? .02 : .1);
+  if (prev > .05 && sp <= .05 && wpn !== 5) sxSpinG.gain.setTargetAtTime(0, t, .1);
+}
+/* explosions: sub-bass boom, debris crackle, tail through the shared delay; panned and pitched by where it is relative to the nose */
+function exSnd(rx, ry, rz, k = 1) {
+  if (!AC || AC.state !== 'running') return; sxInit(); if (sxVoices > 12) return;
+  const d = Math.hypot(rx, ry, rz), v = Math.min(.7, .5 * k) / (1 + d / 900); if (v < .01) return;
+  const t = AC.currentTime + Math.min(.6, d / 340000 * 1000), side = (rx * sRx + ry * sRy + rz * sRz) / (d || 1), pn = sxPan(side * .6); pn.connect(sxBus);
+  sxTone(t, 1.1 * k, v * .9, 58, 22, 'sine', pn);
+  sxNoise(t, .5, v * .5, 260, 40, 'lowpass', 1, pn);
+  for (let i = 0; i < 5; i++) sxNoise(t + .08 + i * (.05 + Math.random() * .09), .05, v * .18, 3000 + Math.random() * 3000, 800, 'bandpass', 2, pn);
+  if (sxDLw) { const sd = AC.createGain(); sd.gain.value = v * .5; pn.connect(sd).connect(sxDLw); setTimeout(() => { try { pn.disconnect(sd); } catch (e) {} }, 2500); }
+}
 function boom(size, dist) {
   if (!AC || AC.state !== 'running') return;
   if (!isFinite(size)) size = 20; if (!isFinite(dist)) dist = 0; if (dist < 5000) buzz(Math.min(1, size / 50 + .15) * (1 - dist / 5000), 260); evLog('Sound · explosion' + (dist > 600 ? ' (distant)' : ''));   // v1.37: a hit on a ship with no size used to throw
@@ -8624,15 +8778,18 @@ function spark(x, y, z, ax, ay, az, life, size, grow, r, g, b, kind) {
   pL[i] = pM[i] = life; pS[i] = size; pGr[i] = grow; pC[i * 3] = r; pC[i * 3 + 1] = g; pC[i * 3 + 2] = b; pK[i] = kind;
 }
 const NBU = 96, bX = new Float64Array(NBU * 3), bV = new Float32Array(NBU * 3), bL = new Float32Array(NBU), bP = new Float32Array(NBU * 6);
+let fgSpin = 0, fgShots = 0, fgUsed = (() => { try { return localStorage.ieFgUsed ? 1 : 0; } catch (e) { return 0; } })();   /* v1.95.77: ferrite gatling spin, ammo count, first-use flag (new key ieFgUsed) */
 let muzzle = 0, bCur = 0, nLive = 0, gunSpin = 0, fireAcc = 0, shotN = 0, broken = 0;
 const rd = [0, 0, 0];
 const rdir = () => { let x, y, z, l; do { x = Math.random() * 2 - 1; y = Math.random() * 2 - 1; z = Math.random() * 2 - 1; l = x * x + y * y + z * z; } while (l > 1 || l < .01); l = 1 / Math.sqrt(l); rd[0] = x * l; rd[1] = y * l; rd[2] = z * l; };
 
-const bW = new Uint8Array(NBU), WCOL = [[7, 3.6, 1], [1.4, 7, 2.6], [6.5, 1.6, 9], [1.2, 4.5, 6], [8, 4, 1]], WSH = [[1, .007, 1600, 1.4], [6, .07, 1300, .45], [1, .002, 3400, 1.7], [1, .004, 3000, .26]];
+const bW = new Uint8Array(NBU), WCOL = [[7, 3.6, 1], [1.4, 7, 2.6], [6.5, 1.6, 9], [1.2, 4.5, 6], [8, 4, 1], [9, 1.1, .45]], WSH = [[1, .007, 1600, 1.4], [6, .07, 1300, .45], [1, .002, 3400, 1.7], [1, .004, 3000, .26], [1, 0, 1000, 1], [1, .004, 2400, .62]];
 let gmx = 0, gmy = 0, lastFire = -99, dryTip = 0, fullTip = 0, palEase = 0;                                         // where the guns are pointing, off the nose: they follow the cursor a little   // each weapon has its own light: amber rounds, green shot, violet lance
 function shoot() {
   if (!xr) padBuzz(.04, .2, 40);
   if (wpn === 4) return seekerFire();
+  if (wpn === 5) { if (!((cargo[1] || 0) > 0)) return; if (++fgShots >= 6) { fgShots = 0; cargo[1]--; try { showCargo(); } catch (e) {} }   /* v1.95.77: one ferrite per six bolts */
+  }
   const sd = shotN++ & 1 ? 1 : -1, ox = sRx * sd * 2.7 - sUx * 1.3 + sFx * 4, oy = sRy * sd * 2.7 - sUy * 1.3 + sFy * 4, oz = sRz * sd * 2.7 - sUz * 1.3 + sFz * 4;   // the guns sit well out on either side
   const [n, spr, v0, life] = WSH[wpn], col = WCOL[wpn];
   for (let k = 0; k < n; k++) {
@@ -8642,8 +8799,11 @@ function shoot() {
     const i = bCur; bCur = (bCur + 1) % NBU; bW[i] = wpn;
     bX[i * 3] = px + ox; bX[i * 3 + 1] = py + oy; bX[i * 3 + 2] = pz + oz; bV[i * 3] = ax * v0 + vx; bV[i * 3 + 1] = ay * v0 + vy; bV[i * 3 + 2] = az * v0 + vz; bL[i] = life;
   }
+  if (wpn !== 4 && (wpn !== 5 || !(shotN & 1)) && (wpn !== 3 || !(shotN & 3))) { const mx0 = px + ox + sFx * 1.2, my0 = py + oy + sFy * 1.2, mz0 = pz + oz + sFz * 1.2;   /* v1.95.77: muzzle flash from the explosion pool */
+    exPut(mx0, my0, mz0, vx, vy, vz, wpn === 2 ? 2.2 : wpn === 5 ? 1.1 : 1.5, wpn === 3 ? .05 : .07, 0, wpn === 5 ? 1 : wpn === 3 ? 0 : 4, 3);
+    if (wpn !== 3) for (let k = 0; k < 2; k++) exPut(mx0, my0, mz0, vx + sFx * 60 + (exR() - .5) * 30, vy + sFy * 60 + (exR() - .5) * 30, vz + sFz * 60 + (exR() - .5) * 30, .25, .12, 0, wpn === 5 ? 1 : 4, 0); }
   spark(px + ox + sFx * .3, py + oy + sFy * .3, pz + oz + sFz * .3, vx, vy, vz, wpn === 2 ? .12 : .05, wpn === 2 ? 1.4 : wpn === 1 ? .9 : .5, 0, col[0] * .7, col[1] * .8, col[2] * 1.2, 0); muzzle = 1;
-  trauma = Math.min(1, trauma + (wpn === 2 ? .12 : wpn === 1 ? .08 : wpn === 3 ? .006 : .035)); if (wpn !== 3 || !(shotN & 3)) gunSnd();
+  trauma = Math.min(1, trauma + (wpn === 2 ? .12 : wpn === 1 ? .08 : wpn === 3 ? .006 : .035)); if (wpn === 5 || wpn === 0 || wpn === 3) wpnSnd(wpn); else if (wpn !== 3 || !(shotN & 3)) gunSnd();   /* v1.95.77 */
 }
 // where a rock was, leave fragments, crumbs, dust, sparks and (if it held any) minerals
 function shatter(x, y, z, size, hue, tier, type, ax, ay, az, ix, iy, iz) {
@@ -8663,7 +8823,7 @@ function shatter(x, y, z, size, hue, tier, type, ax, ay, az, ix, iy, iz) {
   trauma = Math.min(1, trauma + Math.min(.6, size * 6 / (dist + 30)));
   boom(size, dist); combat = 1;
 }
-const hit = (x, y, z, ix, iy, iz) => { for (let k = 0; k < 5; k++) { rdir(); const sp = 10 + Math.random() * 45; spark(x, y, z, vx + rd[0] * sp - ix * 20, vy + rd[1] * sp - iy * 20, vz + rd[2] * sp - iz * 20, .15 + Math.random() * .3, .07 + .1 * Math.random(), 0, 3.5, 2, .7, 0); } spark(x, y, z, vx, vy, vz, .07, .9, 0, 3, 2, 1, 0); combat = 1;
+const hit = (x, y, z, ix, iy, iz) => { exBurst(x, y, z, 3.5, 0, (x * 13 + z * 7) | 0, 0, .16); for (let k = 0; k < 5; k++) { rdir(); const sp = 10 + Math.random() * 45; spark(x, y, z, vx + rd[0] * sp - ix * 20, vy + rd[1] * sp - iy * 20, vz + rd[2] * sp - iz * 20, .15 + Math.random() * .3, .07 + .1 * Math.random(), 0, 3.5, 2, .7, 0); } spark(x, y, z, vx, vy, vz, .07, .9, 0, 3, 2, 1, 0); combat = 1;
   for (let k = 0; k < 2; k++) { rdir(); spawnD(3, x, y, z, rd[0] * 16 - ix * 8, rd[1] * 16 - iy * 8, rd[2] * 16 - iz * 8, .1 + .25 * Math.random(), .5, 0, 0, 1.5 + Math.random() * 1.5); }   // chips fly off
   rdir(); spark(x, y, z, rd[0] * 3 - ix * 5, rd[1] * 3 - iy * 5, rd[2] * 3 - iz * 5, 1.2 + Math.random(), 2.2, 3, .04, .036, .03, 1); };
 // closest approach of a bullet's path this frame (bP: start xyz, step xyz, relative to the camera) to a sphere
@@ -8679,7 +8839,11 @@ function simulate(dt, fly) {
   const firing = fly && ((K.Space && !gvOn) || mFire || tFire || xFire || gpFire);
   gunSpin += ((firing ? 1 : 0) - gunSpin) * (1 - Math.exp(-dt * (firing ? 8 : 3)));
   { const tx = xr || locked ? 0 : Math.max(-1, Math.min(1, mxn)) * .14, ty = xr || locked ? 0 : -Math.max(-1, Math.min(1, myn)) * .14, k = Math.min(1, dt * 10); gmx += (tx - gmx) * k; gmy += (ty - gmy) * k; }   // guns follow the cursor a little; straight ahead in mouse-look
-  if (firing) { lastFire = tm; fireAcc += dt * 11 * gunSpin * [1, .32, .2, 3.4, .12][wpn]; while (fireAcc >= 1) { fireAcc -= 1; if (ST.wen < WEN[wpn]) { fireAcc = 0; if (tm > dryTip) { dryTip = tm + 6; tip('Weapons energy spent · it recharges by itself in a few seconds once you stop firing · energy cells in the hold refill it at once', 4500); } break; } ST.wen -= WEN[wpn]; shoot(); } }
+  { const want = firing && wpn === 5 ? 1 : 0, was = fgSpin; fgSpin += (want - fgSpin) * (1 - Math.exp(-dt * (want ? 1.1 : 1.6)));   /* v1.95.77: ferrite gatling spin-up (~2 s to full) and spin-down */
+    try { fgSndTick(was, firing); } catch (e) {} }
+  if (firing) { lastFire = tm; fireAcc += dt * 11 * (wpn === 5 ? fgSpin * fgSpin : gunSpin) * [1, .32, .2, 3.4, .12, 3.2][wpn]; while (fireAcc >= 1) { fireAcc -= 1;
+    if (wpn === 5 && !((cargo[1] || 0) > 0)) { fireAcc = 0; if (tm > dryTip) { dryTip = tm + 6; tip('Ferrite gatling: no ferrite in the hold · mine some, the menders are not the only ones who want it', 4500); } break; }
+    if (ST.wen < WEN[wpn]) { fireAcc = 0; if (tm > dryTip) { dryTip = tm + 6; tip('Weapons energy spent · it recharges by itself in a few seconds once you stop firing · energy cells in the hold refill it at once', 4500); } break; } ST.wen -= WEN[wpn]; shoot(); } }
   combat *= Math.exp(-dt * .35); muzzle *= Math.exp(-dt * 30);
   // v1.86: yellow spice lies on planet ground: when you fly low, up to ten pickups at a time scattered ahead of you, from the same pickup pool
   if (SPX && fly && SYS.atm && hasTerr() && py - tGround(px, pz) < 1200 && (ygT -= dt) <= 0) { ygT = 2.5; let n = 0; for (let i = 0; i < ND; i++) if (dKind[i] === 2 && dType[i] === 22) n++;
@@ -8753,7 +8917,9 @@ function simulate(dt, fly) {
     if (pK[i]) { const k = Math.exp(-dt * 1.2); pV[o] *= k; pV[o + 1] *= k; pV[o + 2] *= k; }
     put(DPa, pX[o] - px, pX[o + 1] - py, pX[o + 2] - pz, pS[i], 0, 0, 0, i * .137, pC[o] * a, pC[o + 1] * a, pC[o + 2] * a, pK[i]);
   }
-  for (let i = 0; i < NBU; i++) if (bL[i] > 0) { const o = i * 3; const w = bW[i], q = WCOL[w], tl = w === 2 ? .05 : w === 1 ? .018 : w === 3 ? .07 : .03; const fd = Math.min(1, bL[i] / ((WSH[w] || [0, 0, 0, 1])[3] * .4)); put(DT, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, w === 2 ? .5 : w === 1 ? .15 : w === 3 ? .13 : .22, -bV[o] * tl, -bV[o + 1] * tl, -bV[o + 2] * tl, 0, q[0] * fd, q[1] * fd, q[2] * fd, 0); }   // v1.92: rounds fade out at the end of their range instead of stopping dead (the mining laser's short reach read as hitting something)
+  for (let i = 0; i < NBU; i++) if (bL[i] > 0) { const o = i * 3; const w = bW[i], q = WCOL[w], tl = w === 2 ? .05 : w === 1 ? .018 : w === 3 ? .07 : .03; const fd = Math.min(1, bL[i] / ((WSH[w] || [0, 0, 0, 1])[3] * .4)); const fk = w === 3 ? .78 + .22 * Math.sin(tm * 47 + i * 1.7) + .08 * Math.sin(tm * 131 + i) : 1, tl2 = w === 5 ? .022 : w === 0 ? .034 : tl, sz2 = w === 2 ? .5 : w === 1 ? .15 : w === 3 ? .13 : w === 5 ? .2 : .26;   /* v1.95.77: short motion-stretched tracers; the mining laser flickers with heat */
+    put(DT, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2, -bV[o] * tl2, -bV[o + 1] * tl2, -bV[o + 2] * tl2, 0, q[0] * fd * fk, q[1] * fd * fk, q[2] * fd * fk, 0);
+    put(DPa, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2 * (w === 3 ? 2.6 : 2.1), 0, 0, 0, i * .37, Math.min(q[0], 3) * fd * fk * .55 + .25 * fd, Math.min(q[1], 3) * fd * fk * .55 + .2 * fd, Math.min(q[2], 3) * fd * fk * .55 + .15 * fd, 0); }   /* additive glow core, batched into the existing particle draw */   /* v1.92: rounds fade out at the end of their range instead of stopping dead (the mining laser's short reach read as hitting something) */
   if (fly && (Math.abs(thr) > .2 || bst > .2)) {
     const len = 4 + Math.abs(thr) * 6 + bst * 16;
     put(DT, -sFx * 3.2, -sFy * 3.2 - .4, -sFz * 3.2, .22 + bst * .2, -sFx * len, -sFy * len, -sFz * len, 0, .35 + bst, .75, 1.3, 0);
@@ -8792,7 +8958,7 @@ function simulate(dt, fly) {
   try { rpgSim(dt, fly); } catch (e) { console.error('rpg', e); }
   try { if (typeof v122Sim === 'function') v122Sim(dt, fly); } catch (e) { console.error('v122', e); }
   try { if (typeof v123Sim === 'function') v123Sim(dt, fly); } catch (e) { console.error('v123', e); }
-  trkDraw(); flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); flush(DGt); flush(DTr); flush(DRT);
+  trkDraw(); flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); if (exDirty) { exDirty = 0; flush(DEX); } flush(DGt); flush(DTr); flush(DRT);
 }
 
 // ============================================================================
@@ -8872,6 +9038,7 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.useProgram(P_CRY.p); if (P_CRY.u.uVd) gl.uniform1f(P_CRY.u.uVd, vd); gl.uniform1f(P_CRY.u.uSpin, .05); draw(P_CRY, LC, mCry);
   gl.disable(gl.CULL_FACE); gl.useProgram(P_SHIP.p); if (P_SHIP.u.uVd) gl.uniform1f(P_SHIP.u.uVd, vd);
   gl.uniform1i(P_SHIP.u.uShip, 4); for (let i = 0; i < 3; i++) draw(P_SHIP, DAgs[i], mShips[i]); draw(P_SHIP, DAf, mFrig[0]);   // traffic, steered ship by ship
+  if (P_SHIP.u.uSwT) gl.uniform1f(P_SHIP.u.uSwT, exTier);   /* v1.95.77 */
   gl.uniform1i(P_SHIP.u.uShip, 2); draw(P_SHIP, LDr, mDrone); draw(P_SHIP, LDs, mSiphon); draw(P_SHIP, LDe, mSpark);
   gl.uniform1i(P_SHIP.u.uShip, 3); draw(P_SHIP, DTr, mFrig[1]);
   gl.uniform1i(P_SHIP.u.uShip, 1); draw(P_SHIP, LFr, mFrig[1]); if (FV[1]) draw(P_SHIP, FV[1], mFrig[0]);
@@ -8922,6 +9089,7 @@ function eye(fb, x, y, w, h, tw, th) {
   if (!NO.includes('p')) { gl.uniform1i(Sp.u.uMode, 1); draw(Sp, LP, mQuad); }
   if (!NO.includes('t')) { gl.uniform1i(Sp.u.uMode, 3); draw(Sp, DT, mQuad); if (DRT.n) draw(Sp, DRT, mQuad); }
   if (!NO.includes('a')) { gl.uniform1i(Sp.u.uMode, 4); draw(Sp, DPa, mQuad); }
+  if (DEX.n) { gl.uniform1i(Sp.u.uMode, 5); draw(Sp, DEX, mQuad); }   /* v1.95.77: pooled explosions, one draw call */
   }
   dgStage('plasma');
   if (P_PLS && !dgOff('plasma') && flying() && (v126Heat > .003 || heatFlare > .003 || exV > .003 || exF > .003)) {   // v1.46: the bow shock, behind the cockpit's depth
