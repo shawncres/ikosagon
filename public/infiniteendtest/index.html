@@ -190,7 +190,21 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
   #tbx button.go { animation: tbgo 1.1s ease-in-out infinite; border-color: rgb(var(--hcr)); }
   #tbst.go { animation: tbgo 1.1s ease-in-out infinite; border-color: rgb(var(--hcr)); }
   #coach { position: absolute; z-index: 6; right: 38.5%; top: calc(max(.5em, env(safe-area-inset-top)) + 3.3em); width: max-content; max-width: min(26em, 44%); padding: .5em .9em .55em; border-radius: 12px; background: rgba(4, 10, 16, .58); border: 1px solid rgb(var(--hcr) / .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-align: center; pointer-events: none; display: none; font-family: inherit; box-shadow: 0 0 18px rgb(var(--hcr) / .18); }
-  #coach.on { display: block; } .p #coach, .m #coach { display: none; }
+  #coach.on { display: block; }
+  #phud { display: none; position: absolute; inset: 0; z-index: 5; pointer-events: none; font-family: inherit; text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 10px rgba(0, 0, 0, .6); }
+  #phud.on { display: block; } .p #phud, .m #phud { display: none; }
+  #phud i, #phud s, #phud em, #phud b { display: block; font-style: normal; text-decoration: none; }
+  #phud u { text-decoration: none; font-size: 11px; color: var(--dim); letter-spacing: .1em; }
+  #phud s { font-size: 10px; letter-spacing: .16em; color: var(--dim); }
+  #phL { position: absolute; left: calc(max(.9em, env(safe-area-inset-left)) + .2em); top: calc(max(.5em, env(safe-area-inset-top)) + 3.6em); }
+  #phL b { font-size: 26px; font-weight: 700; color: var(--hc); font-variant-numeric: tabular-nums; }
+  #phL i { font-size: 13px; font-weight: 700; color: rgba(232, 242, 250, .9); letter-spacing: .06em; margin-top: .15em; }
+  #phR { position: absolute; right: calc(max(.9em, env(safe-area-inset-right)) + .2em); top: calc(max(.8em, env(safe-area-inset-top)) + 6.6em); text-align: right; max-width: 40%; }
+  #phR em { font-size: 15px; font-weight: 700; color: #ffb347; letter-spacing: .06em; text-transform: uppercase; margin-top: .1em; }
+  #phR b { font-size: 22px; font-weight: 700; color: var(--hc); font-variant-numeric: tabular-nums; }
+  #phR i { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; margin-top: .2em; }
+  #phC { position: absolute; left: 23%; bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 4.9em); max-width: min(24em, 31%); padding: .45em .8em .5em; border-radius: 10px; background: rgba(4, 10, 16, .6); border-left: 2px solid rgb(var(--hcr) / .7); text-shadow: none; }
+  #phC s { color: #ffb347; font-size: 10.5px; } #phC i { font-size: 13.5px; line-height: 1.32; color: rgba(232, 242, 250, .96); margin-top: .15em; } .p #coach, .m #coach { display: none; }
   #coach b { display: block; font-size: 15px; font-weight: 700; letter-spacing: .12em; color: #ffb347; }
   #coach i { display: block; font-style: normal; font-size: 12.5px; line-height: 1.3; margin-top: .25em; color: rgba(232, 242, 250, .94); }
   #coach s { display: block; text-decoration: none; font-size: 10.5px; letter-spacing: .08em; margin-top: .35em; color: rgb(var(--hcr) / .8); }
@@ -3264,13 +3278,14 @@ function holoFaceGen(name, tint) {
   };
   const f = [make(0), make(1)]; if (HFC.size > 24) HFC.delete(HFC.keys().next().value); HFC.set(key, f); return f;
 }
+let PHD = null, hudMute = 0;
 function hudPaint() {
   const c = hc, W = HUDW, [main, dim, amb, cy] = HCOL[CFG.hud][1], red = '#ff5d4f';
   c.clearRect(0, 0, W, HUDH); c.lineCap = 'butt';
-  const T = (s, x, y, sz, al = 'left', col = main, w = 600) => gText(c, s, x, y, sz, al, col, w);
+  const T = (s, x, y, sz, al = 'left', col = main, w = 600) => hudMute ? 0 : gText(c, s, x, y, sz, al, col, w);
   const line = (pts, col = dim, lw = 2) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
-  const tag = (s, x, y, al) => { const w = gW(s, 17) + 22, x0 = al === 'right' ? x - w : x; line([[x0, y - 19], [x0 + w, y - 19], [x0 + w, y + 5], [x0 + 8, y + 5], [x0, y - 3], [x0, y - 19]], main, 1.5); T(s, x0 + 11, y, 17, 'left', main, 700); line(al === 'right' ? [[x0 + w, y + 5], [x0 + w, y + 62], [x0 + w - 60, y + 62]] : [[x0, y + 5], [x0, y + 62], [x0 + 60, y + 62]], dim, 1.5); };
-  const bar = (x, y, w, f, col) => { c.fillStyle = 'rgba(160,210,240,.22)'; c.fillRect(x, y, w, 7); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 7); };
+  const tag = (s, x, y, al) => { if (hudMute) return; const w = gW(s, 17) + 22, x0 = al === 'right' ? x - w : x; line([[x0, y - 19], [x0 + w, y - 19], [x0 + w, y + 5], [x0 + 8, y + 5], [x0, y - 3], [x0, y - 19]], main, 1.5); T(s, x0 + 11, y, 17, 'left', main, 700); line(al === 'right' ? [[x0 + w, y + 5], [x0 + w, y + 62], [x0 + w - 60, y + 62]] : [[x0, y + 5], [x0, y + 62], [x0 + 60, y + 62]], dim, 1.5); };
+  const bar = (x, y, w, f, col) => { if (hudMute) return; c.fillStyle = 'rgba(160,210,240,.22)'; c.fillRect(x, y, w, 7); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 7); };
   const spd = Math.hypot(vx, vy, vz), hull = ST.hull, cur = navCur();
   const PHN = mob && !xr, nar = !xr && W / H < 1.05, OX = 300, LX = nar ? 300 : 0, RX = nar ? 300 : 600, at = (o) => c.setTransform(1, 0, 0, 1, o, 0);
   at(OX);
@@ -3295,7 +3310,7 @@ function hudPaint() {
   if (cur) { const dx = cur.x - px, dy = cur.y - py, dz = cur.z - pz; dist = Math.hypot(dx, dy, dz); const bx = Math.max(250, Math.min(750, 500 + wrap(Math.atan2(dx, -dz) * 57.29578 - hd) * 6.5)); c.fillStyle = amb; c.beginPath(); c.moveTo(bx, 108); c.lineTo(bx + 7, 116); c.lineTo(bx, 124); c.lineTo(bx - 7, 116); c.fill(); }
   // left: speed, hull state. right: target, distance
   if (tm - hitPing < 1.2) { const u = 1 - (tm - hitPing) / 1.2, ang = hitAng || 0, rad = 230, cx = 500 + Math.sin(ang) * rad, cy = 460 - Math.cos(ang) * 150; c.save(); c.translate(cx, cy); c.rotate(ang); c.globalAlpha = .4 + .6 * u; c.fillStyle = '#ff5d4f'; c.beginPath(); c.moveTo(0, -16); c.lineTo(11, 10); c.lineTo(0, 4); c.lineTo(-11, 10); c.closePath(); c.fill(); c.restore(); }
-  at(LX); tag('SPEED', 92, 236); T(String(spd | 0), 108, 290, 50, 'left', main, 700); T('U/S', 108 + gW(String(spd | 0), 50) + 10, 270, 15, 'left', dim, 700);
+  hudMute = PHN; at(LX); tag('SPEED', 92, 236); T(String(spd | 0), 108, 290, 50, 'left', main, 700); T('U/S', 108 + gW(String(spd | 0), 50) + 10, 270, 15, 'left', dim, 700);
   tag(SYS.atm ? 'ALTITUDE' : 'CREDITS', 92, 366); T(SYS.atm ? (v126Alt() != null ? v126Alt().toFixed(v126Alt() < 10 ? 2 : 1) : ((Math.max(700, Math.min(30000, 2600 + py * .5)) / 100 | 0) / 10).toFixed(1)) : String((() => { const now = performance.now(), dtc = Math.min(.1, (now - (crT || now)) / 1000); crT = now; if (crShow == null || ST.credits < crShow) crShow = ST.credits; else if (crShow < ST.credits) { crShow = Math.min(ST.credits, crShow + Math.max(1, (ST.credits - crShow) * dtc * 2.2, dtc * 60)); if (now - crTick > 70 && AC && AC.state === 'running') { crTick = now; note(mf(96), AC.currentTime, .04, 'sine', .05, 0); } } return crShow | 0; })()), 108, 420, Math.round(40 * Math.max(crShow < ST.credits ? 1.25 : 1, (() => { if (magC < 0) magC = ST.credits; if (ST.credits > magC) magHit('cr'); magC = ST.credits; return magS('cr', 1400); })())), 'left', crShow < ST.credits ? cy : main, 700); if (SYS.atm) T('KM', 108 + gW('00.0', 40) + 12, 402, 15, 'left', dim, 700);
   if (SYS.atm) {   // v1.34: attitude: a small horizon ball under the altitude, banked and pitched with the ship, and the pitch in degrees
     const ax = 152, ay = 520, ar = 46, pi = Math.asin(Math.max(-1, Math.min(1, sFy))), bk = Math.atan2(-sRy, sUy), off = Math.max(-1, Math.min(1, pi / .8)) * ar, ca = Math.cos(bk), sa = Math.sin(bk);
@@ -3316,9 +3331,15 @@ function hudPaint() {
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
   // throttle reads only in the top bar; the side ladders (throttle, pitch) are gone
+  hudMute = 0; if (PHN) { const L = [], al = SYS.atm ? v126Alt() : null;
+    if (lhK > .5 || gpRep) L.push([(lhK > .5 ? 'STAR PATH · SLIPSTREAM ×4' : 'ON THE STAR PATH') + (gpRep ? ' · REPAIRING' : ''), cy]);
+    if (!SYS.atm && (hl || hlRdy > 0)) L.push([hl === 2 ? 'HYPERLIGHT' : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPER READY · TAP HYPER' : 'HYPER CHARGING · ' + Math.round(Math.min(1, hlRdy / 1.2) * 100) + '%', hl || hlRdy >= 1.2 ? cy : dim]);
+    if (cur && cur.npc) L.push(['SHIELD ' + Math.round(cur.npc.sh / cur.npc.shM * 100) + '% · HULL ' + Math.round(cur.npc.hp / cur.npc.hpM * 100) + '%', cur.npc.hp < cur.npc.hpM * .35 ? red : dim]);
+    if (cur && scanT > 0) L.push(['SCANNING…', cy]); else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) L.push([cur.npc ? 'TAP USE · HAIL' : 'TAP USE · OPEN', cy]);
+    const fd = cur && cur.far; PHD = { spd, cr: SYS.atm ? 'ALT ' + (al != null ? al.toFixed(1) : '—') : ST.credits + ' CR', tgt: cur ? cur.name : 'NONE · TAP TGT', lock: !!(navLock && cur && cur.id === navLock), d: cur ? (fd ? plDist(cur) : dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0)) : '', du: fd ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', lines: L.slice(0, 3) }; }
   at(OX);
   if (!PHN && performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
-  if (performance.now() < commT) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
+  if (performance.now() < commT && !PHN) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
     const ci = commS.indexOf(': '), hasN = ci > 0 && ci < 44, who = hasN ? commS.slice(0, ci) : '', body = (hasN ? commS.slice(ci + 2) : commS).replace(/^"|"$/g, '');   // v1.95.42: a comm card: the speaker on top, their words below, on a dark backing
     const side = HPX && !xr, mx = PHN ? 30 : side ? 40 : 70, w = (side ? body : commS).split(' '), L = []; let ln = ''; for (const x of w) { if ((ln + ' ' + x).length > mx && ln) { L.push(ln); ln = x; } else ln = ln ? ln + ' ' + x : x; } if (ln) L.push(ln);
     const sh = L.slice(0, side ? 4 : 3); if (L.length > sh.length) sh[sh.length - 1] = sh[sh.length - 1].slice(0, mx - 3) + '…';
@@ -3327,7 +3348,7 @@ function hudPaint() {
       c.save(); const g = c.createLinearGradient(xr0 - bw, 0, xr0, 0); g.addColorStop(0, 'rgba(2,8,14,0)'); g.addColorStop(.2, 'rgba(2,8,14,.55)'); g.addColorStop(1, 'rgba(2,8,14,.66)'); c.fillStyle = g; c.fillRect(xr0 - bw, by - 12, bw + 4, bh); c.restore();
       sh.forEach((t, i) => T(t, xr0, yb - (sh.length - 1 - i) * lh, fsz, 'right', cy, 600)); }
     else sh.forEach((t, i) => T(t, 500, 612 - (sh.length - 1 - i) * 20, 15, 'center', cy, 600)); }
-  if (CM && CM.ph === 'offer' && !jpOpen) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
+  if (CM && CM.ph === 'offer' && !jpOpen && !PHN) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
   popDraw(c, T); fareBanner(c, T, main, amb, cy);
   if (PHN && !welT) welT = -1;   /* the coach card does the welcome on phones */
   if (!xr && flying()) { if (!welT) { let seen = 0; try { seen = localStorage.ieWelcome; } catch (e) {} welT = seen ? -1 : performance.now() + 2500; }
@@ -3378,7 +3399,7 @@ function hudPaint() {
       c.imageSmoothingEnabled = false; c.globalAlpha = fl * .92; c.drawImage(im, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh); c.imageSmoothingEnabled = true; } }
     c.globalAlpha = .1; c.fillStyle = '#000'; for (let yy = y0 + 2; yy < y0 + h; yy += 3) c.fillRect(x0 + 1, yy, w - 2, 1);
     if (fr) { c.globalAlpha = .18 * fl; c.fillStyle = cy; c.fillRect(x0 + 2, y0 + 30 + ((now / 31) % (h - 40)), w - 4, 3); }
-    c.restore(); { const [n1, n2] = nmS.split(', '); T(n1.toUpperCase().slice(0, 22), x0, y0 - 9, PHN ? 20 : 14, 'left', amb, 700); T(n2 ? n2.toUpperCase().slice(0, 22) : '· COMMS ·', x0 + w, y0 + h + 17, 11, 'right', dim, 700); }
+    c.restore(); if (!PHN) { const [n1, n2] = nmS.split(', '); T(n1.toUpperCase().slice(0, 22), x0, y0 - 9, PHN ? 20 : 14, 'left', amb, 700); T(n2 ? n2.toUpperCase().slice(0, 22) : '· COMMS ·', x0 + w, y0 + h + 17, 11, 'right', dim, 700); }
   }
   if ((xr || hudForce) && jpOpen) {                                         // in a headset the lists are drawn here, since the page cannot be seen
     c.fillStyle = 'rgba(4,10,18,.97)'; c.fillRect(110, 170, 780, 560); line([[110, 170], [890, 170], [890, 730], [110, 730], [110, 170]], main, 2);
@@ -4289,11 +4310,22 @@ function coachTick() {
       else if (o && o.text) { t = o.text.length > 64 ? o.text.slice(0, 62) + '…' : o.text; d = o.key || ''; } }
     if (performance.now() < hudTipT && hudTipS) x = hudTipS.length > 90 ? hudTipS.slice(0, 88) + '…' : hudTipS; }
   const html = t ? `<b>${coachEsc(t)}</b>${d ? `<i>${coachEsc(d)}</i>` : ''}${x ? `<s>${coachEsc(x)}</s>` : ''}` : '';
-  if (html) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.offsetParent) { let l = b0.offsetLeft, e = b0.offsetParent; while (e && e !== document.body) { l += e.offsetLeft; e = e.offsetParent; } const r = Math.max(8, document.body.clientWidth - l + 10) + 'px'; if (COACH.el.style.right !== r) COACH.el.style.right = r; } }
+  if (html) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.offsetParent) { let l = b0.offsetLeft, e = b0.offsetParent; while (e && e !== document.body) { l += e.offsetLeft; e = e.offsetParent; } const r = Math.max(8, document.body.clientWidth - l + 10) + 'px', mw = Math.max(170, Math.min(420, l - 10 - 96)) + 'px'; if (COACH.el.style.right !== r) COACH.el.style.right = r; if (COACH.el.style.maxWidth !== mw) COACH.el.style.maxWidth = mw; } }
   if (html !== COACH.html) { COACH.html = html; COACH.el.innerHTML = html; COACH.el.classList.toggle('on', !!html); }
   try { $('tbst').classList.toggle('go', COACH.btn === 'BOOST' && !$('tbst').classList.contains('lk')); } catch (e) {}
 }
 setInterval(coachTick, 250);
+/* v1.95.67 (phones only): the readouts as real page text. The canvas HUD is scaled down then stretched on a phone, so its words blur; these stay sharp. */
+function phudTick() {
+  if (!mob || xr) return; let el = $('phud'); if (!el) { el = document.createElement('div'); el.id = 'phud'; el.innerHTML = '<div id="phL"></div><div id="phR"></div><div id="phC"></div>'; document.body.appendChild(el); }
+  const on = flying() && !!PHD && !jpOpen; el.classList.toggle('on', on); if (!on) return; const D = PHD, E = coachEsc;
+  const l = `<b>${D.spd | 0}<u> U/S</u></b><i>${E(D.cr)}</i>`;
+  const r = `<s>${D.lock ? 'TARGET · LOCKED' : 'TARGET'}</s><em>${E(D.tgt)}</em>${D.d ? `<b>${E(D.d)}<u> ${D.du}</u></b>` : ''}${D.lines.map((x) => `<i style="color:${x[1]}">${E(x[0])}</i>`).join('')}`;
+  const cm = performance.now() < commT ? commS : '', ci = cm.indexOf(': '), who = ci > 0 && ci < 44 ? cm.slice(0, ci) : '', body = (who ? cm.slice(ci + 2) : cm).replace(/^"|"$/g, '');
+  const c = cm ? `${who ? `<s>${E(who.toUpperCase())}</s>` : ''}<i>${E(body.length > 170 ? body.slice(0, 168) + '…' : body)}</i>` : '';
+  for (const [id, h] of [['phL', l], ['phR', r], ['phC', c]]) { const n = $(id); if (n._h !== h) { n._h = h; n.innerHTML = h; n.style.display = h ? 'block' : 'none'; } }
+}
+setInterval(phudTick, 100);
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const box = document.createElement('div'); box.id = 'tbx'; box.style.cssText = mob ? 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(.8em,env(safe-area-inset-top)) + 3em);z-index:6;display:none;flex-direction:column;align-items:flex-end;gap:6px' : 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
   const radioTog = () => { CFG.radio = CFG.radio ? 0 : 1; setUi(); if (CFG.radio) radioJump(); tip(CFG.radio ? 'Ikosagon radio on · hold RADIO to skip' : 'Radio off: ship\'s score', 3000); };
@@ -7404,7 +7436,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.66';
+const BUILD = 'v1.95.67';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7743,7 +7775,7 @@ let panelCap = 0, panelGot = null;
 function panel(title, sub, list, foot) { if (panelCap) { panelGot = { title, sub, list }; return; } evLog('Panel · ' + title);
   if (xr && !jpOpen) xrBuzz(.45, 50);   // a short buzz on the Touch Plus, so a panel is not missed
   if (!list.some((d) => d.run)) foot = xr ? 'B to close' : 'Right click to close'; else if (xr && foot && /number|press/i.test(foot)) foot = 'Right stick to choose · A to select · B to close';
-  if (!xr && list.some((d) => d.run)) foot = 'Wheel to choose · click to accept · right click to close · number keys work too';   // v1.95.5: the same mouse rule in every panel
+  if (!xr && mob && list.some((d) => d.run)) foot = 'Tap a choice'; else if (!xr && list.some((d) => d.run)) foot = 'Wheel to choose · click to accept · right click to close · number keys work too';   // v1.95.5: the same mouse rule in every panel
   items = list; psel = Math.max(0, list.findIndex((d) => d.run)); $('jh').textContent = title; $('jc').textContent = sub; $('jk').textContent = foot;
   $('jl').innerHTML = list.map((d, i) => `<li data-i=${i} class="${d.far ? 'far ' : ''}${d.run ? '' : 'ro'}"><b>${d.name}</b><i>${d.kind || ''}</i><span>${d.desc || ''}</span></li>`).join('');
   $('jp').className = 'on'; jpOpen = 1; jpHi();
