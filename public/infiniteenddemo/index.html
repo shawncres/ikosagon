@@ -2570,7 +2570,7 @@ function vaoFor(L, m) {
 }
 
 // ---- what lives in a cell. cellRnd leaves the cell's hash, a position inside it and a seed in globals ----
-const dead = new Set(), dmg = new Map();                     // destroyed cells, and damage taken so far
+const dead = new Set(), dmg = new Map(); let SWRL = [];                     // destroyed cells, and damage taken so far
 let gh = 0, gj0 = 0, gj1 = 0, gj2 = 0, gsd = 0;
 const hx = (k) => hs(gh + k) * U;
 function cellRnd(wx, wy, wz, s) { gh = h3(wx, wy, wz, s ^ SYS.salt); gj0 = (gh & 1023) / 1024; gj1 = (gh >>> 10 & 1023) / 1024; gj2 = (gh >>> 20 & 1023) / 1024; gsd = hx(77); }
@@ -2637,9 +2637,9 @@ function genSerpent(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 18); if (hx
 const home = (wx, wy, wz, on, j) => { if (wx | wy | wz || !on) return 0; gj0 = gj1 = gj2 = j; return 1; };   // the cell that holds the gate
 function genFleet(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 20); if (home(wx, wy, wz, SYS.a.fl >= .25, .06) || hx(1) < SYS.a.fl * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(L, 8 + 6 * hx(5), hx(3), 0, -1); } }
 function genFrig(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 21); if (home(wx, wy, wz, SYS.a.fr >= .15, .05) || hx(1) < SYS.a.fr * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(FV[gh >>> 4 & 1], 450 + 900 * hx(5), hx(3), .3, -1); } }
-function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.6 + 1.8 * hx(5), .67, .02, -1); } }   // menders: silver
-function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 2 + 1.6 * hx(5), .85, .02, -1); } }      // siphons: yellow, make fuel
-function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.4 + 1.4 * hx(5), .95, .02, -1); } }     // sparks: orange-red, charge the guns
+function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.6 + 1.8 * hx(5), .67, .02, -1); } }   // menders: silver
+function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 2 + 1.6 * hx(5), .85, .02, -1); } }      // siphons: yellow, make fuel
+function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.4 + 1.4 * hx(5), .95, .02, -1); } }     // sparks: orange-red, charge the guns
 function genDark(L, wx, wy, wz, sx, sy, sz) {                // banks of dark dust that dim whatever is behind them
   cellRnd(wx, wy, wz, 23); const C = L.C;
   const a = (fG((wx + .5) * C + 900, (wy + .5) * C, (wz + .5) * C) - .45) * 4; if (a <= 0) return;
@@ -3079,6 +3079,7 @@ function navBuild() {
   { const b = NPCS.find((a) => a.bounty); if (b && !N.some((n) => n.npc === b)) N.push({ id: 'n' + b.i, name: ('RAIDER ' + b.name).toUpperCase(), kind: 'ship', x: b.x, y: b.y, z: b.z, npc: b }); }
   lifeScan(N); [[RV[0], 'RING STATION'], [RV[1], 'SPIRE STATION'], [RV[2], 'HUB STATION'], [RV[3], 'SHIPYARD']].forEach(([L, nm], i) => { const r = nearInst(L, LR); if (r[0] < 9000 * 9000) N.push({ id: 'stn' + i, name: nm, kind: 'station', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
   ['MENDER SWARM', 'SIPHON SWARM', 'SPARK SWARM'].forEach((nm, k) => { const r = swN[k]; if (r && r[0] < 6000 * 6000) N.push({ id: 'sw' + k, name: nm, kind: 'swarm', x: px + r[1], y: py + r[2], z: pz + r[3] }); });
+  { let k = 0; for (const S of SWRL) if (S.r && k < 2 && Math.hypot(S.x - px, S.y - py, S.z - pz) < 6000) { k++; N.push({ id: 'rg' + S.g, name: 'ROGUE SWARM', kind: 'swarm', x: S.x, y: S.y, z: S.z }); } }
   NAV = N; obj = objective();
   { const lowK = ST.hull < 30 ? 0 : ST.fuel < 20 ? 1 : ST.wen < 12 ? 2 : -1; if (lowK >= 0 && navAuto && N.some((n) => n.id === 'sw' + lowK)) { obj = { ...obj, nav: 'sw' + lowK }; } }
   const homeNav = SYS.atm ? 'settle' : 'gate';
@@ -3696,7 +3697,7 @@ function feedPlace(F) {   // v1.95.47: a feed with a home sector sits in the sky
   let tgt = F.size; if (F.sec) { const D = feedDist(F); if (D > .5) { const v = [F.sec[0] - SYS.sec[0], F.sec[1] - SYS.sec[1], F.sec[2] - SYS.sec[2]], l = Math.hypot(...v); F.dir = v.map((x) => x / l); } tgt = Math.min(.75, F.size * 14 / Math.max(D, 1));
     if (feedLastD >= 0 && Math.abs(D - feedLastD) > .1 && flying()) pop(`${F.name.toUpperCase()} ${D < feedLastD ? 'GROWS' : 'RECEDES'} · ${D < .5 ? 'YOU ARE IN ITS SECTOR' : Math.round(D) + (Math.round(D) === 1 ? ' JUMP' : ' JUMPS') + ' AWAY'}`, '#c9a7ff'); feedLastD = D; }
   if (hl && (sFx * F.dir[0] + sFy * F.dir[1] + sFz * F.dir[2]) > .6) feedHB = Math.min(.3, feedHB + dt * .04);
-  tgt *= 1 + feedHB; feedSz = feedSz ? feedSz + (tgt - feedSz) * Math.min(1, dt * .6) : tgt; return feedSz;
+  tgt = Math.min(.95, tgt * (1 + feedHB) * MAWSW); feedSz = feedSz ? feedSz + (tgt - feedSz) * Math.min(1, dt * .6) : tgt; return feedSz;
 }
 function feedUni() {
   feedPerfTick(); if (feedDay < 0) feedGet(); if (!SKP.u.uFq) return; const F = FEED, on = F && !SYS.atm, dim = SYS.sky && (SYS.sky[0] > .01 || SYS.sky[1] > .01) ? .45 : 1;
@@ -4289,7 +4290,7 @@ function droneTick(dt, fly) {
   if (ST.fuel == null) ST.fuel = 100; if (ST.wen == null) ST.wen = 100; if (ST.spice == null || ST.spice < 10 && !ST.spiceV) { ST.spice = 60; ST.spiceV = 1; }
   drT -= dt; if (drT <= 0) { drT = .4; [LDr, LDs, LDe].forEach((L, k) => { const r = nearInst(L); swN[k] = r[0] < 1e11 ? r : null; }); }
   swOn = -1; let bd = 1e12;
-  for (let k = 0; k < 3; k++) { const r = swN[k]; if (r && r[0] < 380 * 380 && r[0] < bd) { bd = r[0]; swOn = k; } }
+  for (let k = 0; k < 3; k++) { const r = swN[k]; if (r && r[0] < 380 * 380 && r[0] < bd && !swRogueNear(r)) { bd = r[0]; swOn = k; } }
   const spd = Math.hypot(vx, vy, vz); swWork = 0;
   if (fly && swOn >= 0) {
     const k = swOn, S = SWM[k];
@@ -5011,7 +5012,7 @@ function pipOpen(tabName) {
   if (PIP.big) return;
   if (!PIP.o) {
     const st = document.createElement('style'); st.textContent = `#pipO{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#05070c}body.pip #hud,body.pip #jp,body.pip #fire,body.pip #jb,body.pip #o{opacity:0!important;visibility:hidden!important}
-#pipF{position:relative;width:min(92vw,calc(86vh*16/9));aspect-ratio:16/9;border-radius:2.2vmin;padding:1.1vmin;background:#08090b;box-shadow:0 0 0 2px #1d2229,0 0 0 1.2vmin #0d0f12,0 2vmin 6vmin #000}
+@media (pointer:coarse){#pipF{width:auto!important;height:94%;max-width:98%}}#pipF{position:relative;width:min(92vw,calc(86vh*16/9));aspect-ratio:16/9;border-radius:2.2vmin;padding:1.1vmin;background:#08090b;box-shadow:0 0 0 2px #1d2229,0 0 0 1.2vmin #0d0f12,0 2vmin 6vmin #000}
 #pipF canvas{width:100%;height:100%;display:block;border-radius:1.6vmin;filter:drop-shadow(0 0 .5vmin var(--pg))}
 #pipF i{position:absolute;inset:1.1vmin;border-radius:1.6vmin;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 4px),radial-gradient(ellipse at 50% 50%,#0000 60%,#000b 100%),linear-gradient(160deg,#ffffff12,#0000 35%);animation:pipFl .09s steps(2) infinite}
 @keyframes pipFl{50%{opacity:.86}}`; document.head.appendChild(st);
@@ -6091,6 +6092,41 @@ droneTick = function (dt, fly) {
   if (!fly || ST.fuel == null) return;
   const cruise = Math.abs(thr) * .0075 * diffK();
   if (cruise > 0 && ST.fuel > 0) ST.fuel = Math.max(0, ST.fuel - cruise * dt * TUNE.fuelUse);
+};
+
+// ======================================================================================================================
+// v1.95.71: drone swarms can be shot apart (guns and the mining laser alike), and one in five has gone rogue: it crackles red, it
+// will not work your ore, and if you come within about 500 m it strips your hull with needle beams until you shred it or outrun it.
+// ======================================================================================================================
+const SWR = { t: 0, hitT: 0, seen: 0 };
+const swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 8) === 0;
+function swScan() { const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
+  for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
+    const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
+    const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
+    cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); out.push({ L, o, k, g: gh, x: px + cx, y: py + cy, z: pz + cz, r: swRogue(gh), size }); } });
+  const P = NAV.filter((n) => !n.far && !n.npc && (n.id === 'gate' || /^L\d/.test(n.id) || /^stn/.test(n.id))); for (const S of out) if (S.r && P.some((n) => Math.hypot(n.x - S.x, n.y - S.y, n.z - S.z) < 2600)) S.r = false; SWRL = out; }
+const swRogueNear = (r) => SWRL.some((S) => S.r && Math.hypot(S.x - px - r[1], S.y - py - r[2], S.z - pz - r[3]) < 120);
+function swKill(S) {
+  dead.add(S.g); ST.dead.push(S.g); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(S.g); if (S.L.d[S.o + 3] === S.size) S.L.d[S.o + 3] = 0; S.L.root.cx = 1e9; SWRL = SWRL.filter((q) => q !== S);
+  const C = S.r ? [1, .25, .15] : SWM[S.k][6]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), r = 10 + Math.random() * 90; fxAdd(S.x + Math.cos(a) * q * r, S.y + b * r, S.z + Math.sin(a) * q * r, .25 + Math.random() * .9, C[0] * 2.4, C[1] * 2.4, C[2] * 2.4); }
+  try { boom(3, Math.hypot(S.x - px, S.y - py, S.z - pz)); } catch (e) {} trauma = Math.min(1, trauma + .12);
+  if (S.r) { ST.credits += 30; try { gain({ xp: 25 }); } catch (e) {} pop('ROGUE SWARM SHREDDED · +30 CR', '#ff6a3d'); } else { pop(SWM[S.k][0] + ' SHREDDED', SWM[S.k][5]); tip('That swarm was working for anyone who passed. There are others.', 4500); }
+  try { showCargo(); save(); } catch (e) {}
+}
+function swShots() {
+  for (const S of SWRL) { const cx = S.x - px, cy = S.y - py, cz = S.z - pz; if (cx * cx + cy * cy + cz * cz > 2600 * 2600) continue;
+    for (let i = 0; i < NBU; i++) { if (bL[i] <= 0 || !bhit(i, cx, cy, cz, 60)) continue; const q = i * 6; bL[i] = 0;
+      const il = 1 / (Math.hypot(bP[q + 3], bP[q + 4], bP[q + 5]) || 1); try { hit(px + bP[q] + bP[q + 3] * .5, py + bP[q + 1] + bP[q + 4] * .5, pz + bP[q + 2] + bP[q + 5] * .5, bP[q + 3] * il, bP[q + 4] * il, bP[q + 5] * il); } catch (e) {}
+      const d = (dmg.get(S.g) || 0) + (bW[i] === 2 ? 2 : 1); if (d >= 7) { swKill(S); return; } dmg.set(S.g, d); } }
+}
+const droneTick1 = droneTick;
+droneTick = function (dt, fly) {
+  droneTick1(dt, fly); SWR.t -= dt; if (SWR.t <= 0) { SWR.t = .3; try { swScan(); } catch (e) { SWRL = []; } }
+  if (!fly || SYS.atm) return; let nr = null, nd = 1e12; for (const S of SWRL) if (S.r) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < nd) { nd = d; nr = S; } } if (!nr) return;
+  if (nd < 6000) for (let i = 0, m = Math.random() < dt * 24 ? 3 : 0; i < m; i++) fxAdd(nr.x + (Math.random() - .5) * 140, nr.y + (Math.random() - .5) * 100, nr.z + (Math.random() - .5) * 140, .5 + Math.random() * 1.6, 2.8, .3, .18);   /* enmity you can see from afar */
+  if (nd < 1500) { sysWarn = `ROGUE SWARM · ${nd | 0} M · ${nd < 520 ? 'STRIPPING YOUR HULL · ' : ''}SHOOT IT APART`; sysWarnC = '#ff5d4f'; if (!SWR.seen) { SWR.seen = 1; tip('A rogue drone swarm: red, and hungry. Shoot it apart, or outrun it', 6500); } }
+  if (nd < 520) { swarmFx(2, [0, nr.x - px, nr.y - py, nr.z - pz], dt * 2.5); SWR.hitT -= dt; if (SWR.hitT <= 0) { SWR.hitT = .6; hurt(1.1); } }
 };
 
 const startJump0 = startJump;
@@ -7569,7 +7605,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.70';
+const BUILD = 'v1.95.71';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7679,6 +7715,18 @@ function trkNear() { let best = 1e18, bj = 0, bq = null; const P = trk.P;
 // both through what the Star Path does as you find it: the line, its pull, the thrusters, the rail, slipping off, hyperlight.
 // ======================================================================================================================
 let INTRO = null, PORT = null;
+// v1.95.71: the Maw through the doctor's run. Each warp jump toward it, and the arrival at her world, moves it on a stage: a different clip,
+// colour, shadow and size, so it is never the same twice. New clips (the god climbing out of it) go into MAWCLIP by stage.
+const MAWST = [
+  { video: FEEDVID2, size: .08, shadow: .58, veil: .25, colA: [.75, .5, 1], colB: [.35, .7, 1], intensity: 2.2, period: 8, text: 'The Maw. Everyone is flying away from it.' },
+  { video: FEEDVID, size: .1, shadow: .48, veil: .3, colA: [1, .55, .25], colB: [.6, .5, 1], intensity: 1.5, period: 6, text: 'It has swollen past the outer markers.' },
+  { video: FEEDVID2, size: .13, shadow: .72, veil: .14, colA: [1, .32, .2], colB: [.8, .3, .65], intensity: 2.7, period: 5, text: 'It fills the sky now. Something is moving in the dark of it.' },
+  { video: FEEDVID, size: .17, shadow: .8, veil: .08, colA: [1, .22, .14], colB: [.55, .2, 1], intensity: 3, period: 4, text: 'Something vast is climbing out of it.' }];
+const MAWCLIP = [];
+let MAWSW = 1, mawN = 0;
+function mawStage(n) { if (!FEED || FEEDMODE === 'none') return; mawN = Math.min(n, MAWST.length - 1); const S = MAWST[mawN], b = feedSpec0(Math.floor(Date.now() / 864e5));
+  const f = feedNorm(Object.assign({}, b, S, INTRO && INTRO.R ? { sec: INTRO.R.M } : {}, { video: MAWCLIP[mawN] || S.video, date: (b.date || '') + 'mw' + mawN, stage: mawN / 3, name: 'The Maw' })); if (!f) return; FEED = f; feedSeen = f.id; MAWSW = 1 + .3 * mawN;
+  if (n) { pop(n >= 3 ? 'THE MAW · SOMETHING IS EMERGING' : 'THE MAW SWELLS', '#ff7a5c'); trauma = Math.min(1, trauma + .35); try { boom(6, 4000); } catch (e) {} } }
 // ======================================================================================================================
 // v1.95.70: the codec. Three faces on the left: SHADOW (you, a silhouette), your passenger, and whoever is calling from outside.
 // Every voice lands here, one line at a time, a few seconds apart, the newest bright. It replaces the comm portrait on the right.
@@ -7689,7 +7737,10 @@ const DUO = { q: [], log: [], nextT: 0, el: null, ban: null, until: 0, cr0: 0, d
 function duoSay(who, s, nm) { if (who === 'ext' && DUO.q.length > 3) DUO.q = DUO.q.filter((x) => x[0] !== 'ext'); DUO.q.push([who, s, nm || '']); }
 function codecExt(s) { const i = s.indexOf(': '), has = i > 0 && i < 44; duoSay('ext', (has ? s.slice(i + 2) : s).replace(/^"|"$/g, ''), has ? s.slice(0, i) : 'Comms'); }
 const DUOL = {
-  wake: [['pax', 'Dr. {d}. Thank you for stopping. Everyone is leaving, but my patients are still on {pl}.'], ['me', '{pl}? That is toward the Maw.'], ['pax', 'I know. Please, get me home before it engulfs it. I can still get people out.'], ['ext', 'All traffic: the evacuation order for {pl} stands. Outbound lanes only. The Maw is moving.', '{ctl}'], ['pax', 'They will not wait. So we cannot either.']],
+  wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, two gates toward the Maw. Everyone else is running from it.'], ['me', 'Two gates. Toward that.'], ['pax', 'Please. Get me home before it engulfs it. My patients cannot fly.'], ['ext', 'All traffic: the evacuation order stands. Lanes toward the Maw are closing.', '{ctl}'], ['pax', 'Then we take them before they close. The gate first.']],
+  gate2: [['ext', 'Unknown vessel, the Maw has swollen past our outer markers. Turn back.', '{ctl}'], ['pax', 'It is bigger. Look at it. One more gate, please.'], ['me', 'Hold on to something.']],
+  home: [['pax', 'That is {pl}. Right under it.'], ['ext', 'Anyone still on {pl}: the last lift is leaving now. God help you.', '{ctl}'], ['pax', 'Faster. Please.']],
+  emerge: [['pax', 'Something is moving inside it. Something the size of a world.'], ['me', 'Do not look at it. Get to your people.']],
   path: [['pax', 'See that glowing line? Your HUD is drawing us a slipstream. Follow it: it is faster, and it threads between the rocks.']],
   on: [['me', 'Got it. It is pulling us along.']],
   kick: [['pax', 'Keep boost held and let it carry us. Please hurry.']],
@@ -7704,7 +7755,7 @@ function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I ||
   for (const [w, s, n] of DUOL[k]) duoSay(w, f(s), w === 'pax' ? 'Dr. ' + DUO.doc : n ? f(n) : ''); }
 function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; }
 function duoTick() {
-  if (!CODEC_ON || xr) return; const now = performance.now();
+  let xrOn = 1; try { xrOn = !!xr; } catch (e) {} if (!CODEC_ON || xrOn) return; const now = performance.now();
   if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHADOW'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e;
     const b = document.createElement('div'); b.id = 'mban'; document.body.appendChild(b); DUO.ban = b; }
   if (DUO.q.length && now > DUO.nextT && flying()) { const [w, s, nm] = DUO.q.shift(); if (w === 'pax') DUO.pax = nm || DUO.pax; if (w === 'ext') DUO.ext = nm; DUO.log.push([w, s, now, nm]); if (DUO.log.length > 3) DUO.log.shift(); DUO.nextT = now + 2600 + s.length * 55; DUO.until = now + 7000 + s.length * 70; try { radioVoice(Math.min(2.2, .5 + s.length * .018)); } catch (e) {}
@@ -7718,8 +7769,9 @@ function duoTick() {
     x.clearRect(0, 0, 72, 84); x.imageSmoothingEnabled = false; const sc = Math.min(70 / fr.width, 82 / fr.height); x.globalAlpha = tk ? 1 : .7; x.drawImage(fr, (72 - fr.width * sc) / 2, (84 - fr.height * sc) / 2, fr.width * sc, fr.height * sc);
     if (w === 'me') { x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 0, 72, 0); g.addColorStop(0, 'rgba(127,230,255,.55)'); g.addColorStop(.18, 'rgba(127,230,255,0)'); g.addColorStop(.82, 'rgba(127,230,255,0)'); g.addColorStop(1, 'rgba(127,230,255,.55)'); x.fillStyle = g; x.fillRect(0, 0, 72, 84); x.globalCompositeOperation = 'source-over'; }
     cv.parentNode.classList.toggle('tk', tk); }
-  if (INTRO) { const n = NAV.find((q) => q.id === 'L' + INTRO.L.i); let dd = ''; if (n) { const d = Math.hypot(n.x - px, n.y - py, n.z - pz); dd = d < 1000 ? Math.round(d) + ' M' : (d / 1000).toFixed(d < 1e4 ? 1 : 0) + ' KM'; }
-    const sur = DUO.doc.split(' ').pop(), h = `<s>FIRST JOB · DR. ${DUO.doc.toUpperCase()}</s><b>Get Dr. ${sur} home to ${DUO.pl} before the Maw engulfs it</b><i>Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids</i>${dd ? `<em>${INTRO.L.name.toUpperCase()} · ${dd}</em>` : ''}`;
+  if (INTRO) { const n = navCur(); let dd = ''; if (n && !n.far) { const d = Math.hypot((n.npc ? n.npc.x : n.x) - px, (n.npc ? n.npc.y : n.y) - py, (n.npc ? n.npc.z : n.z) - pz); dd = d < 1000 ? Math.round(d) + ' M' : (d / 1000).toFixed(d < 1e4 ? 1 : 0) + ' KM'; } else if (n && n.far) dd = plDist(n) + (plRaw(n) < .1 ? ' KM' : ' MM');
+    const lg = FARE && FARE.leg, R = INTRO.R, how = !lg ? 'Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids' : lg < 3 ? `Leg ${lg} of 3 · ride the slipstream to the warp gate · ${mob ? 'tap GATE' : 'press ' + KY('use')} there and choose ${(lg === 1 ? R.S1 : R.S2).name}` : `Last leg · ${DUO.pl} is under the Maw · the slipstream keeps you clear of the rocks`, tg = n ? n.name.toUpperCase() : '';
+    const sur = DUO.doc.split(' ').pop(), h = `<s>FIRST JOB · DR. ${DUO.doc.toUpperCase()}</s><b>Get Dr. ${sur} home to ${DUO.pl} before the Maw engulfs it</b><i>${how}</i>${dd ? `<em>${tg} · ${dd}</em>` : ''}`;
     if (DUO.ban._h !== h) { DUO.ban._h = h; DUO.ban.innerHTML = h; }
     if (mob) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.style.display !== 'none') { const l = bx.offsetLeft + b0.offsetLeft; DUO.ban.style.right = Math.max(8, document.body.clientWidth - l + 10) + 'px'; DUO.ban.style.left = 'auto'; DUO.ban.style.transform = 'none'; DUO.ban.style.maxWidth = Math.max(180, Math.min(440, l - 10 - 175)) + 'px'; } } }
 }
@@ -7744,6 +7796,12 @@ function introStart() {
   FARE = { ch, kind: 'rush', sub: '', dest: { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }, base: 160, far: false, lim: 600, ph: 'ride', t: 0, enjoy: 70, chatT: 1e9, bumpT: 0, slowT: 0, hyp: 0, pathT: 0, sk: 1, det: false, intro: 1 };
   navId = 'L' + L.i; navLock = navId; navAuto = 0; navLockGone = 0;
   INTRO = { t: 0, said: {}, ch, L }; PORT = null; DUO.cr0 = ST.credits; DUO.end = 0;
+  try { const M = FEED && FEED.sec ? FEED.sec : FEEDSEC, dM = (q) => Math.hypot(q[0] - M[0], q[1] - M[1], q[2] - M[2]), tw = (q, av) => { const nb = reach(q).filter((x) => !av.some((a) => sameSec(a, x))); nb.sort((a, b) => dM(a) - dM(b)); return nb[0] || null; };
+    const s1 = tw(SYS.sec, [SYS.sec]), s2 = s1 && tw(s1, [SYS.sec, s1]);
+    if (s2) { const S1 = mkSys(sysIdAt(s1[0], s1[1], s1[2])), S2 = mkSys(sysIdAt(s2[0], s2[1], s2[2])), H = S2.locs.find((l) => !l.atm && l.body >= 0 && l.i) || S2.locs.find((l) => !l.atm && l.i) || S2.locs[0];
+      INTRO.R = { s1, s2, S1, S2, H, M: [2 * s2[0] - s1[0], 2 * s2[1] - s1[1], 2 * s2[2] - s1[2]] }; DUO.pl = H.name.indexOf(', ') > 0 ? H.name.slice(H.name.indexOf(', ') + 2) : H.name;
+      Object.assign(FARE, { dest: { sec: s1.slice(), loc: 0, pl: S1.locs[0].name, sy: S1.name }, far: true, lim: 5400, leg: 1, base: 420 }); navId = 'gate'; navLock = 'gate'; } } catch (e) { console.warn(e); }
+  try { mawStage(0); } catch (e) {}
   try { localStorage.ieIntro = '1'; } catch (e) {}
 }
 const INL = {
@@ -7756,9 +7814,15 @@ const INL = {
   hyper: ['The panel says HYPERLIGHT READY. Is that... good? I think that is good.', 'HYPERLIGHT READY. I have read about that. Hold on to something.'],
   go: ['Oh. Oh. OH.', 'Everything is stretching. Is it supposed to stretch?']
 };
+function introLeg() { const F = FARE, R = INTRO.R; F.leg++; try { mawStage(F.leg - 1); } catch (e) {}
+  if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); navId = 'gate'; navLock = 'gate'; navAuto = 0; }
+  else { F.dest = { sec: R.s2.slice(), loc: R.H.i, pl: R.H.name, sy: R.S2.name }; F.far = false; INTRO.L = R.H; duoKey('home'); navId = 'L' + R.H.i; navLock = navId; navAuto = 0; } }
+const fareArrive1 = fareArrive;
+fareArrive = function () { const F = FARE; if (F && F.intro && F.leg && F.leg < 3) return; if (F && F.intro && F.leg === 3 && F.ph === 'ride' && isHere(F.dest) && mawN < 3) { try { mawStage(3); } catch (e) {} duoKey('emerge'); } fareArrive1(); };
 function introSay(k) { if (DUOL[k]) duoKey(k); }
 function introTick(dt) {
   const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) duoDone(ST.credits > DUO.cr0); return; }
+  if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
   I.t += dt; if (I.t > 2.5) introSay('wake');
   if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
   if (I.said.path && trkOn && !rail) introSay('on');
@@ -8537,6 +8601,7 @@ function simulate(dt, fly) {
       }
     }
   }
+  if (nLive && SWRL.length) swShots();
   // fragments drift and can be hit again; minerals are drawn in when close; crumbs fade
   DC[0].n = DC[1].n = DGm.n = DT.n = DPa.n = 0;
   for (let i = 0; i < ND; i++) {
