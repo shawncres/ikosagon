@@ -188,6 +188,12 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
   #tbx .tb2 button { width: 46px; height: 28px; font-size: 10px; opacity: .8; }
   #tbx button.on { background: rgb(var(--hcr) / .32); box-shadow: 0 0 10px rgb(var(--hcr) / .5); }
   #tbx button.go { animation: tbgo 1.1s ease-in-out infinite; border-color: rgb(var(--hcr)); }
+  #tbst.go { animation: tbgo 1.1s ease-in-out infinite; border-color: rgb(var(--hcr)); }
+  #coach { position: absolute; z-index: 6; right: 38.5%; top: calc(max(.5em, env(safe-area-inset-top)) + 3.3em); width: max-content; max-width: min(26em, 44%); padding: .5em .9em .55em; border-radius: 12px; background: rgba(4, 10, 16, .58); border: 1px solid rgb(var(--hcr) / .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-align: center; pointer-events: none; display: none; font-family: inherit; box-shadow: 0 0 18px rgb(var(--hcr) / .18); }
+  #coach.on { display: block; } .p #coach, .m #coach { display: none; }
+  #coach b { display: block; font-size: 15px; font-weight: 700; letter-spacing: .12em; color: #ffb347; }
+  #coach i { display: block; font-style: normal; font-size: 12.5px; line-height: 1.3; margin-top: .25em; color: rgba(232, 242, 250, .94); }
+  #coach s { display: block; text-decoration: none; font-size: 10.5px; letter-spacing: .08em; margin-top: .35em; color: rgb(var(--hcr) / .8); }
   @keyframes tbgo { 50% { box-shadow: 0 0 16px rgb(var(--hcr) / .85); background: rgb(var(--hcr) / .25); } }
   #tbx button:active { background: rgb(var(--hcr) / .35); transform: scale(.92); box-shadow: 0 0 12px rgb(var(--hcr) / .45); }
   #ihs { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: #04050ad0; }
@@ -3266,7 +3272,7 @@ function hudPaint() {
   const tag = (s, x, y, al) => { const w = gW(s, 17) + 22, x0 = al === 'right' ? x - w : x; line([[x0, y - 19], [x0 + w, y - 19], [x0 + w, y + 5], [x0 + 8, y + 5], [x0, y - 3], [x0, y - 19]], main, 1.5); T(s, x0 + 11, y, 17, 'left', main, 700); line(al === 'right' ? [[x0 + w, y + 5], [x0 + w, y + 62], [x0 + w - 60, y + 62]] : [[x0, y + 5], [x0, y + 62], [x0 + 60, y + 62]], dim, 1.5); };
   const bar = (x, y, w, f, col) => { c.fillStyle = 'rgba(160,210,240,.22)'; c.fillRect(x, y, w, 7); c.fillStyle = col; c.fillRect(x, y, w * Math.max(0, Math.min(1, f)), 7); };
   const spd = Math.hypot(vx, vy, vz), hull = ST.hull, cur = navCur();
-  const nar = !xr && W / H < 1.05, OX = 300, LX = nar ? 300 : 0, RX = nar ? 300 : 600, at = (o) => c.setTransform(1, 0, 0, 1, o, 0);
+  const PHN = mob && !xr, nar = !xr && W / H < 1.05, OX = 300, LX = nar ? 300 : 0, RX = nar ? 300 : 600, at = (o) => c.setTransform(1, 0, 0, 1, o, 0);
   at(OX);
   line([[120, 30], [170, 104], [830, 104], [880, 30]]);
   T('SHLD', 178, 63, 12, 'left', dim, 700); bar(232, 55, 190, shield / shMax(), tm - shHit < .55 ? '#ffffff' : cy);
@@ -3282,9 +3288,9 @@ function hudPaint() {
     T('WPNS' + (wpn === 4 ? ' ' + mslN : ''), 822, 92, 12, 'right', dim, 700); bar(580, 84, 190, we / 100, gFlash[2] > .5 ? '#ffffff' : we < 12 ? red : '#ff6a3d');
     T(SPX ? 'B-TIME' : 'SPICE', 178, 93, 12, 'left', dim, 700); if (SPX) seg4(232, 85, 190, spc / 100, btT > 0 || btMan ? '#ffffff' : '#ff3b5c'); else bar(232, 85, 190, spc / 100, btT > 0 ? '#ffffff' : '#ff3b5c'); if (btMan) T('BULLET TIME', 500, 252, 15, 'center', '#ff3b5c', 700); if (btT > 0) { T('SLOW TIME', 500, 252, 15, 'center', '#ff3b5c', 700); line([[500 - 80 * btT / btMax, 262], [500 + 80 * btT / btMax, 262]], '#ff3b5c', 2); } }
   const hd = Math.atan2(sFx, -sFz) * 57.29578, CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], wrap = (a) => ((a + 540) % 360) - 180;
-  for (let a = 0; a < 360; a += 5) { const x = 500 + wrap(a - hd) * 6.5; if (x < 250 || x > 750) continue; const m = a % 45 === 0; line([[x, 118], [x, m ? 134 : a % 15 ? 123 : 128]], m ? main : dim, m ? 2 : 1); if (m) T(CARD[a / 45], x, 156, 16, 'center', main, 700); }
+  if (!PHN) for (let a = 0; a < 360; a += 5) { const x = 500 + wrap(a - hd) * 6.5; if (x < 250 || x > 750) continue; const m = a % 45 === 0; line([[x, 118], [x, m ? 134 : a % 15 ? 123 : 128]], m ? main : dim, m ? 2 : 1); if (m) T(CARD[a / 45], x, 156, 16, 'center', main, 700); }
   c.fillStyle = main; c.beginPath(); c.moveTo(500, 114); c.lineTo(493, 102); c.lineTo(507, 102); c.fill();
-  T(SYS.locs[SYS.loc].name + '  ·  ' + SYS.name, 500, 196, 15, 'center', dim, 700);
+  if (!PHN) T(SYS.locs[SYS.loc].name + '  ·  ' + SYS.name, 500, 196, 15, 'center', dim, 700);
   let dist = 0;
   if (cur) { const dx = cur.x - px, dy = cur.y - py, dz = cur.z - pz; dist = Math.hypot(dx, dy, dz); const bx = Math.max(250, Math.min(750, 500 + wrap(Math.atan2(dx, -dz) * 57.29578 - hd) * 6.5)); c.fillStyle = amb; c.beginPath(); c.moveTo(bx, 108); c.lineTo(bx + 7, 116); c.lineTo(bx, 124); c.lineTo(bx - 7, 116); c.fill(); }
   // left: speed, hull state. right: target, distance
@@ -3302,27 +3308,28 @@ function hudPaint() {
     c.strokeStyle = dim; c.lineWidth = 1.5; c.beginPath(); c.arc(ax, ay, ar, 0, 6.2832); c.stroke();
     T((pi >= 0 ? '+' : '') + Math.round(pi * 57.3) + '°', ax + ar + 12, ay + 6, 17, 'left', main, 700); }
   at(RX); tag('TARGET', 908, 236, 'right'); { const id = cur ? cur.id : ''; if (id !== magT) { magT = id; if (id) { magHit('tgt'); magHit('hint'); } } } T(cur ? cur.name : 'NONE', 892, 284, Math.round(22 * magS('tgt')), 'right', magS('tgt') > 1.05 ? cy : amb, 700); if (navLock && cur && cur.id === navLock) T('LOCKED', 892, 258, Math.round(13 * magS('lock', 1200)), 'right', main, 700);
-  { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); const hs = magS('hint', 2600); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK STAR PATH'}`, 892, 209, Math.round(11 * hs), 'right', hs > 1.03 ? cy : dim, 700); }   // v1.95.23: the bound key, spelled out
-  if (cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
+  if (!PHN) { const tk = mob ? 'TGT' : KN(CFG.ctl === 2 ? 'KeyE' : 'KeyT').toUpperCase(); const hs = magS('hint', 2600); T(`${tk}: NEXT · HOLD ${tk}: ${navLock ? 'UNLOCK' : 'LOCK STAR PATH'}`, 892, 209, Math.round(11 * hs), 'right', hs > 1.03 ? cy : dim, 700); }   // v1.95.23: the bound key, spelled out
+  if (!PHN && cur && cur.kind === 'planet' && SYS.planets[+cur.id[1]]) { const k = +cur.id[1], pl = SYS.planets[k], air = SYS.locs.some((l) => l.atm === k + 1); T(((pl.sub || pl.type) + (air ? pl.kind === 0 ? ' · fly the cloud tops' : ' · air · can descend' : ' · no air · orbit only')).toUpperCase(), 892, 322, 12, 'right', dim, 600); }   // v1.95.23: below the box's bracket, not across it
   if (cur && cur.npc) { T('SHD', 736, 322, 11, 'right', dim, 700); bar(742, 314, 150, cur.npc.sh / cur.npc.shM, cy); T('HULL', 736, 336, 11, 'right', dim, 700); bar(742, 328, 150, cur.npc.hp / cur.npc.hpM, cur.npc.hp < cur.npc.hpM * .35 ? red : main); }
-  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5 || gpRep) T((lhK > .5 ? 'STAR PATH · SLIPSTREAM ×4' : 'STAR PATH') + (gpRep ? ' · REPAIRING' : ''), 908, 444, 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
+  tag('DISTANCE', 908, 366, 'right'); if (lhK > .5 || gpRep) T((lhK > .5 ? 'STAR PATH · SLIPSTREAM ×4' : 'STAR PATH') + (gpRep ? ' · REPAIRING' : ''), 908, 444, PHN ? 20 : 11, 'right', cy, 700); const ds = dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0); T(cur && cur.far ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', 892, 420, 15, 'right', dim, 700); T(cur && cur.far ? plDist(cur) : ds, 860, 420, 40, 'right', main, 700); if (drift) { T(orbAp ? 'ORBITAL APPROACH  ' + (driftV * 1000).toFixed(1) + ' KM/S' : 'LIGHT DRIFT  ' + (driftV / 300).toFixed(driftV < 30 ? 3 : 2) + ' c', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, Math.min(1, driftV / 300), amb); } else if (!SYS.atm && apOn && aimK >= 0) { const inR = apDist < apGate, air = SYS.locs.some((l) => l.atm === aimK + 1); T(!air && apDist < PR[aimK] * 3 ? 'NO ATMOSPHERE · ORBIT ONLY' : bRamp <= 0 ? (air ? (drift ? 'DESCENDING · THROTTLE SETS THE PACE' : 'THROTTLE TOWARD IT TO APPROACH') : 'HOLD BOOST TO APPROACH') : inR ? 'APPROACH  ' + SYS.planets[aimK].name.toUpperCase() : 'CLOSING · DRIFT AT ' + Math.round(apGate) + ' MM', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, inR ? bRamp : Math.min(1, apGate / apDist), amb); } else if (SYS.atm && scK > 0) { T('TERMINAL VELOCITY', 892, 500, 15, 'right', amb, 700); bar(742, 508, 150, scK, amb); }
   if (!SYS.atm && (hl || hlRdy > 0)) { const c = navCur(); T(hl === 2 ? 'HYPERLIGHT · ' + (c && c.far ? plDist(c) + (plRaw(c) < .1 ? ' KM' : ' MM') : '') : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPERLIGHT READY · ' + KY('hyper') : 'HYPERLIGHT · HOLD ON TARGET', 892, 540, 15, 'right', hl || hlRdy >= 1.2 ? cy : dim, 700); bar(742, 548, 150, hl === 2 ? 1 : hl === 1 ? Math.min(1, hlT / 1.4) : Math.min(1, hlRdy / 1.2), hl || hlRdy >= 1.2 ? cy : dim); }   // v1.36
   if (cur && scanT > 0) { T('SCANNING', 892, 462, 14, 'right', cy, 700); bar(742, 470, 150, scanT / 1.6, cy); } else if (cur && scanned[cur.id]) T('SCANNED', 892, 462, 14, 'right', dim, 700);
   else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) T(cur.npc ? KY('use') + ' · HAIL' : KY('use') + ' · OPEN', 892, 462, 14, 'right', cy, 700);
   // throttle reads only in the top bar; the side ladders (throttle, pitch) are gone
   at(OX);
-  if (performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
+  if (!PHN && performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
   if (performance.now() < commT) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
     const ci = commS.indexOf(': '), hasN = ci > 0 && ci < 44, who = hasN ? commS.slice(0, ci) : '', body = (hasN ? commS.slice(ci + 2) : commS).replace(/^"|"$/g, '');   // v1.95.42: a comm card: the speaker on top, their words below, on a dark backing
-    const side = HPX && !xr, mx = side ? 40 : 70, w = (side ? body : commS).split(' '), L = []; let ln = ''; for (const x of w) { if ((ln + ' ' + x).length > mx && ln) { L.push(ln); ln = x; } else ln = ln ? ln + ' ' + x : x; } if (ln) L.push(ln);
+    const side = HPX && !xr, mx = PHN ? 30 : side ? 40 : 70, w = (side ? body : commS).split(' '), L = []; let ln = ''; for (const x of w) { if ((ln + ' ' + x).length > mx && ln) { L.push(ln); ln = x; } else ln = ln ? ln + ' ' + x : x; } if (ln) L.push(ln);
     const sh = L.slice(0, side ? 4 : 3); if (L.length > sh.length) sh[sh.length - 1] = sh[sh.length - 1].slice(0, mx - 3) + '…';
     if (side) {   // v1.95.44: beside the portrait, not across the middle: the words sit just above the face, right-aligned to it
-      const xr0 = 1090, yb = 682 - 34, lh = 20; let bw = 0; for (const t of sh) bw = Math.max(bw, gW(t, 15)); bw += 28; const bh = sh.length * lh + 10, by = yb - bh + 6;
+      const xr0 = 1090, yb = 682 - (PHN ? 104 : 34), lh = PHN ? 28 : 20, fsz = PHN ? 21 : 15; let bw = 0; for (const t of sh) bw = Math.max(bw, gW(t, fsz)); bw += 28; const bh = sh.length * lh + 10, by = yb - bh + 6;
       c.save(); const g = c.createLinearGradient(xr0 - bw, 0, xr0, 0); g.addColorStop(0, 'rgba(2,8,14,0)'); g.addColorStop(.2, 'rgba(2,8,14,.55)'); g.addColorStop(1, 'rgba(2,8,14,.66)'); c.fillStyle = g; c.fillRect(xr0 - bw, by - 12, bw + 4, bh); c.restore();
-      sh.forEach((t, i) => T(t, xr0, yb - (sh.length - 1 - i) * lh, 15, 'right', cy, 600)); }
+      sh.forEach((t, i) => T(t, xr0, yb - (sh.length - 1 - i) * lh, fsz, 'right', cy, 600)); }
     else sh.forEach((t, i) => T(t, 500, 612 - (sh.length - 1 - i) * 20, 15, 'center', cy, 600)); }
   if (CM && CM.ph === 'offer' && !jpOpen) T((xr ? 'A' : 'F') + ' · ACCEPT        ignore to pass  ' + '·'.repeat(Math.max(0, Math.min(4, 1 + ((20 - CM.t) / 5 | 0)))), 500, 634, 14, 'center', amb, 700);
   popDraw(c, T); fareBanner(c, T, main, amb, cy);
+  if (PHN && !welT) welT = -1;   /* the coach card does the welcome on phones */
   if (!xr && flying()) { if (!welT) { let seen = 0; try { seen = localStorage.ieWelcome; } catch (e) {} welT = seen ? -1 : performance.now() + 2500; }
     if (welT > 0) { const a = (performance.now() - welT) / 16000; if (a >= 1) { welT = -1; keep('ieWelcome', '1'); } else if (a > 0) { const al = Math.min(1, a * 10, (1 - a) * 6); c.save(); c.globalAlpha = al;
       const k = (cd, d) => { try { return KN(cd).toUpperCase(); } catch (e) { return d; } }, tg = mob ? 'TGT' : CFG.ctl === 2 ? k('KeyE', 'E') : k('KeyT', 'T'), F = mob ? 'USE' : k('KeyF', 'F'), R = k('KeyR', 'R');
@@ -3330,13 +3337,13 @@ function hudPaint() {
         : [[`Tap ${tg} to pick a target · hold ${tg} to lock the Star Path to it`, cy], ['Ride the Star Path: it carries you faster and repairs your hull', main], [`${F} hails, docks and opens · ${R} twice skips the radio`, main], ['Near a world, passengers ask for rides. Jobs of the future.', main]];
       c.fillStyle = 'rgba(4,10,16,.66)'; c.fillRect(170, 226, 660, 52 + L.length * 26); c.strokeStyle = amb; c.lineWidth = 1.5; c.strokeRect(170, 226, 660, 52 + L.length * 26);
       T('WELCOME, PILOT', 500, 260, 24, 'center', amb, 700); L.forEach((l, i) => T(l[0], 500, 292 + i * 26, 14, 'center', l[1], 700)); c.restore(); } } }
-  if (sysWarn) T(sysWarn, 500, 676, 15, 'center', sysWarnC, 700);
-  else if (obj.text) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
+  if (sysWarn) T(sysWarn, 500, 676, PHN ? 22 : 15, 'center', sysWarnC, 700);
+  else if (obj.text && !PHN) { T(obj.text.length > 88 ? obj.text.slice(0, 86) + '…' : obj.text, 500, 676, 17, 'center', amb, 600); if (obj.key) T(obj.key.length > 96 ? obj.key.slice(0, 94) + '…' : obj.key, 500, 697, 13, 'center', cy, 700); }
   // v1.84: bottom: a 3D scanner in the ship's own frame. The disc is your horizontal plane (ahead is up the screen); each contact
   // sits on it at its bearing and range (log scale out to 8 km) with a stalk up or down to its height above or below you.
   // Far things (planets, places across the system) ride the rim. The target is amber and named; hostiles are red.
-  line([[318, 898], [352, 716], [648, 716], [682, 898]]);
-  { const mx = 500, my = 812, RX = 138, RY = 50, RR = 8000, lg = Math.log(1 + RR / 150);
+  if (!PHN) line([[318, 898], [352, 716], [648, 716], [682, 898]]);
+  if (!PHN) { const mx = 500, my = 812, RX = 138, RY = 50, RR = 8000, lg = Math.log(1 + RR / 150);
     c.strokeStyle = 'rgba(160,210,240,.35)'; c.lineWidth = 1; for (const f of [1, .66, .33]) { c.beginPath(); c.ellipse(mx, my, RX * f, RY * f, 0, 0, 6.2832); c.stroke(); }
     line([[mx - RX, my], [mx + RX, my]], 'rgba(160,210,240,.18)', 1); line([[mx, my - RY], [mx, my + RY]], 'rgba(160,210,240,.18)', 1);
     line([[mx - RX * .7, my - RY * .7], [mx, my], [mx + RX * .7, my - RY * .7]], 'rgba(160,210,240,.28)', 1);   // the field of view
@@ -3360,9 +3367,9 @@ function hudPaint() {
       T(n.name.slice(0, 18), tx + (tx > mx ? 10 : -10), ty - 8, 11, tx > mx ? 'left' : 'right', amb, 700);
       T((lf < 0 ? 'BEHIND · ' : '') + (el >= 0 ? '+' : '') + el + '°', tx + (tx > mx ? 10 : -10), ty + 7, 10, tx > mx ? 'left' : 'right', amb, 600); }
     T('SCAN 8 KM', mx + RX - 4, my + RY + 22, 10, 'right', dim, 700); }
-  { const rk = keyName(CFG.keys.KeyR || 'KeyR'); if (rdOn && rdName) { if (rdName !== magR) { magR = rdName; magHit('rd'); } T(`${rk} · IKOSAGON RADIO · ` + rdName, 300, 848, Math.round(12 * magS('rd', 2200)), 'right', cy, 700); } else T(`${rk} · RADIO ${CFG.radio ? '…' : 'OFF'}`, 300, 848, 12, 'right', dim, 700); }
-  T(rankName().toUpperCase(), 300, 800, 14, 'right', dim, 700); T(rp().jobs.length + '/3 CONTRACTS', 300, 822, 14, 'right', dim, 700);
-  T(ST.credits + ' CR', 700, 800, 14, 'left', dim, 700); T(SYS.star.toUpperCase(), 700, 822, 14, 'left', dim, 700);
+  if (!PHN) { const rk = keyName(CFG.keys.KeyR || 'KeyR'); if (rdOn && rdName) { if (rdName !== magR) { magR = rdName; magHit('rd'); } T(`${rk} · IKOSAGON RADIO · ` + rdName, 300, 848, Math.round(12 * magS('rd', 2200)), 'right', cy, 700); } else T(`${rk} · RADIO ${CFG.radio ? '…' : 'OFF'}`, 300, 848, 12, 'right', dim, 700); }
+  if (!PHN) { T(rankName().toUpperCase(), 300, 800, 14, 'right', dim, 700); T(rp().jobs.length + '/3 CONTRACTS', 300, 822, 14, 'right', dim, 700);
+  T(ST.credits + ' CR', 700, 800, 14, 'left', dim, 700); T(SYS.star.toUpperCase(), 700, 822, 14, 'left', dim, 700); }
   if (HPX && !xr && performance.now() < commT) {   // v1.95.7: the holo portrait, codec style: a placeholder figure in two frames while someone talks
     const now = performance.now(), x0 = 958, y0 = 682, w = 132, h = 150, fr = (now / 190 | 0) & 1, fl = .78 + .22 * Math.sin(now / 47) * Math.sin(now / 113), nmS = commS.indexOf(':') > 0 && commS.indexOf(':') < 44 ? commS.slice(0, commS.indexOf(':')) : 'INCOMING';
     c.save(); c.globalAlpha = fl; c.fillStyle = 'rgba(4,14,22,.55)'; c.fillRect(x0, y0, w, h);
@@ -3371,7 +3378,7 @@ function hudPaint() {
       c.imageSmoothingEnabled = false; c.globalAlpha = fl * .92; c.drawImage(im, x0 + (w - dw) / 2, y0 + (h - dh) / 2, dw, dh); c.imageSmoothingEnabled = true; } }
     c.globalAlpha = .1; c.fillStyle = '#000'; for (let yy = y0 + 2; yy < y0 + h; yy += 3) c.fillRect(x0 + 1, yy, w - 2, 1);
     if (fr) { c.globalAlpha = .18 * fl; c.fillStyle = cy; c.fillRect(x0 + 2, y0 + 30 + ((now / 31) % (h - 40)), w - 4, 3); }
-    c.restore(); { const [n1, n2] = nmS.split(', '); T(n1.toUpperCase().slice(0, 22), x0, y0 - 9, 14, 'left', amb, 700); T(n2 ? n2.toUpperCase().slice(0, 22) : '· COMMS ·', x0 + w, y0 + h + 17, 11, 'right', dim, 700); }
+    c.restore(); { const [n1, n2] = nmS.split(', '); T(n1.toUpperCase().slice(0, 22), x0, y0 - 9, PHN ? 20 : 14, 'left', amb, 700); T(n2 ? n2.toUpperCase().slice(0, 22) : '· COMMS ·', x0 + w, y0 + h + 17, 11, 'right', dim, 700); }
   }
   if ((xr || hudForce) && jpOpen) {                                         // in a headset the lists are drawn here, since the page cannot be seen
     c.fillStyle = 'rgba(4,10,18,.97)'; c.fillRect(110, 170, 780, 560); line([[110, 170], [890, 170], [890, 730], [110, 730], [110, 170]], main, 2);
@@ -4255,6 +4262,38 @@ function rockAssist(dt) {
 }
 
 // ---- touch screens: the actions that have keys get buttons ----
+// ======================================================================================================================
+// v1.95.66 (phones only): a coach card. Real page text at the top of the screen, readable at phone size: first three steps
+// (pick a planet, press BOOST, stick to the Star Path), later HYPER and holding TGT to lock, and after that the current mission
+// step in plain words, with the drop-off distance live. The pad button the step needs pulses. Progress is kept (key ieCoach).
+// ======================================================================================================================
+const COACH = { s: 0, h: 0, l: 0, acc: 0, at: 0, btn: '', el: null, html: '' };
+try { Object.assign(COACH, JSON.parse(localStorage.ieCoach || '{}')); } catch (e) {}
+const coachSave = () => keep('ieCoach', JSON.stringify({ s: COACH.s, h: COACH.h, l: COACH.l }));
+const COACHS = [
+  { t: 'PICK A PLANET', d: 'Tap TGT until a planet is targeted', btn: 'TGT', ok: () => { const c = navCur(); return !!c && (c.kind === 'planet' || !!c.far); } },
+  { t: 'PRESS BOOST', d: 'Hold BOOST to fly fast · double-tap it to lock boost on', btn: 'BOOST', ok: (dt) => (COACH.acc += bst > .5 ? dt : 0) > 1.2 },
+  { t: 'STICK TO THE STAR PATH', d: 'Steer with the left stick onto the glowing road your HUD draws: it is fast, and it keeps you safe', btn: '', ok: (dt) => (COACH.acc += trkOn ? dt : 0) > 4 }
+];
+const coachEsc = (s) => String(s).replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+function coachTick() {
+  if (!mob || xr) return; if (!COACH.el) { COACH.el = document.createElement('div'); COACH.el.id = 'coach'; document.body.appendChild(COACH.el); }
+  const dt = .25, on = flying() && !jpOpen && !PIP.big && !SYS.atm; let t = '', d = '', x = ''; COACH.btn = '';
+  if (on) {
+    if (COACH.s < COACHS.length) { const st = COACHS[COACH.s]; t = st.t; d = st.d; COACH.btn = st.btn; x = 'STEP ' + (COACH.s + 1) + ' OF 3';
+      if (st.ok(dt)) { COACH.s++; COACH.acc = 0; COACH.at = tm; coachSave(); try { buzz(.3, 40); pop(COACH.s < COACHS.length ? 'NICE · NEXT STEP' : 'YOU ARE FLYING', '#ffb347'); } catch (e) {} } }
+    else if (!COACH.h && (hl || hlRdy >= 1.2)) { t = 'HYPER IS READY'; d = 'Tap HYPER to leap across to your target'; COACH.btn = 'HYPER'; if (hl) { COACH.h = 1; coachSave(); } }
+    else if (!COACH.l && tm - COACH.at > 45 && navCur() && navCur().far) { t = 'HOLD TGT TO LOCK'; d = 'Hold TGT: the Star Path stays on this target until you get there'; COACH.btn = 'TGT'; if (navLock) { COACH.l = 1; coachSave(); } }
+    else { let o = null; try { o = objective(); } catch (e) {}
+      if (FARE && FARE.ph === 'drop') { const a = FARE.ship, P = a && !a.dead ? [a.x, a.y, a.z] : FARE.dp, dd = Math.hypot(P[0] - px, P[1] - py, P[2] - pz); t = 'DROP-OFF · ' + (dd < 1000 ? Math.round(dd) + ' M' : (dd / 1000).toFixed(1) + ' KM'); d = `Fly within 300 m of the ${a ? a.name : 'waiting ship'}: your passenger steps across`; COACH.btn = 'TGT'; }
+      else if (o && o.text) { t = o.text.length > 64 ? o.text.slice(0, 62) + '…' : o.text; d = o.key || ''; } }
+    if (performance.now() < hudTipT && hudTipS) x = hudTipS.length > 90 ? hudTipS.slice(0, 88) + '…' : hudTipS; }
+  const html = t ? `<b>${coachEsc(t)}</b>${d ? `<i>${coachEsc(d)}</i>` : ''}${x ? `<s>${coachEsc(x)}</s>` : ''}` : '';
+  if (html) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.offsetParent) { let l = b0.offsetLeft, e = b0.offsetParent; while (e && e !== document.body) { l += e.offsetLeft; e = e.offsetParent; } const r = Math.max(8, document.body.clientWidth - l + 10) + 'px'; if (COACH.el.style.right !== r) COACH.el.style.right = r; } }
+  if (html !== COACH.html) { COACH.html = html; COACH.el.innerHTML = html; COACH.el.classList.toggle('on', !!html); }
+  try { $('tbst').classList.toggle('go', COACH.btn === 'BOOST' && !$('tbst').classList.contains('lk')); } catch (e) {}
+}
+setInterval(coachTick, 250);
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   const box = document.createElement('div'); box.id = 'tbx'; box.style.cssText = mob ? 'position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(max(.8em,env(safe-area-inset-top)) + 3em);z-index:6;display:none;flex-direction:column;align-items:flex-end;gap:6px' : 'position:fixed;right:max(10px,env(safe-area-inset-right));top:22%;z-index:6;display:none;flex-direction:column;gap:10px';
   const radioTog = () => { CFG.radio = CFG.radio ? 0 : 1; setUi(); if (CFG.radio) radioJump(); tip(CFG.radio ? 'Ikosagon radio on · hold RADIO to skip' : 'Radio off: ship\'s score', 3000); };
@@ -4264,7 +4303,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     for (const [t, f, lg] of row) { const b = document.createElement('button'); b.textContent = t; B[t] = b; if (!mob) b.style.cssText = 'width:58px;height:44px;border:1px solid rgba(99,226,255,.6);background:rgba(4,10,16,.55);color:#63e2ff;font:600 12px system-ui;letter-spacing:.08em;border-radius:6px;touch-action:manipulation';
       if (lg) hold(b, f, lg); else { b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); f(); }, { passive: false }); b.onclick = f; } r.appendChild(b); }
     box.appendChild(r); });
-  const want = () => { let o; try { o = objective(); } catch (e) { return ''; } if (!o) return ''; const s = (o.key || '') + ' ' + (o.text || ''); let best = '', bi = 1e9; for (const [k, re] of [['HYPER', /hyperlight/i], ['GATE', /gate/i], ['USE', /\bUSE\b|hail|dock|land/i], ['TGT', /\bTGT\b|target/i]]) { const m = s.search(re); if (m >= 0 && m < bi) { bi = m; best = k; } } return best; };
+  const want = () => { if (COACH.btn) return COACH.btn === 'BOOST' ? '' : COACH.btn; let o; try { o = objective(); } catch (e) { return ''; } if (!o) return ''; const s = (o.key || '') + ' ' + (o.text || ''); let best = '', bi = 1e9; for (const [k, re] of [['HYPER', /hyperlight/i], ['GATE', /gate/i], ['USE', /\bUSE\b|hail|dock|land/i], ['TGT', /\bTGT\b|target/i]]) { const m = s.search(re); if (m >= 0 && m < bi) { bi = m; best = k; } } return best; };
   document.body.appendChild(box); setInterval(() => { const on = document.body.className[0] === 'g'; box.style.display = on ? 'flex' : 'none'; if (!on || !mob) return;
     B.TGT.textContent = navLock ? 'LOCKED' : 'TGT'; B.TGT.classList.toggle('on', !!navLock); B.RADIO.classList.toggle('on', !!CFG.radio); B.HYPER.classList.toggle('on', !!(hl || hlRdy >= 1.2)); B.HYPER.style.opacity = SYS.atm ? .35 : '';
     const w = want(); for (const k in B) B[k].classList.toggle('go', k === w && !B[k].classList.contains('on')); }, 250);
@@ -7365,7 +7404,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.60';
+const BUILD = 'v1.95.66';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
