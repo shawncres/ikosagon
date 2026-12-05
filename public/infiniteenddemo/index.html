@@ -1097,7 +1097,7 @@ uniform float uSpin;uniform int uKind;
 out vec3 vP,vN,vO;flat out vec4 vQ,vI,vJ;
 void main(){
  vec3 c=ctr();float sz=iA.w,sd=iB.w;if(uCN.y>.5)sz*=smoothstep(uCN.x*uCN.y*.5,uCN.x*uCN.y*.28,length(c));
- vec4 q=rockQ(sd,uSpin);
+ vec4 q=uKind==1?quat(vec3(0,1,0),sd*40.+TIME*iC.y*20.):rockQ(sd,uSpin);   /* v1.95.82: gate rings spin about their own axis at a seeded rate (iC.y) */
  vec3 s=uKind==0?rockS(sd):uKind==2?.05+.95*pow(h3(sd*7.7),vec3(2.2)):vec3(1);
  vec3 o=aP*s*sz;
  float k=(1.-smoothstep(.9*uCN.z,uCN.z,length(c)))*clamp(1.-uVd,0.,1.);
@@ -1137,6 +1137,7 @@ void main(){
    alb*=mix(1.,.45,smoothstep(.55,.8,st))*(.75+.5*gr);}                                          // soot streaks and scuffing
   float w=step(.7,hh(id+3.7))*step(.25,f.x)*step(f.x,.75)*step(.3,f.y)*step(f.y,.7)*step(.66,hh(vec2(floor(g.y/fs/3.),7.)))*step(.45,hh(floor(g/fs/vec2(7.,3.))+1.3))*(.25+.75*step(.3,fract(TIME*.013*(.4+hh(id+5.1))+hh(id+2.2))));   // rooms go dark and light again as people come and go
   em=mix(uCE.rgb,vec3(1.,.68,.3),step(.5,hh(id+9.1)))*w*6.;sp=.7;gs=70.;
+  {vec3 gt=vec3(.5)+.5*cos(6.2832*(vI.y+vec3(0.,.33,.67)));alb=mix(alb,alb*(.55+1.1*gt),vJ.x*.7);em=mix(em,em*(.5+1.2*gt),vJ.x*.6);}   /* v1.95.81: seeded gate palette (hue iC.x, strength iC.z) */
  }else if(uKind==4){                                          // ship hulls: plating, paint, engines, canopy glass, lit windows
   vec3 ln=vQ.xyz,ap=abs(ln),q3=vO*vI.w;float mid=vQ.w,big=step(100.,vI.w),ps=mix(vI.w*.11,max(vI.w*.012,6.),big);
   vec2 q=ap.y>.6?q3.xz:ap.x>.6?q3.zy:q3.xy,g=q/ps,id=floor(g),f=fract(g);
@@ -1193,6 +1194,7 @@ void main(){
  gNF=1.;vec3 amb=neb(N,6.)*1.6+.004,H=normalize(L+V);
  vec3 col=alb*(uSunC.rgb*df*3.2+amb)+uSunC.rgb*pow(max(dot(N,H),0.),gs)*sp*df;
  col+=fr*fr*fr*neb(N,6.)*.85*rim+uSunC.rgb*pow(fr,2.2)*.22*rim+em+iri*(.5+.5*cos(6.283*(fr*1.6+vI.x+vec3(0,.33,.67))))*fr*fr*.15;
+ if(vJ.w>.5){vec3 ep=.5+.5*cos(6.2832*(vJ.x+vec3(0.,.33,.67)));ep=mix(vec3(dot(ep,vec3(.333))),ep,.55);col*=mix(vec3(1.),ep*1.35,.18+.22*vJ.y);}   /* v1.95.82: subtle seeded enemy palette, desaturated, neutral shading */
  gNF=0.;o=vec4(fog(col,vP,uCN.z),0);}`;
 
 // ships fly: uShip 0 = fighter wings holding formation round a patrol loop, 1 = frigates on a slow orbit,
@@ -1314,8 +1316,16 @@ void main(){
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
  if(uShip==2)fd=1.-smoothstep(.42*uCN.z,.9*uCN.z,length(c));   /* v1.95.81: swarms fade in by swarm-centre distance well inside the layer edge, so they fly in instead of popping */
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
+ if(uShip==2){   /* v1.95.82: procedural enemy body from the swarm seed: body variant, spike/wing count, symmetry, palette (neutral shading, no enemy tint) */
+  float bv=floor(h1(sd*71.3+1.7)*3.),sc_=2.+floor(h1(sd*33.1+4.2)*5.),sym=step(.5,h1(sd*57.7+8.1)),ang=atan(lp.y,lp.x),rad=length(lp.xy);
+  float lobe=.5+.5*cos(sc_*ang+(sym>.5?0.:1.5708)),lobe2=.5+.5*cos(sc_*2.*ang);
+  float spike=bv<.5?pow(lobe,6.)*.55:bv<1.5?(pow(lobe,2.)*.35+pow(lobe2,8.)*.25):pow(lobe,12.)*.9;
+  float grow=smoothstep(.25,.8,rad);
+  lp.xy*=1.+spike*grow;lp.z*=bv>1.5?1.+.25*pow(lobe,4.):bv>.5?.88:1.;
+  if(sym<.5)lp.y*=.82;
+ }
  vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6*max(iC.x,.05):1.)*fd;
- vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=vec4(0);
+ vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=uShip==2?vec4(h1(sd*91.7+2.3),h1(sd*53.3+7.1),0,1):vec4(0);   /* v1.95.82: seeded enemy palette id (x) and strength (y) */
  gl_Position=uVP*vec4(p,1);}`;
 
 // glowing crystals rooted in the big asteroids: iC.xyz = the root on the unit rock, iC.w = hue
@@ -1448,11 +1458,13 @@ void main(){
   float sz2=sz*(kind>2.5?1.+u*2.2:kind>1.5?.3+u*5.:kind>.5?1.-u*.45:1.-u*.75);
   vec2 q=aP.xy;if(kind>.5&&kind<1.5){float rr=sd*6.283+age*(h1(sd*3.)*6.-3.);q=vec2(q.x*cos(rr)-q.y*sin(rr),q.x*sin(rr)+q.y*cos(rr));}
   sz2=min(sz2,max(length(c2),1.)*.09);                                                                            /* v1.95.79: cap an explosion sprite near the camera (the gatling muzzle ember grew into the orange square on the right) */
+  if(kind>2.5){float sw_=age*(1.5+2.*h1(sd*5.));vec2 cq=vec2(-q.y,q.x);c2+=(uRt.xyz*cq.x+uUp.xyz*cq.y)*sz*.35*sin(sw_);}   /* v1.95.81: curl-ish swirl on the fireball / smoke ember */
   p=c2+(uRt.xyz*q.x+uUp.xyz*q.y)*sz2;
   float pl=iC.y;vec3 hot=pl<.5?vec3(1.,.95,.8):pl<1.5?vec3(1.,.2,.1):pl<2.5?vec3(.8,.88,1.):pl<3.5?vec3(1.,.85,.3):pl<4.5?vec3(1.,.45,.18):vec3(1.,.55,.3);
   vec3 cool=pl<.5?vec3(.5,.1,.02):pl<1.5?vec3(.45,.02,.01):pl<2.5?vec3(.15,.2,.4):pl<3.5?vec3(.5,.25,.03):pl<4.5?vec3(.45,.08,.02):vec3(.4,.1,.03);
   float br=(1.-u)*(1.-u)*(kind>2.5?1.6:kind>1.5?1.2:2.2);
-  vK=vec4(mix(hot,cool,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);vP=p;gl_Position=uVP*vec4(p,1);return;
+  float tp=iC.z;vec3 hotT=mix(vec3(1.,.42,.12),hot,smoothstep(0.,.7,tp)),coolT=mix(vec3(.16,.12,.11),cool,smoothstep(.2,1.,tp));   /* v1.95.81: colour temperature from white-hot (tp 1) to orange to deep red / smoke (tp 0) */
+  vK=vec4(mix(hotT,coolT,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.+tp);vP=p;gl_Position=uVP*vec4(p,1);return;
  }else{
   p=c+(uRt.xyz*aP.x+uUp.xyz*aP.y)*sz;vK=vec4(iC.rgb,4.+iC.w);
  }
@@ -1471,7 +1483,8 @@ void main(){float r=dot(vC,vC),a;
  else if(vK.w<6.5)a=exp(-r*5.);                                                                                    /* explosion: spark */
  else if(vK.w<7.5)a=(1.-smoothstep(.55,1.,max(abs(vC.x),abs(vC.y))))*.9;                                            /* debris chunk */
  else if(vK.w<8.5){float rr=sqrt(r);a=exp(-(rr-.82)*(rr-.82)*160.);}                                                /* shockwave ring */
- else a=exp(-r*2.2)*.8+exp(-r*9.)*.6;                                                                              /* ember glow */
+ else {float n1=texture(uNz,vT*.35+vec3(0.,TIME*.05,0.)).r,n2=texture(uNz,vT*.9+vec3(TIME*.03,0.,.5)).g,fb=n1*.65+n2*.35;   /* v1.95.81: noise-based fireball: fbm-ish billows, ragged edge */
+  a=(exp(-r*2.2)*.8+exp(-r*9.)*.6)*smoothstep(.15,1.,fb*1.3)*(1.-smoothstep(.55,1.,sqrt(r))*(1.-fb));}                    /* ember glow */
  if(vK.w>1.5&&vK.w<2.5){vec3 dd=normalize(vP);for(int i=0;i<8;i++){vec4 Q=uPlS[i];if(Q.w>0.){float an=acos(clamp(dot(dd,Q.xyz),-1.,1.)),rr=asin(min(Q.w,.999));a*=smoothstep(rr*.985,rr*1.03,an);}}}   // v1.52: the nebula sheets lie beyond the planets: a planet's disc hides them (they used to veil every world)
  o=vec4(vK.rgb*max(a,0.),0);}`;
 
@@ -2768,6 +2781,12 @@ const pcHsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = (n) => { const k =
 const pcPalette = (r, base = r()) => { const mode = pcPick(r, ['analog', 'triad', 'complement'], [3, 2, 2]), off = mode === 'analog' ? [0, .07, -.07] : mode === 'triad' ? [0, .333, .667] : [0, .5, .08];
   const sat = pcUniform(r, .45, .8), lig = pcUniform(r, .45, .62); return { mode, base, cols: off.map((o, i) => pcHsl(base + o, sat * (i ? .9 : 1), lig)) }; };
 const pcDroneSize = (r) => pcLogNormal(r, 0, .8, .4, 12);   /* heavy-tailed: ~40% < 0.8x, ~48% 0.8-2.5x, ~11% 2.5-6x, ~1.3% huge (>= 6x) */
+/* v1.95.82: warp-gate genome, deterministic per segment (gate id) */
+const pcGateCache = new Map();
+function pcGate(id) { let g = pcGateCache.get(id); if (g) return g;
+  const r = pcRng(id * .618034 + .1234), size = pcLogNormal(r, 0, .32, .65, 3.2), rings = pcPick(r, [1, 2, 3], [6, 3, 1.2]), pal = pcPalette(r);
+  g = { size, rings, gap: pcUniform(r, .16, .34), hue: pal.base, mode: pal.mode, sat: pcUniform(r, .35, .8), spin: pcUniform(r, -.05, .05) * (r() < .5 ? 1. : 2.5) };
+  if (pcGateCache.size > 64) pcGateCache.clear(); pcGateCache.set(id, g); return g; }
 const pack = (L, s, hue, hv, w) => { rs = gh; for (let k = 0; k < L.per; k++) put(L, gsx, gsy, gsz, s, gj0, gj1, gj2, gsd, rnd(), rnd(), hue + (rnd() - .5) * hv, w < 0 ? k : w); };
 let gsx = 0, gsy = 0, gsz = 0;
 function genJelly(L, wx, wy, wz, sx, sy, sz) { if (SYS.atm) { const y = (wy + .5) * L.C; if (y < 2200 || y > 7600) return; } if (swarmAt(L.C, wx, wy, wz)) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.8 + 3 * hx(5), hx(3), .18, -1); } }
@@ -7850,7 +7869,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.81';
+const BUILD = 'v1.95.82';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8256,7 +8275,7 @@ const LDs = Layer(600, 6, Math.round(40 * Q.per), genSiphon, 24), LDe = Layer(60
 const LAYERS = [LTi, LH, LB, LS, LG, LD, LR, LMg, LJ, LQ, LM, LY, LWh, LSp, LW, LU, LP, LF, LFr, LDr, LDk, LDs, LDe];
 if (typeof v122Boot === 'function') v122Boot();
 const SHOOT = [...HV, ...BF, ...BN, ...SV, LG];             // everything the gun can break
-const DRT = Dyn(640), DGt = Dyn(1), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
+const DRT = Dyn(640), DGt = Dyn(3), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
 /* v1.95.77: one pooled, GPU-instanced explosion system. A fixed ring buffer of particles (written once at spawn, never allocated per frame);
    the sprite shader (uMode 5) works out age, drag, spin, size and colour. Dead particles collapse to a point off screen, so the whole pool is one draw call.
    Positions are stored relative to a fixed origin (doubles on the CPU) and the origin offset is folded into the camera uniform, so large worlds stay precise. */
@@ -8272,12 +8291,16 @@ function exPut(x, y, z, vx, vy, vz, size, life, delay, pal, kind) {
 const exR = () => (exSeed = (exSeed * 1664525 + 1013904223) >>> 0) / 4294967296;
 /* one burst: sparks, debris chunks, a shockwave ring and an ember, mixed by a seed so each explosion differs */
 function exBurst(x, y, z, scale, pal, seed, delay = 0, power = 1) {
-  exSeed = ((seed || 1) * 2654435761 + (exHead * 40503)) >>> 0 || 7;
-  const q = mob ? .55 : 1, nS = Math.round((10 + 14 * exR()) * q * power), nD = Math.round((3 + 5 * exR()) * q * power);
-  for (let i = 0; i < nS; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (1.2 + exR() * 3.2); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.035 + exR() * .05), .35 + exR() * .55, delay, pal, 0); }
-  for (let i = 0; i < nD; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (.5 + exR() * 1.3); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.06 + exR() * .07), .9 + exR() * .9, delay, pal, 1); }
-  if (exR() < .85) exPut(x, y, z, 0, 0, 0, scale * .35, .45 + exR() * .3, delay, pal, 2);
-  exPut(x, y, z, 0, 0, 0, scale * (.5 + exR() * .3), .5 + exR() * .5, delay, pal, 3);
+  const r = pcRng((seed || 1) * .7319 + .37), E = Math.pow(Math.max(scale, 1) / 20., .6);   /* v1.95.81: energy proxy from the destroyed thing's size */
+  const q = mob ? .55 : 1, debris = pcUniform(r, .15, .6), shock = r() < .35 + .5 * Math.min(1, E);
+  const nS = Math.round(pcUniform(r, 8, 22) * Math.min(2.2, .6 + .6 * E) * q * power * (1.3 - debris)), nD = Math.round(pcUniform(r, 2, 8) * Math.min(2., .5 + .7 * E) * q * power * (.5 + debris));
+  const spk = pcLogNormal(r, 0, .25, .6, 1.8) * (.7 + .5 * E), lifeS = pcUniform(r, .3, .6) * (.8 + .3 * E), lifeD = pcUniform(r, .8, 1.8), fire = pcLogNormal(r, 0, .2, .6, 1.6);
+  const temp = Math.min(1, pcUniform(r, .15, .85) + .25 * Math.min(1, E));   /* 1 = white-hot, 0 = deep red / smoke */
+  const mark = () => { DEX.d[(exHead + EXN - 1) % EXN * F + 10] = temp; };
+  for (let i = 0; i < nS; i++) { const a = r() * 6.283, b = r() * 2 - 1, rr = Math.sqrt(1 - b * b), sp = scale * (1.2 + r() * 3.2) * spk; exPut(x, y, z, Math.cos(a) * rr * sp, b * sp, Math.sin(a) * rr * sp, scale * (.035 + r() * .05), lifeS + r() * .4, delay, pal, 0); mark(); }
+  for (let i = 0; i < nD; i++) { const a = r() * 6.283, b = r() * 2 - 1, rr = Math.sqrt(1 - b * b), sp = scale * (.5 + r() * 1.3); exPut(x, y, z, Math.cos(a) * rr * sp, b * sp, Math.sin(a) * rr * sp, scale * (.06 + r() * .07), lifeD + r() * .6, delay, pal, 1); mark(); }
+  if (shock) { exPut(x, y, z, 0, 0, 0, scale * .35 * fire, .45 + r() * .3, delay, pal, 2); mark(); }
+  exPut(x, y, z, 0, 0, 0, scale * (.5 + r() * .3) * fire, .5 + r() * .5 * (1. + E), delay, pal, 3); mark();
 }
 /* clustered: queue staggered sub-explosions (ring of 32) so a dying swarm cascades */
 function exQueue(x, y, z, t, scale, pal, seed) {
@@ -9464,10 +9487,12 @@ function simulate(dt, fly) {
   const gd = gateDist(), gp = .8 + .2 * Math.sin(tm * 2.3);
   DGt.n = 0;
   if (!SYS.atm && veil < .45) {
-    put(DGt, -px, -py, -pz, GATE, 0, 0, 0, .37, 0, 0, 0, 0);
+    const GP = pcGate(segN);   /* v1.95.81: seeded gate variety: heavy-tailed size, ring count, palette, spin */
+    put(DGt, -px, -py, -pz, GATE * GP.size, 0, 0, 0, .37, GP.hue, GP.spin, GP.sat, 0);
+    for (let q = 1; q < GP.rings; q++) put(DGt, -px, -py, -pz, GATE * GP.size * (1. + q * GP.gap), 0, 0, 0, .37 + q * .13, GP.hue + q * .07, -GP.spin * (.6 + .3 * q), GP.sat, 0);
     const gk = (i) => (pal[6 + i] * .5 + [.2, .5, 1][i] * .5) * gp;
-    put(DPa, -px, -py, -pz, GATE * .9, 0, 0, 0, .21, .045 * gk(0), .045 * gk(1), .045 * gk(2), 1); put(DPa, -px, -py, -pz, GATE * .7, 0, 0, 0, .64, .03 * gk(0), .03 * gk(1), .03 * gk(2), 1);
-    put(DPa, -px, -py, -pz, GATE * .22, 0, 0, 0, .5, .08 * gk(0), .08 * gk(1), .08 * gk(2), 0);
+    put(DPa, -px, -py, -pz, GATE * GP.size * .9, 0, 0, 0, .21, .045 * gk(0), .045 * gk(1), .045 * gk(2), 1); put(DPa, -px, -py, -pz, GATE * GP.size * .7, 0, 0, 0, .64, .03 * gk(0), .03 * gk(1), .03 * gk(2), 1);
+    put(DPa, -px, -py, -pz, GATE * GP.size * .22, 0, 0, 0, .5, .08 * gk(0), .08 * gk(1), .08 * gk(2), 0);
     if (fly && gd < GATE * .6 && !gateIn && !jumpTo) { gateIn = 1; gatePanel(); } else if (gd > GATE * 2) gateIn = 0;
   } else if (gd > GATE * 2) gateIn = 0;
   // the signal beacon: a small steady light and a thin beam until it has been found
@@ -10070,7 +10095,11 @@ window.ES = { warpLook: (a, b) => { dbgJ = a; dbgT = b; }, zero: (i) => { const 
     const bins = [0, 0, 0, 0, 0], lab = ['<0.8x', '0.8-2.5x', '2.5-6x', '6-12x (huge)', 'n']; let tot = 0;
     for (let sd = 1; sd <= 200; sd++) { const r = pcRng(sd * 7.31 + .286); for (let k = 0; k < 48; k++) { const m = pcDroneSize(r); tot++; bins[m < .8 ? 0 : m < 2.5 ? 1 : m < 6 ? 2 : 3]++; } }
     const hist = {}; lab.slice(0, 4).forEach((l, i) => hist[l] = +(bins[i] / tot * 100).toFixed(1) + '%');
-    return { sizeHist: hist, n: tot }; },
+    const gates = []; for (let g = 1; g <= 5; g++) { const G = pcGate(g); gates.push({ gate: g, size: +G.size.toFixed(2), rings: G.rings, palette: G.mode, hue: +G.hue.toFixed(2), spin: +G.spin.toFixed(3) }); }
+    const enemies = []; for (let sd = 1; sd <= 5; sd++) { const s = sd * .1731 + .05, bv = Math.floor(h1j(s * 71.3 + 1.7) * 3), sc = 2 + Math.floor(h1j(s * 33.1 + 4.2) * 5), sym = h1j(s * 57.7 + 8.1) >= .5 ? 'mirror' : 'asym'; enemies.push({ seed: +s.toFixed(3), body: ['spiked', 'lobed', 'bladed'][bv], spikes: sc, symmetry: sym }); }
+    const ex = []; for (let sd = 1; sd <= 4; sd++) { const r = pcRng(sd * .7319 + .37), scale = [6, 20, 60, 140][sd - 1], E = Math.pow(Math.max(scale, 1) / 20., .6);
+      ex.push({ scale, sparks: Math.round(pcUniform(r, 8, 22) * Math.min(2.2, .6 + .6 * E)), debrisRatio: +pcUniform(r, .15, .6).toFixed(2), temp: +Math.min(1, pcUniform(r, .15, .85) + .25 * Math.min(1, E)).toFixed(2) }); }
+    return { sizeHist: hist, n: tot, gates, enemies, explosions: ex }; },
 };
 if (typeof v122Hooks === 'function') v122Hooks();
 if (typeof v123Hooks === 'function') v123Hooks();
