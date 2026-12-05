@@ -1194,6 +1194,7 @@ void main(){
  gNF=1.;vec3 amb=neb(N,6.)*1.6+.004,H=normalize(L+V);
  vec3 col=alb*(uSunC.rgb*df*3.2+amb)+uSunC.rgb*pow(max(dot(N,H),0.),gs)*sp*df;
  col+=fr*fr*fr*neb(N,6.)*.85*rim+uSunC.rgb*pow(fr,2.2)*.22*rim+em+iri*(.5+.5*cos(6.283*(fr*1.6+vI.x+vec3(0,.33,.67))))*fr*fr*.15;
+ if(vJ.w>.5){vec3 ep=.5+.5*cos(6.2832*(vJ.x+vec3(0.,.33,.67)));ep=mix(vec3(dot(ep,vec3(.333))),ep,.55);col*=mix(vec3(1.),ep*1.35,.18+.22*vJ.y);}   /* v1.95.82: subtle seeded enemy palette, desaturated, neutral shading */
  gNF=0.;o=vec4(fog(col,vP,uCN.z),0);}`;
 
 // ships fly: uShip 0 = fighter wings holding formation round a patrol loop, 1 = frigates on a slow orbit,
@@ -1324,7 +1325,7 @@ void main(){
   if(sym<.5)lp.y*=.82;
  }
  vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6*max(iC.x,.05):1.)*fd;
- vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=vec4(0);
+ vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=uShip==2?vec4(h1(sd*91.7+2.3),h1(sd*53.3+7.1),0,1):vec4(0);   /* v1.95.82: seeded enemy palette id (x) and strength (y) */
  gl_Position=uVP*vec4(p,1);}`;
 
 // glowing crystals rooted in the big asteroids: iC.xyz = the root on the unit rock, iC.w = hue
