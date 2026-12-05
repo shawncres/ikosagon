@@ -1097,7 +1097,7 @@ uniform float uSpin;uniform int uKind;
 out vec3 vP,vN,vO;flat out vec4 vQ,vI,vJ;
 void main(){
  vec3 c=ctr();float sz=iA.w,sd=iB.w;if(uCN.y>.5)sz*=smoothstep(uCN.x*uCN.y*.5,uCN.x*uCN.y*.28,length(c));
- vec4 q=rockQ(sd,uSpin);
+ vec4 q=uKind==1?quat(vec3(0,1,0),sd*40.+TIME*iC.y*20.):rockQ(sd,uSpin);   /* v1.95.81: gate rings spin about their own axis at a seeded rate (iC.y) */
  vec3 s=uKind==0?rockS(sd):uKind==2?.05+.95*pow(h3(sd*7.7),vec3(2.2)):vec3(1);
  vec3 o=aP*s*sz;
  float k=(1.-smoothstep(.9*uCN.z,uCN.z,length(c)))*clamp(1.-uVd,0.,1.);
@@ -1137,6 +1137,7 @@ void main(){
    alb*=mix(1.,.45,smoothstep(.55,.8,st))*(.75+.5*gr);}                                          // soot streaks and scuffing
   float w=step(.7,hh(id+3.7))*step(.25,f.x)*step(f.x,.75)*step(.3,f.y)*step(f.y,.7)*step(.66,hh(vec2(floor(g.y/fs/3.),7.)))*step(.45,hh(floor(g/fs/vec2(7.,3.))+1.3))*(.25+.75*step(.3,fract(TIME*.013*(.4+hh(id+5.1))+hh(id+2.2))));   // rooms go dark and light again as people come and go
   em=mix(uCE.rgb,vec3(1.,.68,.3),step(.5,hh(id+9.1)))*w*6.;sp=.7;gs=70.;
+  {vec3 gt=vec3(.5)+.5*cos(6.2832*(vI.y+vec3(0.,.33,.67)));alb=mix(alb,alb*(.55+1.1*gt),vJ.x*.7);em=mix(em,em*(.5+1.2*gt),vJ.x*.6);}   /* v1.95.81: seeded gate palette (hue iC.x, strength iC.z) */
  }else if(uKind==4){                                          // ship hulls: plating, paint, engines, canopy glass, lit windows
   vec3 ln=vQ.xyz,ap=abs(ln),q3=vO*vI.w;float mid=vQ.w,big=step(100.,vI.w),ps=mix(vI.w*.11,max(vI.w*.012,6.),big);
   vec2 q=ap.y>.6?q3.xz:ap.x>.6?q3.zy:q3.xy,g=q/ps,id=floor(g),f=fract(g);
@@ -1314,6 +1315,14 @@ void main(){
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
  if(uShip==2)fd=1.-smoothstep(.42*uCN.z,.9*uCN.z,length(c));   /* v1.95.81: swarms fade in by swarm-centre distance well inside the layer edge, so they fly in instead of popping */
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
+ if(uShip==2){   /* v1.95.81: procedural enemy body from the swarm seed: body variant, spike/wing count, symmetry, palette (neutral shading, no enemy tint) */
+  float bv=floor(h1(sd*71.3+1.7)*3.),sc_=2.+floor(h1(sd*33.1+4.2)*5.),sym=step(.5,h1(sd*57.7+8.1)),ang=atan(lp.y,lp.x),rad=length(lp.xy);
+  float lobe=.5+.5*cos(sc_*ang+(sym>.5?0.:1.5708)),lobe2=.5+.5*cos(sc_*2.*ang);
+  float spike=bv<.5?pow(lobe,6.)*.55:bv<1.5?(pow(lobe,2.)*.35+pow(lobe2,8.)*.25):pow(lobe,12.)*.9;
+  float grow=smoothstep(.25,.8,rad);
+  lp.xy*=1.+spike*grow;lp.z*=bv>1.5?1.+.25*pow(lobe,4.):bv>.5?.88:1.;
+  if(sym<.5)lp.y*=.82;
+ }
  vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6*max(iC.x,.05):1.)*fd;
  vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=vec4(0);
  gl_Position=uVP*vec4(p,1);}`;
@@ -1448,11 +1457,13 @@ void main(){
   float sz2=sz*(kind>2.5?1.+u*2.2:kind>1.5?.3+u*5.:kind>.5?1.-u*.45:1.-u*.75);
   vec2 q=aP.xy;if(kind>.5&&kind<1.5){float rr=sd*6.283+age*(h1(sd*3.)*6.-3.);q=vec2(q.x*cos(rr)-q.y*sin(rr),q.x*sin(rr)+q.y*cos(rr));}
   sz2=min(sz2,max(length(c2),1.)*.09);                                                                            /* v1.95.79: cap an explosion sprite near the camera (the gatling muzzle ember grew into the orange square on the right) */
+  if(kind>2.5){float sw_=age*(1.5+2.*h1(sd*5.));vec2 cq=vec2(-q.y,q.x);c2+=(uRt.xyz*cq.x+uUp.xyz*cq.y)*sz*.35*sin(sw_);}   /* v1.95.81: curl-ish swirl on the fireball / smoke ember */
   p=c2+(uRt.xyz*q.x+uUp.xyz*q.y)*sz2;
   float pl=iC.y;vec3 hot=pl<.5?vec3(1.,.95,.8):pl<1.5?vec3(1.,.2,.1):pl<2.5?vec3(.8,.88,1.):pl<3.5?vec3(1.,.85,.3):pl<4.5?vec3(1.,.45,.18):vec3(1.,.55,.3);
   vec3 cool=pl<.5?vec3(.5,.1,.02):pl<1.5?vec3(.45,.02,.01):pl<2.5?vec3(.15,.2,.4):pl<3.5?vec3(.5,.25,.03):pl<4.5?vec3(.45,.08,.02):vec3(.4,.1,.03);
   float br=(1.-u)*(1.-u)*(kind>2.5?1.6:kind>1.5?1.2:2.2);
-  vK=vec4(mix(hot,cool,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);vP=p;gl_Position=uVP*vec4(p,1);return;
+  float tp=iC.z;vec3 hotT=mix(vec3(1.,.42,.12),hot,smoothstep(0.,.7,tp)),coolT=mix(vec3(.16,.12,.11),cool,smoothstep(.2,1.,tp));   /* v1.95.81: colour temperature from white-hot (tp 1) to orange to deep red / smoke (tp 0) */
+  vK=vec4(mix(hotT,coolT,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.+tp);vP=p;gl_Position=uVP*vec4(p,1);return;
  }else{
   p=c+(uRt.xyz*aP.x+uUp.xyz*aP.y)*sz;vK=vec4(iC.rgb,4.+iC.w);
  }
@@ -1471,7 +1482,8 @@ void main(){float r=dot(vC,vC),a;
  else if(vK.w<6.5)a=exp(-r*5.);                                                                                    /* explosion: spark */
  else if(vK.w<7.5)a=(1.-smoothstep(.55,1.,max(abs(vC.x),abs(vC.y))))*.9;                                            /* debris chunk */
  else if(vK.w<8.5){float rr=sqrt(r);a=exp(-(rr-.82)*(rr-.82)*160.);}                                                /* shockwave ring */
- else a=exp(-r*2.2)*.8+exp(-r*9.)*.6;                                                                              /* ember glow */
+ else {float n1=texture(uNz,vT*.35+vec3(0.,TIME*.05,0.)).r,n2=texture(uNz,vT*.9+vec3(TIME*.03,0.,.5)).g,fb=n1*.65+n2*.35;   /* v1.95.81: noise-based fireball: fbm-ish billows, ragged edge */
+  a=(exp(-r*2.2)*.8+exp(-r*9.)*.6)*smoothstep(.15,1.,fb*1.3)*(1.-smoothstep(.55,1.,sqrt(r))*(1.-fb));}                    /* ember glow */
  if(vK.w>1.5&&vK.w<2.5){vec3 dd=normalize(vP);for(int i=0;i<8;i++){vec4 Q=uPlS[i];if(Q.w>0.){float an=acos(clamp(dot(dd,Q.xyz),-1.,1.)),rr=asin(min(Q.w,.999));a*=smoothstep(rr*.985,rr*1.03,an);}}}   // v1.52: the nebula sheets lie beyond the planets: a planet's disc hides them (they used to veil every world)
  o=vec4(vK.rgb*max(a,0.),0);}`;
 
@@ -2768,6 +2780,12 @@ const pcHsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = (n) => { const k =
 const pcPalette = (r, base = r()) => { const mode = pcPick(r, ['analog', 'triad', 'complement'], [3, 2, 2]), off = mode === 'analog' ? [0, .07, -.07] : mode === 'triad' ? [0, .333, .667] : [0, .5, .08];
   const sat = pcUniform(r, .45, .8), lig = pcUniform(r, .45, .62); return { mode, base, cols: off.map((o, i) => pcHsl(base + o, sat * (i ? .9 : 1), lig)) }; };
 const pcDroneSize = (r) => pcLogNormal(r, 0, .8, .4, 12);   /* heavy-tailed: ~40% < 0.8x, ~48% 0.8-2.5x, ~11% 2.5-6x, ~1.3% huge (>= 6x) */
+/* v1.95.81: warp-gate genome, deterministic per segment (gate id) */
+const pcGateCache = new Map();
+function pcGate(id) { let g = pcGateCache.get(id); if (g) return g;
+  const r = pcRng(id * .618034 + .1234), size = pcLogNormal(r, 0, .32, .65, 3.2), rings = pcPick(r, [1, 2, 3], [6, 3, 1.2]), pal = pcPalette(r);
+  g = { size, rings, gap: pcUniform(r, .16, .34), hue: pal.base, mode: pal.mode, sat: pcUniform(r, .35, .8), spin: pcUniform(r, -.05, .05) * (r() < .5 ? 1. : 2.5) };
+  if (pcGateCache.size > 64) pcGateCache.clear(); pcGateCache.set(id, g); return g; }
 const pack = (L, s, hue, hv, w) => { rs = gh; for (let k = 0; k < L.per; k++) put(L, gsx, gsy, gsz, s, gj0, gj1, gj2, gsd, rnd(), rnd(), hue + (rnd() - .5) * hv, w < 0 ? k : w); };
 let gsx = 0, gsy = 0, gsz = 0;
 function genJelly(L, wx, wy, wz, sx, sy, sz) { if (SYS.atm) { const y = (wy + .5) * L.C; if (y < 2200 || y > 7600) return; } if (swarmAt(L.C, wx, wy, wz)) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.8 + 3 * hx(5), hx(3), .18, -1); } }
@@ -2785,10 +2803,11 @@ function pcSizeSwarm(L) {
   const seed = D[st * F + 7], r = pcRng(seed * 7.31 + L.salt * .013), ms = new Float32Array(n);
   for (let k = 0; k < n; k++) ms[k] = pcDroneSize(r);
   let need = 1.9;
-  for (let k = 0; k < n; k++) { const a = Math.floor(k / 16), b = Math.floor(k / 4) % 4, c = k % 4;
+  if (n === 48) for (let k = 0; k < n; k++) { const a = Math.floor(k / 16), b = Math.floor(k / 4) % 4, c = k % 4;
     if (c < 3) need = Math.max(need, (ms[k] + ms[k + 1]) / 2 / .92);
     if (b < 3) need = Math.max(need, (ms[k] + ms[k + 4]) / 2 / .92);
     if (a < 2) need = Math.max(need, (ms[k] + ms[k + 16]) / 2 / .92); }
+  else for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) need = Math.max(need, (ms[i] + ms[j]) / 2 / .92);
   for (let k = 0; k < n; k++) { const o = (st + k) * F; D[o + 8] = ms[k]; D[o + 9] = need; }
 }
 function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.6 + 1.8 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .67, .02, -1); pcSizeSwarm(L); } }   // menders: silver
@@ -6331,7 +6350,8 @@ function swScan() { if (segN > 0 && segN < 3) { SWRL = []; return; }   /* v1.95.
   const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
   for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
     const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
-    const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
+    let jx_ = D[o + 4], jy_ = D[o + 5], jz_ = D[o + 6]; if (D[o + 11] >= 128 && typeof bdOrigJ === 'function') { const s_ = bdOrigJ(L, D[o], D[o + 1], D[o + 2], D[o + 7]); if (s_ >= 0) { jx_ = swJ[s_ * 3]; jy_ = swJ[s_ * 3 + 1]; jz_ = swJ[s_ * 3 + 2]; } }   /* v1.95.81: boid drones carry their offset in iB; gameplay keeps the swarm anchor */
+    const cx = (rx + jx_) * C - L.fx, cy = (ry + jy_) * C - L.fy, cz = (rz + jz_) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
     cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); out.push({ L, o, k, g: gh, x: px + cx, y: py + cy, z: pz + cz, r: 0, size }); } });
   SWPORT = NAV.filter((n) => !n.far && !n.npc && (n.id === 'gate' || /^L\d/.test(n.id) || /^stn/.test(n.id))).map((n) => [n.x, n.y, n.z]); for (const S of out) S.r = swRogueAt(S.g, S.x, S.y, S.z); SWRL = out; }
 const swRogueNear = (r) => SWRL.some((S) => S.r && Math.hypot(S.x - px - r[1], S.y - py - r[2], S.z - pz - r[3]) < 200);
@@ -6339,7 +6359,7 @@ function swKill(S) {
   dead.add(S.g); ST.dead.push(S.g); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); dmg.delete(S.g); if (S.L.d[S.o + 3] === S.size) S.L.d[S.o + 3] = 0; S.L.root.cx = 1e9; SWRL = SWRL.filter((q) => q !== S);
   const C = S.r ? [1, .25, .15] : SWM[S.k][6]; for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, q = Math.sqrt(1 - b * b), r = 10 + Math.random() * 90; fxAdd(S.x + Math.cos(a) * q * r * 3, S.y + b * r * 3, S.z + Math.sin(a) * q * r * 3, .5 + Math.random() * 2, C[0] * 2.4, C[1] * 2.4, C[2] * 2.4); }
   try { boom(3, Math.hypot(S.x - px, S.y - py, S.z - pz)); } catch (e) {} trauma = Math.min(1, trauma + .12);
-  { const pal = S.r ? 1 : 2 + S.k, seed = S.L.d[S.o + 7], sc = Math.max(18, S.size * 5);   /* v1.95.77: the whole swarm goes up: one big burst, then staggered sub-explosions where its drones flew */
+  { const pal = S.r ? 1 : 2 + S.k, seed = S.L.d[S.o + 7], sc = Math.max(18, S.size * 5) * Math.pow(Math.max(S.L.d[S.o + 8], .2), .5);   /* v1.95.81: explosion scales with the drone's procedural size */   /* v1.95.77: the whole swarm goes up: one big burst, then staggered sub-explosions where its drones flew */
     exBurst(S.x, S.y, S.z, sc * 1.3, pal, seed, 0, 1.4);
     const n = mob ? 4 : 7; for (let i = 0; i < n; i++) { exSeed = ((seed * 7919 + i * 104729) >>> 0) || 3; const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), d = sc * (1.2 + exR() * 2.4);
       exQueue(S.x + Math.cos(a) * r * d, S.y + b * d, S.z + Math.sin(a) * r * d, tm + .08 + i * (.07 + exR() * .08), sc * (.45 + exR() * .35), pal, seed + i); }
@@ -6359,7 +6379,7 @@ function swShots() {
       const il = 1 / (Math.hypot(bP[q + 3], bP[q + 4], bP[q + 5]) || 1); try { hit(px + bP[q] + bP[q + 3] * .5, py + bP[q + 1] + bP[q + 4] * .5, pz + bP[q + 2] + bP[q + 5] * .5, bP[q + 3] * il, bP[q + 4] * il, bP[q + 5] * il); } catch (e) {}
       const w = bW[i], hx0 = px + bP[q] + bP[q + 3] * hT, hy0 = py + bP[q + 1] + bP[q + 4] * hT, hz0 = pz + bP[q + 2] + bP[q + 5] * hT;
       if (w !== 3) exBurst(hx0, hy0, hz0, w === 5 ? 5 : 3, w === 5 ? 1 : 0, i + 1, 0, .18);   /* v1.95.77: impact sparks from the explosion pool */
-      const d = (dmg.get(S.g) || 0) + (w === 2 ? 2 : w === 5 ? 3 : 1), need = 12 * (1 + exTier * .8);   /* ferrite gatling: 3 per bolt; swarms get tougher with tier */
+      const d = (dmg.get(S.g) || 0) + (w === 2 ? 2 : w === 5 ? 3 : 1), need = 12 * (1 + exTier * .8) * Math.pow(Math.max(S.L.d[S.o + 8], .2), .6);   /* ferrite gatling: 3 per bolt; swarms get tougher with tier; v1.95.81: bigger drones take more hits */
       if (w === 5) fgSplash(S, hx0, hy0, hz0);
       if (d >= need) { swKill(S); return; } dmg.set(S.g, d); } }
 }
@@ -8254,7 +8274,7 @@ const LDs = Layer(600, 6, Math.round(40 * Q.per), genSiphon, 24), LDe = Layer(60
 const LAYERS = [LTi, LH, LB, LS, LG, LD, LR, LMg, LJ, LQ, LM, LY, LWh, LSp, LW, LU, LP, LF, LFr, LDr, LDk, LDs, LDe];
 if (typeof v122Boot === 'function') v122Boot();
 const SHOOT = [...HV, ...BF, ...BN, ...SV, LG];             // everything the gun can break
-const DRT = Dyn(640), DGt = Dyn(1), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
+const DRT = Dyn(640), DGt = Dyn(3), DTr = Dyn(1), GATE = 280, DC = [Dyn(420), Dyn(420)], DGm = Dyn(240), DT = Dyn(200), DPa = Dyn(900);
 /* v1.95.77: one pooled, GPU-instanced explosion system. A fixed ring buffer of particles (written once at spawn, never allocated per frame);
    the sprite shader (uMode 5) works out age, drag, spin, size and colour. Dead particles collapse to a point off screen, so the whole pool is one draw call.
    Positions are stored relative to a fixed origin (doubles on the CPU) and the origin offset is folded into the camera uniform, so large worlds stay precise. */
@@ -8270,12 +8290,16 @@ function exPut(x, y, z, vx, vy, vz, size, life, delay, pal, kind) {
 const exR = () => (exSeed = (exSeed * 1664525 + 1013904223) >>> 0) / 4294967296;
 /* one burst: sparks, debris chunks, a shockwave ring and an ember, mixed by a seed so each explosion differs */
 function exBurst(x, y, z, scale, pal, seed, delay = 0, power = 1) {
-  exSeed = ((seed || 1) * 2654435761 + (exHead * 40503)) >>> 0 || 7;
-  const q = mob ? .55 : 1, nS = Math.round((10 + 14 * exR()) * q * power), nD = Math.round((3 + 5 * exR()) * q * power);
-  for (let i = 0; i < nS; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (1.2 + exR() * 3.2); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.035 + exR() * .05), .35 + exR() * .55, delay, pal, 0); }
-  for (let i = 0; i < nD; i++) { const a = exR() * 6.283, b = exR() * 2 - 1, r = Math.sqrt(1 - b * b), sp = scale * (.5 + exR() * 1.3); exPut(x, y, z, Math.cos(a) * r * sp, b * sp, Math.sin(a) * r * sp, scale * (.06 + exR() * .07), .9 + exR() * .9, delay, pal, 1); }
-  if (exR() < .85) exPut(x, y, z, 0, 0, 0, scale * .35, .45 + exR() * .3, delay, pal, 2);
-  exPut(x, y, z, 0, 0, 0, scale * (.5 + exR() * .3), .5 + exR() * .5, delay, pal, 3);
+  const r = pcRng((seed || 1) * .7319 + .37), E = Math.pow(Math.max(scale, 1) / 20., .6);   /* v1.95.81: energy proxy from the destroyed thing's size */
+  const q = mob ? .55 : 1, debris = pcUniform(r, .15, .6), shock = r() < .35 + .5 * Math.min(1, E);
+  const nS = Math.round(pcUniform(r, 8, 22) * Math.min(2.2, .6 + .6 * E) * q * power * (1.3 - debris)), nD = Math.round(pcUniform(r, 2, 8) * Math.min(2., .5 + .7 * E) * q * power * (.5 + debris));
+  const spk = pcLogNormal(r, 0, .25, .6, 1.8) * (.7 + .5 * E), lifeS = pcUniform(r, .3, .6) * (.8 + .3 * E), lifeD = pcUniform(r, .8, 1.8), fire = pcLogNormal(r, 0, .2, .6, 1.6);
+  const temp = Math.min(1, pcUniform(r, .15, .85) + .25 * Math.min(1, E));   /* 1 = white-hot, 0 = deep red / smoke */
+  const mark = () => { DEX.d[(exHead + EXN - 1) % EXN * F + 10] = temp; };
+  for (let i = 0; i < nS; i++) { const a = r() * 6.283, b = r() * 2 - 1, rr = Math.sqrt(1 - b * b), sp = scale * (1.2 + r() * 3.2) * spk; exPut(x, y, z, Math.cos(a) * rr * sp, b * sp, Math.sin(a) * rr * sp, scale * (.035 + r() * .05), lifeS + r() * .4, delay, pal, 0); mark(); }
+  for (let i = 0; i < nD; i++) { const a = r() * 6.283, b = r() * 2 - 1, rr = Math.sqrt(1 - b * b), sp = scale * (.5 + r() * 1.3); exPut(x, y, z, Math.cos(a) * rr * sp, b * sp, Math.sin(a) * rr * sp, scale * (.06 + r() * .07), lifeD + r() * .6, delay, pal, 1); mark(); }
+  if (shock) { exPut(x, y, z, 0, 0, 0, scale * .35 * fire, .45 + r() * .3, delay, pal, 2); mark(); }
+  exPut(x, y, z, 0, 0, 0, scale * (.5 + r() * .3) * fire, .5 + r() * .5 * (1. + E), delay, pal, 3); mark();
 }
 /* clustered: queue staggered sub-explosions (ring of 32) so a dying swarm cascades */
 function exQueue(x, y, z, t, scale, pal, seed) {
@@ -8895,6 +8919,405 @@ function spark(x, y, z, ax, ay, az, life, size, grow, r, g, b, kind) {
   pL[i] = pM[i] = life; pS[i] = size; pGr[i] = grow; pC[i * 3] = r; pC[i * 3 + 1] = g; pC[i * 3 + 2] = b; pK[i] = kind;
 }
 const NBU = 96, bX = new Float64Array(NBU * 3), bV = new Float32Array(NBU * 3), bL = new Float32Array(NBU), bP = new Float32Array(NBU * 6);
+/* v1.95.81: CPU boids for swarms within ~2 km. Local perception only (radius + ~270 deg forward FOV, k~6 nearest sensed neighbours),
+   roles per drone (observe/hold, scout, engage, retreat), awareness ripples via local alerts. Preallocated arrays, grid hash, no per-frame allocations. */
+const BDN = mob ? 200 : 600, BSW = 32, BHASH = 2048, BMASK = BHASH - 1;
+const bdA = new Float32Array(BDN * 3), bdOff = new Float32Array(BDN * 3), bdV = new Float32Array(BDN * 3), bdF = new Float32Array(BDN * 3), bdM = new Float32Array(BDN);
+const bdSw = new Int16Array(BDN), bdK = new Int16Array(BDN), bdO = new Int32Array(BDN), bdLay = new Uint8Array(BDN), bdLive = new Uint8Array(BDN);
+const bdRole = new Uint8Array(BDN), bdAgg = new Float32Array(BDN), bdAw = new Float32Array(BDN), bdPend = new Float32Array(BDN), bdSeed = new Float32Array(BDN), bdEx = new Float32Array(BDN), bdSeenP = new Float32Array(BDN);
+const bdNext = new Int32Array(BDN), bdHead = new Int32Array(BHASH), bdNb = new Int32Array(6), bdNd = new Float32Array(6);
+const swKey = new Float64Array(BSW), swGen = new Int32Array(BSW), swSeen = new Int32Array(BSW), swAx = new Float32Array(BSW * 3), swO1 = new Float32Array(BSW * 3), swO2 = new Float32Array(BSW * 3);
+const swP = new Float32Array(BSW * 3), swMisc = new Float32Array(BSW * 8), swN0 = new Int16Array(BSW), swLay = new Uint8Array(BSW), swAlert = new Float32Array(BSW), swCnt = new Int16Array(BSW), swAge = new Float32Array(BSW), swRog = new Uint8Array(BSW);
+let bdTick = 0, bdMs = 0, bdCount = 0;
+const bdCell = 500;
+const bdHash = (x, y, z) => (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) & BMASK;
+const h1j = (n) => { const x = Math.sin(n * 127.1 + .7) * 43758.5453; return x - Math.floor(x); };
+const h3j = (n, o) => { const x = Math.sin(n * (o === 0 ? 127.1 : o === 1 ? 269.5 : 419.2) + (o === 0 ? 0 : o === 1 ? 1.3 : 2.7)) * 43758.5453; return x - Math.floor(x); };
+/* analytic formation replica (matches the vertex shader) */
+const _B = { h2: 0, h4: 0, h6: 0, m: 0, ax: [0, 0, 0], o1: [0, 0, 0], o2: [0, 0, 0] };
+function swBasisJ(sd) {
+  const B = _B; B.h2 = h1j(sd * 53.3 + 7.); B.h4 = h1j(sd * 17.9 + 3.); B.h6 = h1j(sd * 29.1 + 11.); B.m = Math.floor(h1j(sd * 91.7) * 6.);
+  let x = h3j(sd * 7., 0) - .5, y = h3j(sd * 7., 1) - .5, z = h3j(sd * 7., 2) - .5 + .01, l = Math.hypot(x, y, z) || 1; B.ax = [x / l, y / l, z / l];
+  x = B.ax[1] * .2 - B.ax[2] * 1.; y = B.ax[2] * .3 - B.ax[0] * .2; z = B.ax[0] * 1. - B.ax[1] * .3; l = Math.hypot(x, y, z) || 1; B.o1 = [x / l, y / l, z / l];
+  B.o2 = [B.ax[1] * B.o1[2] - B.ax[2] * B.o1[1], B.ax[2] * B.o1[0] - B.ax[0] * B.o1[2], B.ax[0] * B.o1[1] - B.ax[1] * B.o1[0]];
+  return B;
+}
+const _v = [0, 0, 0];
+function swFmJ(id, R, sd, B, T, tier, out) {
+  const m = B.m, h2 = B.h2, h4 = B.h4, h6 = B.h6, ax = B.ax, o1 = B.o1, o2 = B.o2;
+  const fr = (x) => x - Math.floor(x);
+  let x = 0, y = 0, z = 0;
+  if (m < .5) { const g = id * 2.39996 + sd * 40., u = fr(id * .618034), r = R * Math.sqrt(u); x = o1[0] * Math.cos(g) * r + o2[0] * Math.sin(g) * r + ax[0] * (u - .5) * R * .5; y = o1[1] * Math.cos(g) * r + o2[1] * Math.sin(g) * r + ax[1] * (u - .5) * R * .5; z = o1[2] * Math.cos(g) * r + o2[2] * Math.sin(g) * r + ax[2] * (u - .5) * R * .5; }
+  else if (m < 1.5) { const rg = Math.floor(id % 3), r = R * (.45 + .3 * rg), aa = id * (2.2 + rg * .7) + T * (.12 - rg * .05), cx = Math.cos(aa), sx = Math.sin(aa); for (let j = 0; j < 3; j++) _v[j] = (o1[j] * cx + o2[j] * sx) * r + ax[j] * (rg - 1.) * R * .12; x = _v[0]; y = _v[1]; z = _v[2]; }
+  else if (m < 2.5) { const ix = id % 4 - 1.5, iy = Math.floor(id / 4.) % 4 - 1.5, iz = Math.floor(id / 16.) % 3 - 1.; x = (o1[0] * ix + o2[0] * iy + ax[0] * iz) * R * .42; y = (o1[1] * ix + o2[1] * iy + ax[1] * iz) * R * .42; z = (o1[2] * ix + o2[2] * iy + ax[2] * iz) * R * .42; }
+  else if (m < 3.5) { const tt = T * (.35 + .5 * h6) * (1. + tier) + id * .37, fa = 2. + Math.floor(h2 * 3.), fb = 3. + Math.floor(h4 * 3.); for (let j = 0; j < 3; j++) _v[j] = o1[j] * Math.sin(fa * tt) * R * .9 + o2[j] * Math.sin(fb * tt + 1.3) * R * .7 + ax[j] * Math.sin((fa + fb) * tt * .5) * R * .4; x = _v[0]; y = _v[1]; z = _v[2]; }
+  else if (m < 4.5) { let cx = Math.sin(id * 1.3) + sd * 3., cy = Math.cos(id * 2.1) + sd * 5.; const ca = -1.4 - h2 * .6, cb = 1.6 + h4 * .4, c1 = 1. + h6 * .5, cd = .7 + h2 * .6;
+    for (let j = 0; j < 4; j++) { const nx = Math.sin(ca * cy) - Math.cos(cb * cx); cy = Math.sin(c1 * cx) - Math.cos(cd * cy); cx = nx; }
+    x = (o1[0] * cx * .5 + o2[0] * cy * .5) * R * .8 + ax[0] * Math.sin(id * 2.7) * R * .15; y = (o1[1] * cx * .5 + o2[1] * cy * .5) * R * .8 + ax[1] * Math.sin(id * 2.7) * R * .15; z = (o1[2] * cx * .5 + o2[2] * cy * .5) * R * .8 + ax[2] * Math.sin(id * 2.7) * R * .15; }
+  else { const q = Math.floor(id % 3), w1 = Math.sin(Math.floor(id / 3.) * 1.7 + sd * 5.) * .5, w2 = Math.cos(Math.floor(id / 9.) * 2.3 + sd * 8.) * .5;
+    if (q < .5) { x = (o1[0] * .5 + o2[0] * w1) * R; y = (o1[1] * .5 + o2[1] * w1) * R; z = (o1[2] * .5 + o2[2] * w1) * R; }
+    else if (q < 1.5) { x = (o1[0] * -.3 + o2[0] * .5 + ax[0] * (w2 + .4)) * R * .9; y = (o1[1] * -.3 + o2[1] * .5 + ax[1] * (w2 + .4)) * R * .9; z = (o1[2] * -.3 + o2[2] * .5 + ax[2] * (w2 + .4)) * R * .9; }
+    else { x = (o1[0] * -.3 - o2[0] * .45 + ax[0] * (w2 - .3)) * R * .9; y = (o1[1] * -.3 - o2[1] * .45 + ax[1] * (w2 - .3)) * R * .9; z = (o1[2] * -.3 - o2[2] * .45 + ax[2] * (w2 - .3)) * R * .9; }
+    x += o1[0] * w2 * R * .2; y += o1[1] * w2 * R * .2; z += o1[2] * w2 * R * .2; }
+  const sw = T * (.1 + .25 * h6) * (1. + 1.4 * tier) * (h4 < .5 ? 1. : -1.), cs = Math.cos(sw), sn = Math.sin(sw);
+  const d1 = x * o1[0] + y * o1[1] + z * o1[2], d2 = x * o2[0] + y * o2[1] + z * o2[2], da = x * ax[0] + y * ax[1] + z * ax[2];
+  x = ax[0] * da + o1[0] * (d1 * cs - d2 * sn) + o2[0] * (d1 * sn + d2 * cs); y = ax[1] * da + o1[1] * (d1 * cs - d2 * sn) + o2[1] * (d1 * sn + d2 * cs); z = ax[2] * da + o1[2] * (d1 * cs - d2 * sn) + o2[2] * (d1 * sn + d2 * cs);
+  const fbm = Math.sin(T * .31 + id * 1.7 + sd * 9.) * .5 + Math.sin(T * .73 + id * 3.1 + sd * 4.) * .3 + Math.sin(T * 1.61 + id * 5.3) * .2;
+  const sc = 1. - .35 * tier, l = Math.hypot(x, y, z) || 1, add = fbm * R * (.16 - .08 * tier) / l;
+  out[0] = x * sc + x * add; out[1] = y * sc + y * add; out[2] = z * sc + z * add;
+}
+const _mo = [0, 0, 0];
+function swBaseJ(kk, sz, sd, B, LF, T, tier, out) {
+  const sepR = sz * 6.5, sp = sepR * LF, R = sz * (7. + 9. * B.h4) * LF, Lm = sp * .42, ax = B.ax, o1 = B.o1, o2 = B.o2;
+  swFmJ(kk + B.h2 * 9., R, sd, B, T, tier, _mo);
+  let x = _mo[0] * .12, y = _mo[1] * .12, z = _mo[2] * .12; const l = Math.hypot(x, y, z);
+  const f = Lm * Math.tanh(l / Lm) / (Math.hypot(x + 1e-4, y + 1e-4, z + 1e-4) || 1); x *= f; y *= f; z *= f;
+  const a = Math.floor(kk / 16.) - 1., b = Math.floor(kk / 4.) % 4 - 1.5, c = kk % 4 - 1.5;
+  out[0] = ax[0] * a * sp + o1[0] * b * sp + o2[0] * c * sp + x; out[1] = ax[1] * a * sp + o1[1] * b * sp + o2[1] * c * sp + y; out[2] = ax[2] * a * sp + o1[2] * b * sp + o2[2] * c * sp + z;
+}
+function rotJ(bx, by, bz, ax, ay, az, an, out) { /* Rodrigues rotated minus original */
+  const c = Math.cos(an), s = Math.sin(an), d = ax * bx + ay * by + az * bz;
+  const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
+  out[0] = bx * c + cx * s + ax * d * (1. - c) - bx; out[1] = by * c + cy * s + ay * d * (1. - c) - by; out[2] = bz * c + cz * s + az * d * (1. - c) - bz;
+}
+const _d = [0, 0, 0], _bs = [0, 0, 0];
+/* returns nothing; out = anchor-relative analytic offset of drone kk (base + det + jitter), plus com applied by caller */
+function swOffJ(kk, sz, sd, B, LF, T, tier, beh, gB, gC, gD, near, pd, dirP, out, com) {
+  const sepR = sz * 6.5, sp = sepR * LF, ax = B.ax, o1 = B.o1, o2 = B.o2;
+  swBaseJ(kk, sz, sd, B, LF, T, tier, _bs);
+  let dx = 0, dy = 0, dz = 0; com[0] = com[1] = com[2] = 0;
+  const tx = ax[1] * dirP[2] - ax[2] * dirP[1] + o1[0] * .01, ty = ax[2] * dirP[0] - ax[0] * dirP[2] + o1[1] * .01, tz = ax[0] * dirP[1] - ax[1] * dirP[0] + o1[2] * .01;
+  const tl = Math.hypot(tx, ty, tz) || 1, tgx = tx / tl, tgy = ty / tl, tgz = tz / tl;
+  const bx = dirP[1] * tgz - dirP[2] * tgy, by = dirP[2] * tgx - dirP[0] * tgz, bz = dirP[0] * tgy - dirP[1] * tgx;
+  if (beh < .5) { rotJ(_bs[0], _bs[1], _bs[2], ax[0], ax[1], ax[2], T * .25, _d); dx = _d[0]; dy = _d[1]; dz = _d[2]; }
+  else if (beh < 1.5) { const l = Math.min(pd, sepR * 12.) * (.35 + .45 * near); com[0] = dirP[0] * l; com[1] = dirP[1] * l; com[2] = dirP[2] * l; }
+  else if (beh < 2.5) { const oa = T * (.25 + .3 * gB), rr = sepR * (2.2 + .8 * gC), co = Math.cos(oa), so = Math.sin(oa);
+    com[0] = dirP[0] * pd * .45 + (tgx * co + bx * so) * rr; com[1] = dirP[1] * pd * .45 + (tgy * co + by * so) * rr; com[2] = dirP[2] * pd * .45 + (tgz * co + bz * so) * rr;
+    rotJ(_bs[0], _bs[1], _bs[2], dirP[0], dirP[1], dirP[2], T * (.3 + .2 * gB), _d); dx = _d[0]; dy = _d[1]; dz = _d[2]; }
+  else if (beh < 3.5) { const n2 = gC < .5 ? 2. : 3., sb = gC < .5 ? Math.floor(kk % 4 / 2.) : Math.floor(kk / 16.), sx = gC < .5 ? o2 : ax, f = (sb - (n2 - 1.) * .5) * sp * 2.2;
+    const g = Math.min(pd, sepR * 6.) * (.2 + .5 * near) * (sb >= .5 ? 1. : 0.) * (.5 + .5 * Math.sin(T * .4 + gC * 6.));
+    dx = sx[0] * f + dirP[0] * g; dy = sx[1] * f + dirP[1] * g; dz = sx[2] * f + dirP[2] * g; }
+  else if (beh < 4.5) { const fr = (x) => x - Math.floor(x), cyc = fr(T * (.12 + .1 * tier) + gD), ss = (a, b, x) => { let t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const run = ss(0., .35, cyc) - ss(.5, .9, cyc), l = Math.min(pd, sepR * 14.) * run; com[0] = dirP[0] * l; com[1] = dirP[1] * l; com[2] = dirP[2] * l; }
+  else if (beh < 5.5) { const q = _bs[0] * o1[0] + _bs[1] * o1[1] + _bs[2] * o1[2], u2 = Math.min(1, Math.max(0, q / (sp * 3.5) + .5)), wv = Math.sin(u2 * 6.2832 - T * (1.2 + .8 * gB)), cw = Math.cos(u2 * 6.2832 - T);
+    dx = o1[0] * (u2 - .5) * sp * 5. + o2[0] * wv * sepR * 1.3 + ax[0] * cw * sepR; dy = o1[1] * (u2 - .5) * sp * 5. + o2[1] * wv * sepR * 1.3 + ax[1] * cw * sepR; dz = o1[2] * (u2 - .5) * sp * 5. + o2[2] * wv * sepR * 1.3 + ax[2] * cw * sepR; }
+  else if (beh < 6.5) { const sc = .5 + .5 * Math.sin(T * (.3 + .2 * gC) + gD * 6.); dx = _bs[0] * (.1 + sc); dy = _bs[1] * (.1 + sc); dz = _bs[2] * (.1 + sc); }
+  else if (beh < 7.5) { const dv = Math.pow(.5 + .5 * Math.sin(T * (.35 + .3 * tier) + gD * 6.), 6.), l = Math.min(pd, sepR * 16.) * dv;
+    com[0] = dirP[0] * l - ax[0] * sepR * 3. * (1. - dv); com[1] = dirP[1] * l - ax[1] * sepR * 3. * (1. - dv); com[2] = dirP[2] * l - ax[2] * sepR * 3. * (1. - dv); }
+  else if (beh < 8.5) { rotJ(_bs[0], _bs[1], _bs[2], ax[0], ax[1], ax[2], T * .5, _d); dx = _d[0] - _bs[0] * .15; dy = _d[1] - _bs[1] * .15; dz = _d[2] - _bs[2] * .15;
+    const l = sepR * .6 * Math.sin(T * .9); com[0] = tgx * l; com[1] = tgy * l; com[2] = tgz * l; }
+  const jt = sepR * .03 * (.55 + .45 * tier);
+  out[0] = _bs[0] + dx + Math.sin(T * (.6 + .5 * h1j(kk * 3.1 + sd)) + kk) * jt; out[1] = _bs[1] + dy + Math.sin(T * .7 + kk * 2.3 + sd * 5.) * jt; out[2] = _bs[2] + dz + Math.cos(T * .5 + kk * 1.7) * jt;
+  const ct = .55 + .45 * tier; com[0] *= ct; com[1] *= ct; com[2] *= ct;
+}
+const _tg = [0, 0, 0], _cm = [0, 0, 0], _bd = [0, 0, 0];
+/* target relative to the floating anchor point c (camera-relative): formation offset + behaviour offset + lattice separation + rogue peel */
+const smJ = (a, b, x) => { let t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const swCC = new Float64Array(3), swCM = new Float64Array(3); let swPd = 0, swBeh = 0, swNear = 0, swGB = 0, swGC = 0, swGD = 0, swB = null;
+/* swarm-level part of the analytic target: anchor drift, behaviour choice, direction to player */
+function swPrepJ(sz, sd, T, tier, anchorX, anchorY, anchorZ) {
+  const B = swBasisJ(sd), C6 = 600; swB = B;
+  const dxs = Math.sin(T * .02 + sd * 9.) * C6 * .25, dys = Math.sin(T * .017 + sd * 5.) * C6 * .25, dzs = Math.cos(T * .019 + sd * 7.) * C6 * .25;
+  const ccx = anchorX + dxs, ccy = anchorY + dys, ccz = anchorZ + dzs, pd = Math.hypot(ccx, ccy, ccz);
+  { const dl_ = Math.hypot(ccx + 1e-3, ccy + 1e-3, ccz + 1e-3) || 1; _dirP[0] = (-ccx + 1e-3) / dl_; _dirP[1] = (-ccy + 1e-3) / dl_; _dirP[2] = (-ccz + 1e-3) / dl_; }
+  const dirP = _dirP;
+  const gA = h1j(sd * 61.3 + 2.), gB = h1j(sd * 83.9 + 5.), gC = h1j(sd * 47.1 + 9.), gD = h1j(sd * 13.7 + 4.);
+  const b1 = Math.floor(gA * 10.), b2 = Math.floor(gB * 10.), per = 6. + 8. * gC, ph = T * (1. + .5 * tier) / per + gD * 7., turn = (ph - Math.floor(ph)) >= .5 ? 1 : 0;
+  const near = smJ(2600., 600., pd);
+  const beh = (turn * (gD + .3 * tier + near * .25 >= .35 ? 1 : 0)) > .5 ? b2 : b1;
+  swCC[0] = ccx; swCC[1] = ccy; swCC[2] = ccz; swPd = pd; swBeh = beh; swNear = near; swGB = gB; swGC = gC; swGD = gD;
+}
+/* per-drone analytic target (anchor-relative), using the prepared swarm-level values */
+function swDroneJ(kk, sz, sd, LF, T, tier, rogue, anchorX, anchorY, anchorZ, out, cached) {
+  const B = swB, ccx = swCC[0], ccy = swCC[1], ccz = swCC[2], pd = swPd, beh = swBeh, near = swNear, gB = swGB, gC = swGC, gD = swGD, dirP = _dirP;
+  swOffJ(kk, sz, sd, B, LF, T, tier, beh, gB, gC, gD, near, pd, dirP, _tg, _cm);
+  /* lead correction for pursuit (1) and predator dive (7): com uses normalize(toP + uVel*lead) */
+  if ((beh > .5 && beh < 1.5) || (beh > 6.5 && beh < 7.5)) {
+    const lx = -ccx + vx * (.6 + .8 * tier), ly = -ccy + vy * (.6 + .8 * tier), lz = -ccz + vz * (.6 + .8 * tier), ll = Math.hypot(lx + 1e-3, ly + 1e-3, lz + 1e-3) || 1;
+    const f = (beh < 1.5) ? Math.min(pd, sz * 6.5 * 12.) * (.35 + .45 * near) : Math.pow(.5 + .5 * Math.sin(T * (.35 + .3 * tier) + gD * 6.), 6.) * Math.min(pd, sz * 6.5 * 16.);
+    const ct = .55 + .45 * tier;
+    _cm[0] = (lx + 1e-3) / ll * f * ct; _cm[1] = (ly + 1e-3) / ll * f * ct; _cm[2] = (lz + 1e-3) / ll * f * ct;
+    if (beh > 6.5) { const dv = Math.pow(.5 + .5 * Math.sin(T * (.35 + .3 * tier) + gD * 6.), 6.); _cm[0] -= B.ax[0] * sz * 6.5 * 3. * (1. - dv) * ct; _cm[1] -= B.ax[1] * sz * 6.5 * 3. * (1. - dv) * ct; _cm[2] -= B.ax[2] * sz * 6.5 * 3. * (1. - dv) * ct; }
+  }
+  /* lattice separation vs 6 face-neighbours */
+  const sepR = sz * 6.5, sp = sepR * LF, jt = sepR * .03 * (.55 + .45 * tier);
+  const mex = _tg[0], mey = _tg[1], mez = _tg[2];
+  const ia = Math.floor(kk / 16.), ib = Math.floor(kk / 4.) % 4, ic = kk % 4;
+  let sx_ = 0, sy_ = 0, sz_ = 0;
+  const saveT0 = _tg[0], saveT1 = _tg[1], saveT2 = _tg[2];
+  for (let q = 0; q < 6; q++) {
+    const na = ia + (q === 0 ? 1 : q === 1 ? -1 : 0), nb = ib + (q === 2 ? 1 : q === 3 ? -1 : 0), nc = ic + (q === 4 ? 1 : q === 5 ? -1 : 0);
+    if (na < 0 || na > 2 || nb < 0 || nb > 3 || nc < 0 || nc > 3) continue;
+    const kn = na * 16. + nb * 4. + nc;
+    if (cached) { const q3_ = kn * 3; _bd[0] = swNB[q3_]; _bd[1] = swNB[q3_ + 1]; _bd[2] = swNB[q3_ + 2]; }
+    else swOffJ(kn, sz, sd, B, LF, T, tier, beh, gB, gC, gD, near, pd, dirP, _bd, _cm2);
+    const nx = _bd[0] - mex, ny = _bd[1] - mey, nz = _bd[2] - mez, dl = Math.hypot(nx, ny, nz);
+    if (dl < sepR) { let ax_, ay_, az_; if (dl > 1e-3) { ax_ = -nx / dl; ay_ = -ny / dl; az_ = -nz / dl; } else { const l2 = Math.hypot(B.o1[0] * Math.cos(kk * 2.4) + B.o2[0] * Math.sin(kk * 2.4) + B.ax[0] * .3, B.o1[1] * Math.cos(kk * 2.4) + B.o2[1] * Math.sin(kk * 2.4) + B.ax[1] * .3, B.o1[2] * Math.cos(kk * 2.4) + B.o2[2] * Math.sin(kk * 2.4) + B.ax[2] * .3) || 1; ax_ = (B.o1[0] * Math.cos(kk * 2.4) + B.o2[0] * Math.sin(kk * 2.4) + B.ax[0] * .3) / l2; ay_ = (B.o1[1] * Math.cos(kk * 2.4) + B.o2[1] * Math.sin(kk * 2.4) + B.ax[1] * .3) / l2; az_ = (B.o1[2] * Math.cos(kk * 2.4) + B.o2[2] * Math.sin(kk * 2.4) + B.ax[2] * .3) / l2; }
+      sx_ += ax_ * (sepR - dl) * .5; sy_ += ay_ * (sepR - dl) * .5; sz_ += az_ * (sepR - dl) * .5; } }
+  const sl = Math.hypot(sx_, sy_, sz_); if (sl > sepR) { sx_ *= sepR / sl; sy_ *= sepR / sl; sz_ *= sepR / sl; }
+  let ox = ccx + saveT0 + _cm[0] + sx_, oy = ccy + saveT1 + _cm[1] + sy_, oz = ccz + saveT2 + _cm[2] + sz_;
+  if (rogue) { const ch = (h1j(sd * 41.9 + 5.) <= tier * .55 ? 1 : 0) * smJ(2600., 500., pd); ox -= ccx * ch * .6; oy -= ccy * ch * .6; oz -= ccz * ch * .6; }
+  out[0] = ox - anchorX; out[1] = oy - anchorY; out[2] = oz - anchorZ;   /* anchor-relative */
+}
+function swTargetJ(kk, sz, sd, LF, T, tier, rogue, anchorX, anchorY, anchorZ, out) { swPrepJ(sz, sd, T, tier, anchorX, anchorY, anchorZ); swDroneJ(kk, sz, sd, LF, T, tier, rogue, anchorX, anchorY, anchorZ, out, 0); }
+/* per-swarm cache of the 48 per-drone offsets (swOffJ) and final analytic targets, built once per swarm per frame */
+const swTC = new Float32Array(BSW * 48 * 3), swNB = new Float32Array(48 * 3);
+function bdBuildTargets() {
+  for (let s = 0; s < BSW; s++) { if (!swGen[s]) continue;
+    const sz = swSize[s], sd = swSd[s], LF = swLF[s], ax = swP[s * 3], ay = swP[s * 3 + 1], az = swP[s * 3 + 2];
+    swPrepJ(sz, sd, tm, exTier, ax, ay, az);
+    for (let kk = 0; kk < 48; kk++) { swOffJ(kk, sz, sd, swB, LF, tm, exTier, swBeh, swGB, swGC, swGD, swNear, swPd, _dirP, _nbc, _cm2); const o = kk * 3; swNB[o] = _nbc[0]; swNB[o + 1] = _nbc[1]; swNB[o + 2] = _nbc[2]; }
+    for (let kk = 0; kk < 48; kk++) { const o = (s * 48 + kk) * 3; swDroneJ(kk, sz, sd, LF, tm, exTier, swRog[s], ax, ay, az, _nbc, 1); swTC[o] = _nbc[0]; swTC[o + 1] = _nbc[1]; swTC[o + 2] = _nbc[2]; }
+  }
+}
+const _cm2 = [0, 0, 0], _dirP = [0, 0, 0], _nbc = [0, 0, 0];
+/* swarm record: key, gen, seen tick, basis, slot, orig j, size, LF, seed, rogue. drone: anchor-relative offset bdOff, vel bdV */
+const swSlot = new Int16Array(BSW * 3), swJ = new Float32Array(BSW * 3), swSize = new Float32Array(BSW), swLF = new Float32Array(BSW), swSd = new Float32Array(BSW), swFree = new Int16Array(BSW), bdPX = new Float32Array(BDN), bdPY = new Float32Array(BDN), bdPZ = new Float32Array(BDN);
+const bdRoleT = new Float32Array(BDN), bdPendT = new Float32Array(BDN), bdPendV = new Float32Array(BDN), bdAlt = new Float32Array(BDN), bdSteer = new Float32Array(3);
+let bdUsed = 0, bdSwUsed = 0;
+const bdDL = [null, null, null];
+const bdKey = (lay, sx, sy, sz, sd) => (lay + 1) * 1e12 + sx * 1e9 + sy * 1e6 + sz * 1e3 + Math.round(sd * 997);
+function bdFindSwarm(key) { for (let s = 0; s < BSW; s++) if (swGen[s] && swKey[s] === key) return s; return -1; }
+/* rebuild the near set: swarms whose anchor is within 2300 units of the camera (hysteresis) get CPU boids, capped by device */
+function bdAssign() {
+  bdTick++;
+  const layers = [LDr, LDs, LDe];
+  /* mark existing swarms unseen */
+  for (let s = 0; s < BSW; s++) swSeen[s] = 0;
+  /* first pass: candidates */
+  for (let li = 0; li < 3; li++) { const L = layers[li], D = L.d, C = L.C, N = L.N, Hh = N / 2, per = L.per;
+    for (let st = 0; st + per <= L.n; st += per) { const o0 = st * F; if (!D[o0 + 3]) continue;
+      const rx = ((D[o0] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o0 + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o0 + 2] - L.mz + Hh) % N + N) % N - Hh;
+      /* original anchor offset: if already flagged, recover from swarm record */
+      let jx = D[o0 + 4], jy = D[o0 + 5], jz = D[o0 + 6];
+      const key = bdKey(li, D[o0], D[o0 + 1], D[o0 + 2], D[o0 + 7]);
+      let s = bdFindSwarm(key);
+      if (s >= 0 && D[o0 + 11] >= 128) { jx = swJ[s * 3]; jy = swJ[s * 3 + 1]; jz = swJ[s * 3 + 2]; }
+      const ax_ = (rx + jx) * C - L.fx, ay_ = (ry + jy) * C - L.fy, az_ = (rz + jz) * C - L.fz, d2 = ax_ * ax_ + ay_ * ay_ + az_ * az_;
+      const lim = s >= 0 ? 2600 : 2200; if (d2 > lim * lim) { if (s >= 0) { /* release later */ } continue; }
+      if (s < 0) { for (let q = 0; q < BSW; q++) if (!swGen[q]) { s = q; break; } if (s < 0) continue;
+        swKey[s] = key; swGen[s] = 1; swAge[s] = 0; swAlert[s] = 0;
+        const B = swBasisJ(D[o0 + 7]); for (let j = 0; j < 3; j++) { swAx[s * 3 + j] = B.ax[j]; swO1[s * 3 + j] = B.o1[j]; swO2[s * 3 + j] = B.o2[j]; }
+      }
+      swSeen[s] = 1; swLay[s] = li; swSlot[s * 3] = D[o0]; swSlot[s * 3 + 1] = D[o0 + 1]; swSlot[s * 3 + 2] = D[o0 + 2];
+      swJ[s * 3] = jx; swJ[s * 3 + 1] = jy; swJ[s * 3 + 2] = jz; swSize[s] = D[o0 + 3]; swLF[s] = Math.max(D[o0 + 9], 1.9); swSd[s] = D[o0 + 7];
+      swP[s * 3] = ax_; swP[s * 3 + 1] = ay_; swP[s * 3 + 2] = az_;
+      const hue = D[o0 + 10]; swRog[s] = hue > 2.02 && hue < 2.08 ? 1 : 0;
+      swCnt[s] = 0; for (let k = 0; k < per; k++) if (D[(st + k) * F + 3]) swCnt[s]++;
+      swMisc[s * 8] = st;
+    } }
+  /* release swarms no longer near: restore their original offsets and clear the boid flag, so the analytic shader path resumes */
+  for (let s = 0; s < BSW; s++) if (swGen[s] && !swSeen[s]) { bdRestoreSwarm(s); swGen[s] = 0; }
+  /* assign drones, nearest swarms first, up to BDN */
+  bdUsed = 0;
+  for (let pass = 0; pass < BSW && bdUsed < BDN; pass++) {
+    let best = -1, bd = 1e18;
+    for (let s = 0; s < BSW; s++) if (swGen[s] && swSeen[s] === 1) { const d = swP[s * 3] ** 2 + swP[s * 3 + 1] ** 2 + swP[s * 3 + 2] ** 2; if (d < bd) { bd = d; best = s; } }
+    if (best < 0) break; swSeen[best] = 2;
+    const s = best, L = layers[swLay[s]], D = L.d, st = swMisc[s * 8];
+    const key = swKey[s];
+    for (let k = 0; k < L.per && bdUsed < BDN; k++) { const o = (st + k) * F; if (!D[o + 3]) continue;
+      const i = bdUsed++, kk = D[o + 11] % 128;
+      const had = D[o + 11] >= 128;
+      /* find previous state for this drone (same swarm, same k) */
+      let prev = -1; if (had) for (let q = 0; q < bdPrevN; q++) if (bdPrevKey[q] === key && bdPrevK[q] === kk) { prev = q; break; }
+      bdSw[i] = s; bdK[i] = kk; bdO[i] = o; bdLay[i] = swLay[s]; bdM[i] = Math.max(D[o + 8], .05);
+      if (prev >= 0) { for (let j = 0; j < 3; j++) { bdOff[i * 3 + j] = bdPrevOff[q3(prev, j)]; bdV[i * 3 + j] = bdPrevV[q3(prev, j)]; }
+        bdRole[i] = bdPrevRole[prev]; bdAw[i] = bdPrevAw[prev]; bdRoleT[i] = bdPrevRT[prev]; bdPendT[i] = bdPrevPT[prev]; bdPendV[i] = bdPrevPV[prev]; }
+      else { swTargetJ(kk, swSize[s], swSd[s], swLF[s], tm, exTier, 0, swP[s * 3], swP[s * 3 + 1], swP[s * 3 + 2], _bd);
+        for (let j = 0; j < 3; j++) { bdOff[i * 3 + j] = _bd[j]; bdV[i * 3 + j] = 0; }
+        const r = pcRng(swSd[s] * 3.7 + kk * .731 + 11.); bdSeed[i] = r();
+        { const agg = h1j(swSd[s] * 71.3 + 3.), fe = Math.min(.4, Math.max(.2, .2 + .2 * (.6 * agg + .4 * exTier))); bdRole[i] = bdSeed[i] < fe ? 2 : bdSeed[i] < fe + .12 ? 1 : 0; } bdAw[i] = 0; bdRoleT[i] = 0; }
+      if (prev < 0) { bdPendT[i] = 1e9; bdPendV[i] = 0; }
+    }
+  }
+}
+const q3 = (i, j) => i * 3 + j;
+let bdPrevN = 0;
+const bdPrevPT = new Float32Array(BDN), bdPrevPV = new Float32Array(BDN), bdPrevKey = new Float64Array(BDN), bdPrevK = new Int16Array(BDN), bdPrevOff = new Float32Array(BDN * 3), bdPrevV = new Float32Array(BDN * 3), bdPrevRole = new Uint8Array(BDN), bdPrevAw = new Float32Array(BDN), bdPrevRT = new Float32Array(BDN);
+
+function bdRestoreSwarm(s) {
+  const layers = [LDr, LDs, LDe];
+  for (let li = 0; li < 3; li++) { const L = layers[li], D = L.d, per = L.per; let hit = 0;
+    for (let st = 0; st + per <= L.n; st += per) { const o0 = st * F; if (!D[o0 + 3] && !(D[o0 + 11] >= 128)) continue;
+      if (bdKey(li, D[o0], D[o0 + 1], D[o0 + 2], D[o0 + 7]) !== swKey[s]) continue; hit = 1;
+      for (let k = 0; k < per; k++) { const o = (st + k) * F; if (D[o + 11] >= 128) { D[o + 4] = swJ[s * 3]; D[o + 5] = swJ[s * 3 + 1]; D[o + 6] = swJ[s * 3 + 2]; D[o + 11] -= 128; } }
+      break; }
+    if (hit) bdDirty[li] = 1; }
+}
+const bdDirty = new Uint8Array(3);
+/* telemetry caches: nearby asteroids and recent explosions (camera-relative), rebuilt per frame, fixed capacity */
+const RKMAX = 96, EXMAX = 24, rkX = new Float32Array(RKMAX), rkY = new Float32Array(RKMAX), rkZ = new Float32Array(RKMAX), rkR = new Float32Array(RKMAX);
+const exX = new Float32Array(EXMAX), exY = new Float32Array(EXMAX), exZ = new Float32Array(EXMAX), exA = new Float32Array(EXMAX), exSz = new Float32Array(EXMAX);
+let rkN = 0, exNc = 0;
+const RK_LISTS = [];
+function bdGatherRocks() {
+  rkN = 0; if (!RK_LISTS.length) { for (const a of [HV, BN, BF, SV]) for (const L of a) RK_LISTS.push(L); }
+  for (let li = 0; li < RK_LISTS.length && rkN < RKMAX; li++) { const L = RK_LISTS[li], D = L.d, C = L.C, N = L.N, Hh = N / 2;
+    for (let n = 0; n < L.n && rkN < RKMAX; n++) { const o = n * F, s = D[o + 3]; if (s < 8) continue;
+      const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
+      const x = (rx + D[o + 4]) * C - L.fx, y = (ry + D[o + 5]) * C - L.fy, z = (rz + D[o + 6]) * C - L.fz;
+      if (x * x + y * y + z * z > 3600 * 3600) continue;
+      rkX[rkN] = x; rkY[rkN] = y; rkZ[rkN] = z; rkR[rkN] = s; rkN++; } }
+}
+function bdGatherExplosions() {
+  exNc = 0; const D = DEX.d;
+  for (let n = 0; n < EXN && exNc < EXMAX; n++) { const o = n * F; if (D[o + 11] < 2.5 || D[o + 11] > 3.5) continue;   /* kind 3 ember: exactly one per burst */
+    const age = tm - D[o + 7]; if (age < 0 || age > 2.5) continue;
+    exX[exNc] = D[o] + exOx - px; exY[exNc] = D[o + 1] + exOy - py; exZ[exNc] = D[o + 2] + exOz - pz; exA[exNc] = 1. - age / 2.5; exSz[exNc] = D[o + 3]; exNc++; }
+}
+const bdScr = new Float32Array(BDN);
+function bdHashBuild() {
+  bdHead.fill(-1);
+  for (let i = 0; i < bdUsed; i++) { const s = bdSw[i];
+    const x = swP[s * 3] + bdOff[i * 3], y = swP[s * 3 + 1] + bdOff[i * 3 + 1], z = swP[s * 3 + 2] + bdOff[i * 3 + 2];
+    bdPX[i] = x; bdPY[i] = y; bdPZ[i] = z;
+    const h = bdHash(Math.floor(x / bdCell), Math.floor(y / bdCell), Math.floor(z / bdCell)); bdNext[i] = bdHead[h]; bdHead[h] = i; }
+}
+const bdNbd = new Float32Array(6); let bdNn = 0;
+/* k~6 nearest neighbours inside the perception radius and the ~270 deg forward FOV (local perception only) */
+function bdNeighbours(i, pr, fx_, fy_, fz_, all) {
+  bdNn = 0; const x = bdPX[i], y = bdPY[i], z = bdPZ[i], pr2 = pr * pr;
+  const cx = Math.floor(x / bdCell), cy = Math.floor(y / bdCell), cz = Math.floor(z / bdCell)
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+    for (let j = bdHead[bdHash(cx + a, cy + b, cz + c)]; j >= 0; j = bdNext[j]) { if (j === i) continue;
+      const dx = bdPX[j] - x, dy = bdPY[j] - y, dz = bdPZ[j] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > pr2 || d2 < 1e-6) continue;
+      const dl = Math.sqrt(d2); if (!all && (dx * fx_ + dy * fy_ + dz * fz_) / dl < -.707) continue;   /* behind the 270 deg FOV */
+      if (bdNn < 6) { let p = bdNn++; while (p > 0 && bdNbd[p - 1] > d2) { bdNbd[p] = bdNbd[p - 1]; bdNb[p] = bdNb[p - 1]; p--; } bdNbd[p] = d2; bdNb[p] = j; }
+      else if (d2 < bdNbd[5]) { let p = 5; while (p > 0 && bdNbd[p - 1] > d2) { bdNbd[p] = bdNbd[p - 1]; bdNb[p] = bdNb[p - 1]; p--; } bdNbd[p] = d2; bdNb[p] = j; } } }
+}
+const bdAcc = new Float32Array(BDN * 3);
+function bdStep(dt) {
+  const tier = exTier;
+  bdBuildTargets();
+  bdHashBuild();
+  /* pass 1: perception, awareness ripple, roles, accelerations */
+  for (let i = 0; i < bdUsed; i++) {
+    const s = bdSw[i], sz = swSize[s], m = bdM[i], sepR = sz * 6.5;
+    const x = bdPX[i], y = bdPY[i], z = bdPZ[i];
+    let vx_ = bdV[i * 3], vy_ = bdV[i * 3 + 1], vz_ = bdV[i * 3 + 2], vl = Math.hypot(vx_, vy_, vz_);
+    let fx_, fy_, fz_; if (vl > 1) { fx_ = vx_ / vl; fy_ = vy_ / vl; fz_ = vz_ / vl; } else { fx_ = swAx[s * 3]; fy_ = swAx[s * 3 + 1]; fz_ = swAx[s * 3 + 2]; }
+    const pr = Math.max(sepR * 5., 260) * (0.85 + .3 * m / (m + 1));
+    bdNeighbours(i, pr, fx_, fy_, fz_);
+    /* pending alerts arrive after a short delay (information ripples) */
+    if (tm >= bdPendT[i]) { if (bdPendV[i] > bdAw[i]) bdAw[i] = bdPendV[i]; bdPendT[i] = 1e9; }
+    /* player telemetry: sensed only if inside perception radius and FOV */
+    const pdl = Math.hypot(x, y, z), inFov = pdl > 1e-3 ? -(x * fx_ + y * fy_ + z * fz_) / pdl >= -.707 : 1;
+    const sees = pdl < pr * 2.2 && inFov;
+    if (sees && bdAw[i] < 1) bdAw[i] = Math.min(1, bdAw[i] + dt * 2.5);
+    if (!sees) bdAw[i] = Math.max(0, bdAw[i] - dt * .08);
+    /* alert sensed neighbours, delayed */
+    if (bdAw[i] > .5) for (let q = 0; q < bdNn; q++) { const j = bdNb[q]; const v = bdAw[i] - .12; if (v > bdAw[j] && (bdPendT[j] > 1e8 || v > bdPendV[j])) { bdPendT[j] = tm + .25 + .35 * h1j(bdSeed[j] * 91. + 1.); bdPendV[j] = v; } }
+    const aw = bdAw[i];
+    /* role transitions: engage fraction is seeded per swarm; engagers tire and rotate out, observers rotate in */
+    bdRoleT[i] += dt;
+    const role = bdRole[i];
+    if (role === 2 && bdRoleT[i] > 7. + 6. * bdSeed[i]) { bdRole[i] = 0; bdRoleT[i] = 0; }
+    else if (role === 2 && aw > .5 && pdl < sepR * 2. && bdSeed[i] > .6) { bdRole[i] = 3; bdRoleT[i] = 0; }
+    else if (role === 3 && bdRoleT[i] > 3. + 2. * bdSeed[i]) { bdRole[i] = 0; bdRoleT[i] = 0; }
+    /* separation (size-scaled), alignment, cohesion from sensed neighbours only */
+    let sepx = 0, sepy = 0, sepz = 0, alx = 0, aly = 0, alz = 0, cox = 0, coy = 0, coz = 0, ns = 0;
+    for (let q = 0; q < bdNn; q++) { const j = bdNb[q];
+      const dx = x - bdPX[j], dy = y - bdPY[j], dz = z - bdPZ[j], dl = Math.hypot(dx, dy, dz) || 1e-3;
+      const same = bdSw[j] === s, want = 3.25 * sz * (m + bdM[j]) * (same ? 1. : .8);
+      if (dl < want) { const w = (want - dl) / want; sepx += dx / dl * w; sepy += dy / dl * w; sepz += dz / dl * w; }
+      if (same) { alx += bdV[j * 3]; aly += bdV[j * 3 + 1]; alz += bdV[j * 3 + 2]; cox += bdPX[j]; coy += bdPY[j]; coz += bdPZ[j]; ns++; }
+      else { /* drones from other swarms: merge if genomes agree, else keep apart */
+        const gsim = 1. - Math.abs(h1j(swSd[s] * 5.3) - h1j(swSd[bdSw[j]] * 5.3));
+        if (gsim > .8) { cox += bdPX[j]; coy += bdPY[j]; coz += bdPZ[j]; ns++; } else { const w2 = Math.max(0, 1. - dl / (want * 1.6)); sepx += dx / dl * w2 * .8; sepy += dy / dl * w2 * .8; sepz += dz / dl * w2 * .8; } } }
+    let ax = sepx * 420, ay = sepy * 420, az = sepz * 420;
+    if (ns) { ax += (alx / ns - vx_) * .6 + (cox / ns - x) * .25; ay += (aly / ns - vy_) * .6 + (coy / ns - y) * .25; az += (alz / ns - vz_) * .6 + (coz / ns - z) * .25; }
+    /* pull to the analytic target (genome behaviour + fractal anchor), modulated by role */
+    { const o_ = (s * 48 + (bdK[i] % 48)) * 3; _bd[0] = swTC[o_]; _bd[1] = swTC[o_ + 1]; _bd[2] = swTC[o_ + 2]; }
+    let tx = _bd[0], ty = _bd[1], tz = _bd[2];
+    const pux = -x / (pdl || 1), puy = -y / (pdl || 1), puz = -z / (pdl || 1);   /* unit vector toward the player (camera at origin) */
+    const standoff = sepR * 9. + 350;
+    if (aw > .05) {
+      if (role === 2) { const w = .6 * aw; tx += (-swP[s * 3] - tx) * w; ty += (-swP[s * 3 + 1] - ty) * w; tz += (-swP[s * 3 + 2] - tz) * w; }   /* -x is the player (camera) in camera-relative coords; tx is anchor-relative -> convert below */   /* engage: go for the player */
+      else if (role === 1) { /* scout: hold at medium range on a flank, watching */
+        const fl = (bdSeed[i] - .5) * 2., rr = standoff * .8, w = .5 * aw, il = 1. / (pdl || 1);
+        tx += (x * il * rr - swP[s * 3] + swO1[s * 3] * fl * sepR * 3. - tx) * w; ty += (y * il * rr - swP[s * 3 + 1] + swO1[s * 3 + 1] * fl * sepR * 3. - ty) * w; tz += (z * il * rr - swP[s * 3 + 2] + swO1[s * 3 + 2] * fl * sepR * 3. - tz) * w; }
+      else if (role === 3) { tx -= pux * sepR * 6.; ty -= puy * sepR * 6.; tz -= puz * sepR * 6.; }   /* retreat */
+      else if (pdl < standoff) { const k3 = (standoff - pdl) / standoff * .7 * aw; tx -= pux * k3 * standoff; ty -= puy * k3 * standoff; tz -= puz * k3 * standoff; }   /* observe/hold: shadow at range */
+    }
+    const kx = tx - bdOff[i * 3], ky = ty - bdOff[i * 3 + 1], kz = tz - bdOff[i * 3 + 2];   /* target is anchor-relative; position is camera-relative */
+    { const kl = Math.hypot(kx, ky, kz), vmaxT = (70. + 60. * tier) / Math.pow(m, .35), dvx = kx / Math.max(kl, 1e-3) * Math.min(kl * 1.2, vmaxT), dvy = ky / Math.max(kl, 1e-3) * Math.min(kl * 1.2, vmaxT), dvz = kz / Math.max(kl, 1e-3) * Math.min(kl * 1.2, vmaxT);
+      ax += (dvx - vx_) * 3.; ay += (dvy - vy_) * 3.; az += (dvz - vz_) * 3.; }   /* damped arrival at the analytic target: no overshoot, no runaway */
+    /* incoming bolts: dodge perpendicular to the bolt path */
+    for (let b = 0; b < NBU; b++) { if (bL[b] <= 0) continue; const o = b * 3;
+      const bx = bX[o] - px - x, by = bX[o + 1] - py - y, bz = bX[o + 2] - pz - z, bvx = bV[o], bvy = bV[o + 1], bvz = bV[o + 2], bvv = bvx * bvx + bvy * bvy + bvz * bvz; if (bvv < 1) continue;
+      const t = -(bx * bvx + by * bvy + bz * bvz) / bvv; if (t < 0 || t > 1.2) continue;
+      const mx = bx + bvx * t, my = by + bvy * t, mz = bz + bvz * t, md = Math.hypot(mx, my, mz), rad = 90 + sz * m * 3.;
+      if (md < rad && md > 1e-3) { const w = (rad - md) / rad * 900; ax += mx / md * w; ay += my / md * w; az += mz / md * w; } }
+    /* explosions: scatter */
+    for (let e = 0; e < exNc; e++) { const dx = x - exX[e], dy = y - exY[e], dz = z - exZ[e], dl = Math.hypot(dx, dy, dz) || 1e-3, rad = 250 + exSz[e] * 4.;
+      if (dl < rad) { const w = (rad - dl) / rad * 700 * exA[e]; ax += dx / dl * w; ay += dy / dl * w; az += dz / dl * w; } }
+    /* asteroids: avoid */
+    for (let r = 0; r < rkN; r++) { const dx = x - rkX[r], dy = y - rkY[r], dz = z - rkZ[r], dl = Math.hypot(dx, dy, dz) || 1e-3, rad = rkR[r] * 1.6 + sz * m * 3. + 30;
+      if (dl < rad) { const w = (rad - dl) / rad * 600; ax += dx / dl * w; ay += dy / dl * w; az += dz / dl * w; } }
+    /* player ship itself: don't fly through it */
+    if (pdl < 60 + sz * m * 3.) { const w = 500; ax -= pux * w; ay -= puy * w; az -= puz * w; }
+    bdAcc[i * 3] = ax; bdAcc[i * 3 + 1] = ay; bdAcc[i * 3 + 2] = az;
+  }
+  /* rotate observers in: if a swarm has fewer engagers than its seeded quota, promote an aware observer */
+  for (let s = 0; s < BSW; s++) { if (!swGen[s]) continue;
+    const agg = h1j(swSd[s] * 71.3 + 3.), fe = Math.min(.4, Math.max(.2, .2 + .2 * (.6 * agg + .4 * tier)));
+    let eng = 0, tot = 0, cand = -1, candS = -1;
+    for (let i = 0; i < bdUsed; i++) if (bdSw[i] === s) { tot++; if (bdRole[i] === 2) eng++; else if (bdRole[i] !== 3 && bdAw[i] > .4 && bdRoleT[i] > 1.5 && bdSeed[i] > candS) { candS = bdSeed[i]; cand = i; } }
+    if (cand >= 0 && eng < Math.max(1, Math.round(fe * tot))) { bdRole[cand] = 2; bdRoleT[cand] = 0; } }
+  /* pass 2: integrate with speed and turn-rate clamps (bigger = slower) */
+  for (let i = 0; i < bdUsed; i++) {
+    const s = bdSw[i], m = bdM[i];
+    let vx_ = bdV[i * 3] + bdAcc[i * 3] * dt, vy_ = bdV[i * 3 + 1] + bdAcc[i * 3 + 1] * dt, vz_ = bdV[i * 3 + 2] + bdAcc[i * 3 + 2] * dt;
+    const vmax = (70. + 60. * tier) / Math.pow(m, .35) * (bdRole[i] === 2 ? 1.5 : 1.), sp = Math.hypot(vx_, vy_, vz_);
+    if (sp > vmax) { vx_ *= vmax / sp; vy_ *= vmax / sp; vz_ *= vmax / sp; }
+    /* turn-rate clamp relative to previous heading */
+    const ox = bdV[i * 3], oy = bdV[i * 3 + 1], oz = bdV[i * 3 + 2], ol = Math.hypot(ox, oy, oz), nl = Math.hypot(vx_, vy_, vz_);
+    if (ol > 2 && nl > 2) { const cs = (ox * vx_ + oy * vy_ + oz * vz_) / (ol * nl), maxA = (2.2 / Math.pow(m, .3)) * dt;
+      if (cs < Math.cos(maxA)) { const t = maxA / Math.max(Math.acos(Math.max(-1, cs)), 1e-3); vx_ = ox / ol * (1. - t) * nl + vx_ * t; vy_ = oy / ol * (1. - t) * nl + vy_ * t; vz_ = oz / ol * (1. - t) * nl + vz_ * t;
+        const l2 = Math.hypot(vx_, vy_, vz_) || 1; vx_ *= nl / l2; vy_ *= nl / l2; vz_ *= nl / l2; } }
+    bdV[i * 3] = vx_; bdV[i * 3 + 1] = vy_; bdV[i * 3 + 2] = vz_;
+    bdOff[i * 3] += vx_ * dt; bdOff[i * 3 + 1] += vy_ * dt; bdOff[i * 3 + 2] += vz_ * dt;
+  }
+  /* positional relaxation vs sensed neighbours: resolves size-scaled overlaps the steering alone leaves */
+    bdHashBuild();
+  for (let i = 0; i < bdUsed; i++) {
+    const s = bdSw[i], sz = swSize[s], m = bdM[i];
+    const x = bdPX[i], y = bdPY[i], z = bdPZ[i];
+    const pr = Math.max(sz * 6.5 * 5. * (m + 1.) * .5, 260);
+    bdNeighbours(i, pr, 0, 1, 0, 1);   /* relaxation ignores the FOV: contacts are felt from any side */
+    let px_ = 0, py_ = 0, pz_ = 0;
+    for (let q = 0; q < bdNn; q++) { const j = bdNb[q]; if (j < i) continue;
+      const dx = x - bdPX[j], dy = y - bdPY[j], dz = z - bdPZ[j], dl = Math.hypot(dx, dy, dz) || 1e-3, want = 3.25 * sz * (m + bdM[j]);
+      if (dl < want) { const push = (want - dl) * .5 / dl; px_ += dx * push; py_ += dy * push; pz_ += dz * push; bdOff[j * 3] -= dx * push; bdOff[j * 3 + 1] -= dy * push; bdOff[j * 3 + 2] -= dz * push; bdPX[j] -= dx * push; bdPY[j] -= dy * push; bdPZ[j] -= dz * push; } }
+    bdOff[i * 3] += px_; bdOff[i * 3 + 1] += py_; bdOff[i * 3 + 2] += pz_; bdPX[i] += px_; bdPY[i] += py_; bdPZ[i] += pz_;
+  }
+  }
+/* upload boid positions into the existing instance buffer: iB = origJ + anchor-relative offset / C, iC.w = k + 128 flags it for the shader */
+function bdUpload() {
+  const layers = [LDr, LDs, LDe];
+  for (let i = 0; i < bdUsed; i++) { const s = bdSw[i], L = layers[bdLay[i]], D = L.d, o = bdO[i], C = L.C;
+    if (o + F > D.length) continue;
+    D[o + 4] = swJ[s * 3] + bdOff[i * 3] / C; D[o + 5] = swJ[s * 3 + 1] + bdOff[i * 3 + 1] / C; D[o + 6] = swJ[s * 3 + 2] + bdOff[i * 3 + 2] / C;
+    if (D[o + 11] < 128) D[o + 11] += 128; bdDirty[bdLay[i]] = 1; }
+  for (let li = 0; li < 3; li++) if (bdDirty[li]) { flush(layers[li]); bdDirty[li] = 0; }
+}
+function bdSnapshot() {
+  bdPrevN = bdUsed;
+  for (let i = 0; i < bdUsed; i++) { bdPrevKey[i] = swKey[bdSw[i]]; bdPrevK[i] = bdK[i]; for (let j = 0; j < 3; j++) { bdPrevOff[i * 3 + j] = bdOff[i * 3 + j]; bdPrevV[i * 3 + j] = bdV[i * 3 + j]; } bdPrevRole[i] = bdRole[i]; bdPrevAw[i] = bdAw[i]; bdPrevRT[i] = bdRoleT[i]; bdPrevPT[i] = bdPendT[i]; bdPrevPV[i] = bdPendV[i]; }
+}
+let bdLastT = -1, bdErr = 0, bdDt = 0; const bdProf = new Float64Array(4); let bdProfT = 0; const bdPT = new Float64Array(2), bdPTa = new Float64Array(3);
+function bdOrigJ(L, sx, sy, sz, sd) { const li = L === LDr ? 0 : L === LDs ? 1 : L === LDe ? 2 : -1; if (li < 0) return -1; return bdFindSwarm(bdKey(li, sx, sy, sz, sd)); }
+function bdUpdate(dt) {
+  if (typeof LDr === 'undefined' || !LDr) return;
+  const t0 = performance.now();
+  if (SYS.atm) {   /* swarms are drawn during the opening too, so boids run there as well */ for (let s = 0; s < BSW; s++) if (swGen[s]) { bdRestoreSwarm(s); swGen[s] = 0; } bdUsed = 0; bdPrevN = 0; bdUpload(); return; }
+  bdDt = dt; bdAssign(); const t1 = performance.now();
+  bdProfT = 0; const _g0 = performance.now(); if (bdUsed) { bdGatherRocks(); } const _g1 = performance.now(); if (bdUsed) { bdGatherExplosions(); bdStep(Math.min(dt, .05)); } bdPTa[2] = bdPTa[2] * .9 + (_g1 - _g0) * .1; const t2 = performance.now(); bdProf[3] = bdProf[3] * .9 + bdProfT * .1; for (let q = 0; q < 2; q++) { bdPTa[q] = bdPTa[q] * .9 + bdPT[q] * .1; bdPT[q] = 0; }
+  bdUpload(); bdSnapshot(); const t3 = performance.now();
+  bdProf[0] = bdProf[0] * .9 + (t1 - t0) * .1; bdProf[1] = bdProf[1] * .9 + (t2 - t1) * .1; bdProf[2] = bdProf[2] * .9 + (t3 - t2) * .1;
+  bdCount = bdUsed; bdMs = bdMs * .9 + (t3 - t0) * .1;
+}
 let fgDry = 0, fgFlash = 0, noFeT = -9;   /* v1.95.79: dry-fire accumulator, barrel flash, NO FERRITE flash timer */
 let fgSpin = 0, fgShots = 0, fgUsed = (() => { try { return localStorage.ieFgUsed ? 1 : 0; } catch (e) { return 0; } })();   /* v1.95.77: ferrite gatling spin, ammo count, first-use flag (new key ieFgUsed) */
 let muzzle = 0, bCur = 0, nLive = 0, gunSpin = 0, fireAcc = 0, shotN = 0, broken = 0;
@@ -9063,10 +9486,12 @@ function simulate(dt, fly) {
   const gd = gateDist(), gp = .8 + .2 * Math.sin(tm * 2.3);
   DGt.n = 0;
   if (!SYS.atm && veil < .45) {
-    put(DGt, -px, -py, -pz, GATE, 0, 0, 0, .37, 0, 0, 0, 0);
+    const GP = pcGate(segN);   /* v1.95.81: seeded gate variety: heavy-tailed size, ring count, palette, spin */
+    put(DGt, -px, -py, -pz, GATE * GP.size, 0, 0, 0, .37, GP.hue, GP.spin, GP.sat, 0);
+    for (let q = 1; q < GP.rings; q++) put(DGt, -px, -py, -pz, GATE * GP.size * (1. + q * GP.gap), 0, 0, 0, .37 + q * .13, GP.hue + q * .07, -GP.spin * (.6 + .3 * q), GP.sat, 0);
     const gk = (i) => (pal[6 + i] * .5 + [.2, .5, 1][i] * .5) * gp;
-    put(DPa, -px, -py, -pz, GATE * .9, 0, 0, 0, .21, .045 * gk(0), .045 * gk(1), .045 * gk(2), 1); put(DPa, -px, -py, -pz, GATE * .7, 0, 0, 0, .64, .03 * gk(0), .03 * gk(1), .03 * gk(2), 1);
-    put(DPa, -px, -py, -pz, GATE * .22, 0, 0, 0, .5, .08 * gk(0), .08 * gk(1), .08 * gk(2), 0);
+    put(DPa, -px, -py, -pz, GATE * GP.size * .9, 0, 0, 0, .21, .045 * gk(0), .045 * gk(1), .045 * gk(2), 1); put(DPa, -px, -py, -pz, GATE * GP.size * .7, 0, 0, 0, .64, .03 * gk(0), .03 * gk(1), .03 * gk(2), 1);
+    put(DPa, -px, -py, -pz, GATE * GP.size * .22, 0, 0, 0, .5, .08 * gk(0), .08 * gk(1), .08 * gk(2), 0);
     if (fly && gd < GATE * .6 && !gateIn && !jumpTo) { gateIn = 1; gatePanel(); } else if (gd > GATE * 2) gateIn = 0;
   } else if (gd > GATE * 2) gateIn = 0;
   // the signal beacon: a small steady light and a thin beam until it has been found
@@ -9587,6 +10012,7 @@ function frame(now, xf) {
   energy += (Math.min(1, speed / 420) * .8 + combat * .3 - energy) * Math.min(1, dt * 2);
 
   for (let i = 0; i < LAYERS.length; i++) upd(LAYERS[i]);
+  try { bdUpdate(dt); } catch (e) { if (!bdErr) { bdErr = 1; console.error('boids', e); } }   /* v1.95.81: CPU boids for near swarms, after layer regen, before draw */
 
   // views
   const fov = Math.tan((64 + 6 * Math.abs(thr) * (1 - bst) + 30 * bst * bst + 22 * hlFx + 6 * bRamp + 34 * jk) * Math.PI / 360);
@@ -9662,6 +10088,17 @@ window.ES = { warpLook: (a, b) => { dbgJ = a; dbgT = b; }, zero: (i) => { const 
   fleet: (d = 60) => seek(LF, cellHas(20, SYS.a.fl * .6), d), frig: (d = 1) => seek(LFr, cellHas(21, SYS.a.fr * .7), d), siph: (d = 40) => seek(LDs, cellHas(24, SYS.a.dr * .13 + .008), d), spark: (d = 40) => seek(LDe, cellHas(25, SYS.a.dr * .13 + .008), d), inv: (m) => invShow(m), closeStar: (sc, giant, rad) => { bigStarsSet(); csU = [rad || .2, sc, 1.3, giant ? 1 : 0]; csC = giant ? [1, .34, .1] : CSC[sc]; yaw = Math.atan2(SUN[0], -SUN[2]); pitch = Math.asin(SUN[1]); snap = 1; }, bigLook: (i, ty) => { bigStarsSet(); if (ty != null) bsS[i * 4 + 3] = ty; const x = bsS[i * 4], y = bsS[i * 4 + 1], z = bsS[i * 4 + 2]; yaw = Math.atan2(x, -z); pitch = Math.asin(y); snap = 1; return [bsS[i * 4 + 3], bsC[i * 4 + 3]]; }, musMeter: () => { if (!SC.an) { SC.an = AC.createAnalyser(); SC.an.fftSize = 2048; SC.lim.connect(SC.an); } if (!SC.mi) { const b = new Float32Array(2048); SC.mm = { pk: 0, ss: 0, n: 0 }; SC.mi = setInterval(() => { SC.an.getFloatTimeDomainData(b); for (const x of b) { SC.mm.pk = Math.max(SC.mm.pk, Math.abs(x)); SC.mm.ss += x * x; SC.mm.n++; } }, 20); } const r = { pk: +SC.mm.pk.toFixed(3), rms: +Math.sqrt(SC.mm.ss / Math.max(1, SC.mm.n)).toFixed(3), sec: SC.sec }; SC.mm = { pk: 0, ss: 0, n: 0 }; return r; }, musSec: (s) => { SC.sec = s; SC.secBar = 0; SC.secLen = SECS[s].len; }, jumpTest: (l) => startJump({ sec: SYS.sec, loc: l == null ? (SYS.loc + 1) % SYS.locs.length : l }), mus: () => { if (!SC.an && SC.lim) { SC.an = AC.createAnalyser(); SC.an.fftSize = 2048; SC.lim.connect(SC.an); } const T = SC.trk, b = new Float32Array(2048); let pk = 0, rms = 0; if (SC.an) { SC.an.getFloatTimeDomainData(b); for (const x of b) { pk = Math.max(pk, Math.abs(x)); rms += x * x; } rms = Math.sqrt(rms / 2048); } return { sec: SC.sec, bar: SC.bar, secBar: SC.secBar, e: +energy.toFixed(2), bpm: T && T.bpm, mode: T && T.mode, style: T && T.style, root: T && T.root, pk: +pk.toFixed(3), rms: +rms.toFixed(3), ac: AC && AC.state }; }, vel: (s) => { vx = sFx * s; vy = sFy * s; vz = sFz * s; bst = 1; }, bloomNow: () => { bloomT = 0; }, life: (cmd) => { if (cmd === 'call') { cmT = 0; } if (cmd === 'near' && CM) { const rx = sFy * sUz - sFz * sUy, rz = sFx * sUy - sFy * sUx; CM.a.x = px + rx * 75 + sFx * 150; CM.a.y = py + 12 + sFy * 150; CM.a.z = pz + rz * 75 + sFz * 150; CM.a.fx = sFx; CM.a.fy = sFy; CM.a.fz = sFz; } if (cmd === 'talk' && CM && CM.ph !== 'offer') CM.t = 99; if (cmd === 'esc' && CM) { for (let i = 0; i < 60 && CM.off.ty !== 'escort'; i++) CM.off = mkOffer(CM.ch); } if (cmd === 'accept') cmAccept(); if (CM && /^arc:/.test(cmd)) { const [, id, st] = cmd.split(':'); CM.ch.arc = { id, step: +st }; if (id === 'rival') CM.ch.raider = 1; CM.off = mkOffer(CM.ch); } if (CM && /^ty:/.test(cmd)) { const w = cmd.slice(3); for (let i = 0; i < 200 && !(CM.off.ty === w && (w !== 'job' || /scan|bounty|crate/i.test(CM.off.text))); i++) CM.off = mkOffer(CM.ch); } if (cmd === 'hurt') for (const a of NPCS) if (a.role === 5 && !a.dead) a.hp = a.hpM * .2; if (cmd === 'raid') cmAmbush(2, 'player'); if (cmd === 'amb' && ESC) { ESC.amb = 0; } return JSON.stringify({ cm: CM && { ph: CM.ph, ty: CM.off.ty, who: CM.ch.n, ship: CM.ch.sh, d: Math.round(Math.hypot(CM.a.x - px, CM.a.y - py, CM.a.z - pz)) }, esc: ESC && { n: ESC.ships.filter((s) => !s.dead).length, wave: ESC.wave, raiders: ESC.raiders.filter((r) => !r.dead).length, wait: ESC.wait }, off: CM && CM.off.text, npc: NPCS.filter((a) => a.role === 5 && !a.dead).map((a) => a.name + (a.fled ? '(fled)' : '') + (a.rival ? '(rival)' : '')).join(','), ally: NPCS.filter((a) => a.ally).length, cast: Object.keys(ST.cast || {}).length, comm: commS }); }, o2: (h) => { if (h != null) { o2Hyp = h; o2Out = 30; ST.o2 = 0; } return [ST.o2, o2Hyp, o2Out, flying()]; }, pip: (tab) => { if (tab != null) { PIP.tab = tab; if (!PIP.big) pipOpen(); } return [flying(), jpOpen, invOpen, PIP.big]; }, bh: (h) => { bHold = h; return [bRamp, bOd]; }, sys: () => ({ bl: BLOOMS.length, grv: grooveAt(bar), arp: ARPS.indexOf(arpAt(bar)), chord: chordAt(bar), ac: AC && AC.state, spd: Math.round(Math.hypot(vx, vy, vz)), thr: raThr && { t: raThr.t | 0, m: raThr.m | 0, R: raThr.R | 0 }, hull: ST.hull, fuel: ST.fuel, wen: ST.wen, spice: ST.spice, cargo: ST.cargo.slice(), warn: sysWarn, sw: swOn, slow, btT }), setSys: (o) => { if (o.cargo) { o.cargo.forEach((v, i) => cargo[i] = v); delete o.cargo; } Object.assign(ST, o); }, drone: (d = 40) => seek(LDr, cellHas(22, SYS.a.dr * .16 + .008), d),
   whale: (d = 900) => seek(LWh, cellHas(17, .55), d), serpent: (d = 250) => seek(LSp, cellHas(18, .4), d), colossus: (d = 900) => seek(LQ, cellHas(16, .4), d), ray: (d = 300) => seek(LY, cellHas(7, .65), d),
   info: () => ({ cue: cueName, up: [sUx, sUy, sUz].map((v) => +v.toFixed(2)), fw: [sFx, sFy, sFz].map((v) => +v.toFixed(2)), fps, W, H, S, pos: [px, py, pz], reg: REG, sys: SYS.name, broken, cargo, live: nLive, dyn: DC[0].n + DC[1].n + DGm.n, n: LAYERS.map((l) => l.n) }),
+  boids: () => { const roles = [0, 0, 0, 0]; let aw = 0, aware = 0; for (let i = 0; i < bdUsed; i++) { roles[bdRole[i]]++; aw += bdAw[i]; if (bdAw[i] > .5) aware++; } let sw = 0; for (let s = 0; s < BSW; s++) if (swGen[s]) sw++;
+  proc: () => {   /* v1.95.81 test hook: size histogram over many seeds + gate / enemy / explosion seed samples */
+    const bins = [0, 0, 0, 0, 0], lab = ['<0.8x', '0.8-2.5x', '2.5-6x', '6-12x (huge)', 'n']; let tot = 0;
+    for (let sd = 1; sd <= 200; sd++) { const r = pcRng(sd * 7.31 + .286); for (let k = 0; k < 48; k++) { const m = pcDroneSize(r); tot++; bins[m < .8 ? 0 : m < 2.5 ? 1 : m < 6 ? 2 : 3]++; } }
+    const hist = {}; lab.slice(0, 4).forEach((l, i) => hist[l] = +(bins[i] / tot * 100).toFixed(1) + '%');
+    const gates = []; for (let g = 1; g <= 5; g++) { const G = pcGate(g); gates.push({ gate: g, size: +G.size.toFixed(2), rings: G.rings, palette: G.mode, hue: +G.hue.toFixed(2), spin: +G.spin.toFixed(3) }); }
+    const enemies = []; for (let sd = 1; sd <= 5; sd++) { const s = sd * .1731 + .05, bv = Math.floor(h1j(s * 71.3 + 1.7) * 3), sc = 2 + Math.floor(h1j(s * 33.1 + 4.2) * 5), sym = h1j(s * 57.7 + 8.1) >= .5 ? 'mirror' : 'asym'; enemies.push({ seed: +s.toFixed(3), body: ['spiked', 'lobed', 'bladed'][bv], spikes: sc, symmetry: sym }); }
+    const ex = []; for (let sd = 1; sd <= 4; sd++) { const r = pcRng(sd * .7319 + .37), scale = [6, 20, 60, 140][sd - 1], E = Math.pow(Math.max(scale, 1) / 20., .6);
+      ex.push({ scale, sparks: Math.round(pcUniform(r, 8, 22) * Math.min(2.2, .6 + .6 * E)), debrisRatio: +pcUniform(r, .15, .6).toFixed(2), temp: +Math.min(1, pcUniform(r, .15, .85) + .25 * Math.min(1, E)).toFixed(2) }); }
+    return { sizeHist: hist, n: tot, gates, enemies, explosions: ex }; },
+    return { boids: bdUsed, swarms: sw, ms: +bdMs.toFixed(3), roles: { observe: roles[0], scout: roles[1], engage: roles[2], retreat: roles[3] }, aware, avgAw: +(aw / Math.max(1, bdUsed)).toFixed(2), segN, rocks: rkN, explosions: exNc, inst: [LDr, LDs, LDe].map((L) => { let n = 0; for (let i = 0; i < L.n; i++) if (L.d[i * 12 + 3]) n++; return n; }), spd: (() => { let sp = 0, nan = 0, mx = 0; for (let i = 0; i < bdUsed; i++) { const v = Math.hypot(bdV[i * 3], bdV[i * 3 + 1], bdV[i * 3 + 2]), d = Math.hypot(bdOff[i * 3], bdOff[i * 3 + 1], bdOff[i * 3 + 2]); if (!isFinite(v) || !isFinite(d)) nan++; sp += v; if (d > mx) mx = d; } return { avg: +(sp / Math.max(1, bdUsed)).toFixed(1), maxOff: +mx.toFixed(0), nan }; })(), tg: (() => { const r = []; for (let i = 0; i < bdUsed && r.length < 6; i += 97) { const s = bdSw[i]; swTargetJ(bdK[i], swSize[s], swSd[s], swLF[s], tm, exTier, swRog[s], swP[s * 3], swP[s * 3 + 1], swP[s * 3 + 2], _bd); r.push([+Math.hypot(_bd[0], _bd[1], _bd[2]).toFixed(0), +Math.hypot(bdOff[i * 3], bdOff[i * 3 + 1], bdOff[i * 3 + 2]).toFixed(0), +swSize[s].toFixed(1), +Math.hypot(swP[s * 3], swP[s * 3 + 1], swP[s * 3 + 2]).toFixed(0)]); } return r; })(), gap: (() => { const g = []; for (let i = 0; i < bdUsed; i++) { const s = bdSw[i]; swTargetJ(bdK[i], swSize[s], swSd[s], swLF[s], tm, exTier, swRog[s], swP[s * 3], swP[s * 3 + 1], swP[s * 3 + 2], _bd); g.push(Math.hypot(_bd[0] - bdOff[i * 3], _bd[1] - bdOff[i * 3 + 1], _bd[2] - bdOff[i * 3 + 2]) / Math.max(1, swSize[s])); } g.sort((a, b) => a - b); return g.length ? [g[g.length >> 1], g[g.length - 1]].map((v) => +v.toFixed(1)) : []; })(), dt: +bdDt.toFixed(3), sub: Array.from(bdPTa).map((v) => +v.toFixed(2)), prof: Array.from(bdProf).map((v) => +v.toFixed(2)) }; },   /* v1.95.81 test hook */
 };
 if (typeof v122Hooks === 'function') v122Hooks();
 if (typeof v123Hooks === 'function') v123Hooks();
