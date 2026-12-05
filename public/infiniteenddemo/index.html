@@ -1277,7 +1277,8 @@ void main(){
   vec3 fm=swFm(id,m,R,sd,h2,h4,h6,ax,o1,o2);
   vec3 cc=c+vec3(sin(TIME*.02+sd*9.),sin(TIME*.017+sd*5.),cos(TIME*.019+sd*7.))*uCN.x*.25;
   P0=cc+fm;
-  float sepR=sz*6.5,sp=sepR*1.9;R=sz*(7.+9.*h4)*1.9;                                   /* v1.95.80: min separation 6.5 sz (~2.5x drone diameter); lattice slots 1.8x that */
+  float dsz=max(iC.x,.05),boid=step(127.5,k);k=mod(k,128.);   /* v1.95.81: per-drone size multiplier (iC.x); k>=128 flags a CPU-boid drone whose offset is in iB */
+  float sepR=sz*6.5,sp=sepR*max(iC.y,1.9);R=sz*(7.+9.*h4)*max(iC.y,1.9);   /* v1.95.81: lattice scale grows with the swarm's size spread */                                   /* v1.95.80: min separation 6.5 sz (~2.5x drone diameter); lattice slots 1.8x that */
   { /* v1.95.80: per-swarm behaviour genome on a lattice-anchored formation (shape-preserving offsets keep drones apart) */
    fm=swBase(k,m,R,sd,h2,h4,h6,ax,o1,o2,sp);
    P0=cc+fm;
@@ -1306,12 +1307,14 @@ void main(){
    float sl=length(sep);if(sl>sepR)sep*=sepR/sl;P0+=sep;
    fm=P0-cc;
   }
-  float ch=step(h1(sd*41.9+5.),uSwT*.55)*step(2.02,iC.z)*step(iC.z,2.08)*smoothstep(2600.,500.,length(cc));P0-=cc*ch*.6;fm=P0-cc;   /* rogue swarms peel off toward the ship (rigid) */
+  if(boid>.5){P0=c;fm=ax;}   /* v1.95.81: iB carries the boid position (camera-relative, cell units); anchor unknown here, orient on the swarm axis */   /* v1.95.81: CPU boids own this drone's position */
+  float ch=step(h1(sd*41.9+5.),uSwT*.55)*step(2.02,iC.z)*step(iC.z,2.08)*(1.-boid)*smoothstep(2600.,500.,length(cc));P0-=cc*ch*.6;fm=P0-cc;   /* rogue swarms peel off toward the ship (rigid) */
   vec3 hd=normalize(fm+ax*.01),hv=cross(ax,hd);Z=-normalize(hv+hd*.15*fbm);X=normalize(cross(ax,Z));Y=cross(Z,X);
  }
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
+ if(uShip==2)fd=1.-smoothstep(.42*uCN.z,.9*uCN.z,length(c));   /* v1.95.81: swarms fade in by swarm-centre distance well inside the layer edge, so they fly in instead of popping */
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
- vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6:1.)*fd;
+ vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6*max(iC.x,.05):1.)*fd;
  vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=vec4(0);
  gl_Position=uVP*vec4(p,1);}`;
 
