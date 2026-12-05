@@ -1278,7 +1278,7 @@ void main(){
   vec3 fm=swFm(id,m,R,sd,h2,h4,h6,ax,o1,o2);
   vec3 cc=c+vec3(sin(TIME*.02+sd*9.),sin(TIME*.017+sd*5.),cos(TIME*.019+sd*7.))*uCN.x*.25;
   P0=cc+fm;
-  float sepR=sz*6.5,sp=sepR*1.8;R=sz*(7.+9.*h4)*1.8;                                   /* v1.95.80: min separation 6.5 sz (~2.5x drone diameter); lattice slots 1.8x that */
+  float sepR=sz*6.5,sp=sepR*1.9;R=sz*(7.+9.*h4)*1.9;                                   /* v1.95.80: min separation 6.5 sz (~2.5x drone diameter); lattice slots 1.8x that */
   { /* v1.95.80: per-swarm behaviour genome on a lattice-anchored formation (shape-preserving offsets keep drones apart) */
    fm=swBase(k,m,R,sd,h2,h4,h6,ax,o1,o2,sp);
    P0=cc+fm;
