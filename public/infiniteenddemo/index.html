@@ -1163,7 +1163,6 @@ void main(){
   else if(mid>.5)alb=mix(alb,(.5+.5*cos(6.283*(vI.y+vec3(0,.33,.67))))*.3,.8);
   else if(big>.5&&ap.y<.6){vec2 wg=q/(ps*.22),wi=floor(wg),wf=fract(wg);
    em=mix(vec3(1.,.8,.5),vec3(.6,.8,1.),step(.6,hh(wi+3.)))*step(.88,hh(wi*vec2(1.,.37)))*step(.45,hh(vec2(wi.y,7.)))*step(.25,wf.x)*step(wf.x,.75)*step(.3,wf.y)*step(wf.y,.7)*2.2;}
-  if(vI.y>2.02&&vI.y<2.08){float pz=.55+.45*sin(TIME*7.+vI.x*13.);alb*=vec3(1.3,.35,.3);em+=vec3(1.,.07,.03)*(.25+.55*pz)*(mid>4.5&&mid<5.5?3.:1.);}   /* v1.95.73: a rogue swarm glows blood red */
   if(big>.5&&mid<12.5){
    float dq=length(vP),det=1.-smoothstep(900.,4200.,dq);
    vec3 wp=q3;
@@ -2755,6 +2754,17 @@ function genDebris(L, wx, wy, wz, sx, sy, sz) {
 function genRing(L, wx, wy, wz, sx, sy, sz) { if (SYS.atm) return; cellRnd(wx, wy, wz, 12); if (hx(1) < SYS.a.st * .6) put(RV[gh >>> 4 & 3], sx, sy, sz, 320 + 520 * hx(5), gj0, gj1, gj2, gsd, 0, 0, 0, 0); }
 function genMega(L, wx, wy, wz, sx, sy, sz) { if (SYS.atm) return; cellRnd(wx, wy, wz, 15); if (hx(1) < SYS.a.mega * .6) put(MV[gh >>> 4 & 1], sx, sy, sz, 7000 + 11000 * hx(5), gj0, gj1, gj2, gsd, 0, 0, 0, 0); }
 function swarmAt(C, wx, wy, wz) { cellRnd(wx, wy, wz, 5); return fL((wx + gj0) * C, (wy + gj1) * C, (wz + gj2) * C) + (hx(1) - .5) * .4 > .8 - .3 * SYS.a.life[0] && SYS.a.life[0] > 0; }
+/* v1.95.81: tiny shared procedural layer: seeded PRNG, distribution helpers, HSL palette generator */
+const pcRng = (seed) => { let s = (Math.floor(Math.abs(seed) * 4294967296) ^ 0x9e3779b9) >>> 0 || 7; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const pcUniform = (r, a, b) => a + (b - a) * r();
+const pcGauss = (r) => Math.sqrt(-2 * Math.log(Math.max(r(), 1e-9))) * Math.cos(6.2831853 * r());
+const pcLogNormal = (r, mu, sigma, lo = 0, hi = 1e9) => Math.min(hi, Math.max(lo, Math.exp(mu + sigma * pcGauss(r))));
+const pcPareto = (r, xm, alpha, hi = 1e9) => Math.min(hi, xm / Math.pow(Math.max(r(), 1e-9), 1 / alpha));
+const pcPick = (r, items, w) => { let t = 0; for (const x of w) t += x; let u = r() * t; for (let i = 0; i < items.length; i++) { u -= w[i]; if (u <= 0) return items[i]; } return items[items.length - 1]; };
+const pcHsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
+const pcPalette = (r, base = r()) => { const mode = pcPick(r, ['analog', 'triad', 'complement'], [3, 2, 2]), off = mode === 'analog' ? [0, .07, -.07] : mode === 'triad' ? [0, .333, .667] : [0, .5, .08];
+  const sat = pcUniform(r, .45, .8), lig = pcUniform(r, .45, .62); return { mode, base, cols: off.map((o, i) => pcHsl(base + o, sat * (i ? .9 : 1), lig)) }; };
+const pcDroneSize = (r) => pcLogNormal(r, 0, .8, .4, 12);   /* heavy-tailed: ~40% < 0.8x, ~48% 0.8-2.5x, ~11% 2.5-6x, ~1.3% huge (>= 6x) */
 const pack = (L, s, hue, hv, w) => { rs = gh; for (let k = 0; k < L.per; k++) put(L, gsx, gsy, gsz, s, gj0, gj1, gj2, gsd, rnd(), rnd(), hue + (rnd() - .5) * hv, w < 0 ? k : w); };
 let gsx = 0, gsy = 0, gsz = 0;
 function genJelly(L, wx, wy, wz, sx, sy, sz) { if (SYS.atm) { const y = (wy + .5) * L.C; if (y < 2200 || y > 7600) return; } if (swarmAt(L.C, wx, wy, wz)) { gsx = sx; gsy = sy; gsz = sz; pack(L, 1.8 + 3 * hx(5), hx(3), .18, -1); } }
@@ -7823,7 +7833,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.80';
+const BUILD = 'v1.95.81';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
