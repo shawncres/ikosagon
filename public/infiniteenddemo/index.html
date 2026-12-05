@@ -2798,7 +2798,7 @@ const pcPick = (r, items, w) => { let t = 0; for (const x of w) t += x; let u = 
 const pcHsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
 const pcPalette = (r, base = r()) => { const mode = pcPick(r, ['analog', 'triad', 'complement'], [3, 2, 2]), off = mode === 'analog' ? [0, .07, -.07] : mode === 'triad' ? [0, .333, .667] : [0, .5, .08];
   const sat = pcUniform(r, .45, .8), lig = pcUniform(r, .45, .62); return { mode, base, cols: off.map((o, i) => pcHsl(base + o, sat * (i ? .9 : 1), lig)) }; };
-const pcDroneSize = (r) => { const u = r(); if (u < .0025) return pcLogNormal(r, 2.08, .28, 6, 12); if (u < .0275) return pcLogNormal(r, 1.28, .28, 2.5, 6); return pcLogNormal(r, 0, .42, .4, 2.5); };   /* v1.95.84: small majority like pre-v1.95.81, hefty 0.8-2.5x, 2.5-6x ~2.5%, 6-12x ~0.25% */
+const pcDroneSize = (r) => { const u = r(); if (u < .0025) return pcLogNormal(r, 2.08, .28, 6, 12); if (u < .027) return pcLogNormal(r, 1.28, .28, 2.5, 6); return pcLogNormal(r, 0, .42, .4, 2.49); };   /* v1.95.84: small majority like pre-v1.95.81, hefty 0.8-2.5x, 2.5-6x ~2.5%, 6-12x ~0.25% */
 /* v1.95.82: warp-gate genome, deterministic per segment (gate id) */
 const pcGateCache = new Map();
 function pcGate(id) { let g = pcGateCache.get(id); if (g) return g;
