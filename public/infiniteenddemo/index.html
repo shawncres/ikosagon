@@ -2776,9 +2776,21 @@ function genSerpent(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 18); if (hx
 const home = (wx, wy, wz, on, j) => { if (wx | wy | wz || !on) return 0; gj0 = gj1 = gj2 = j; return 1; };   // the cell that holds the gate
 function genFleet(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 20); if (home(wx, wy, wz, SYS.a.fl >= .25, .06) || hx(1) < SYS.a.fl * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(L, 8 + 6 * hx(5), hx(3), 0, -1); } }
 function genFrig(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 21); if (home(wx, wy, wz, SYS.a.fr >= .15, .05) || hx(1) < SYS.a.fr * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(FV[gh >>> 4 & 1], 450 + 900 * hx(5), hx(3), .3, -1); } }
-function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.6 + 1.8 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .67, .02, -1); } }   // menders: silver
-function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (2 + 1.6 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .85, .02, -1); } }      // siphons: yellow, make fuel
-function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.4 + 1.4 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .95, .02, -1); } }     // sparks: orange-red, charge the guns
+/* v1.95.81: per-drone heavy-tailed size (iC.x) + swarm lattice scale (iC.y) so size-scaled separation still holds; same instanced draw, same count */
+function pcSizeSwarm(L) {
+  const D = L.d, n = L.per, st = L.n - n; if (st < 0) return;
+  const seed = D[st * F + 7], r = pcRng(seed * 7.31 + L.salt * .013), ms = new Float32Array(n);
+  for (let k = 0; k < n; k++) ms[k] = pcDroneSize(r);
+  let need = 1.9;
+  for (let k = 0; k < n; k++) { const a = Math.floor(k / 16), b = Math.floor(k / 4) % 4, c = k % 4;
+    if (c < 3) need = Math.max(need, (ms[k] + ms[k + 1]) / 2 / .92);
+    if (b < 3) need = Math.max(need, (ms[k] + ms[k + 4]) / 2 / .92);
+    if (a < 2) need = Math.max(need, (ms[k] + ms[k + 16]) / 2 / .92); }
+  for (let k = 0; k < n; k++) { const o = (st + k) * F; D[o + 8] = ms[k]; D[o + 9] = need; }
+}
+function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.6 + 1.8 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .67, .02, -1); pcSizeSwarm(L); } }   // menders: silver
+function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (2 + 1.6 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .85, .02, -1); pcSizeSwarm(L); } }      // siphons: yellow, make fuel
+function genSpark(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 25); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.4 + 1.4 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .95, .02, -1); pcSizeSwarm(L); } }     // sparks: orange-red, charge the guns
 function genDark(L, wx, wy, wz, sx, sy, sz) {                // banks of dark dust that dim whatever is behind them
   cellRnd(wx, wy, wz, 23); const C = L.C;
   const a = (fG((wx + .5) * C + 900, (wy + .5) * C, (wz + .5) * C) - .45) * 4; if (a <= 0) return;
