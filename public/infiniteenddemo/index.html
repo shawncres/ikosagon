@@ -9450,10 +9450,10 @@ function slFill() {   /* rebuild the lane instances: camera-relative ribbon segm
   if (sp > 60) { const ux = vx / sp, uy = vy / sp, uz = vz / sp, nS = mob ? 26 : 48, ln = Math.min(900, 40 + sp * .55);
     for (let i = 0; i < nS; i++) { const h1_ = ((i * 0.618034 + SL.seg * .37) % 1), h2_ = ((i * 0.381966 + SL.seg * .71) % 1), h3_ = ((i * 0.7548777) % 1);
       const cyc = ((tm * (.35 + sp / 900) + h3_) % 1), dist = 900 - cyc * 860;   /* mote slides from ahead toward and past the camera */
-      const rad = 25 + h1_ * 160, ang = h2_ * 6.283;
+      const rad = 70 + h1_ * 260, ang = h2_ * 6.283;
       const ox = SL.e1[0] * Math.cos(ang) * rad + SL.e2[0] * Math.sin(ang) * rad + ux * dist, oy = SL.e1[1] * Math.cos(ang) * rad + SL.e2[1] * Math.sin(ang) * rad + uy * dist, oz = SL.e1[2] * Math.cos(ang) * rad + SL.e2[2] * Math.sin(ang) * rad + uz * dist;
-      const a = Math.sin(cyc * Math.PI) * Math.min(1, (sp - 60) / 400) * .5;
-      put(DSl, ox - ux * ln, oy - uy * ln, oz - uz * ln, 1.2 + h1_ * 1.5, ux * ln, uy * ln, uz * ln, h1_, .7 * a, .85 * a, 1. * a, 2); } }
+      const a = Math.sin(cyc * Math.PI) * Math.min(1, (sp - 60) / 400) * .22;
+      put(DSl, ox - ux * ln * .5, oy - uy * ln * .5, oz - uz * ln * .5, .6 + h1_ * .8, ux * ln * .5, uy * ln * .5, uz * ln * .5, h1_, .7 * a, .85 * a, 1. * a, 2); } }
 }
 let fgDry = 0, fgFlash = 0, noFeT = -9;   /* v1.95.79: dry-fire accumulator, barrel flash, NO FERRITE flash timer */
 let fgSpin = 0, fgShots = 0, fgUsed = (() => { try { return localStorage.ieFgUsed ? 1 : 0; } catch (e) { return 0; } })();   /* v1.95.77: ferrite gatling spin, ammo count, first-use flag (new key ieFgUsed) */
