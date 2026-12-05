@@ -8,7 +8,7 @@
    "stages": [
     {
      "stage": 0,
-     "clip": "/phenomena/maw/quiet-ring.mp4",
+     "clip": "/phenomena/maw/stage0.mp4",
      "label": "",
      "scale": 0.08,
      "palette": {
@@ -29,7 +29,7 @@
     },
     {
      "stage": 1,
-     "clip": "/phenomena/maw/black-hole.mp4",
+     "clip": "/phenomena/maw/stage1.mp4",
      "label": "THE MAW SWELLS",
      "scale": 0.1,
      "palette": {
@@ -50,7 +50,7 @@
     },
     {
      "stage": 2,
-     "clip": "/phenomena/maw/quiet-ring.mp4",
+     "clip": "/phenomena/maw/stage2.mp4",
      "label": "THE MAW SWELLS",
      "scale": 0.13,
      "palette": {
@@ -71,8 +71,8 @@
     },
     {
      "stage": 3,
-     "clip": "/phenomena/maw/black-hole.mp4",
-     "label": "THE MAW · SOMETHING IS EMERGING",
+     "clip": "/phenomena/maw/stage3.mp4",
+     "label": "THE MAW \u00b7 SOMETHING IS EMERGING",
      "scale": 0.17,
      "palette": {
       "colA": [
@@ -90,7 +90,9 @@
       "text": "Something vast is climbing out of it."
      }
     }
-   ]
+   ],
+   "version": 2,
+   "loop": "pingpong"
   }
  ]
 }

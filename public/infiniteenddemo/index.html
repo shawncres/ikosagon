@@ -106,7 +106,11 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #keyn { margin: 1em 0 0; color: var(--dim); font-size: .9em; }
 @media (pointer: coarse) { #keys { display: none !important; } }
 #duo { position: absolute; z-index: 6; left: max(2.2vw, env(safe-area-inset-left)); top: 48.5vh; width: min(25em, 32vw); pointer-events: none; display: none; font-family: inherit; }
-#duo.on { display: block; } .p #duo, .m #duo, .p #mban, .m #mban { display: none !important; }
+#duo.on { display: flex; align-items: flex-end; gap: .5em; } #duo .pp { flex: none; } #duoL { flex: 1; min-width: 0; margin-top: 0 !important; } #duoCw { display: none !important; }
+#duoR { position: absolute; z-index: 6; right: max(2.2vw, env(safe-area-inset-right)); top: 48.5vh; width: min(22em, 28vw); pointer-events: none; text-align: right; font-family: inherit; }
+#duoR p { margin: 0 0 .35em; padding: .35em .6em; border-radius: 8px; background: rgba(4, 10, 16, .5); font-size: 12px; line-height: 1.35; color: rgba(232, 242, 250, .65); text-shadow: 0 1px 2px #000; } #duoR p u { color: #b9f3a8; text-decoration: none; margin-right: .4em; font-size: 10px; letter-spacing: .12em; }
+@media (pointer: coarse) { #duoR { top: auto; bottom: calc(max(.6em, env(safe-area-inset-bottom)) + 9.5em); right: calc(max(.6em, env(safe-area-inset-right)) + 5.5em); width: min(16em, 30%); } #duoR p { font-size: 10px; } }
+/* v1.95.79: a later #duo.on{display:block} here overrode the flex row, so the lines dropped under the portraits */ .p #duo, .m #duo, .p #mban, .m #mban { display: none !important; }
 #duo .pp { display: flex; gap: .6em; } #duo .pp > div { position: relative; background: rgba(4, 12, 20, .6); border: 1px solid rgba(127, 230, 255, .35); border-radius: 8px; padding: 3px 3px 0; transition: border-color .2s, box-shadow .2s; }
 #duo .pp > div:nth-child(2) { border-color: rgba(255, 194, 122, .4); } #duo .pp > div:nth-child(1) { background: rgba(2, 6, 10, .8); } #duo .pp > div.tk { border-color: #fff; box-shadow: 0 0 14px rgba(255, 220, 170, .35); }
 #duo canvas { display: block !important; position: static !important; inset: auto !important; width: 72px !important; height: 84px !important; z-index: auto !important; image-rendering: pixelated; } #duo .pp b { display: block; font-size: 10px; letter-spacing: .14em; text-align: center; color: var(--dim); padding: 2px 0 3px; font-weight: 700; }
@@ -1372,11 +1376,15 @@ void main(){
   vK=vec4((mix(uCA.rgb,uCB.rgb,iC.y)+uCE.rgb*.12+uSunC.rgb*s*s*s*.9)*a*.03,2.);
   if(uDark>.5)vK.rgb=vec3(a*.8);
  }else if(uMode==3){
-  vec3 ax=iB.xyz;float al=length(ax);vec3 ad=al>1e-5?ax/al:vec3(0.,0.,-1.);                                              /* v1.95.78: camera-facing ribbon. The old side = cross(ax, c) vanishes when a bolt flies
-     straight away from the camera (gatling bolts do), collapsing the quad: that made the gatling tracers invisible. */
+  vec3 ax=iB.xyz;float al=length(ax);vec3 ad=al>1e-5?ax/al:vec3(0.,0.,-1.);                                              /* v1.95.78: camera-facing ribbon: the old side = cross(ax, c) collapsed for bolts flying straight away */
   vec3 vd=length(c)>1e-3?normalize(c):-uFw.xyz;vec3 side=cross(ad,vd);if(dot(side,side)<1e-4)side=cross(ad,uUp.xyz);if(dot(side,side)<1e-4)side=cross(ad,uRt.xyz);side=normalize(side);
-  vec3 base=c+ax*(aP.y*.5+.5);float wk=iC.w>.5?sz*max(length(base),1.):sz;                                              /* v1.95.78: iC.w 1 = ferrite bolt: width grows with distance, so it keeps a steady on-screen width */
-  p=base+side*wk*aP.x;vK=vec4(iC.rgb,3.);
+  vec3 base=c+ax*(aP.y*.5+.5);
+  if(iC.w>.5){                                                                                                          /* v1.95.79: ferrite bolt = short capsule centred on the bolt (no tail back to the barrel, so nothing crosses the near plane), with a minimum pixel size */
+   vec3 pj=ax-vd*dot(ax,vd);float pl=length(pj);vec3 lg=pl>1e-3*al+1e-6?pj/pl:uUp.xyz;side=normalize(cross(lg,vd));
+   float dc=max(length(c),1.),mA=11.*uVel.w/720.;   /* minimum full width ~6 px at 720 px tall, ~3 px on a 390 px phone */                                                                        /* ~2.4 px on a 720 px tall view; phones get a bit more */
+   float hw=max(sz,mA)*dc,hl=min(max(al*.5,hw*2.4),hw*4.5);base=c;p=base+side*hw*aP.x+lg*hl*aP.y;   /* v1.95.79: cap the bolt length at ~9x its width: 14 world units near the muzzle spanned half the screen as a yellow wedge */
+  }else p=base+side*sz*aP.x;
+  vK=vec4(iC.rgb,3.);
  }else if(uMode==5){
   float kind=iC.w,age=TIME-iB.w,u=age/max(iC.x,.01);                                                              /* v1.95.77: pooled explosion particles: age, motion and colour here */
   if(u<0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -1384,6 +1392,7 @@ void main(){
   vec3 c2=c+iB.xyz*drag;
   float sz2=sz*(kind>2.5?1.+u*2.2:kind>1.5?.3+u*5.:kind>.5?1.-u*.45:1.-u*.75);
   vec2 q=aP.xy;if(kind>.5&&kind<1.5){float rr=sd*6.283+age*(h1(sd*3.)*6.-3.);q=vec2(q.x*cos(rr)-q.y*sin(rr),q.x*sin(rr)+q.y*cos(rr));}
+  sz2=min(sz2,max(length(c2),1.)*.09);                                                                            /* v1.95.79: cap an explosion sprite near the camera (the gatling muzzle ember grew into the orange square on the right) */
   p=c2+(uRt.xyz*q.x+uUp.xyz*q.y)*sz2;
   float pl=iC.y;vec3 hot=pl<.5?vec3(1.,.95,.8):pl<1.5?vec3(1.,.2,.1):pl<2.5?vec3(.8,.88,1.):pl<3.5?vec3(1.,.85,.3):pl<4.5?vec3(1.,.45,.18):vec3(1.,.55,.3);
   vec3 cool=pl<.5?vec3(.5,.1,.02):pl<1.5?vec3(.45,.02,.01):pl<2.5?vec3(.15,.2,.4):pl<3.5?vec3(.5,.25,.03):pl<4.5?vec3(.45,.08,.02):vec3(.4,.1,.03);
@@ -1392,6 +1401,7 @@ void main(){
  }else{
   p=c+(uRt.xyz*aP.x+uUp.xyz*aP.y)*sz;vK=vec4(iC.rgb,4.+iC.w);
  }
+ if(uMode==3){if(dot(c,uFw.xyz)<0.){gl_Position=vec4(2.,2.,2.,1.);return;}float vz=dot(p,uFw.xyz);p+=uFw.xyz*max(0.,.8-vz);}                                                   /* v1.95.79: tracer corners behind the near plane (.4) made the engine trail flare into a screen-wide wedge; push them onto a plane just in front of it */
  vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);vP=p;gl_Position=uVP*vec4(p,1);}`;
 const SPR_F = HD + `
 in vec2 vC;in vec4 vK;in vec3 vT;in vec3 vP;out vec4 o;uniform vec4 uPlS[8];
@@ -2830,6 +2840,7 @@ function trail() {
 // With no contract the waypoint is more work: the trader's board, else a ship to hail.
 const objKey = (a) => { if (mob) return { tgt: 'TGT', use: 'USE', gate: 'GATE', fire: 'FIRE' }[a]; try { return a === 'fire' ? 'LEFT CLICK' : KN({ tgt: CFG.ctl === 2 ? 'KeyE' : 'KeyT', use: 'KeyF', gate: 'KeyJ' }[a]).toUpperCase(); } catch (e) { return { tgt: 'E', use: 'F', gate: 'J' }[a]; } };
 function objective() {                                        // what to do next, and where the HUD should point
+  if (segSave === 1) { const pl = NAV.find((n) => n.id === navLock); return { text: 'Save the planet · ' + (SYS.atm ? 'hold in the atmosphere ' + Math.min(5, segSaveT).toFixed(1) + ' / 5 s' : 'fly into ' + (pl ? pl.name : 'the locked planet') + '\'s atmosphere and hold 5 s'), key: '', nav: navLock }; }   /* v1.95.79: one clear goal line with the hold progress */
   { const eo = lifeObjective(); if (eo) return eo; }
   const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
   const gateTo = (pl) => `Fly to the WARP GATE · press ${F} there · choose ${pl}`;
@@ -3409,7 +3420,7 @@ function hudPaint() {
     const seg4 = (x, y, w, f, col) => { for (let q = 0; q < 4; q++) { const on = Math.max(0, Math.min(1, f * 4 - q)), x0 = x + q * (w / 4 + 1); c.fillStyle = 'rgba(160,210,240,.22)'; c.fillRect(x0, y, w / 4 - 3, 7); c.fillStyle = col; c.fillRect(x0, y, (w / 4 - 3) * on, 7); } };
     if (SPX) { const hy = ST.hyp == null ? 100 : ST.hyp; if (!PHN) T('HYPER', 822, 74, 12, 'right', dim, 700); seg4(580, 66, 190, hy / 100, hy < 25 ? red : '#b57bff'); }
     else { if (!PHN) T('FUEL', 822, 74, 12, 'right', dim, 700); bar(580, 66, 190, fu / 100, gFlash[1] > .5 ? '#ffffff' : fu < 15 ? red : '#ffd84a'); }
-    if (!PHN) T(WPN[wpn][0].toUpperCase() + (wpn === 5 ? ' · FERRITE ' + (cargo[1] || 0) + (fgSpin > .02 && fgSpin < .98 ? ' · SPIN ' + Math.round(fgSpin * 100) + '%' : '') : ''), 572, 92, 11, 'right', wpn === 5 ? '#ff6a5a' : dim, 600);   /* v1.95.77: gatling ammo readout */
+    if (!PHN) T(WPN[wpn][0].toUpperCase() + (wpn === 5 ? ((cargo[1] || 0) > 0 ? ' · FERRITE ' + cargo[1] : (Math.sin(tm * 14) > -.2 ? ' · NO FERRITE' : '')) + (fgSpin > .02 && fgSpin < .98 ? ' · SPIN ' + Math.round(fgSpin * 100) + '%' : '') : ''), 572, 92, 11, 'right', wpn === 5 ? ((cargo[1] || 0) > 0 ? '#ff6a5a' : '#ff2a1a') : dim, 600);   /* v1.95.79: flashing NO FERRITE when the hold is empty */   /* v1.95.77: gatling ammo readout */
     if (!PHN) T('WPNS' + (wpn === 4 ? ' ' + mslN : ''), 822, 92, 12, 'right', dim, 700); bar(580, 84, 190, we / 100, gFlash[2] > .5 ? '#ffffff' : we < 12 ? red : '#ff6a3d');
     if (!PHN) T(SPX ? 'B-TIME' : 'SPICE', 178, 93, 12, 'left', dim, 700); if (SPX) seg4(232, 85, 190, spc / 100, btT > 0 || btMan ? '#ffffff' : '#ff3b5c'); else bar(232, 85, 190, spc / 100, btT > 0 ? '#ffffff' : '#ff3b5c'); if (btMan) T('BULLET TIME', 500, 252, 15, 'center', '#ff3b5c', 700); if (btT > 0) { T('SLOW TIME', 500, 252, 15, 'center', '#ff3b5c', 700); line([[500 - 80 * btT / btMax, 262], [500 + 80 * btT / btMax, 262]], '#ff3b5c', 2); } }
   const hd = Math.atan2(sFx, -sFz) * 57.29578, CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'], wrap = (a) => ((a + 540) % 360) - 180;
@@ -3446,7 +3457,7 @@ function hudPaint() {
     if (!SYS.atm && (hl || hlRdy > 0)) L.push([hl === 2 ? 'HYPERLIGHT' : hl === 1 ? 'HYPERLIGHT SPOOLING' : hlRdy >= 1.2 ? 'HYPER READY · TAP HYPER' : 'HYPER CHARGING · ' + Math.round(Math.min(1, hlRdy / 1.2) * 100) + '%', hl || hlRdy >= 1.2 ? cy : dim]);
     if (cur && cur.npc) L.push(['SHIELD ' + Math.round(cur.npc.sh / cur.npc.shM * 100) + '% · HULL ' + Math.round(cur.npc.hp / cur.npc.hpM * 100) + '%', cur.npc.hp < cur.npc.hpM * .35 ? red : dim]);
     if (cur && scanT > 0) L.push(['SCANNING…', cy]); else if (cur && (cur.npc || cur.id === 'trader' || cur.id === 'gate') && dist < (cur.npc ? scanR() : cur.id === 'gate' ? 2600 : 900)) L.push([cur.npc ? 'TAP USE · HAIL' : cur.id === 'gate' ? 'TAP GATE · OPEN' : 'TAP USE · OPEN', cy]);
-    const fd = cur && cur.far; PHD = { spd, cr: SYS.atm ? 'ALT ' + (al != null ? al.toFixed(1) : '—') : ST.credits + ' CR', tgt: cur ? cur.name : 'NONE · TAP TGT', lock: !!(navLock && cur && cur.id === navLock), d: cur ? (fd ? plDist(cur) : dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0)) : '', du: fd ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', lines: L.slice(0, 3), bars: { hull: (hull | 0) + '%', sh: Math.round(shield / shMax() * 100) + '%', o2: Math.round((ST.o2 == null ? 100 : ST.o2)) + '%', thr: Math.round(thr * 100) + '%', hy: SPX ? Math.round((ST.hyp == null ? 100 : ST.hyp)) + '%' : Math.round((ST.fuel == null ? 100 : ST.fuel)) + '%', hyl: SPX ? 'HYPER' : 'FUEL', we: Math.round((ST.wen == null ? 100 : ST.wen)) + '%', wpn: WPN[wpn][0].toUpperCase() + (wpn === 5 ? ' · FE ' + (cargo[1] || 0) : ''), sp: Math.round((ST.spice || 0)) + '%', spl: SPX ? 'B-TIME' : 'SPICE' } }; }
+    const fd = cur && cur.far; PHD = { spd, cr: SYS.atm ? 'ALT ' + (al != null ? al.toFixed(1) : '—') : ST.credits + ' CR', tgt: cur ? cur.name : 'NONE · TAP TGT', lock: !!(navLock && cur && cur.id === navLock), d: cur ? (fd ? plDist(cur) : dist >= 10000 ? (dist / 1000).toFixed(0) : dist >= 1000 ? (dist / 1000).toFixed(1) : String(dist | 0)) : '', du: fd ? (plRaw(cur) < .1 ? 'KM' : 'MM') : dist >= 1000 ? 'KM' : 'M', lines: L.slice(0, 3), bars: { hull: (hull | 0) + '%', sh: Math.round(shield / shMax() * 100) + '%', o2: Math.round((ST.o2 == null ? 100 : ST.o2)) + '%', thr: Math.round(thr * 100) + '%', hy: SPX ? Math.round((ST.hyp == null ? 100 : ST.hyp)) + '%' : Math.round((ST.fuel == null ? 100 : ST.fuel)) + '%', hyl: SPX ? 'HYPER' : 'FUEL', we: Math.round((ST.wen == null ? 100 : ST.wen)) + '%', wpn: WPN[wpn][0].toUpperCase() + (wpn === 5 ? ((cargo[1] || 0) > 0 ? ' · FE ' + cargo[1] : ' · NO FERRITE') : ''), sp: Math.round((ST.spice || 0)) + '%', spl: SPX ? 'B-TIME' : 'SPICE' } }; }
   at(OX);
   if (!PHN && performance.now() < hudTipT) T(hudTipS.length > 84 ? hudTipS.slice(0, 82) + '…' : hudTipS, 500, 640, 19, 'center', main, 600);
   if (performance.now() < commT && (xr || !CODEC_ON)) {                             // radio: wrapped onto up to three lines, the last line sitting just above the tips
@@ -3776,10 +3787,13 @@ let feedBr = 1, feedTxOk = '', feedSz = 0, feedHB = 0, feedKey = '', feedT0 = 0,
 const feedDist = (F) => F && F.sec ? Math.hypot(SYS.sec[0] - F.sec[0], SYS.sec[1] - F.sec[1], SYS.sec[2] - F.sec[2]) : -1;
 function feedPlace(F) {   // v1.95.47: a feed with a home sector sits in the sky toward it; each jump closer makes it bigger, hyperlight at it a little bigger
   const now = performance.now(), dt = Math.min(.1, (now - (feedT0 || now)) / 1000); feedT0 = now; const k = SYS.id + ':' + SYS.loc; if (k !== feedKey) { feedKey = k; if (feedHB > 0) feedHB *= .3; }
-  let tgt = F.size; if (F.sec) { const D = feedDist(F); if (D > .5) { const v = [F.sec[0] - SYS.sec[0], F.sec[1] - SYS.sec[1], F.sec[2] - SYS.sec[2]], l = Math.hypot(...v); F.dir = v.map((x) => x / l); } tgt = Math.min(.75, F.size * 14 / Math.max(D, 1));
-    if (feedLastD >= 0 && Math.abs(D - feedLastD) > .1 && flying()) pop(`${F.name.toUpperCase()} ${D < feedLastD ? 'GROWS' : 'RECEDES'} · ${D < .5 ? 'YOU ARE IN ITS SECTOR' : Math.round(D) + (Math.round(D) === 1 ? ' JUMP' : ' JUMPS') + ' AWAY'}`, '#c9a7ff'); feedLastD = D; }
+  let tgt = F.size; if (F.sec) { const D = feedDist(F); if (D > .5) { const v = [F.sec[0] - SYS.sec[0], F.sec[1] - SYS.sec[1], F.sec[2] - SYS.sec[2]], l = Math.hypot(...v); F.dir = v.map((x) => x / l); } tgt = Math.min(.75, F.size * 1.6);   /* v1.95.79: fixed skybox-like size: the Maw never gets physically closer; only the stage swell (MAWSW) grows it */
+    feedLastD = D; }   /* v1.95.79: no GROWS/RECEDES pop: the Maw's size no longer follows sector distance */
   if (hl && (sFx * F.dir[0] + sFy * F.dir[1] + sFz * F.dir[2]) > .6) feedHB = Math.min(.3, feedHB + dt * .04);
-  feedBr = 1 + .035 * Math.sin(now / 1000 * .55) + .015 * Math.sin(now / 1000 * .91 + 1.3);   /* v1.95.75: slow organic breathing, two periods */
+  const mawB = .035 * (1 + .45 * mawN); feedBr = 1 + mawB * Math.sin(now / 1000 * .55) + mawB * .45 * Math.sin(now / 1000 * .91 + 1.3);   /* v1.95.79: breathing stays, its amplitude grows a little with each stage */
+  { const want = 1 + .38 * mawN + mawHy;   /* ~38% bigger each stage */ mawSwE += (want - mawSwE) * Math.min(1, dt * .25);   /* ease each stage's swell in over several seconds and hold it */
+    const creep = Math.min(.12, Math.max(0, 1 - Math.hypot(px, py, pz) / SEG_D) * .12), pulse = (bst > .3 ? .05 : 0) + (wpn === 5 && fgSpin > .5 ? .04 : 0);
+    MAWSW = mawSwE * (1 + creep) + pulse; }
   tgt = Math.min(.95, tgt * (1 + feedHB) * MAWSW * feedBr); feedSz = feedSz ? feedSz + (tgt - feedSz) * Math.min(1, dt * .6) : tgt; return feedSz;
 }
 function feedUni() {
@@ -3793,7 +3807,7 @@ function feedUni() {
         try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, feedV); gl.generateMipmap(gl.TEXTURE_2D); feedVf = feedV.currentTime; feedTxOk = F.video; feedUpMs += performance.now() - u0; feedUpN++; } catch (e) {} gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pm); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, fy); } else vOn = 1;
       gl.activeTexture(gl.TEXTURE0); } }
   if (F.video) { vOn = feedTxOk === F.video ? 1 : 0; if (!vOn) { gl.uniform4f(SKP.u.uFq, 0, 1, 0, 0); return; } }   /* a feed that has a video shows only the video: nothing at all until its first frame */
-  gl.uniform4f(SKP.u.uFp, F.k, F.st, F.seed, F.I * dim * (1 + (feedBr - 1) * 1.6)); gl.uniform4f(SKP.u.uFt, F.per, vOn, F.shadow, F.veil); gl.uniform3f(SKP.u.uFa, ...F.ca); gl.uniform3f(SKP.u.uFb, ...F.cb);
+  gl.uniform4f(SKP.u.uFp, F.k, F.st, F.seed, F.I * dim * (1 + (feedBr - 1) * 1.6)); gl.uniform4f(SKP.u.uFt, F.per, vOn, F.shadow, F.veil); { const hd = .5 + .5 * Math.sin(performance.now() / 1000 * .07), ca = F.ca, cb = F.cb; gl.uniform3f(SKP.u.uFa, ca[0] * (1 - .18 * hd) + cb[0] * .18 * hd, ca[1], ca[2] * (1 - .18 * hd) + cb[2] * .18 * hd); gl.uniform3f(SKP.u.uFb, cb[0] * (1 - .18 * hd) + ca[0] * .18 * hd, cb[1], cb[2] * (1 - .18 * hd) + ca[2] * .18 * hd); }   /* v1.95.79: slow hue drift between the manifest palette colours */
 }
 let csKey = '', csU = [0, 0, 0, 0], csC = [1, 1, 1], bsKey = '', bsS = new Float32Array(32), bsC = new Float32Array(32);
 function bigStarsSet() {
@@ -6235,7 +6249,8 @@ droneTick = function (dt, fly) {
 // will not work your ore, and if you come within about 500 m it strips your hull with needle beams until you shred it or outrun it.
 // ======================================================================================================================
 const SWR = { t: 0, hitT: 0, seen: 0 };
-function swScan() { const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
+function swScan() { if (segN > 0 && segN < 3) { SWRL = []; return; }   /* v1.95.79: no swarms during the opening flight and the planet-save beat; they start from segment 3 */
+  const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
   for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
     const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
     const cx = (rx + D[o + 4]) * C - L.fx, cy = (ry + D[o + 5]) * C - L.fy, cz = (rz + D[o + 6]) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
@@ -7755,7 +7770,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.78';
+const BUILD = 'v1.95.79';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7788,6 +7803,7 @@ async function loadState() {
   if (!d) try { d = JSON.parse(localStorage.esState || 'null'); } catch {}
   if (d && d.v === 1) Object.assign(ST, d);
   migrateState();
+  try { if (!localStorage.ieFerriteStart) { localStorage.ieFerriteStart = '1'; if (!Array.isArray(ST.cargo)) ST.cargo = [0, 0, 0, 0, 0, 0]; ST.cargo[1] = Math.max(ST.cargo[1] || 0, 12); } } catch (e) {}   /* v1.95.79: one-time starter ferrite (new key ieFerriteStart), so the gatling can fire on a fresh hold */
   MASTER = ST.seed >>> 0; HOME = hs(MASTER ^ 0x40E) >>> 0;
 }
 function newUniverse() {
@@ -7872,11 +7888,12 @@ const MAWST = [
   { video: FEEDVID, size: .1, shadow: .48, veil: .3, colA: [1, .55, .25], colB: [.6, .5, 1], intensity: 1.5, period: 6, text: 'It has swollen past the outer markers.' },
   { video: FEEDVID2, size: .13, shadow: .72, veil: .14, colA: [1, .32, .2], colB: [.8, .3, .65], intensity: 2.7, period: 5, text: 'It fills the sky now. Something is moving in the dark of it.' },
   { video: FEEDVID, size: .17, shadow: .8, veil: .08, colA: [1, .22, .14], colB: [.55, .2, 1], intensity: 3, period: 4, text: 'Something vast is climbing out of it.' }];
-const MAWCLIP = ['/phenomena/maw/quiet-ring.mp4', '/phenomena/maw/black-hole.mp4', '/phenomena/maw/quiet-ring.mp4', '/phenomena/maw/black-hole.mp4'];   /* v1.95.75: the static files, the fallback when the API is slow, down or offline (file:) */
+const MAWCLIP = [0, 1, 2, 3].map((i) => '/phenomena/maw/stage' + i + '.mp4');   /* v1.95.79: new Maw (stage clips cut from progressively later parts of maw-new) */   /* v1.95.75: the static files, the fallback when the API is slow, down or offline (file:) */
 (function mawClipsGet() {   /* v1.95.75: the Maw's clips come from /api/phenomenon?id=maw (public/phenomena/manifest.json); on any failure the static files above stay */
   if (location.protocol === 'file:') return;
   try { fetch('/api/phenomenon?id=maw').then((r) => (r.ok ? r.json() : null)).then((j) => { for (const s of (j && j.phenomenon && j.phenomenon.stages) || [])
     if (s && Number.isInteger(s.stage) && s.stage < MAWST.length && typeof s.clip === 'string' && /^(https:\/\/|\/)/.test(s.clip)) MAWCLIP[s.stage] = s.clip; }).catch(() => {}); } catch (e) {} })();
+let mawSwE = 1;   /* v1.95.79: eased swell */
 let MAWSW = 1, mawN = 0, mawHy = 0, mawGen = 0;
 /* v1.95.75: hyperlight swells the Maw a little, +0.07 per completed hyperlight jump, but never up to the next gate stage (stages are 0.3 apart) */
 function mawHyper() { if (!INTRO || !FEED || FEEDMODE === 'none') return; const base = 1 + .3 * mawN, cap = mawN < 3 ? base + .22 : base + .15;
@@ -7886,14 +7903,14 @@ function mawHyper() { if (!INTRO || !FEED || FEEDMODE === 'none') return; const 
 /* v1.95.78: gameplay segments. The warp gate is at the origin. The ship starts SEG_D back from it on the side away from the Maw, facing away from it,
    so the locked gate is behind the ship and out of view: turn around and fly about 20 s (at the 40% launch throttle) to reach it.
    After each gate jump the next segment starts the same way, one jump closer to the Maw. Maw swell and stage logic stay tied to gate passes (introLeg). */
-const SEG_D = 4400; let segN = 0, segPend = 0;
+const SEG_D = 9200; let segN = 0, segT0 = 0, segBoost = 0, segPend = 0, segSave = 0, segSaveT = 0, segBeat = 0;   /* v1.95.79: 9.2 km out, reached at 2.6 km: ~29 s of cruise at 230 u/s, ~14 s on boost. segSave: 0 none, 1 planet-save asked, 2 saved */
 function mawDir() { const M = INTRO && INTRO.R && INTRO.R.M ? INTRO.R.M : FEED && FEED.sec ? FEED.sec : FEEDSEC; let D = [M[0] - SYS.sec[0], M[1] - SYS.sec[1], M[2] - SYS.sec[2]];
   if (Math.hypot(D[0], D[1], D[2]) < 1e-3) D = FEED && FEED.dir ? FEED.dir.slice() : [-.12, .42, -.9]; const l = Math.hypot(D[0], D[1], D[2]) || 1; return [D[0] / l, D[1] / l, D[2] / l]; }
 function segPlace(why) { if (SYS.atm) return; const u = mawDir(); segN++;
-  px = -u[0] * SEG_D; py = -u[1] * SEG_D; pz = -u[2] * SEG_D; vx = vy = vz = 0; thr = 0;   /* v1.95.78: start stopped, so the ship does not drift further from the gate behind it */
-  const yp = ypFromDir([-u[0], -u[1], -u[2]]); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
-  navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++;
-  ieStoryAdd('segment', { seg: segN, why, gateKm: +(SEG_D / 1000).toFixed(2), mawJumps: +mawD().toFixed(2), facing: 'away' }); }
+  px = -u[0] * SEG_D; py = -u[1] * SEG_D; pz = -u[2] * SEG_D; thr = Math.max(thr, .8); vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180;   /* v1.95.79: already cruising toward the gate, which is far ahead on the line to the Maw */
+  const yp = ypFromDir([u[0], u[1], u[2]]); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
+  navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++; segT0 = tm; segBoost = 0;
+  ieStoryAdd('segment', { seg: segN, why, gateKm: +(SEG_D / 1000).toFixed(2), mawJumps: +mawD().toFixed(2), facing: 'toward' }); }
 function introApproach() { if (!INTRO || !INTRO.R || !FARE || !FARE.intro || FARE.leg >= 3 || SYS.atm) return; if (segPend) { segPend = 0; return; }   /* already placed right after the gate jump */
   segPlace('intro'); }
 /* v1.95.75: story journal, kept in this browser only (key ieStoryLog, last 200 entries of { t, build, ev, data }). Nothing is sent anywhere yet; ieStory() in the console dumps it */
@@ -7931,11 +7948,13 @@ function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I ||
 function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; }
 function duoTick() {
   let xrOn = 1; try { xrOn = !!xr; } catch (e) {} if (!CODEC_ON || xrOn) return; const now = performance.now();
-  if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHADOW'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e;
+  if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHAWN'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e; const r = document.createElement('div'); r.id = 'duoR'; document.body.appendChild(r);
     const b = document.createElement('div'); b.id = 'mban'; document.body.appendChild(b); DUO.ban = b; }
-  if (DUO.q.length && now > DUO.nextT && flying()) { const [w, s, nm] = DUO.q.shift(); if (w === 'pax') DUO.pax = nm || DUO.pax; if (w === 'ext') DUO.ext = nm; DUO.log.push([w, s, now, nm]); if (DUO.log.length > 3) DUO.log.shift(); DUO.nextT = now + 2600 + s.length * 55; DUO.until = now + 7000 + s.length * 70; try { radioVoice(Math.min(2.2, .5 + s.length * .018)); } catch (e) {}
-    $('duoL').innerHTML = DUO.log.map(([w, s, t, nm], i) => `<p class="${w}${i === DUO.log.length - 1 ? ' new' : ''}"><u>${w === 'me' ? 'SHADOW' : (nm || 'COMMS').toUpperCase().slice(0, 30)}</u>${s.replace(/[&<>]/g, '')}</p>`).join(''); }
-  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); DUO.ban.classList.toggle('on', !!INTRO && flying() && !jpOpen && !PIP.big); if (!act) return;
+  if (DUO.q.length && now > DUO.nextT && flying()) { const [w, s, nm] = DUO.q.shift(); if (w === 'pax') DUO.pax = nm || DUO.pax; if (w === 'ext') DUO.ext = nm; DUO.log.push([w, s, now, nm]); if (DUO.log.length > 3) DUO.log.shift(); DUO.nextT = now + Math.min(3600, 2200 + s.length * 30);   /* v1.95.79: about 3 s per line */ DUO.until = now + 7000 + s.length * 70; try { radioVoice(Math.min(2.2, .5 + s.length * .018)); } catch (e) {}
+    { const ln = (e, i, n) => `<p class="${e[0]}${i === n - 1 ? ' new' : ''}"><u>${e[0] === 'me' ? 'SHAWN' : (e[3] || 'COMMS').toUpperCase().slice(0, 30)}</u>${e[1].replace(/[&<>]/g, '')}</p>`;
+      const L = DUO.log.filter((e) => e[0] !== 'ext').slice(-2), Rr = DUO.log.filter((e) => e[0] === 'ext').slice(-2);
+      $('duoL').innerHTML = L.map((e, i) => ln(e, i, L.length)).join(''); if ($('duoR')) $('duoR').innerHTML = Rr.map((e, i) => ln(e, i, Rr.length)).join(''); } }   /* v1.95.79: pilot and passenger lines on the left, all other chatter on the right */
+  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); { const r = $('duoR'); if (r) r.style.display = act ? '' : 'none'; } DUO.ban.classList.toggle('on', false);   /* v1.95.79: the big FIRST JOB banner is an extra opening objective; the one-line goal + gate marker + distance stay */ if (!act) return;
   const paxOn = !!(INTRO || FARE && FARE.ch && FARE.ph !== 'offer' || DUO.log.some((l) => l[0] === 'pax')), extOn = !!(INTRO || DUO.log.some((l) => l[0] === 'ext'));
   $('duoBw').style.display = paxOn ? '' : 'none'; $('duoCw').style.display = extOn ? '' : 'none';
   const pn = DUO.pax || (FARE && FARE.ch ? FARE.ch.n : ''); $('duoBn').textContent = pn ? pn.replace(/^Dr\. /, 'DR. ').split(' ').slice(-1)[0].toUpperCase().replace(/^/, pn.startsWith('Dr.') ? 'DR. ' : '') : 'PASSENGER'; $('duoCn').textContent = (DUO.ext || 'COMMS').toUpperCase().split(',')[0].slice(0, 14);
@@ -7993,15 +8012,20 @@ const INL = {
   go: ['Oh. Oh. OH.', 'Everything is stretching. Is it supposed to stretch?']
 };
 function introLeg() { const F = FARE, R = INTRO.R; F.leg++; ieStoryAdd('intro_leg', { leg: F.leg }); try { mawStage(F.leg - 1); } catch (e) {}
-  if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); navId = 'gate'; navLock = 'gate'; navAuto = 0; try { introApproach(); } catch (e) {} }
-  else { F.dest = { sec: R.s2.slice(), loc: R.H.i, pl: R.H.name, sy: R.S2.name }; F.far = false; INTRO.L = R.H; duoKey('home'); navId = 'L' + R.H.i; navLock = navId; navAuto = 0; } }
+  if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); try { introApproach(); } catch (e) {}
+    const pl = NAV.find((n) => /^p\d/.test(n.id) && !/NO AIR/.test(n.name)) || NAV.find((n) => /^p\d/.test(n.id)); if (pl && !SYS.atm) { segSave = 1; segSaveT = 0; navId = pl.id; navLock = pl.id; navAuto = 0; duoSay('pax', 'Could we drop into that planet\'s atmosphere, just a few seconds? We might still save it.'); ieStoryAdd('planet_save_ask', { planet: pl.name, seg: segN }); }   /* v1.95.79: after gate 1 the passenger asks for a short dive into a nearby planet's atmosphere */
+    else { navId = 'gate'; navLock = 'gate'; navAuto = 0; } }
+  else { F.dest = { sec: R.s2.slice(), loc: R.H.i, pl: R.H.name, sy: R.S2.name }; F.far = false; INTRO.L = R.H; duoKey('home'); navId = 'gate'; navLock = 'gate'; navAuto = 0; } }   /* v1.95.79: after gate 2 the next gate toward the Maw stays locked */
 const fareArrive1 = fareArrive;
 fareArrive = function () { const F = FARE; if (F && F.intro && F.leg && F.leg < 3) return; if (F && F.intro && F.leg === 3 && F.ph === 'ride' && isHere(F.dest) && mawN < 3) { try { mawStage(3); } catch (e) {} duoKey('emerge'); } fareArrive1(); };
 function introSay(k) { if (DUOL[k]) duoKey(k); }
 function introTick(dt) {
   const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) { const ok = ST.credits > DUO.cr0; duoDone(ok); ieStoryAdd('intro_done', { ok: ok ? 1 : 0 }); } return; }
   if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
-  if (I.R && FARE.leg < 3 && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }   /* the job's target is the gate until you choose otherwise */
+  if (segSave === 1) { if (SYS.atm) { segSaveT += dt; if (segSaveT >= 5) { segSave = 2; navId = 'gate'; navLock = 'gate'; navAuto = 0; duoSay('pax', 'Thank you. It is breathing again. Now the next gate, toward the Maw.'); ieStoryAdd('planet_saved', { held: +segSaveT.toFixed(1), seg: segN }); } }
+    else if (navLock && /^p\d/.test(navLock)) { segSaveT = 0; } }
+  if (bst > .3) segBoost = 1;
+  else if (I.R && FARE.leg < 3 && segSave !== 1 && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }   /* the job's target is the gate until you choose otherwise */
   I.t += dt; if (I.t > 2.5) introSay('wake');
   if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
   if (I.said.path && trkOn && !rail) introSay('on');
@@ -8361,8 +8385,10 @@ function gatePanel() {
   const list = [], home = SYS.loc === 0;
   list.push({ name: 'In this system', kind: 'SAME PLANETS', desc: 'Other places around ' + SYS.name + '\'s star' });   // v1.95.7: two groups, so it is clear which jumps bring new planets
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
-  if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: 'Lanes to other stars: new worlds, new names' });
-  if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id]; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
+  const MS = INTRO && INTRO.R && INTRO.R.M ? INTRO.R.M : FEED && FEED.sec ? FEED.sec : FEEDSEC, mD = (c) => Math.hypot(c[0] - MS[0], c[1] - MS[1], c[2] - MS[2]), here = mD(SYS.sec);   /* v1.95.79: tag the lane destination closest to the Maw (and the ones that get closer) */
+  const near = home ? reach(SYS.sec).slice().sort((x, y) => mD(x) - mD(y)) : [], best = near.length && mD(near[0]) < here - 1e-6 ? near[0].join(',') : '';
+  if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: `Lanes to other stars: new worlds, new names · the Maw is ${here.toFixed(0)} sectors away` });
+  if (home) for (const n of near) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id], dm = mD(n), tag = n.join(',') === best ? ' · ◆ NEAREST TO THE MAW' : dm < here - 1e-6 ? ' · toward the Maw' : ''; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''} · Maw ${dm.toFixed(0)} sectors${tag}`, run: () => startJump({ sec: n, loc: 0 }) }); }
   panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
 function tradePanel() {
@@ -8385,7 +8411,7 @@ function logPanel() {
   list.push({ name: 'Systems visited', kind: String(vs.length), desc: vs.slice(-8).map((s) => s.name + (s.charted ? ' ✓' : '')).join(' · ') });
   panel('Log', `${Object.keys(ST.found).length} discoveries · ${ST.dead.length} rocks broken`, list, 'L or right click to close');
 }
-function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
+function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; try { if (segN > 0) ieStoryAdd('seg_time', { seg: segN, secs: +(tm - segT0).toFixed(1), boosted: segBoost ? 1 : 0 }); } catch (e) {}   /* v1.95.79: time from segment start to the gate, for pacing checks */ if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
 $('jl').onclick = (e) => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i); };
 // v1.95.5: panels on the mouse: the wheel moves the highlight, a click accepts (the row under the pointer, else the highlighted one), a right click closes
 function jpHi() { try { const L = $('jl').children; for (let i = 0; i < L.length; i++) L[i].classList.toggle('cur', i === psel); if (L[psel]) L[psel].scrollIntoView({ block: 'nearest' }); } catch {} }
@@ -8791,6 +8817,7 @@ function spark(x, y, z, ax, ay, az, life, size, grow, r, g, b, kind) {
   pL[i] = pM[i] = life; pS[i] = size; pGr[i] = grow; pC[i * 3] = r; pC[i * 3 + 1] = g; pC[i * 3 + 2] = b; pK[i] = kind;
 }
 const NBU = 96, bX = new Float64Array(NBU * 3), bV = new Float32Array(NBU * 3), bL = new Float32Array(NBU), bP = new Float32Array(NBU * 6);
+let fgDry = 0, fgFlash = 0, noFeT = -9;   /* v1.95.79: dry-fire accumulator, barrel flash, NO FERRITE flash timer */
 let fgSpin = 0, fgShots = 0, fgUsed = (() => { try { return localStorage.ieFgUsed ? 1 : 0; } catch (e) { return 0; } })();   /* v1.95.77: ferrite gatling spin, ammo count, first-use flag (new key ieFgUsed) */
 let muzzle = 0, bCur = 0, nLive = 0, gunSpin = 0, fireAcc = 0, shotN = 0, broken = 0;
 const rd = [0, 0, 0];
@@ -8813,7 +8840,7 @@ function shoot() {
     bX[i * 3] = px + ox; bX[i * 3 + 1] = py + oy; bX[i * 3 + 2] = pz + oz; bV[i * 3] = ax * v0 + vx; bV[i * 3 + 1] = ay * v0 + vy; bV[i * 3 + 2] = az * v0 + vz; bL[i] = life;
   }
   if (wpn !== 4 && (wpn !== 5 || !(shotN & 1)) && (wpn !== 3 || !(shotN & 3))) { const mx0 = px + ox + sFx * 1.2, my0 = py + oy + sFy * 1.2, mz0 = pz + oz + sFz * 1.2;   /* v1.95.77: muzzle flash from the explosion pool */
-    exPut(mx0, my0, mz0, vx, vy, vz, wpn === 2 ? 2.2 : wpn === 5 ? 1.1 : 1.5, wpn === 3 ? .05 : .07, 0, wpn === 5 ? 1 : wpn === 3 ? 0 : 4, 3);
+    if (wpn !== 5) exPut(mx0, my0, mz0, vx, vy, vz, wpn === 2 ? 2.2 : 1.5, wpn === 3 ? .05 : .07, 0, wpn === 3 ? 0 : 4, 3);   /* v1.95.79: no explosion-pool ember at the gatling muzzle (it swelled into the orange blobs) */
     if (wpn !== 3) for (let k = 0; k < 2; k++) exPut(mx0, my0, mz0, vx + sFx * 60 + (exR() - .5) * 30, vy + sFy * 60 + (exR() - .5) * 30, vz + sFz * 60 + (exR() - .5) * 30, .25, .12, 0, wpn === 5 ? 1 : 4, 0); }
   spark(px + ox + sFx * .3, py + oy + sFy * .3, pz + oz + sFz * .3, vx, vy, vz, wpn === 2 ? .12 : .05, wpn === 2 ? 1.4 : wpn === 1 ? .9 : .5, 0, col[0] * .7, col[1] * .8, col[2] * 1.2, 0); muzzle = 1;
   trauma = Math.min(1, trauma + (wpn === 2 ? .12 : wpn === 1 ? .08 : wpn === 3 ? .006 : .035)); if (wpn === 5 || wpn === 0 || wpn === 3) wpnSnd(wpn); else if (wpn !== 3 || !(shotN & 3)) gunSnd();   /* v1.95.77 */
@@ -8852,10 +8879,10 @@ function simulate(dt, fly) {
   const firing = fly && ((K.Space && !gvOn) || mFire || tFire || xFire || gpFire);
   gunSpin += ((firing ? 1 : 0) - gunSpin) * (1 - Math.exp(-dt * (firing ? 8 : 3)));
   { const tx = xr || locked ? 0 : Math.max(-1, Math.min(1, mxn)) * .14, ty = xr || locked ? 0 : -Math.max(-1, Math.min(1, myn)) * .14, k = Math.min(1, dt * 10); gmx += (tx - gmx) * k; gmy += (ty - gmy) * k; }   // guns follow the cursor a little; straight ahead in mouse-look
-  { const want = firing && wpn === 5 ? 1 : 0, was = fgSpin; fgSpin += (want - fgSpin) * (1 - Math.exp(-dt * (want ? 1.1 : 1.6)));   /* v1.95.77: ferrite gatling spin-up (~2 s to full) and spin-down */
+  { const want = firing && wpn === 5 ? 1 : 0, was = fgSpin; fgSpin += (want - fgSpin) * (1 - Math.exp(-dt * (want ? 6 : 1.6)));   /* v1.95.79: ferrite gatling spin-up ~0.4 s (was ~2 s) and spin-down */
     try { fgSndTick(was, firing); } catch (e) {} }
   if (firing) { lastFire = tm; fireAcc += dt * 11 * (wpn === 5 ? fgSpin * fgSpin : gunSpin) * [1, .32, .2, 3.4, .12, 3.2][wpn]; while (fireAcc >= 1) { fireAcc -= 1;
-    if (wpn === 5 && !((cargo[1] || 0) > 0)) { fireAcc = 0; if (tm > dryTip) { dryTip = tm + 6; tip('Ferrite gatling: no ferrite in the hold · mine some, the menders are not the only ones who want it', 4500); } break; }
+    if (wpn === 5 && !((cargo[1] || 0) > 0)) { fgDry += .25; if (fgDry >= 1) { fgDry -= 1; fgFlash = .12; } if (tm > dryTip) { dryTip = tm + 2.5; noFeT = tm + 1.6; tip('NO FERRITE · the gatling is dry · mine ferrite, or trade for some', 3000); } continue; }   /* v1.95.79: dry-fire at a reduced rate: barrel flashes only, no bolts, and a NO FERRITE flash */
     if (ST.wen < WEN[wpn]) { fireAcc = 0; if (tm > dryTip) { dryTip = tm + 6; tip('Weapons energy spent · it recharges by itself in a few seconds once you stop firing · energy cells in the hold refill it at once', 4500); } break; } ST.wen -= WEN[wpn]; shoot(); } }
   combat *= Math.exp(-dt * .35); muzzle *= Math.exp(-dt * 30);
   // v1.86: yellow spice lies on planet ground: when you fly low, up to ten pickups at a time scattered ahead of you, from the same pickup pool
@@ -8932,11 +8959,10 @@ function simulate(dt, fly) {
   }
   for (let i = 0; i < NBU; i++) if (bL[i] > 0) { const o = i * 3; const w = bW[i], q = WCOL[w], tl = w === 2 ? .05 : w === 1 ? .018 : w === 3 ? .07 : .03; const fd = Math.min(1, bL[i] / ((WSH[w] || [0, 0, 0, 1])[3] * .4)); const fk = w === 3 ? .78 + .22 * Math.sin(tm * 47 + i * 1.7) + .08 * Math.sin(tm * 131 + i) : 1, tl2 = w === 5 ? .03 : w === 0 ? .034 : tl, sz2 = w === 2 ? .5 : w === 1 ? .15 : w === 3 ? .13 : w === 5 ? .55 : .26;   /* v1.95.77: short motion-stretched tracers; the mining laser flickers with heat */
     if (w !== 5) put(DT, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2, -bV[o] * tl2, -bV[o + 1] * tl2, -bV[o + 2] * tl2, 0, q[0] * fd * fk, q[1] * fd * fk, q[2] * fd * fk, 0);   /* v1.95.78: ferrite bolts use the long streak below */
-    if (w === 5) { const bx = bX[o] - px, by = bX[o + 1] - py, bz = bX[o + 2] - pz, sd = i & 1 ? 1 : -1, tx = sRx * sd * 3.6 - sUx * 2 + sFx * 3, ty = sRy * sd * 3.6 - sUy * 2 + sFy * 3, tz = sRz * sd * 3.6 - sUz * 2 + sFz * 3;   /* v1.95.78: tracer runs from the bolt back to its barrel, off to the side and below the nose, in front of the camera: bolts fly straight away, so a short tail is a dot, a tail back to the gun is a long streak from the screen edge to the bolt */
-      const hx = tx - bx, hy = ty - by, hz = tz - bz;   /* full length back to the barrel: the near end is what gives the streak its on-screen length */
-      put(DT, bx, by, bz, .0045, hx, hy, hz, 0, 7 * fd, .9 * fd, .35 * fd, 1);
-      put(DT, bx, by, bz, .016, hx, hy, hz, 0, 2.6 * fd, .22 * fd, .1 * fd, 1); }   /* additive red halo, same instanced tracer draw */
-    put(DPa, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2 * (w === 3 ? 2.6 : 2.1), 0, 0, 0, i * .37, Math.min(q[0], 3) * fd * fk * .55 + .25 * fd, Math.min(q[1], 3) * fd * fk * .55 + .2 * fd, Math.min(q[2], 3) * fd * fk * .55 + .15 * fd, 0); }   /* additive glow core, batched into the existing particle draw */   /* v1.92: rounds fade out at the end of their range instead of stopping dead (the mining laser's short reach read as hitting something) */
+    if (w === 5) { const bx = bX[o] - px, by = bX[o + 1] - py, bz = bX[o + 2] - pz, vl = Math.hypot(bV[o], bV[o + 1], bV[o + 2]) || 1, tl5 = Math.min(14, vl * .006) / vl;   /* v1.95.79: short capsule bolt at the bolt itself (~14 units long), not a line back to the barrel */
+      put(DT, bx, by, bz, .03, bV[o] * tl5, bV[o + 1] * tl5, bV[o + 2] * tl5, 0, 2.4 * fd, .22 * fd, .06 * fd, 1);
+      put(DT, bx, by, bz, .011, bV[o] * tl5 * .8, bV[o + 1] * tl5 * .8, bV[o + 2] * tl5 * .8, 0, 3.0 * fd, .5 * fd, .28 * fd, 1); }   /* bright hot core inside an orange-red glow, same instanced tracer draw */
+    if (w !== 5) put(DPa, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2 * (w === 3 ? 2.6 : 2.1), 0, 0, 0, i * .37, Math.min(q[0], 3) * fd * fk * .55 + .25 * fd, Math.min(q[1], 3) * fd * fk * .55 + .2 * fd, Math.min(q[2], 3) * fd * fk * .55 + .15 * fd, 0); }   /* additive glow core, batched into the existing particle draw */   /* v1.92: rounds fade out at the end of their range instead of stopping dead (the mining laser's short reach read as hitting something) */
   if (fly && (Math.abs(thr) > .2 || bst > .2)) {
     const len = 4 + Math.abs(thr) * 6 + bst * 16;
     put(DT, -sFx * 3.2, -sFy * 3.2 - .4, -sFz * 3.2, .22 + bst * .2, -sFx * len, -sFy * len, -sFz * len, 0, .35 + bst, .75, 1.3, 0);
@@ -9466,7 +9492,7 @@ function frame(now, xf) {
     trauma = Math.min(1, trauma + rdt * (.9 * jk + 1.6 * tun)); thr = Math.max(thr, .5 * jk); if (tun > .5) flash = Math.max(flash, .06 * tun * (.5 + .5 * Math.sin(jumpT * 31)));
     if (jumpT > 2.6 && jumpT - rdt <= 2.6) buzz(.8, 900);
     if (jumpT > 4.4 && !jumped) { buzz(1, 500); jumped = 1; try { ieStoryAdd('gate_jump', { to: jumpTo.sec ? jumpTo.sec.slice() : null, loc: jumpTo.loc, intro: FARE && FARE.intro ? FARE.leg || 0 : 0, seg: segN + (SYS.atm ? 0 : 1) }); } catch (e) {} QF = [0, 0, 0, 1]; arrive(jumpTo.sec, jumpTo.loc); segPend = 1; try { segPlace('gate_jump'); } catch (e) {}   /* v1.95.78: next segment starts at once, gate locked behind */ flash = TEST ? 0 : .3; trauma = 1; if (AC && AC.state === 'running') { note(32, AC.currentTime, .18, 'sine', 2.5, 0); burst(AC.currentTime, 1.4, .2, 700, 50, 'lowpass'); } }
-    if (jumpT > 7.2) { jumpTo = null; jk = 0; tun = 0; if (segN && !SYS.atm) { thr = 0; vx = vy = vz = 0; } }   /* v1.95.78: the jump pushes the throttle up; a segment starts stopped so the ship does not drift away from the gate behind it */
+    if (jumpT > 7.2) { jumpTo = null; jk = 0; tun = 0; }   /* v1.95.79: keep the momentum out of a jump; segPlace sets the cruise */
   }
   // the cockpit rides on the ship: it lags behind hard acceleration, leans into turns, and the stick follows your hand
   const il = 1 / dt, axl = ((vx - ovx) * sRx + (vy - ovy) * sRy + (vz - ovz) * sRz) * il, ayl = ((vx - ovx) * sUx + (vy - ovy) * sUy + (vz - ovz) * sUz) * il, azl = ((vx - ovx) * sFx + (vy - ovy) * sFy + (vz - ovz) * sFz) * il;
