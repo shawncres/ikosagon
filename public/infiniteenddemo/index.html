@@ -1465,11 +1465,26 @@ void main(){
   float br=(1.-u)*(1.-u)*(kind>2.5?1.6:kind>1.5?1.2:2.2);
   float tp=iC.z;vec3 hotT=mix(vec3(1.,.42,.12),hot,smoothstep(0.,.7,tp)),coolT=mix(vec3(.16,.12,.11),cool,smoothstep(.2,1.,tp));   /* v1.95.81: colour temperature from white-hot (tp 1) to orange to deep red / smoke (tp 0) */
   vK=vec4(mix(hotT,coolT,smoothstep(.05,.8,u))*br,6.+kind);vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.+tp);vP=p;gl_Position=uVP*vec4(p,1);return;
+ }else if(uMode==6){   /* v1.95.83: slipstream lane ribbon (kind 0), background megastructure / gas-giant billboard (kind 1), near-field speed streaks (kind 2) */
+  float kd=iC.w;
+  if(kd<.5){
+   vec3 ax=iB.xyz;float al=length(ax);vec3 ad=al>1e-5?ax/al:vec3(0.,0.,-1.);
+   vec3 vd=length(c)>1e-3?normalize(c):-uFw.xyz;vec3 side=cross(ad,vd);if(dot(side,side)<1e-4)side=cross(ad,uUp.xyz);if(dot(side,side)<1e-4)side=cross(ad,uRt.xyz);side=normalize(side);
+   p=c+ax*(aP.y*.5+.5)+side*sz*aP.x;
+   vK=vec4(iC.rgb,13.);
+  }else if(kd<1.5){
+   float r=iB.w*6.283;vec2 q=vec2(aP.x*cos(r)-aP.y*sin(r),aP.x*sin(r)+aP.y*cos(r));
+   p=c+(uRt.xyz*q.x+uUp.xyz*q.y)*sz;vK=vec4(iC.rgb,14.);
+  }else{
+   vec3 ax=iB.xyz;float al=length(ax);vec3 ad=al>1e-5?ax/al:vec3(0.,0.,-1.);
+   vec3 vd=length(c)>1e-3?normalize(c):-uFw.xyz;vec3 side=cross(ad,vd);if(dot(side,side)<1e-4)side=cross(ad,uUp.xyz);side=normalize(side);
+   p=c+ad*(aP.y*.5+.5)*al+side*sz*aP.x;vK=vec4(iC.rgb,15.);
+  }
  }else{
   p=c+(uRt.xyz*aP.x+uUp.xyz*aP.y)*sz;vK=vec4(iC.rgb,4.+iC.w);
  }
  if(uMode==3){if(dot(c,uFw.xyz)<0.){gl_Position=vec4(2.,2.,2.,1.);return;}float vz=dot(p,uFw.xyz);p+=uFw.xyz*max(0.,.8-vz);}                                                   /* v1.95.79: tracer corners behind the near plane (.4) made the engine trail flare into a screen-wide wedge; push them onto a plane just in front of it */
- vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);vP=p;gl_Position=uVP*vec4(p,1);}`;
+ vC=aP.xy;vT=vec3(aP.xy*.22+sd*7.,sd*3.);if(uMode==6){vT.z=sd;vT.x=length(c);}vP=p;gl_Position=uVP*vec4(p,1);}`;
 const SPR_F = HD + `
 in vec2 vC;in vec4 vK;in vec3 vT;in vec3 vP;out vec4 o;uniform vec4 uPlS[8];
 void main(){float r=dot(vC,vC),a;
@@ -1483,7 +1498,10 @@ void main(){float r=dot(vC,vC),a;
  else if(vK.w<6.5)a=exp(-r*5.);                                                                                    /* explosion: spark */
  else if(vK.w<7.5)a=(1.-smoothstep(.55,1.,max(abs(vC.x),abs(vC.y))))*.9;                                            /* debris chunk */
  else if(vK.w<8.5){float rr=sqrt(r);a=exp(-(rr-.82)*(rr-.82)*160.);}                                                /* shockwave ring */
- else {float n1=texture(uNz,vT*.35+vec3(0.,TIME*.05,0.)).r,n2=texture(uNz,vT*.9+vec3(TIME*.03,0.,.5)).g,fb=n1*.65+n2*.35;   /* v1.95.81: noise-based fireball: fbm-ish billows, ragged edge */
+
+ else if(vK.w>12.5&&vK.w<13.5){float x=vC.x,ax_=abs(x);float edge=exp(-(ax_-.86)*(ax_-.86)*260.)*1.1;float flow=.5+.5*sin((vT.z-TIME*1.6)*6.283);float core=exp(-x*x*2.2)*.16;a=(edge*(.45+.55*flow)+core*(.5+.5*flow)+exp(-x*x*30.)*.25*flow)*exp(-vT.x/9000.);}   /* alpha falloff toward the vanishing point */   /* v1.95.83: lane: two glowing edges + scrolling flow lines, fades with distance (vT.x) */
+ else if(vK.w>13.5&&vK.w<14.5){float rr=sqrt(r);float disc=1.-smoothstep(.86,1.,rr);float limb=smoothstep(.55,1.,rr);float bands=.85+.15*sin(vC.y*22.+vT.z*6.);a=disc*(.22+.5*limb)*bands;}   /* v1.95.83: far megastructure / gas-giant silhouette billboard */
+ else if(vK.w>14.5&&vK.w<15.5){a=exp(-vC.x*vC.x*9.)*smoothstep(1.,.2,abs(vC.y));}   /* v1.95.83: near-field speed streak */ else {float n1=texture(uNz,vT*.35+vec3(0.,TIME*.05,0.)).r,n2=texture(uNz,vT*.9+vec3(TIME*.03,0.,.5)).g,fb=n1*.65+n2*.35;   /* v1.95.81: noise-based fireball: fbm-ish billows, ragged edge */
   a=(exp(-r*2.2)*.8+exp(-r*9.)*.6)*smoothstep(.15,1.,fb*1.3)*(1.-smoothstep(.55,1.,sqrt(r))*(1.-fb));}                    /* ember glow */
  if(vK.w>1.5&&vK.w<2.5){vec3 dd=normalize(vP);for(int i=0;i<8;i++){vec4 Q=uPlS[i];if(Q.w>0.){float an=acos(clamp(dot(dd,Q.xyz),-1.,1.)),rr=asin(min(Q.w,.999));a*=smoothstep(rr*.985,rr*1.03,an);}}}   // v1.52: the nebula sheets lie beyond the planets: a planet's disc hides them (they used to veil every world)
  o=vec4(vK.rgb*max(a,0.),0);}`;
@@ -3529,7 +3547,7 @@ function hudPaint() {
   if (cur) { const dx = cur.x - px, dy = cur.y - py, dz = cur.z - pz; dist = Math.hypot(dx, dy, dz); const bx = Math.max(250, Math.min(750, 500 + wrap(Math.atan2(dx, -dz) * 57.29578 - hd) * 6.5)); c.fillStyle = amb; c.beginPath(); c.moveTo(bx, 108); c.lineTo(bx + 7, 116); c.lineTo(bx, 124); c.lineTo(bx - 7, 116); c.fill(); }
   // left: speed, hull state. right: target, distance
   if (tm - hitPing < 1.2) { const u = 1 - (tm - hitPing) / 1.2, ang = hitAng || 0, rad = 230, cx = 500 + Math.sin(ang) * rad, cy = 460 - Math.cos(ang) * 150; c.save(); c.translate(cx, cy); c.rotate(ang); c.globalAlpha = .4 + .6 * u; c.fillStyle = '#ff5d4f'; c.beginPath(); c.moveTo(0, -16); c.lineTo(11, 10); c.lineTo(0, 4); c.lineTo(-11, 10); c.closePath(); c.fill(); c.restore(); }
-  hudMute = PHN; at(LX); tag('SPEED', 92, 236); T(String(spd | 0), 108, 290, 50, 'left', main, 700); T('U/S', 108 + gW(String(spd | 0), 50) + 10, 270, 15, 'left', dim, 700);
+  hudMute = PHN; at(LX); tag('SPEED', 92, 236); T(String(spd | 0), 108, 290, 50, 'left', main, 700); T('U/S', 108 + gW(String(spd | 0), 50) + 10, 270, 15, 'left', dim, 700); if (!SYS.atm && SL.built) { const kms = spd / 1000; T((kms >= 1 ? kms.toFixed(1) : kms.toFixed(2)) + ' KM/S', 108, 312, 13, 'left', SL.k > .3 ? cy : dim, 700); }   /* v1.95.83: speed in large units */
   tag(SYS.atm ? 'ALTITUDE' : 'CREDITS', 92, 366); T(SYS.atm ? (v126Alt() != null ? v126Alt().toFixed(v126Alt() < 10 ? 2 : 1) : ((Math.max(700, Math.min(30000, 2600 + py * .5)) / 100 | 0) / 10).toFixed(1)) : String((() => { const now = performance.now(), dtc = Math.min(.1, (now - (crT || now)) / 1000); crT = now; if (crShow == null || ST.credits < crShow) crShow = ST.credits; else if (crShow < ST.credits) { crShow = Math.min(ST.credits, crShow + Math.max(1, (ST.credits - crShow) * dtc * 2.2, dtc * 60)); if (now - crTick > 70 && AC && AC.state === 'running') { crTick = now; note(mf(96), AC.currentTime, .04, 'sine', .05, 0); } } return crShow | 0; })()), 108, 420, Math.round(40 * Math.max(crShow < ST.credits ? 1.25 : 1, (() => { if (magC < 0) magC = ST.credits; if (ST.credits > magC) magHit('cr'); magC = ST.credits; return magS('cr', 1400); })())), 'left', crShow < ST.credits ? cy : main, 700); if (SYS.atm) T('KM', 108 + gW('00.0', 40) + 12, 402, 15, 'left', dim, 700);
   if (SYS.atm) {   // v1.34: attitude: a small horizon ball under the altitude, banked and pitched with the ship, and the pitch in degrees
     const ax = 152, ay = 520, ar = 46, pi = Math.asin(Math.max(-1, Math.min(1, sFy))), bk = Math.atan2(-sRy, sUy), off = Math.max(-1, Math.min(1, pi / .8)) * ar, ca = Math.cos(bk), sa = Math.sin(bk);
@@ -3629,6 +3647,18 @@ function hudPaint() {
     for (let k = 0; k < rows; k++) { const i = top + k, d = items[i], y = 262 + k * 64; if (i === psel) { c.fillStyle = 'rgba(99,226,255,.16)'; c.fillRect(122, y - 6, 756, 60); line([[122, y - 6], [122, y + 54]], cy, 3); }
       T(String(i + 1), 140, y + 16, 16, 'left', d.run ? amb : dim, 700); T(d.name, 170, y + 16, 18, 'left', d.run ? main : dim, 700); if (d.kind) T(String(d.kind).toUpperCase().slice(0, 34), 866, y + 16, 13, 'right', cy, 700); wrapT(d.desc || '', 170, y + 35, 690); }
     T('THROTTLE STICK MOVES THE ROW    TRIGGER OR A SELECTS    B GOES BACK', 500, 716, 13, 'center', dim, 700);
+  }
+  if (SL.built && !SYS.atm && flying() && SL.tt >= SL.stT - .02) {   /* v1.95.83: station approach: docking-style alignment guide (centre of screen = direction to the gate) */
+    const cx = 800, cyy = 450, gd = Math.hypot(px, py, pz) || 1, gx = -px / gd, gy = -py / gd, gz = -pz / gd;
+    const ahead = gx * sFx + gy * sFy + gz * sFz, ox = (gx * sRx + gy * sRy + gz * sRz), oy = (gx * sUx + gy * sUy + gz * sUz);
+    const al = ahead > 0 ? Math.max(0, ahead) : 0; SL.stAl = al;
+    const mx = cx + Math.max(-260, Math.min(260, ox * 900)), my = cyy - Math.max(-200, Math.min(200, oy * 900));
+    c.save(); c.lineWidth = 2; c.strokeStyle = al > .985 ? '#7dffb0' : '#7fdcff'; c.globalAlpha = .85;
+    c.beginPath(); c.arc(cx, cyy, 46, 0, 6.2832); c.stroke(); c.beginPath(); c.arc(cx, cyy, 90, 0, 6.2832); c.setLineDash([6, 10]); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(mx, my, 12, 0, 6.2832); c.stroke(); c.beginPath(); c.moveTo(cx, cyy); c.lineTo(mx, my); c.globalAlpha = .35; c.stroke();
+    c.restore();
+    const cap = Math.round(Math.max(20, (gd - 110) * .3));
+    T('STATION APPROACH · ' + (gd / 1000).toFixed(1) + ' KM · ALIGN ' + Math.round(al * 100) + '%', cx, cyy + 128, 15, 'center', al > .985 ? '#7dffb0' : '#7fdcff', 700);
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -7869,7 +7899,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.82';
+const BUILD = 'v1.95.83';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8006,10 +8036,11 @@ const SEG_D = 9200; let segN = 0, segT0 = 0, segBoost = 0, segPend = 0, segSave 
 function mawDir() { const M = INTRO && INTRO.R && INTRO.R.M ? INTRO.R.M : FEED && FEED.sec ? FEED.sec : FEEDSEC; let D = [M[0] - SYS.sec[0], M[1] - SYS.sec[1], M[2] - SYS.sec[2]];
   if (Math.hypot(D[0], D[1], D[2]) < 1e-3) D = FEED && FEED.dir ? FEED.dir.slice() : [-.12, .42, -.9]; const l = Math.hypot(D[0], D[1], D[2]) || 1; return [D[0] / l, D[1] / l, D[2] / l]; }
 function segPlace(why) { if (SYS.atm) return; const u = mawDir(); segN++;
-  px = -u[0] * SEG_D; py = -u[1] * SEG_D; pz = -u[2] * SEG_D; thr = Math.max(thr, .8); vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180;   /* v1.95.79: already cruising toward the gate, which is far ahead on the line to the Maw */
+  try { slBuild(); } catch (e) { console.error('lane', e); } const SD = SL.built ? SL.D : SEG_D;   /* v1.95.83: segment length scaled for 60 s (seg 1) .. 90-150 s pacing */
+  px = -u[0] * SD; py = -u[1] * SD; pz = -u[2] * SD; thr = Math.max(thr, .8); vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180;   /* v1.95.79: already cruising toward the gate, which is far ahead on the line to the Maw */
   const yp = ypFromDir([u[0], u[1], u[2]]); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
   navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++; segT0 = tm; segBoost = 0;
-  ieStoryAdd('segment', { seg: segN, why, gateKm: +(SEG_D / 1000).toFixed(2), mawJumps: +mawD().toFixed(2), facing: 'toward' }); }
+  ieStoryAdd('segment', { seg: segN, why, gateKm: +(SD / 1000).toFixed(2), laneGaps: SL.gaps.length, targetS: SL.T, mawJumps: +mawD().toFixed(2), facing: 'toward' }); }
 function introApproach() { if (!INTRO || !INTRO.R || !FARE || !FARE.intro || FARE.leg >= 3 || SYS.atm) return; if (segPend) { segPend = 0; return; }   /* already placed right after the gate jump */
   segPlace('intro'); }
 /* v1.95.75: story journal, kept in this browser only (key ieStoryLog, last 200 entries of { t, build, ev, data }). Nothing is sent anywhere yet; ieStory() in the console dumps it */
@@ -8514,7 +8545,7 @@ function logPanel() {
   list.push({ name: 'Systems visited', kind: String(vs.length), desc: vs.slice(-8).map((s) => s.name + (s.charted ? ' ✓' : '')).join(' · ') });
   panel('Log', `${Object.keys(ST.found).length} discoveries · ${ST.dead.length} rocks broken`, list, 'L or right click to close');
 }
-function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; try { if (segN > 0) ieStoryAdd('seg_time', { seg: segN, secs: +(tm - segT0).toFixed(1), boosted: segBoost ? 1 : 0 }); } catch (e) {}   /* v1.95.79: time from segment start to the gate, for pacing checks */ if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
+function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; try { if (segN > 0) ieStoryAdd('seg_time', { seg: segN, secs: +(tm - segT0).toFixed(1), boosted: segBoost ? 1 : 0, laneS: +SL.tLane.toFixed(1), gapS: +SL.tGap.toFixed(1), stationS: +SL.tSta.toFixed(1), targetS: SL.T, segKm: +(SL.D / 1000).toFixed(1) }); } catch (e) {}   /* v1.95.83: lane / gap / station split */   /* v1.95.79: time from segment start to the gate, for pacing checks */ if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
 $('jl').onclick = (e) => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i); };
 // v1.95.5: panels on the mouse: the wheel moves the highlight, a click accepts (the row under the pointer, else the highlighted one), a right click closes
 function jpHi() { try { const L = $('jl').children; for (let i = 0; i < L.length; i++) L[i].classList.toggle('cur', i === psel); if (L[psel]) L[psel].scrollIntoView({ block: 'nearest' }); } catch {} }
@@ -9319,6 +9350,111 @@ function bdUpdate(dt) {
   bdProf[0] = bdProf[0] * .9 + (t1 - t0) * .1; bdProf[1] = bdProf[1] * .9 + (t2 - t1) * .1; bdProf[2] = bdProf[2] * .9 + (t3 - t2) * .1;
   bdCount = bdUsed; bdMs = bdMs * .9 + (t3 - t0) * .1;
 }
+/* ===== v1.95.83: slipstream lane between warp gates (subway-style segments). One seeded gently curving spline from the segment start (the previous gate's exit) to the next gate, with congested gaps and a station approach. ===== */
+const SLN = 112, SL = { on: 0, seg: 0, D: 0, u: [0, 0, 1], e1: [1, 0, 0], e2: [0, 1, 0], a1: 0, a2: 0, f1: 1, f2: 2, p1: 0, p2: 0, R: 200, M: 5, gaps: [], stT: .9, T: 60, k: 0, inLane: 0, wasIn: 0, tLane: 0, tGap: 0, tSta: 0, zone: -1, zoneT0: 0, whooshT: -9, pal: [[.4, .8, 1], [.6, .5, 1]], n: 0, bg: [], stAl: 0, near: 1e9, lat: 0, tt: 0, cp: [0, 0, 0], tan: [0, 0, 1], built: 0 };
+const DSl = Dyn(300);
+const slTarget = (n) => n <= 1 ? 60 : Math.min(150, 90 + (n - 2) * 15);   /* segment 1 ~60 s, later 90..150 s ramping toward the Maw */
+function slDist(t, out) {   /* lane centreline, absolute coords: straight line toward the gate plus two seeded lateral sine bends that vanish at both ends */
+  const s = t * SL.D, env = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+  const o1 = SL.a1 * Math.sin(6.2832 * SL.f1 * t + SL.p1) * env, o2 = SL.a2 * Math.sin(6.2832 * SL.f2 * t + SL.p2) * env;
+  out[0] = -SL.u[0] * SL.D + SL.u[0] * s + SL.e1[0] * o1 + SL.e2[0] * o2;
+  out[1] = -SL.u[1] * SL.D + SL.u[1] * s + SL.e1[1] * o1 + SL.e2[1] * o2;
+  out[2] = -SL.u[2] * SL.D + SL.u[2] * s + SL.e1[2] * o1 + SL.e2[2] * o2;
+}
+const _slA = [0, 0, 0], _slB = [0, 0, 0];
+function slRockScore(t) {   /* existing big-asteroid field sampled around the lane (read-only use of bigAt) */
+  slDist(t, _slA); let n = 0; const C = LB.C;
+  const cx = Math.floor(_slA[0] / C), cy = Math.floor(_slA[1] / C), cz = Math.floor(_slA[2] / C);
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (bigAt(C, cx + i, cy + j, cz + k)) n++;
+  return n;
+}
+function slBuild() {
+  const u = mawDir(); SL.u = u; SL.seg = segN;
+  SL.T = slTarget(segN);
+  const v = .85 * TUNE.thrSpd; SL.M = 5;
+  SL.D = SL.T * v * (1 + .4 * (SL.M - 1));   /* 40% of the time in the lane at Mx, 60% hand-flown: D = T*v*(0.6 + 0.4*M) */
+  const r = pcRng(segN * 3.771 + .91), P = pcPalette(r);
+  SL.pal = P.cols;
+  SL.R = pcUniform(r, 150, 250); SL.M = pcUniform(r, 4.2, 5.8);
+  SL.D = SL.T * v * (1 + .4 * (SL.M - 1));
+  let h = [0, 1, 0]; if (Math.abs(u[1]) > .9) h = [1, 0, 0];
+  let e1 = [u[1] * h[2] - u[2] * h[1], u[2] * h[0] - u[0] * h[2], u[0] * h[1] - u[1] * h[0]]; const l1 = Math.hypot(...e1) || 1; e1 = e1.map((x) => x / l1);
+  const e2 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]];
+  SL.e1 = e1; SL.e2 = e2;
+  SL.a1 = SL.D * pcUniform(r, .025, .06); SL.a2 = SL.D * pcUniform(r, .012, .035); SL.f1 = pcUniform(r, .5, 1.); SL.f2 = pcUniform(r, 1.2, 2.2); SL.p1 = r() * 6.28; SL.p2 = r() * 6.28;
+  const station = Math.max(2600, SL.D * .07); SL.stT = 1 - station / SL.D;
+  /* congested gaps: segment 1 has 2, later 2-3; placed where the existing asteroid field is densest */
+  const ng = segN <= 1 ? 2 : (r() < .5 ? 2 : 3), cand = [];
+  for (let i = 0; i < 14; i++) { const t = .1 + (.86 * SL.stT - .1) * (i + .5) / 14; cand.push([slRockScore(t) + r() * .5, t]); }
+  cand.sort((a, b) => b[0] - a[0]);
+  const fl = .4 * SL.M / (.6 + .4 * SL.M), gw = Math.max(.03, ((1 - fl) - (1 - SL.stT)) / ng), gaps = [];   /* gap lengths chosen so ~40% of the segment time is lane cruise */
+  for (const c of cand) { if (gaps.length >= ng) break; if (gaps.every((g) => Math.abs(g[0] + g[1] - c[1] * 2) / 2 > gw * 1.6)) gaps.push([c[1] - gw / 2, c[1] + gw / 2]); }
+  gaps.sort((a, b) => a[0] - b[0]); SL.gaps = gaps;
+  /* background scale cues: 2-3 huge slow billboards far off the lane */
+  SL.bg = []; const nb = 2 + (r() < .5 ? 1 : 0);
+  for (let i = 0; i < nb; i++) { const t = .2 + .7 * r(), side = r() < .5 ? -1 : 1, d = 45000 + r() * 50000; slDist(t, _slA);
+    const e = r() < .5 ? e1 : e2, up = (r() - .5) * d * .5;
+    SL.bg.push({ x: _slA[0] + e[0] * side * d + e2[0] * up, y: _slA[1] + e[1] * side * d + e2[1] * up, z: _slA[2] + e[2] * side * d + e2[2] * up, s: (2500 + r() * 6000) * (r() < .15 ? 2.2 : 1), rot: r(), c: P.cols[(i + 1) % P.cols.length] }); }
+  SL.tLane = SL.tGap = SL.tSta = 0; SL.zone = -1; SL.k = 0; SL.inLane = 0; SL.built = 1; SL.whooshT = -9;
+}
+const slInGap = (t) => { for (const g of SL.gaps) if (t >= g[0] && t <= g[1]) return 1; return 0; };
+function slNearest(x, y, z) {   /* coarse scan + local refine of the closest point on the centreline */
+  let bt = 0, bd = 1e18;
+  for (let i = 0; i <= 48; i++) { const t = i / 48; slDist(t, _slA); const d = (_slA[0] - x) ** 2 + (_slA[1] - y) ** 2 + (_slA[2] - z) ** 2; if (d < bd) { bd = d; bt = t; } }
+  let lo = Math.max(0, bt - 1 / 48), hi = Math.min(1, bt + 1 / 48);
+  for (let it = 0; it < 12; it++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; slDist(m1, _slA); slDist(m2, _slB);
+    const d1 = (_slA[0] - x) ** 2 + (_slA[1] - y) ** 2 + (_slA[2] - z) ** 2, d2 = (_slB[0] - x) ** 2 + (_slB[1] - y) ** 2 + (_slB[2] - z) ** 2; if (d1 < d2) hi = m2; else lo = m1; }
+  const t = (lo + hi) / 2; slDist(t, _slA); SL.tt = t; SL.cp[0] = _slA[0]; SL.cp[1] = _slA[1]; SL.cp[2] = _slA[2];
+  slDist(Math.min(1, t + .004), _slB); let tx = _slB[0] - _slA[0], ty = _slB[1] - _slA[1], tz = _slB[2] - _slA[2]; const tl = Math.hypot(tx, ty, tz) || 1; SL.tan = [tx / tl, ty / tl, tz / tl];
+  return Math.hypot(_slA[0] - x, _slA[1] - y, _slA[2] - z);
+}
+function slWhoosh() { try { if (!AC || AC.state !== 'running') return; sxInit(); sxNoise(AC.currentTime, 1.6, .22, 300, 2400, 'bandpass', 1.2, sxBus); } catch (e) {} }
+function slTick(dt) {
+  if (!SL.built || SYS.atm || !flying()) { SL.k += (0 - SL.k) * Math.min(1, dt * 2); return; }
+  const lat = slNearest(px, py, pz), t = SL.tt; SL.lat = lat;
+  const station = t >= SL.stT, gap = !station && slInGap(t);
+  const inside = !station && !gap && lat < SL.R;
+  SL.inLane = inside ? 1 : 0;
+  const want = inside ? 1 : 0; SL.k += (want - SL.k) * Math.min(1, dt * (want ? 1.2 : .7));   /* entering builds, leaving bleeds off */
+  if (inside && !SL.wasIn && tm - SL.whooshT > 3) { SL.whooshT = tm; slWhoosh(); try { pop('SLIPSTREAM ×' + SL.M.toFixed(1), '#7fdcff'); } catch (e) {} }
+  SL.wasIn = inside ? 1 : 0;
+  /* zone timing for the story log */
+  const z = station ? 2 : inside ? 0 : 1;
+  if (z !== SL.zone) { SL.zone = z; }
+  if (z === 0) SL.tLane += dt; else if (z === 2) SL.tSta += dt; else SL.tGap += dt;
+  /* soft pull toward the lane centre (velocity nudge, steering stays the player's) */
+  if (!station && !gap && lat < SL.R * 2.2 && lat > 1) {
+    const w = (1 - lat / (SL.R * 2.2)) * .55, dx = SL.cp[0] - px, dy = SL.cp[1] - py, dz = SL.cp[2] - pz;
+    const tl = SL.tan, along = dx * tl[0] + dy * tl[1] + dz * tl[2];
+    const lx = dx - tl[0] * along, ly = dy - tl[1] * along, lz = dz - tl[2] * along;
+    const kk = Math.min(1, dt * 1.1) * w; vx += lx * kk; vy += ly * kk; vz += lz * kk; }
+}
+function slFwd(fwd) { return fwd * (1 + (SL.M - 1) * SL.k); }
+function slFill() {   /* rebuild the lane instances: camera-relative ribbon segments, skipping gaps and the station approach */
+  DSl.n = 0; if (!SL.built || SYS.atm) return;
+  const N = SLN, col = SL.pal[0], col2 = SL.pal[1 % SL.pal.length];
+  slDist(0, _slA); let ax = _slA[0], ay = _slA[1], az = _slA[2];
+  for (let i = 1; i <= N; i++) { const t1 = i / N, tm_ = (i - .5) / N; slDist(t1, _slB);
+    const bx = _slB[0], by = _slB[1], bz = _slB[2];
+    if (!slInGap(tm_) && tm_ < SL.stT) {
+      const dx = bx - ax, dy = by - ay, dz = bz - az;
+      if (DSl.n < DSl.max) { const fade = 1; put(DSl, ax - px, ay - py, az - pz, SL.R * 1.05, dx, dy, dz, tm_ * 9., col[0] * .55 * fade, col[1] * .55 * fade, col[2] * .55 * fade, 0); } }
+    ax = bx; ay = by; az = bz; }
+  /* station approach: faint alignment guide rings along the last stretch toward the gate */
+  for (let q = 0; q < 5; q++) { const t = SL.stT + (1 - SL.stT) * (q + .5) / 5; slDist(t, _slA); slDist(Math.min(1, t + .006), _slB);
+    put(DSl, _slA[0] - px, _slA[1] - py, _slA[2] - pz, SL.R * (.9 - q * .1), (_slB[0] - _slA[0]) * .35, (_slB[1] - _slA[1]) * .35, (_slB[2] - _slA[2]) * .35, t * 9., col2[0] * .35, col2[1] * .35, col2[2] * .35, 0); }
+  /* background megastructures / gas giants */
+  for (const b of SL.bg) put(DSl, b.x - px, b.y - py, b.z - pz, b.s, 0, 0, 0, b.rot, b.c[0] * .16, b.c[1] * .16, b.c[2] * .16, 1);
+  /* near-field speed streaks: camera-locked motes that whip past, stretched along the velocity */
+  const sp = Math.hypot(vx, vy, vz);
+  if (sp > 60) { const ux = vx / sp, uy = vy / sp, uz = vz / sp, nS = mob ? 26 : 48, ln = Math.min(900, 40 + sp * .55);
+    for (let i = 0; i < nS; i++) { const h1_ = ((i * 0.618034 + SL.seg * .37) % 1), h2_ = ((i * 0.381966 + SL.seg * .71) % 1), h3_ = ((i * 0.7548777) % 1);
+      const cyc = ((tm * (.35 + sp / 900) + h3_) % 1), dist = 900 - cyc * 860;   /* mote slides from ahead toward and past the camera */
+      const rad = 70 + h1_ * 260, ang = h2_ * 6.283;
+      const ox = SL.e1[0] * Math.cos(ang) * rad + SL.e2[0] * Math.sin(ang) * rad + ux * dist, oy = SL.e1[1] * Math.cos(ang) * rad + SL.e2[1] * Math.sin(ang) * rad + uy * dist, oz = SL.e1[2] * Math.cos(ang) * rad + SL.e2[2] * Math.sin(ang) * rad + uz * dist;
+      const a = Math.sin(cyc * Math.PI) * Math.min(1, (sp - 60) / 400) * .22;
+      put(DSl, ox - ux * ln * .5, oy - uy * ln * .5, oz - uz * ln * .5, .6 + h1_ * .8, ux * ln * .5, uy * ln * .5, uz * ln * .5, h1_, .7 * a, .85 * a, 1. * a, 2); } }
+}
 let fgDry = 0, fgFlash = 0, noFeT = -9;   /* v1.95.79: dry-fire accumulator, barrel flash, NO FERRITE flash timer */
 let fgSpin = 0, fgShots = 0, fgUsed = (() => { try { return localStorage.ieFgUsed ? 1 : 0; } catch (e) { return 0; } })();   /* v1.95.77: ferrite gatling spin, ammo count, first-use flag (new key ieFgUsed) */
 let muzzle = 0, bCur = 0, nLive = 0, gunSpin = 0, fireAcc = 0, shotN = 0, broken = 0;
@@ -9505,7 +9641,7 @@ function simulate(dt, fly) {
   try { rpgSim(dt, fly); } catch (e) { console.error('rpg', e); }
   try { if (typeof v122Sim === 'function') v122Sim(dt, fly); } catch (e) { console.error('v122', e); }
   try { if (typeof v123Sim === 'function') v123Sim(dt, fly); } catch (e) { console.error('v123', e); }
-  trkDraw(); flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); if (exDirty) { exDirty = 0; flush(DEX); } flush(DGt); flush(DTr); flush(DRT);
+  trkDraw(); flush(DC[0]); flush(DC[1]); flush(DGm); flush(DT); flush(DPa); if (exDirty) { exDirty = 0; flush(DEX); } flush(DGt); flush(DTr); flush(DRT); try { slFill(); } catch (e) {} flush(DSl);
 }
 
 // ============================================================================
@@ -9636,7 +9772,8 @@ function eye(fb, x, y, w, h, tw, th) {
   if (!NO.includes('p')) { gl.uniform1i(Sp.u.uMode, 1); draw(Sp, LP, mQuad); }
   if (!NO.includes('t')) { gl.uniform1i(Sp.u.uMode, 3); draw(Sp, DT, mQuad); if (DRT.n) draw(Sp, DRT, mQuad); }
   if (!NO.includes('a')) { gl.uniform1i(Sp.u.uMode, 4); draw(Sp, DPa, mQuad); }
-  if (DEX.n) { gl.uniform1i(Sp.u.uMode, 5); draw(Sp, DEX, mQuad); }   /* v1.95.77: pooled explosions, one draw call */
+  if (DEX.n) { gl.uniform1i(Sp.u.uMode, 5); draw(Sp, DEX, mQuad); }
+  if (DSl.n && !window.__slOff) { gl.uniform1i(Sp.u.uMode, 6); draw(Sp, DSl, mQuad); }   /* v1.95.83: slipstream lane + background scale cues + speed streaks, one draw call */   /* v1.95.77: pooled explosions, one draw call */
   }
   dgStage('plasma');
   if (P_PLS && !dgOff('plasma') && flying() && (v126Heat > .003 || heatFlare > .003 || exV > .003 || exF > .003)) {   // v1.46: the bow shock, behind the cockpit's depth
@@ -9939,6 +10076,7 @@ function frame(now, xf) {
   fwd = fwd * (1 - bst) + bst * TUNE.boostTop * eff * (1 + .2 * bRamp + .25 * bOd * (2 - bOd) * (drift ? 0 : 1)) * (SYS.atm && isCont() ? airK : 1);   // v1.36: boost is its own tier: straight to top speed, whatever the throttle says (and the throttle stays where you left it)                                            // local rush tops out near 620; overdrive (held 7 s+) climbs toward ~960 over the next 18 s; the long-range drive carries you across the system                                          // Shift is thrust on its own: no need to hold forward
   if (!SYS.atm && !jumpTo && fly) { const gd2 = Math.hypot(px, py, pz) || 1, toward = -(sFx * px + sFy * py + sFz * pz) / gd2;   // v1.36: the gate brakes you in: you come to rest in front of the ring instead of shooting past
     if (TUNE.gateBrake > 0 && gd2 < 3200 && toward > .55 && (navId === 'gate' || gd2 < 1500)) { const cap = Math.max(20, (gd2 - 110) * (.9 - 1.2 * TUNE.gateBrake)); if (fwd > cap) { fwd = cap; if (tm > gateBrT) { gateBrT = tm + 25; tip('Gate approach · braking', 2200); } } } }
+  try { slTick(dt); if (fly && !SYS.atm && !jumpTo) { fwd = slFwd(fwd); if (SL.built && SL.tt >= SL.stT) { const gds = Math.hypot(px, py, pz), scap = Math.max(60, 90 + (gds - 300) * .12); if (fwd > scap) fwd = scap; } } } catch (e) {}   /* station approach speed cap */   /* v1.95.83: slipstream lane speed multiplier (smooth in, bleeds off) */
   const k = 1 - Math.exp(-dt * (bst > .3 ? 1.6 : 1.05));   // v1.73: boost builds rather than slams
   vx += (sFx * fwd + (sRx * ms + sUx * mu) * 45 - vx) * k; vy += (sFy * fwd + (sRy * ms + sUy * mu) * 45 - vy) * k; vz += (sFz * fwd + (sRz * ms + sUz * mu) * 45 - vz) * k;
   if (fly) rockAssist(dt);
@@ -10085,6 +10223,7 @@ resize();
 window.ES = { warpLook: (a, b) => { dbgJ = a; dbgT = b; }, zero: (i) => { const L = LAYERS[i]; L.n = 0; for (const s of L.slaves) s.n = 0; return LAYERS.length; }, dbg: (z) => { if (z) for (let i = 0; i < NPL; i++) SYS.pl[i * 4 + 3] = 0; return Array.from(SYS.pl).map((v) => +v.toFixed(2)).concat(Array.from(SYS.pa).map((v) => +v.toFixed(2))); },
   build: () => BUILD, ferr: (n) => { cargo[1] = n; return cargo[1]; },   /* test hook: give ferrite */
   bolts: () => { let n = 0, fg = 0; for (let i = 0; i < NBU; i++) if (bL[i] > 0) { n++; if (bW[i] === 5) fg++; } let tr = 0; for (let o = 0; o < DT.n * F; o += F) if (DT.d[o + 8] > 4 && DT.d[o + 8] > DT.d[o + 9] * 2) tr++; return { live: n, gatling: fg, tracers: DT.n, red: tr }; }, seg: () => ({ thr: +thr.toFixed(2), spd: +Math.hypot(vx, vy, vz).toFixed(1), seg: segN, d: +Math.hypot(px, py, pz).toFixed(0), ahead: +((-px * sFx - py * sFy - pz * sFz) / (Math.hypot(px, py, pz) || 1)).toFixed(3), lock: navLock }), perf: () => ({ fps: +fps.toFixed(1), draws: frameDraws, verts: frameVerts, w: W, h: H, scale: +S.toFixed(2), lv: LV }), gen: () => ({ name: SYS.name, star: SYS.star, temp: SYS.temp | 0, fac: SYS.fac, danger: SYS.danger, belt: SYS.belt, dead: !!SYS.dead, planets: (SYS.planets || []).filter((p) => p.type !== 'none').map((p) => ({ name: p.name, type: p.type, rare: p.rare, au: p.orbit, moons: p.moons, anomaly: p.anomaly || '' })) }), cabin: () => ({ nv: mCock.nv, cb: mCock.cb, qt: mCock.qt, n: mCock.n, ng: mCock.ng }), newGame: newUniverse, goto: (sec, loc) => arrive(sec, loc || 0, 1), market: marketPanel, ph: (t) => { SYS.ph = t; SYS.pq = [sFx, sFy, sFz]; }, bh: () => { SYS.sky[0] = 1; pitch = Math.asin(-.22); yaw = Math.atan2(.58, -.78); snap = 1; }, seeNpc: (i) => { const a = NPCS.filter((q) => !q.big && q.var === i)[0]; if (!a) return -1; px = a.x + 22; py = a.y + 7; pz = a.z + 22; const dx = a.x - px, dy = a.y - py, dz = a.z - pz, l = Math.hypot(dx, dy, dz); pitch = Math.asin(dy / l); yaw = Math.atan2(dx, -dz); snap = 1; vx = vy = vz = 0; thr = 0; return a.var; }, linger: () => { for (let i = 0; i < 90; i++) lingerTick(.05); return [lingT, lingId, jpOpen]; }, tp: (x, y, z) => { px = x; py = y; pz = z; vx = vy = vz = 0; thr = 0; }, navCur, interact, map: starMap, drift: driftToggle, near: (k, f) => { const P = sysP[k]; sysS = [P[0] * f, P[1] * f, P[2] * f]; }, dsys: () => [sysS.map((v) => v | 0), driftV | 0, +SYS.pl[3].toFixed(3), SYS.atm, +veil.toFixed(2)], aim: (k, s) => { const d = SYS.pl, q = s || 1; pitch = Math.asin(q * d[k * 4 + 1]); yaw = Math.atan2(q * d[k * 4], -q * d[k * 4 + 2]); snap = 1; }, good: goodPanel, sc: (k, t) => { scP = k; scT = t; }, scOut: (t) => { scOut = t; vy = 120; thr = 1; }, host: (v) => { hostLv = v; npcSpawn(); }, rp: () => ST.rp, head: (y, p) => { hlF = y == null ? null : [y, p || 0]; }, nav: () => NAV.map((n) => n.id), npcs: () => NPCS.length, journal: journalPanel, board: boardPanel, hail: () => hailPanel(NPCS[0]), cycle: navCycle, atm: () => arrive(SYS.sec, SYS.locs.findIndex((l) => l.atm), 1), vrPanel: (v) => { hudForce = v; }, jt: () => [jumpT, !!jumpTo, SYS.loc, SYS.name, slow], system: describe, on: (f) => hooks.push(f), kind: (t) => { for (let x = 1; x < 400; x++) if ((sysIdAt(x, 0, 0) & 7) === t) return arrive([x, 0, 0], 0, 1); }, place: (t) => { const l = SYS.locs.find((q) => q.t === t); if (l) arrive(SYS.sec, l.i, 1); return !!l; }, startJump, gatePanel, logPanel, tradePanel, closePanel, hull: () => ST.hull, beacon: () => { px = bcn[0] + 200; py = bcn[1]; pz = bcn[2]; }, trader: () => trader, go, vr, cock: setCock, thr: (v) => { thr = v; }, key: (c, v) => { K[c] = v; }, look: (y, p) => { yaw = y; pitch = p; snap = 1; }, at: (x, y, z) => { px = x; py = y; pz = z; snap = 1; }, stereo: (v) => { stereo = v; resize(); },
+  lane: () => ({ built: SL.built, seg: segN, D: +SL.D.toFixed(0), T: SL.T, R: +SL.R.toFixed(0), M: +SL.M.toFixed(2), gaps: SL.gaps.map((g) => g.map((x) => +x.toFixed(3))), stT: +SL.stT.toFixed(3), k: +SL.k.toFixed(2), inLane: SL.inLane, t: +SL.tt.toFixed(3), lat: +SL.lat.toFixed(0), zone: SL.zone, tLane: +SL.tLane.toFixed(1), tGap: +SL.tGap.toFixed(1), tSta: +SL.tSta.toFixed(1), inst: DSl.n, spd: +Math.hypot(vx, vy, vz).toFixed(0), gd: +Math.hypot(px, py, pz).toFixed(0), draws: window.__draws || 0 }),
   jelly: (d = 60, s = 0) => seek(LJ, swarmAt, d, s), rock: (d) => seek(LH, hugeAt, d), big: (d) => seek(LB, bigAt, d), titan: (d) => seek(LTi, titanAt, d), geode: (d = 40) => seek(LG, geodeAt, d),
   fleet: (d = 60) => seek(LF, cellHas(20, SYS.a.fl * .6), d), frig: (d = 1) => seek(LFr, cellHas(21, SYS.a.fr * .7), d), siph: (d = 40) => seek(LDs, cellHas(24, SYS.a.dr * .13 + .008), d), spark: (d = 40) => seek(LDe, cellHas(25, SYS.a.dr * .13 + .008), d), inv: (m) => invShow(m), closeStar: (sc, giant, rad) => { bigStarsSet(); csU = [rad || .2, sc, 1.3, giant ? 1 : 0]; csC = giant ? [1, .34, .1] : CSC[sc]; yaw = Math.atan2(SUN[0], -SUN[2]); pitch = Math.asin(SUN[1]); snap = 1; }, bigLook: (i, ty) => { bigStarsSet(); if (ty != null) bsS[i * 4 + 3] = ty; const x = bsS[i * 4], y = bsS[i * 4 + 1], z = bsS[i * 4 + 2]; yaw = Math.atan2(x, -z); pitch = Math.asin(y); snap = 1; return [bsS[i * 4 + 3], bsC[i * 4 + 3]]; }, musMeter: () => { if (!SC.an) { SC.an = AC.createAnalyser(); SC.an.fftSize = 2048; SC.lim.connect(SC.an); } if (!SC.mi) { const b = new Float32Array(2048); SC.mm = { pk: 0, ss: 0, n: 0 }; SC.mi = setInterval(() => { SC.an.getFloatTimeDomainData(b); for (const x of b) { SC.mm.pk = Math.max(SC.mm.pk, Math.abs(x)); SC.mm.ss += x * x; SC.mm.n++; } }, 20); } const r = { pk: +SC.mm.pk.toFixed(3), rms: +Math.sqrt(SC.mm.ss / Math.max(1, SC.mm.n)).toFixed(3), sec: SC.sec }; SC.mm = { pk: 0, ss: 0, n: 0 }; return r; }, musSec: (s) => { SC.sec = s; SC.secBar = 0; SC.secLen = SECS[s].len; }, jumpTest: (l) => startJump({ sec: SYS.sec, loc: l == null ? (SYS.loc + 1) % SYS.locs.length : l }), mus: () => { if (!SC.an && SC.lim) { SC.an = AC.createAnalyser(); SC.an.fftSize = 2048; SC.lim.connect(SC.an); } const T = SC.trk, b = new Float32Array(2048); let pk = 0, rms = 0; if (SC.an) { SC.an.getFloatTimeDomainData(b); for (const x of b) { pk = Math.max(pk, Math.abs(x)); rms += x * x; } rms = Math.sqrt(rms / 2048); } return { sec: SC.sec, bar: SC.bar, secBar: SC.secBar, e: +energy.toFixed(2), bpm: T && T.bpm, mode: T && T.mode, style: T && T.style, root: T && T.root, pk: +pk.toFixed(3), rms: +rms.toFixed(3), ac: AC && AC.state }; }, vel: (s) => { vx = sFx * s; vy = sFy * s; vz = sFz * s; bst = 1; }, bloomNow: () => { bloomT = 0; }, life: (cmd) => { if (cmd === 'call') { cmT = 0; } if (cmd === 'near' && CM) { const rx = sFy * sUz - sFz * sUy, rz = sFx * sUy - sFy * sUx; CM.a.x = px + rx * 75 + sFx * 150; CM.a.y = py + 12 + sFy * 150; CM.a.z = pz + rz * 75 + sFz * 150; CM.a.fx = sFx; CM.a.fy = sFy; CM.a.fz = sFz; } if (cmd === 'talk' && CM && CM.ph !== 'offer') CM.t = 99; if (cmd === 'esc' && CM) { for (let i = 0; i < 60 && CM.off.ty !== 'escort'; i++) CM.off = mkOffer(CM.ch); } if (cmd === 'accept') cmAccept(); if (CM && /^arc:/.test(cmd)) { const [, id, st] = cmd.split(':'); CM.ch.arc = { id, step: +st }; if (id === 'rival') CM.ch.raider = 1; CM.off = mkOffer(CM.ch); } if (CM && /^ty:/.test(cmd)) { const w = cmd.slice(3); for (let i = 0; i < 200 && !(CM.off.ty === w && (w !== 'job' || /scan|bounty|crate/i.test(CM.off.text))); i++) CM.off = mkOffer(CM.ch); } if (cmd === 'hurt') for (const a of NPCS) if (a.role === 5 && !a.dead) a.hp = a.hpM * .2; if (cmd === 'raid') cmAmbush(2, 'player'); if (cmd === 'amb' && ESC) { ESC.amb = 0; } return JSON.stringify({ cm: CM && { ph: CM.ph, ty: CM.off.ty, who: CM.ch.n, ship: CM.ch.sh, d: Math.round(Math.hypot(CM.a.x - px, CM.a.y - py, CM.a.z - pz)) }, esc: ESC && { n: ESC.ships.filter((s) => !s.dead).length, wave: ESC.wave, raiders: ESC.raiders.filter((r) => !r.dead).length, wait: ESC.wait }, off: CM && CM.off.text, npc: NPCS.filter((a) => a.role === 5 && !a.dead).map((a) => a.name + (a.fled ? '(fled)' : '') + (a.rival ? '(rival)' : '')).join(','), ally: NPCS.filter((a) => a.ally).length, cast: Object.keys(ST.cast || {}).length, comm: commS }); }, o2: (h) => { if (h != null) { o2Hyp = h; o2Out = 30; ST.o2 = 0; } return [ST.o2, o2Hyp, o2Out, flying()]; }, pip: (tab) => { if (tab != null) { PIP.tab = tab; if (!PIP.big) pipOpen(); } return [flying(), jpOpen, invOpen, PIP.big]; }, bh: (h) => { bHold = h; return [bRamp, bOd]; }, sys: () => ({ bl: BLOOMS.length, grv: grooveAt(bar), arp: ARPS.indexOf(arpAt(bar)), chord: chordAt(bar), ac: AC && AC.state, spd: Math.round(Math.hypot(vx, vy, vz)), thr: raThr && { t: raThr.t | 0, m: raThr.m | 0, R: raThr.R | 0 }, hull: ST.hull, fuel: ST.fuel, wen: ST.wen, spice: ST.spice, cargo: ST.cargo.slice(), warn: sysWarn, sw: swOn, slow, btT }), setSys: (o) => { if (o.cargo) { o.cargo.forEach((v, i) => cargo[i] = v); delete o.cargo; } Object.assign(ST, o); }, drone: (d = 40) => seek(LDr, cellHas(22, SYS.a.dr * .16 + .008), d),
   whale: (d = 900) => seek(LWh, cellHas(17, .55), d), serpent: (d = 250) => seek(LSp, cellHas(18, .4), d), colossus: (d = 900) => seek(LQ, cellHas(16, .4), d), ray: (d = 300) => seek(LY, cellHas(7, .65), d),
