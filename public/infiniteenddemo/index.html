@@ -1194,7 +1194,7 @@ void main(){
  gNF=1.;vec3 amb=neb(N,6.)*1.6+.004,H=normalize(L+V);
  vec3 col=alb*(uSunC.rgb*df*3.2+amb)+uSunC.rgb*pow(max(dot(N,H),0.),gs)*sp*df;
  col+=fr*fr*fr*neb(N,6.)*.85*rim+uSunC.rgb*pow(fr,2.2)*.22*rim+em+iri*(.5+.5*cos(6.283*(fr*1.6+vI.x+vec3(0,.33,.67))))*fr*fr*.15;
- if(vJ.w>.5){vec3 ep=.5+.5*cos(6.2832*(vJ.x+vec3(0.,.33,.67)));ep=mix(vec3(dot(ep,vec3(.333))),ep,.55);col*=mix(vec3(1.),ep*1.35,.18+.22*vJ.y);}   /* v1.95.82: subtle seeded enemy palette, desaturated, neutral shading */
+ if(vJ.w>.5){vec3 ep=.5+.5*cos(6.2832*(vJ.x+vec3(0.,.33,.67)));ep=mix(vec3(dot(ep,vec3(.333))),ep,.55);col*=mix(vec3(1.),ep*1.35,.18+.22*vJ.y);col*=vJ.z;}   /* v1.95.84: per-drone fade alpha */   /* v1.95.82: subtle seeded enemy palette, desaturated, neutral shading */
  gNF=0.;o=vec4(fog(col,vP,uCN.z),0);}`;
 
 // ships fly: uShip 0 = fighter wings holding formation round a patrol loop, 1 = frigates on a slow orbit,
@@ -1240,7 +1240,7 @@ out vec3 vP,vN,vO;flat out vec4 vQ,vI,vJ;
 vec3 loop(vec3 c,vec3 u,vec3 w,vec3 n,float sd,float t){float A=uCN.x*.33,g=sd*6.283+t*105./A;
  return c+(u*cos(g)+w*sin(g))*A*(1.+.3*sin(2.*g+sd*9.))+n*sin(3.*g+sd*5.)*A*.16;}
 void main(){
- vec3 c=ctr(),lp=aP,P0,X,Y,Z,nrm=aN;float sd=iB.w,a=iC.x,b=iC.y,k=iC.w,sz=iA.w;
+ vec3 c=ctr(),lp=aP,P0,X,Y,Z,nrm=aN;float sd=iB.w,a=iC.x,b=iC.y,bornT=floor(iC.w/256.),k=mod(iC.w,256.),sz=iA.w;
  float part=aU.y;
  if(part>5.5&&part<6.5){lp.y+=sin(TIME*(2.4+fract(part)*3.)+sd*5.)*.22*lp.z;}
  else if(part>4.5&&part<5.5){float w=sin(TIME*1.25+lp.z*4.5+sd);lp.x*=1.+.05*w;lp.y*=1.+.035*w;}
@@ -1279,7 +1279,7 @@ void main(){
   vec3 fm=swFm(id,m,R,sd,h2,h4,h6,ax,o1,o2);
   vec3 cc=c+vec3(sin(TIME*.02+sd*9.),sin(TIME*.017+sd*5.),cos(TIME*.019+sd*7.))*uCN.x*.25;
   P0=cc+fm;
-  float dsz=max(iC.x,.05),boid=step(127.5,k);k=mod(k,128.);   /* v1.95.81: per-drone size multiplier (iC.x); k>=128 flags a CPU-boid drone whose offset is in iB */
+  float dsz=max(iC.x,.05),boid=step(127.5,k);k=mod(k,128.);   /* v1.95.81: per-drone size (iC.x); k>=128 flags a CPU-boid drone; v1.95.84: birth packed in iC.w/256 */
   float sepR=sz*6.5,sp=sepR*max(iC.y,1.9);R=sz*(7.+9.*h4)*max(iC.y,1.9);   /* v1.95.81: lattice scale grows with the swarm's size spread */                                   /* v1.95.80: min separation 6.5 sz (~2.5x drone diameter); lattice slots 1.8x that */
   { /* v1.95.80: per-swarm behaviour genome on a lattice-anchored formation (shape-preserving offsets keep drones apart) */
    fm=swBase(k,m,R,sd,h2,h4,h6,ax,o1,o2,sp);
@@ -1314,7 +1314,7 @@ void main(){
   vec3 hd=normalize(fm+ax*.01),hv=cross(ax,hd);Z=-normalize(hv+hd*.15*fbm);X=normalize(cross(ax,Z));Y=cross(Z,X);
  }
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
- if(uShip==2)fd=1.-smoothstep(.42*uCN.z,.9*uCN.z,length(c));   /* v1.95.81: swarms fade in by swarm-centre distance well inside the layer edge, so they fly in instead of popping */
+ if(uShip==2){float dsz2=max(iC.x,.05),band=800.+1400.*clamp((dsz2-1.)/8.,0.,1.5);fd=(1.-smoothstep(uCN.z-band,uCN.z-80.,length(c)))*smoothstep(0.,.8,TIME-bornT)*clamp(1.-uVd,0.,1.);}   /* v1.95.84: per-drone distance fade from far edge over a long band (longer for huge) * ~0.8s birth fade */
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
  if(uShip==2){   /* v1.95.82: procedural enemy body from the swarm seed: body variant, spike/wing count, symmetry, palette (neutral shading, no enemy tint) */
   float bv=floor(h1(sd*71.3+1.7)*3.),sc_=2.+floor(h1(sd*33.1+4.2)*5.),sym=step(.5,h1(sd*57.7+8.1)),ang=atan(lp.y,lp.x),rad=length(lp.xy);
@@ -1325,7 +1325,7 @@ void main(){
   if(sym<.5)lp.y*=.82;
  }
  vec3 p=P0+(X*lp.x+Y*lp.y+Z*lp.z)*sz*(uShip==2?2.6*max(iC.x,.05):1.)*fd;
- vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=uShip==2?vec4(h1(sd*91.7+2.3),h1(sd*53.3+7.1),0,1):vec4(0);   /* v1.95.82: seeded enemy palette id (x) and strength (y) */
+ vP=p;vN=X*nrm.x+Y*nrm.y+Z*nrm.z;vO=lp;vQ=vec4(nrm,aU.x);vI=vec4(sd+k*.13,uShip==4?k:iC.z,0,sz);vJ=uShip==2?vec4(h1(sd*91.7+2.3),h1(sd*53.3+7.1),fd,1):vec4(0);   /* v1.95.82: seeded enemy palette id (x) and strength (y) */
  gl_Position=uVP*vec4(p,1);}`;
 
 // glowing crystals rooted in the big asteroids: iC.xyz = the root on the unit rock, iC.w = hue
@@ -2798,7 +2798,7 @@ const pcPick = (r, items, w) => { let t = 0; for (const x of w) t += x; let u = 
 const pcHsl = (h, s, l) => { h = ((h % 1) + 1) % 1; const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
 const pcPalette = (r, base = r()) => { const mode = pcPick(r, ['analog', 'triad', 'complement'], [3, 2, 2]), off = mode === 'analog' ? [0, .07, -.07] : mode === 'triad' ? [0, .333, .667] : [0, .5, .08];
   const sat = pcUniform(r, .45, .8), lig = pcUniform(r, .45, .62); return { mode, base, cols: off.map((o, i) => pcHsl(base + o, sat * (i ? .9 : 1), lig)) }; };
-const pcDroneSize = (r) => pcLogNormal(r, 0, .8, .4, 12);   /* heavy-tailed: ~40% < 0.8x, ~48% 0.8-2.5x, ~11% 2.5-6x, ~1.3% huge (>= 6x) */
+const pcDroneSize = (r) => { const u = r(); if (u < .0025) return pcLogNormal(r, 2.08, .28, 6, 12); if (u < .027) return pcLogNormal(r, 1.28, .28, 2.5, 6); return pcLogNormal(r, 0, .42, .4, 2.49); };   /* v1.95.84: small majority like pre-v1.95.81, hefty 0.8-2.5x, 2.5-6x ~2.5%, 6-12x ~0.25% */
 /* v1.95.82: warp-gate genome, deterministic per segment (gate id) */
 const pcGateCache = new Map();
 function pcGate(id) { let g = pcGateCache.get(id); if (g) return g;
@@ -2817,17 +2817,26 @@ const home = (wx, wy, wz, on, j) => { if (wx | wy | wz || !on) return 0; gj0 = g
 function genFleet(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 20); if (home(wx, wy, wz, SYS.a.fl >= .25, .06) || hx(1) < SYS.a.fl * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(L, 8 + 6 * hx(5), hx(3), 0, -1); } }
 function genFrig(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 21); if (home(wx, wy, wz, SYS.a.fr >= .15, .05) || hx(1) < SYS.a.fr * .8 * (1 - fC((wx + .5) * L.C, (wy + .5) * L.C, (wz + .5) * L.C))) { gsx = sx; gsy = sy; gsz = sz; pack(FV[gh >>> 4 & 1], 450 + 900 * hx(5), hx(3), .3, -1); } }
 /* v1.95.81: per-drone heavy-tailed size (iC.x) + swarm lattice scale (iC.y) so size-scaled separation still holds; same instanced draw, same count */
+const drSeen = new Map();   /* v1.95.84: first-seen time + near-spawn clamp, persists across layer rebuilds */
 function pcSizeSwarm(L) {
   const D = L.d, n = L.per, st = L.n - n; if (st < 0) return;
   const seed = D[st * F + 7], r = pcRng(seed * 7.31 + L.salt * .013), ms = new Float32Array(n);
   for (let k = 0; k < n; k++) ms[k] = pcDroneSize(r);
+  const o0 = st * F, N = L.N, Hh = N / 2, C = L.C;
+  const rx = ((D[o0] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o0 + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o0 + 2] - L.mz + Hh) % N + N) % N - Hh;
+  const dist = Math.hypot((rx + D[o0 + 4]) * C - L.fx, (ry + D[o0 + 5]) * C - L.fy, (rz + D[o0 + 6]) * C - L.fz);
+  const id = L.salt + ',' + D[o0] + ',' + D[o0 + 1] + ',' + D[o0 + 2] + ',' + seed;
+  if (!drSeen.has(id)) drSeen.set(id, { t: tm, clamp: dist < L.R * .65 });
+  if (drSeen.size > 4000) { let n_ = 0; for (const k_ of drSeen.keys()) { drSeen.delete(k_); if (++n_ >= 2000) break; } }
+  const rec = drSeen.get(id); if (rec.clamp) for (let k = 0; k < n; k++) if (ms[k] >= 2.5) ms[k] = .4 + 2. * (ms[k] / 12);
   let need = 1.9;
   if (n === 48) for (let k = 0; k < n; k++) { const a = Math.floor(k / 16), b = Math.floor(k / 4) % 4, c = k % 4;
     if (c < 3) need = Math.max(need, (ms[k] + ms[k + 1]) / 2 / .92);
     if (b < 3) need = Math.max(need, (ms[k] + ms[k + 4]) / 2 / .92);
     if (a < 2) need = Math.max(need, (ms[k] + ms[k + 16]) / 2 / .92); }
   else for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) need = Math.max(need, (ms[i] + ms[j]) / 2 / .92);
-  for (let k = 0; k < n; k++) { const o = (st + k) * F; D[o + 8] = ms[k]; D[o + 9] = need; }
+  const born = Math.floor(rec.t);
+  for (let k = 0; k < n; k++) { const o = (st + k) * F; D[o + 8] = ms[k]; D[o + 9] = need; D[o + 11] = D[o + 11] % 128 + 256 * born; }   /* v1.95.84: pack fade-in birth into iC.w (k in 0-127, boid +128, birth * 256) */
 }
 function genDrone(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 22); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .16 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (1.6 + 1.8 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .67, .02, -1); pcSizeSwarm(L); } }   // menders: silver
 function genSiphon(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 24); if (dead.has(gh)) return; if (Math.abs(wx) + Math.abs(wy) + Math.abs(wz) > 3 && hx(1) < SYS.a.dr * .13 + .008) { gsx = sx; gsy = sy; gsz = sz; pack(L, (2 + 1.6 * hx(5)) * SWSC, swRogueAt(gh, (wx + gj0) * L.C, (wy + gj1) * L.C, (wz + gj2) * L.C) ? 2.05 : .85, .02, -1); pcSizeSwarm(L); } }      // siphons: yellow, make fuel
@@ -6381,7 +6390,7 @@ function swScan() { if (segN > 0 && segN < 3) { SWRL = []; return; }   /* v1.95.
   const out = []; [LDr, LDs, LDe].forEach((L, k) => { const D = L.d, C = L.C, N = L.N, Hh = N / 2;
   for (let n = L.n, o = 0; n > 0; n--, o += F) { const size = D[o + 3]; if (!size) continue;
     const rx = ((D[o] - L.mx + Hh) % N + N) % N - Hh, ry = ((D[o + 1] - L.my + Hh) % N + N) % N - Hh, rz = ((D[o + 2] - L.mz + Hh) % N + N) % N - Hh;
-    let jx_ = D[o + 4], jy_ = D[o + 5], jz_ = D[o + 6]; if (D[o + 11] >= 128 && typeof bdOrigJ === 'function') { const s_ = bdOrigJ(L, D[o], D[o + 1], D[o + 2], D[o + 7]); if (s_ >= 0) { jx_ = swJ[s_ * 3]; jy_ = swJ[s_ * 3 + 1]; jz_ = swJ[s_ * 3 + 2]; } }   /* v1.95.81: boid drones carry their offset in iB; gameplay keeps the swarm anchor */
+    let jx_ = D[o + 4], jy_ = D[o + 5], jz_ = D[o + 6]; if (D[o + 11] % 256 >= 128 && typeof bdOrigJ === 'function') { const s_ = bdOrigJ(L, D[o], D[o + 1], D[o + 2], D[o + 7]); if (s_ >= 0) { jx_ = swJ[s_ * 3]; jy_ = swJ[s_ * 3 + 1]; jz_ = swJ[s_ * 3 + 2]; } }   /* v1.95.81: boid drones carry their offset in iB; gameplay keeps the swarm anchor */
     const cx = (rx + jx_) * C - L.fx, cy = (ry + jy_) * C - L.fy, cz = (rz + jz_) * C - L.fz; if (cx * cx + cy * cy + cz * cz > 6000 * 6000) continue;
     cellRnd(L.root.cx + rx, L.root.cy + ry, L.root.cz + rz, L.salt); out.push({ L, o, k, g: gh, x: px + cx, y: py + cy, z: pz + cz, r: 0, size }); } });
   SWPORT = NAV.filter((n) => !n.far && !n.npc && (n.id === 'gate' || /^L\d/.test(n.id) || /^stn/.test(n.id))).map((n) => [n.x, n.y, n.z]); for (const S of out) S.r = swRogueAt(S.g, S.x, S.y, S.z); SWRL = out; }
@@ -7899,7 +7908,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.83';
+const BUILD = 'v1.95.84';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9124,7 +9133,7 @@ function bdAssign() {
       let jx = D[o0 + 4], jy = D[o0 + 5], jz = D[o0 + 6];
       const key = bdKey(li, D[o0], D[o0 + 1], D[o0 + 2], D[o0 + 7]);
       let s = bdFindSwarm(key);
-      if (s >= 0 && D[o0 + 11] >= 128) { jx = swJ[s * 3]; jy = swJ[s * 3 + 1]; jz = swJ[s * 3 + 2]; }
+      if (s >= 0 && D[o0 + 11] % 256 >= 128) { jx = swJ[s * 3]; jy = swJ[s * 3 + 1]; jz = swJ[s * 3 + 2]; }
       const ax_ = (rx + jx) * C - L.fx, ay_ = (ry + jy) * C - L.fy, az_ = (rz + jz) * C - L.fz, d2 = ax_ * ax_ + ay_ * ay_ + az_ * az_;
       const lim = s >= 0 ? 2600 : 2200; if (d2 > lim * lim) { if (s >= 0) { /* release later */ } continue; }
       if (s < 0) { for (let q = 0; q < BSW; q++) if (!swGen[q]) { s = q; break; } if (s < 0) continue;
@@ -9150,7 +9159,7 @@ function bdAssign() {
     const key = swKey[s];
     for (let k = 0; k < L.per && bdUsed < BDN; k++) { const o = (st + k) * F; if (!D[o + 3]) continue;
       const i = bdUsed++, kk = D[o + 11] % 128;
-      const had = D[o + 11] >= 128;
+      const had = D[o + 11] % 256 >= 128;
       /* find previous state for this drone (same swarm, same k) */
       let prev = -1; if (had) for (let q = 0; q < bdPrevN; q++) if (bdPrevKey[q] === key && bdPrevK[q] === kk) { prev = q; break; }
       bdSw[i] = s; bdK[i] = kk; bdO[i] = o; bdLay[i] = swLay[s]; bdM[i] = Math.max(D[o + 8], .05);
@@ -9171,9 +9180,9 @@ const bdPrevPT = new Float32Array(BDN), bdPrevPV = new Float32Array(BDN), bdPrev
 function bdRestoreSwarm(s) {
   const layers = [LDr, LDs, LDe];
   for (let li = 0; li < 3; li++) { const L = layers[li], D = L.d, per = L.per; let hit = 0;
-    for (let st = 0; st + per <= L.n; st += per) { const o0 = st * F; if (!D[o0 + 3] && !(D[o0 + 11] >= 128)) continue;
+    for (let st = 0; st + per <= L.n; st += per) { const o0 = st * F; if (!D[o0 + 3] && !(D[o0 + 11] % 256 >= 128)) continue;
       if (bdKey(li, D[o0], D[o0 + 1], D[o0 + 2], D[o0 + 7]) !== swKey[s]) continue; hit = 1;
-      for (let k = 0; k < per; k++) { const o = (st + k) * F; if (D[o + 11] >= 128) { D[o + 4] = swJ[s * 3]; D[o + 5] = swJ[s * 3 + 1]; D[o + 6] = swJ[s * 3 + 2]; D[o + 11] -= 128; } }
+      for (let k = 0; k < per; k++) { const o = (st + k) * F; if (D[o + 11] % 256 >= 128) { D[o + 4] = swJ[s * 3]; D[o + 5] = swJ[s * 3 + 1]; D[o + 6] = swJ[s * 3 + 2]; D[o + 11] -= 128; } }
       break; }
     if (hit) bdDirty[li] = 1; }
 }
@@ -9331,7 +9340,7 @@ function bdUpload() {
   for (let i = 0; i < bdUsed; i++) { const s = bdSw[i], L = layers[bdLay[i]], D = L.d, o = bdO[i], C = L.C;
     if (o + F > D.length) continue;
     D[o + 4] = swJ[s * 3] + bdOff[i * 3] / C; D[o + 5] = swJ[s * 3 + 1] + bdOff[i * 3 + 1] / C; D[o + 6] = swJ[s * 3 + 2] + bdOff[i * 3 + 2] / C;
-    if (D[o + 11] < 128) D[o + 11] += 128; bdDirty[bdLay[i]] = 1; }
+    if (D[o + 11] % 256 < 128) D[o + 11] += 128; bdDirty[bdLay[i]] = 1; }
   for (let li = 0; li < 3; li++) if (bdDirty[li]) { flush(layers[li]); bdDirty[li] = 0; }
 }
 function bdSnapshot() {
