@@ -1314,7 +1314,7 @@ void main(){
   vec3 hd=normalize(fm+ax*.01),hv=cross(ax,hd);Z=-normalize(hv+hd*.15*fbm);X=normalize(cross(ax,Z));Y=cross(Z,X);
  }
  float d=length(P0),fd=(1.-smoothstep(.85*uCN.z,uCN.z,d))*clamp(1.-uVd,0.,1.);
- if(uShip==2){float band=800.+1400.*clamp((dsz-1.)/8.,0.,1.5);fd=(1.-smoothstep(uCN.z-band,uCN.z-80.,length(c)))*smoothstep(0.,.8,TIME-bornT)*clamp(1.-uVd,0.,1.);}   /* v1.95.84: per-drone distance fade from far edge over a long band (longer for huge) * ~0.8s birth fade */
+ if(uShip==2){float dsz2=max(iC.x,.05),band=800.+1400.*clamp((dsz2-1.)/8.,0.,1.5);fd=(1.-smoothstep(uCN.z-band,uCN.z-80.,length(c)))*smoothstep(0.,.8,TIME-bornT)*clamp(1.-uVd,0.,1.);}   /* v1.95.84: per-drone distance fade from far edge over a long band (longer for huge) * ~0.8s birth fade */
  if(uShip==8&&sz>180.)fd*=smoothstep(sz*.28,sz*1.15,d);
  if(uShip==2){   /* v1.95.82: procedural enemy body from the swarm seed: body variant, spike/wing count, symmetry, palette (neutral shading, no enemy tint) */
   float bv=floor(h1(sd*71.3+1.7)*3.),sc_=2.+floor(h1(sd*33.1+4.2)*5.),sym=step(.5,h1(sd*57.7+8.1)),ang=atan(lp.y,lp.x),rad=length(lp.xy);
