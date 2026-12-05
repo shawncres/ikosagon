@@ -1382,7 +1382,7 @@ void main(){
   if(iC.w>.5){                                                                                                          /* v1.95.79: ferrite bolt = short capsule centred on the bolt (no tail back to the barrel, so nothing crosses the near plane), with a minimum pixel size */
    vec3 pj=ax-vd*dot(ax,vd);float pl=length(pj);vec3 lg=pl>1e-3*al+1e-6?pj/pl:uUp.xyz;side=normalize(cross(lg,vd));
    float dc=max(length(c),1.),mA=6.*uVel.w/720.;   /* minimum full width ~6 px at 720 px tall, ~3 px on a 390 px phone */                                                                        /* ~2.4 px on a 720 px tall view; phones get a bit more */
-   float hw=max(sz,mA)*dc,hl=max(al*.5,hw*2.4);base=c;p=base+side*hw*aP.x+lg*hl*aP.y;
+   float hw=max(sz,mA)*dc,hl=min(max(al*.5,hw*2.4),hw*4.5);base=c;p=base+side*hw*aP.x+lg*hl*aP.y;   /* v1.95.79: cap the bolt length at ~9x its width: 14 world units near the muzzle spanned half the screen as a yellow wedge */
   }else p=base+side*sz*aP.x;
   vK=vec4(iC.rgb,3.);
  }else if(uMode==5){
@@ -7953,7 +7953,7 @@ function duoTick() {
     { const ln = (e, i, n) => `<p class="${e[0]}${i === n - 1 ? ' new' : ''}"><u>${e[0] === 'me' ? 'SHAWN' : (e[3] || 'COMMS').toUpperCase().slice(0, 30)}</u>${e[1].replace(/[&<>]/g, '')}</p>`;
       const L = DUO.log.filter((e) => e[0] !== 'ext').slice(-2), Rr = DUO.log.filter((e) => e[0] === 'ext').slice(-2);
       $('duoL').innerHTML = L.map((e, i) => ln(e, i, L.length)).join(''); if ($('duoR')) $('duoR').innerHTML = Rr.map((e, i) => ln(e, i, Rr.length)).join(''); } }   /* v1.95.79: pilot and passenger lines on the left, all other chatter on the right */
-  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); { const r = $('duoR'); if (r) r.style.display = act ? '' : 'none'; } DUO.ban.classList.toggle('on', !!INTRO && flying() && !jpOpen && !PIP.big); if (!act) return;
+  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); { const r = $('duoR'); if (r) r.style.display = act ? '' : 'none'; } DUO.ban.classList.toggle('on', false);   /* v1.95.79: the big FIRST JOB banner is an extra opening objective; the one-line goal + gate marker + distance stay */ if (!act) return;
   const paxOn = !!(INTRO || FARE && FARE.ch && FARE.ph !== 'offer' || DUO.log.some((l) => l[0] === 'pax')), extOn = !!(INTRO || DUO.log.some((l) => l[0] === 'ext'));
   $('duoBw').style.display = paxOn ? '' : 'none'; $('duoCw').style.display = extOn ? '' : 'none';
   const pn = DUO.pax || (FARE && FARE.ch ? FARE.ch.n : ''); $('duoBn').textContent = pn ? pn.replace(/^Dr\. /, 'DR. ').split(' ').slice(-1)[0].toUpperCase().replace(/^/, pn.startsWith('Dr.') ? 'DR. ' : '') : 'PASSENGER'; $('duoCn').textContent = (DUO.ext || 'COMMS').toUpperCase().split(',')[0].slice(0, 14);
@@ -8960,7 +8960,7 @@ function simulate(dt, fly) {
     if (w !== 5) put(DT, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2, -bV[o] * tl2, -bV[o + 1] * tl2, -bV[o + 2] * tl2, 0, q[0] * fd * fk, q[1] * fd * fk, q[2] * fd * fk, 0);   /* v1.95.78: ferrite bolts use the long streak below */
     if (w === 5) { const bx = bX[o] - px, by = bX[o + 1] - py, bz = bX[o + 2] - pz, vl = Math.hypot(bV[o], bV[o + 1], bV[o + 2]) || 1, tl5 = Math.min(14, vl * .006) / vl;   /* v1.95.79: short capsule bolt at the bolt itself (~14 units long), not a line back to the barrel */
       put(DT, bx, by, bz, .014, bV[o] * tl5, bV[o + 1] * tl5, bV[o + 2] * tl5, 0, 3.2 * fd, .55 * fd, .14 * fd, 1);
-      put(DT, bx, by, bz, .005, bV[o] * tl5 * .8, bV[o + 1] * tl5 * .8, bV[o + 2] * tl5 * .8, 0, 10 * fd, 2.6 * fd, 1.4 * fd, 1); }   /* bright hot core inside an orange-red glow, same instanced tracer draw */
+      put(DT, bx, by, bz, .005, bV[o] * tl5 * .8, bV[o + 1] * tl5 * .8, bV[o + 2] * tl5 * .8, 0, 8 * fd, 1.1 * fd, .45 * fd, 1); }   /* bright hot core inside an orange-red glow, same instanced tracer draw */
     if (w !== 5) put(DPa, bX[o] - px, bX[o + 1] - py, bX[o + 2] - pz, sz2 * (w === 3 ? 2.6 : 2.1), 0, 0, 0, i * .37, Math.min(q[0], 3) * fd * fk * .55 + .25 * fd, Math.min(q[1], 3) * fd * fk * .55 + .2 * fd, Math.min(q[2], 3) * fd * fk * .55 + .15 * fd, 0); }   /* additive glow core, batched into the existing particle draw */   /* v1.92: rounds fade out at the end of their range instead of stopping dead (the mining laser's short reach read as hitting something) */
   if (fly && (Math.abs(thr) > .2 || bst > .2)) {
     const len = 4 + Math.abs(thr) * 6 + bst * 16;
