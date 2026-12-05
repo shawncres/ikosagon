@@ -7887,7 +7887,7 @@ const MAWST = [
   { video: FEEDVID, size: .1, shadow: .48, veil: .3, colA: [1, .55, .25], colB: [.6, .5, 1], intensity: 1.5, period: 6, text: 'It has swollen past the outer markers.' },
   { video: FEEDVID2, size: .13, shadow: .72, veil: .14, colA: [1, .32, .2], colB: [.8, .3, .65], intensity: 2.7, period: 5, text: 'It fills the sky now. Something is moving in the dark of it.' },
   { video: FEEDVID, size: .17, shadow: .8, veil: .08, colA: [1, .22, .14], colB: [.55, .2, 1], intensity: 3, period: 4, text: 'Something vast is climbing out of it.' }];
-const MAWCLIP = ['/phenomena/maw/quiet-ring.mp4', '/phenomena/maw/black-hole.mp4', '/phenomena/maw/quiet-ring.mp4', '/phenomena/maw/black-hole.mp4'];   /* v1.95.75: the static files, the fallback when the API is slow, down or offline (file:) */
+const MAWCLIP = [0, 1, 2, 3].map((i) => '/phenomena/maw/stage' + i + '.mp4');   /* v1.95.79: new Maw (stage clips cut from progressively later parts of maw-new) */   /* v1.95.75: the static files, the fallback when the API is slow, down or offline (file:) */
 (function mawClipsGet() {   /* v1.95.75: the Maw's clips come from /api/phenomenon?id=maw (public/phenomena/manifest.json); on any failure the static files above stay */
   if (location.protocol === 'file:') return;
   try { fetch('/api/phenomenon?id=maw').then((r) => (r.ok ? r.json() : null)).then((j) => { for (const s of (j && j.phenomenon && j.phenomenon.stages) || [])
@@ -7902,13 +7902,13 @@ function mawHyper() { if (!INTRO || !FEED || FEEDMODE === 'none') return; const 
 /* v1.95.78: gameplay segments. The warp gate is at the origin. The ship starts SEG_D back from it on the side away from the Maw, facing away from it,
    so the locked gate is behind the ship and out of view: turn around and fly about 20 s (at the 40% launch throttle) to reach it.
    After each gate jump the next segment starts the same way, one jump closer to the Maw. Maw swell and stage logic stay tied to gate passes (introLeg). */
-const SEG_D = 9200; let segN = 0, segPend = 0, segSave = 0, segSaveT = 0, segBeat = 0;   /* v1.95.79: 9.2 km out, reached at 2.6 km: ~29 s of cruise at 230 u/s, ~14 s on boost. segSave: 0 none, 1 planet-save asked, 2 saved */
+const SEG_D = 9200; let segN = 0, segT0 = 0, segBoost = 0, segPend = 0, segSave = 0, segSaveT = 0, segBeat = 0;   /* v1.95.79: 9.2 km out, reached at 2.6 km: ~29 s of cruise at 230 u/s, ~14 s on boost. segSave: 0 none, 1 planet-save asked, 2 saved */
 function mawDir() { const M = INTRO && INTRO.R && INTRO.R.M ? INTRO.R.M : FEED && FEED.sec ? FEED.sec : FEEDSEC; let D = [M[0] - SYS.sec[0], M[1] - SYS.sec[1], M[2] - SYS.sec[2]];
   if (Math.hypot(D[0], D[1], D[2]) < 1e-3) D = FEED && FEED.dir ? FEED.dir.slice() : [-.12, .42, -.9]; const l = Math.hypot(D[0], D[1], D[2]) || 1; return [D[0] / l, D[1] / l, D[2] / l]; }
 function segPlace(why) { if (SYS.atm) return; const u = mawDir(); segN++;
   px = -u[0] * SEG_D; py = -u[1] * SEG_D; pz = -u[2] * SEG_D; thr = Math.max(thr, .8); vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180;   /* v1.95.79: already cruising toward the gate, which is far ahead on the line to the Maw */
   const yp = ypFromDir([u[0], u[1], u[2]]); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
-  navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++;
+  navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++; segT0 = tm; segBoost = 0;
   ieStoryAdd('segment', { seg: segN, why, gateKm: +(SEG_D / 1000).toFixed(2), mawJumps: +mawD().toFixed(2), facing: 'toward' }); }
 function introApproach() { if (!INTRO || !INTRO.R || !FARE || !FARE.intro || FARE.leg >= 3 || SYS.atm) return; if (segPend) { segPend = 0; return; }   /* already placed right after the gate jump */
   segPlace('intro'); }
@@ -8023,6 +8023,7 @@ function introTick(dt) {
   if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
   if (segSave === 1) { if (SYS.atm) { segSaveT += dt; if (segSaveT >= 5) { segSave = 2; navId = 'gate'; navLock = 'gate'; navAuto = 0; duoSay('pax', 'Thank you. It is breathing again. Now the next gate, toward the Maw.'); ieStoryAdd('planet_saved', { held: +segSaveT.toFixed(1), seg: segN }); } }
     else if (navLock && /^p\d/.test(navLock)) { segSaveT = 0; } }
+  if (bst > .3) segBoost = 1;
   else if (I.R && FARE.leg < 3 && segSave !== 1 && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }   /* the job's target is the gate until you choose otherwise */
   I.t += dt; if (I.t > 2.5) introSay('wake');
   if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
@@ -8383,8 +8384,10 @@ function gatePanel() {
   const list = [], home = SYS.loc === 0;
   list.push({ name: 'In this system', kind: 'SAME PLANETS', desc: 'Other places around ' + SYS.name + '\'s star' });   // v1.95.7: two groups, so it is clear which jumps bring new planets
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
-  if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: 'Lanes to other stars: new worlds, new names' });
-  if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id]; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
+  const MS = INTRO && INTRO.R && INTRO.R.M ? INTRO.R.M : FEED && FEED.sec ? FEED.sec : FEEDSEC, mD = (c) => Math.hypot(c[0] - MS[0], c[1] - MS[1], c[2] - MS[2]), here = mD(SYS.sec);   /* v1.95.79: tag the lane destination closest to the Maw (and the ones that get closer) */
+  const near = home ? reach(SYS.sec).slice().sort((x, y) => mD(x) - mD(y)) : [], best = near.length && mD(near[0]) < here - 1e-6 ? near[0].join(',') : '';
+  if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: `Lanes to other stars: new worlds, new names · the Maw is ${here.toFixed(0)} sectors away` });
+  if (home) for (const n of near) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id], dm = mD(n), tag = n.join(',') === best ? ' · ◆ NEAREST TO THE MAW' : dm < here - 1e-6 ? ' · toward the Maw' : ''; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''} · Maw ${dm.toFixed(0)} sectors${tag}`, run: () => startJump({ sec: n, loc: 0 }) }); }
   panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
 function tradePanel() {
@@ -8407,7 +8410,7 @@ function logPanel() {
   list.push({ name: 'Systems visited', kind: String(vs.length), desc: vs.slice(-8).map((s) => s.name + (s.charted ? ' ✓' : '')).join(' · ') });
   panel('Log', `${Object.keys(ST.found).length} discoveries · ${ST.dead.length} rocks broken`, list, 'L or right click to close');
 }
-function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
+function startJump(d) { closePanel(); if (!d || jumpTo || !flying()) return; jumpTo = d; jumpT = 0; jumped = 0; try { if (segN > 0) ieStoryAdd('seg_time', { seg: segN, secs: +(tm - segT0).toFixed(1), boosted: segBoost ? 1 : 0 }); } catch (e) {}   /* v1.95.79: time from segment start to the gate, for pacing checks */ if (AC && AC.state === 'running') burst(AC.currentTime, 2.6, .28, 60, 900, 'lowpass'); note(41, AC.currentTime, .1, 'sine', 2.4, 0); note(mf(60), AC.currentTime + .1, .03, 'sawtooth', 2.3, 1); }
 $('jl').onclick = (e) => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i); };
 // v1.95.5: panels on the mouse: the wheel moves the highlight, a click accepts (the row under the pointer, else the highlighted one), a right click closes
 function jpHi() { try { const L = $('jl').children; for (let i = 0; i < L.length; i++) L[i].classList.toggle('cur', i === psel); if (L[psel]) L[psel].scrollIntoView({ block: 'nearest' }); } catch {} }
