@@ -15,6 +15,9 @@ export const runtime = "nodejs";
    (IE_AI_TOTAL_USD, default $15). Past either, the route stops calling xAI and the game falls back to its own tutor.
  - Per-visitor pacing kept in memory only (one line every 4 s, 20 per 10 min); no IP is stored.
  - Only pages on ikosagon.com (or a Vercel preview, or localhost) may call it.
+ A director's note (from the game's CODEC LINK tab) may steer tone and story, always below the rules.
+ Every live exchange is kept in ie_codec_log (line, reply, character, note, situation; no IP) for review:
+ GET ?log=<IE_LOG_TOKEN>&n=200 returns the latest as plain text, only when IE_LOG_TOKEN is set and matches.
 */
 
 const MODEL = process.env.IE_XAI_MODEL?.trim() || "grok-4-1-fast-non-reasoning";
@@ -51,6 +54,11 @@ function init(sql: NeonQueryFunction<false, false>) {
         tok_in integer NOT NULL DEFAULT 0,
         tok_out integer NOT NULL DEFAULT 0,
         usd double precision NOT NULL DEFAULT 0
+      )`;
+      await sql`CREATE TABLE IF NOT EXISTS ie_codec_log (
+        id bigserial PRIMARY KEY,
+        ts timestamptz NOT NULL DEFAULT now(),
+        who text, q text, say text, note text, ctx text
       )`;
     })().catch((e) => {
       ready = null;
@@ -101,7 +109,21 @@ function allowed(req: Request): boolean {
 
 const clip = (v: unknown, n: number) => (typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, n);
 
-export async function GET() {
+export async function GET(req: Request) {
+  const u = new URL(req.url), tok = process.env.IE_LOG_TOKEN;
+  if (u.searchParams.has("log")) {
+    if (!tok || u.searchParams.get("log") !== tok) return new Response("no", { status: 403 });
+    const sql = db();
+    if (!sql) return new Response("no database", { status: 503 });
+    await init(sql);
+    const n = Math.max(1, Math.min(1000, Number(u.searchParams.get("n") || 200)));
+    const rows = (await sql`SELECT ts, who, q, say, note, ctx FROM ie_codec_log ORDER BY id DESC LIMIT ${n}`) as { ts: string; who: string; q: string; say: string; note: string; ctx: string }[];
+    const txt = rows
+      .reverse()
+      .map((r) => `[${new Date(r.ts).toISOString().slice(0, 19).replace("T", " ")}] PILOT: ${r.q}\n  ${r.who}: ${r.say}\n  · ${r.ctx}${r.note ? "\n  · note: " + r.note : ""}`)
+      .join("\n\n");
+    return new Response(txt || "(empty)", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   const key = !!process.env.IE_XAI_KEY;
   let s: { today: number; total: number } | null = null;
   try {
@@ -146,6 +168,7 @@ export async function POST(req: Request) {
     ? (body.hist as unknown[]).slice(-6).map((h) => (Array.isArray(h) ? `${clip(h[0], 30) || "Someone"}: ${clip(h[1], 180)}` : "")).filter(Boolean)
     : [];
   const q = clip(body.q, 200);
+  const note = clip(body.note, 300);
   if (!q) return none("empty", 400);
   const card = `CHARACTER: ${clip(w.name, 40) || "Control"}, ${clip(w.sex, 10) || "person"}. ${clip(w.role, 260)}`;
   const user = `${card}
@@ -153,7 +176,7 @@ FACTS (game truth, use for gameplay answers): ${clip(body.facts, 500)}
 SITUATION: ${ctx}
 RECENT:
 ${hist.join("\n")}
-PILOT SAYS: ${q}`;
+${note ? "DIRECTOR NOTE (shape tone and story with it, always within the rules): " + note + "\n" : ""}PILOT SAYS: ${q}`;
 
   const ac = new AbortController(),
     tmo = setTimeout(() => ac.abort(), 9000);
@@ -188,6 +211,14 @@ PILOT SAYS: ${q}`;
       say = clip((JSON.parse(txt) as { say?: string }).say, 260);
     } catch {
       say = clip(txt.replace(/^\{?\s*"?say"?\s*:\s*"?/, "").replace(/"?\s*\}?$/, ""), 260);
+    }
+    if (say) {
+      try {
+        const sql = db();
+        if (sql) await sql`INSERT INTO ie_codec_log (who, q, say, note, ctx) VALUES (${clip(w.name, 40)}, ${q}, ${say}, ${note}, ${ctx})`;
+      } catch {
+        /* the log is best effort */
+      }
     }
     return say ? Response.json({ say }, { headers: { "Cache-Control": "no-store" } }) : none("blank");
   } catch {
