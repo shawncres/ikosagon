@@ -2593,8 +2593,8 @@ function vaoFor(L, m) {
 }
 
 // ---- what lives in a cell. cellRnd leaves the cell's hash, a position inside it and a seed in globals ----
-const dead = new Set(), dmg = new Map(); let SWRL = [], SWPORT = [];
-const SWSC = 5, swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 2) === 0, swRogueAt = (g, x, y, z) => swRogue(g) && !SWPORT.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 2600);   /* v1.95.73: swarms far bigger, half of them rogue */                     // destroyed cells, and damage taken so far
+const dead = new Set(), dmg = new Map(); let SWRL = [], SWPORT = [], SWSAFE = [];
+const SWSC = 5, swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 2) === 0, swRogueAt = (g, x, y, z) => swRogue(g) && !SWPORT.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 2600) && !SWSAFE.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 4000);   /* v1.95.73: swarms far bigger, half of them rogue */                     // destroyed cells, and damage taken so far
 let gh = 0, gj0 = 0, gj1 = 0, gj2 = 0, gsd = 0;
 const hx = (k) => hs(gh + k) * U;
 function cellRnd(wx, wy, wz, s) { gh = h3(wx, wy, wz, s ^ SYS.salt); gj0 = (gh & 1023) / 1024; gj1 = (gh >>> 10 & 1023) / 1024; gj2 = (gh >>> 20 & 1023) / 1024; gsd = hx(77); }
@@ -7689,7 +7689,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.84';
+const BUILD = 'v1.95.86';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8063,6 +8063,10 @@ function introStart() {
       INTRO.R = { s1, s2, S1, S2, H, M: [2 * s2[0] - s1[0], 2 * s2[1] - s1[1], 2 * s2[2] - s1[2]] }; DUO.pl = H.name.indexOf(', ') > 0 ? H.name.slice(H.name.indexOf(', ') + 2) : H.name;
       Object.assign(FARE, { dest: { sec: s1.slice(), loc: 0, pl: S1.locs[0].name, sy: S1.name }, far: true, lim: 5400, leg: 1, base: 420 }); navId = 'gate'; navLock = 'gate'; } } catch (e) { console.warn(e); }
   try { mawStage(0); } catch (e) {}
+  /* v1.95.86: start the first job well out from the gate, so the first leg is a real ride along the Star Path; step out further if a big rock is close */
+  try { let d = Math.hypot(px, py, pz); if (d < 50) { px = 300; py = 40; pz = 200; d = Math.hypot(px, py, pz); } const k = 7000 / d; px *= k; py *= k * .5; pz *= k; vx = vy = vz = 0; SWSAFE.push([px, py, pz]); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9;   /* no rogue swarms around where a new pilot starts */
+    const safe = (n) => { let bad = 0; try { for (const [L, r] of [[LTi, 3200], [LH, 900], [LB, 350]]) { const q = nearInst(L); if (q && q[0] < r * r) bad = 1; } } catch (e) {} if (bad && n < 4) { px *= 1.18; pz *= 1.18; vx = vy = vz = 0; setTimeout(() => safe(n + 1), 700); } };
+    setTimeout(() => safe(0), 700); } catch (e) {}
   try { localStorage.ieIntro = '1'; } catch (e) {}
 }
 const INL = {
