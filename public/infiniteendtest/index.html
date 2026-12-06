@@ -4655,10 +4655,44 @@ function orcExport(dl) { const s = orcText(); if (dl) { const a = document.creat
 function orcSpeak(w, text, name, src) { DUO.q.unshift([w, text, name]); DUO.nextT = Math.min(DUO.nextT, performance.now() + 300); DUO.src = src || 'human'; codecLogSrv(ORC.pending ? ORC.pending.q : '', text, src || 'human', name); if (ORC.pending) ORC.pending = null; }
 /* v1.95.82: talk to the director. Tell it how the experience should feel; it answers briefly and rewrites the director's note and
    character traits, which then ride along with every character line (key ieOrch keeps them). */
+/* v1.95.84: jobs built on the targeting system. The director gets what the pilot can lock right now (with direction and distance)
+   and returns one to three steps on those targets: reach, scan or shred. The game locks each step's target, draws the Star Path to it,
+   checks the step itself and pays at the end. Fares go to listed destinations only. */
+let ORCJ = null;
+function orcDir(dx, dy, dz) { const Fw = qv(QA, 0, 0, -1), Rt = qv(QA, 1, 0, 0), Up = qv(QA, 0, 1, 0), d = Math.hypot(dx, dy, dz) || 1, f = (dx * Fw[0] + dy * Fw[1] + dz * Fw[2]) / d, r = (dx * Rt[0] + dy * Rt[1] + dz * Rt[2]) / d, u = (dx * Up[0] + dy * Up[1] + dz * Up[2]) / d;
+  return f > .9 ? 'ahead' : f > .4 ? (r > 0 ? 'ahead right' : 'ahead left') : f > -.4 ? (Math.abs(r) >= Math.abs(u) ? (r > 0 ? 'right' : 'left') : (u > 0 ? 'above' : 'below')) : 'behind'; }
+function orcTargets() { const T = []; for (const n of NAV || []) { if (!n || n.id === 'fare' || n.id === 'feed') continue; const X = n.npc ? n.npc : n; if (!X || !isFinite(X.x)) continue;
+    const dx = X.x - px, dy = X.y - py, dz = X.z - pz, d = Math.hypot(dx, dy, dz), hostile = /^rg/.test(n.id) || /^(RAIDER|HOSTILE)/.test(n.name || '');
+    T.push({ id: n.id, name: n.name, hostile, d, label: `${String(n.kind || 'thing').toUpperCase()} ${n.name}${hostile ? ' (hostile)' : ''}, ${orcDir(dx, dy, dz)}, ${n.far && typeof plDist === 'function' ? plDist(n) + ' Mm' : d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km'}` }); }
+  T.sort((a, b) => a.d - b.d); return T.slice(0, 14); }
+function orcDests() { const D = []; for (const l of SYS.locs.filter((q) => !q.atm && q.i !== SYS.loc).slice(0, 3)) D.push({ sec: SYS.sec.slice(), loc: l.i, pl: l.name, sy: SYS.name });
+  try { for (const sc of reach(SYS.sec).slice(0, 2)) { const s2 = mkSys(sysIdAt(sc[0], sc[1], sc[2])); D.push({ sec: sc.slice(), loc: 0, pl: s2.locs[0].name, sy: s2.name }); } } catch (e) {} return D; }
+function orcGiver() { return ORCJ ? ORCJ.giver : 'Control'; }
+function orcJobStart(m) { const L = ORC.tg || []; const steps = (m.steps || []).map((s) => { const T = L[s.t]; if (!T) return null; return { id: T.id, name: T.name, do: s.do === 'shred' && !T.hostile ? 'reach' : s.do, say: s.say || '', seen: 0, miss: 0 }; }).filter(Boolean);
+  if (!steps.length) return false; ORCJ = { title: m.title || 'A job', giver: m.name || (() => { try { return ctl(); } catch (e) { return 'Control'; } })(), steps, i: -1 };
+  if (m.hook) duoSay('ext', m.hook, ORCJ.giver); orcLog('orc', 'director', 'job: ' + ORCJ.title + ' · ' + steps.map((s) => s.do + ' ' + s.name).join(' → ')); orcJobNext(); return true; }
+function orcJobNext() { if (!ORCJ) return; ORCJ.i++; const s = ORCJ.steps[ORCJ.i];
+  if (!s) { const pay = 60 + 50 * ORCJ.steps.length; ST.credits += pay; try { gain({ xp: 10 * ORCJ.steps.length }); showCargo(); save(); } catch (e) {} pop('JOB DONE · ' + ORCJ.title.toUpperCase() + ' · +' + pay + ' CR', '#ffc27a'); duoSay('ext', 'That is it. Payment sent: ' + pay + ' credits.', ORCJ.giver); orcLog('orc', 'director', 'job done: ' + ORCJ.title + ' +' + pay); ORCJ = null; PIP.L = null; return; }
+  navId = s.id; navLock = s.id; navAuto = 0; if (s.say) duoSay('ext', s.say, ORCJ.giver); PIP.L = null; }
+const ORCR = { gate: 2600, trader: 900, settle: 900, signal: 400, wreck: 400, rock: 300, ship: 300, swarm: 500 };
+setInterval(() => { if (!ORCJ) return; const s = ORCJ.steps[ORCJ.i]; if (!s) return; let n = null; try { n = (NAV || []).find((q) => q.id === s.id); } catch (e) {}
+  if (!n) { if (s.do === 'shred' && s.seen) { pop('TARGET DOWN', '#ff8a6a'); orcJobNext(); } else if (++s.miss > 10) { duoSay('ext', 'We lost ' + s.name.toLowerCase() + '. Move on.', ORCJ.giver); orcJobNext(); } return; }
+  s.miss = 0; const X = n.npc ? n.npc : n, d = Math.hypot(X.x - px, X.y - py, X.z - pz); if (d < 3000) s.seen = 1;
+  if (navId !== s.id && tm - manT > 10) { navId = s.id; navAuto = 0; }   /* keep the job's target up, unless you just chose another */
+  let ok = false;
+  if (s.do === 'scan') ok = !!scanned[s.id];
+  else if (s.do === 'shred') ok = !!(n.npc && n.npc.hp <= 0);
+  else if (n.far) ok = n.id[0] === 'L' ? SYS.loc === n.loc && !jumpTo : n.id[0] === 'p' ? SYS.atm === +n.id.slice(1) + 1 || (typeof plRaw === 'function' && plRaw(n) < .03) : false;
+  else ok = d < (ORCR[n.id] || ORCR[n.kind] || (n.kind === 'station' || n.kind === 'dock' ? 900 : 500));
+  if (ok) { pop((s.do === 'scan' ? 'SCANNED · ' : s.do === 'shred' ? 'SHREDDED · ' : 'REACHED · ') + s.name, '#ffc27a'); orcJobNext(); } }, 400);
+const objective0 = objective;
+objective = function () { const s = ORCJ && ORCJ.steps[ORCJ.i]; if (s) return { text: `${ORCJ.title} · ${s.do === 'scan' ? 'scan' : s.do === 'shred' ? 'shred' : 'reach'} ${s.name} (${ORCJ.i + 1}/${ORCJ.steps.length})`, key: s.do === 'scan' ? 'Get close and keep it centred to scan' : s.do === 'shred' ? 'Shoot it apart' : 'Ride the Star Path to it', nav: s.id }; return objective0(); };
 async function orcDirector(t) { if (ORC.dirBusy) return; if (!(await codecAiOk())) { pop('THE DIRECTOR IS OFFLINE', '#ff8a7a'); return; } ORC.dirBusy = 1; PIP.L = null; orcLog('me', 'Designer', t, { src: 'director' });
-  let o = null; try { const cast = [codecWho()[1], DUO.ext].filter(Boolean).join(', '); const r = await fetch('/api/ie-companion', { method: 'POST', signal: AbortSignal.timeout(14000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'director', q: t, note: ORC.note, pers: ORC.pers || {}, cast, hist: DUO.hist.slice(-8).map(([w, s, , nm]) => [w === 'me' ? 'Shadow' : nm, s]), build: BUILD, link: ORC.link, sid: CSID }) }); o = await r.json(); } catch (e) {}
+  let o = null; try { const cast = [codecWho()[1], DUO.ext].filter(Boolean).join(', '); const r = await fetch('/api/ie-companion', { method: 'POST', signal: AbortSignal.timeout(14000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'director', q: t, note: ORC.note, pers: ORC.pers || {}, cast, targets: (ORC.tg = orcTargets()).map((x) => x.label), dests: (ORC.dests = orcDests()).map((d) => d.pl + (sameSec(d.sec, SYS.sec) ? ' (this system)' : ', ' + d.sy + ' (through the gate)')), can: (ORCJ ? '' : 'job') + (FARE ? '' : ' fare'), hist: DUO.hist.slice(-8).map(([w, s, , nm]) => [w === 'me' ? 'Shadow' : nm, s]), build: BUILD, link: ORC.link, sid: CSID }) }); o = await r.json(); } catch (e) {}
   ORC.dirBusy = 0; if (!o || !o.reply) { pop('THE DIRECTOR DID NOT ANSWER', '#ff8a7a'); PIP.L = null; return; }
   ORC.dirLast = o.reply; if (typeof o.note === 'string') ORC.note = o.note; if (o.persona && o.persona.name) { ORC.pers = ORC.pers || {}; if (o.persona.traits) ORC.pers[o.persona.name] = o.persona.traits; else delete ORC.pers[o.persona.name]; }
+  if (o.mission && o.mission.kind === 'job' && !ORCJ) { if (!orcJobStart(o.mission)) pop('THE JOB DID NOT FIT THE TARGETS', '#ff8a7a'); }
+  else if (o.mission && o.mission.kind === 'fare' && !FARE) { const d = (ORC.dests || [])[o.mission.dest]; if (d) { pipClose(); setTimeout(() => { try { fareOffer(d, { n: o.mission.name, sh: o.mission.role, hook: o.mission.hook }); } catch (e) {} }, 60); } }
   orcSave(); orcLog('dir', 'Director', o.reply + (o.note != null ? ' · note: ' + o.note : '') + (o.persona && o.persona.name ? ' · ' + o.persona.name + ': ' + (o.persona.traits || 'cleared') : '')); pop('DIRECTOR: ' + o.reply.slice(0, 60), '#7fe6ff'); PIP.L = null; }
 function orcSend(text) { const t = text.trim().slice(0, 240); if (!t) return; const as = ORC.as;
   if (as === 'dir') { orcDirector(t); return; }
@@ -4671,6 +4705,7 @@ function orcList() {
   const L = [], dests = []; const [pw, pn] = codecWho();
   L.push({ name: 'Codec link · ' + ORC.link.toUpperCase(), kind: 'who answers', desc: ORC.link === 'grok' ? 'Grok answers in character, kept to the game facts and your note' : ORC.link === 'tutor' ? 'The built-in tutor answers (no credit used)' : 'You answer: the pilot\'s question waits here for you (the tutor steps in after 45 s)', run: () => { ORC.link = { grok: 'tutor', tutor: 'you', you: 'grok' }[ORC.link]; orcSave(); PIP.L = null; } });
   if (ORC.pending) L.push({ name: 'Pilot asked · reply as ' + (ORC.pending.w === 'pax' ? 'passenger' : 'comms'), kind: Math.round((performance.now() - ORC.pending.t) / 1000) + ' s ago', desc: ORC.pending.q, run: () => { orcAs(ORC.pending.w === 'pax' ? 'pax' : 'ext'); } });
+  if (ORCJ) L.push({ name: 'Job · ' + ORCJ.title, kind: 'step ' + (ORCJ.i + 1) + '/' + ORCJ.steps.length, desc: ORCJ.steps.map((q, k) => (k === ORCJ.i ? '> ' : '') + q.do + ' ' + q.name).join(' · ') + ' (pick to drop it)', run: () => { orcLog('orc', 'director', 'job dropped: ' + ORCJ.title); ORCJ = null; navLock = ''; PIP.L = null; pop('JOB DROPPED', '#ff8a7a'); } });
   L.push({ name: ORC.dirBusy ? 'The director is thinking...' : 'Talk to the director', kind: 'tweak it', desc: ORC.dirLast ? 'Last: ' + ORC.dirLast : 'Say how it should feel: who should be warmer, darker, funnier; what to push players toward', run: () => orcAs('dir') });
   { const P = Object.entries(ORC.pers || {}); if (P.length) L.push({ name: 'Character traits · ' + P.length, kind: 'pick to clear', desc: P.map(([k, v]) => k + ': ' + v).join(' · '), run: () => { ORC.pers = {}; orcSave(); PIP.L = null; pop('TRAITS CLEARED', '#7fe6ff'); } }); }
   L.push({ name: 'Director\'s note', kind: ORC.note ? 'set' : 'none', desc: ORC.note || 'A line sent with every Grok request to steer tone and story (type - to clear)', run: () => { orcAs('note'); } });
@@ -5356,14 +5391,14 @@ function fareBanner(c, T, main, amb, cy) {
 }
 function fareSay(l) { if (!FARE) return; const F = FARE; comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); }
 function fareNear() { if (SYS.atm || !sysP) return false; for (let k = 0; k < NPL; k++) { const P = sysP[k]; if (P && PR[k] && Math.hypot(P[0] - sysS[0], P[1] - sysS[1], P[2] - sysS[2]) < PR[k] * 30) return true; } return false; }
-function fareOffer(D) {
-  const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
+function fareOffer(D, P) {
+  const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); if (P && P.n) { ch.n = P.n; if (P.sh) ch.sh = P.sh; } ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
   let dest = D || null; const others = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc);
   if (dest) {} else if (others.length && Math.random() < .85) { const L = others[Math.random() * others.length | 0]; dest = { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }; }
   else { const nb = reach(SYS.sec); if (!nb.length) return; const sc = nb[Math.random() * nb.length | 0], s2 = mkSys(sysIdAt(sc[0], sc[1], sc[2])); dest = { sec: sc.slice(), loc: 0, pl: s2.locs[0].name, sy: s2.name }; }
   const far = !sameSec(dest.sec, SYS.sec), kind = Math.random() < .5 ? 'rush' : 'ride', base = far ? 250 + (Math.random() * 16 | 0) * 10 : 90 + (Math.random() * 10 | 0) * 10;
   FARE = { ch, kind, dest, base, far, lim: far ? 240 : 100, ph: 'offer', t: 0, enjoy: 60, chatT: 14, bumpT: 0, slowT: 0, hyp: 0, pathT: 0 }; fareSub(FARE);
-  fareSay(FARE.sub ? pickL(PAX2[FARE.sub]) : pickL(PAX.ask[kind]));
+  fareSay(P && P.hook ? P.hook : FARE.sub ? pickL(PAX2[FARE.sub]) : pickL(PAX.ask[kind]));
   panel(`${ch.n} · passenger`, `${FARE.sub === 'vip' ? 'VIP · pays well, hates a rough ride' : FARE.sub === 'hunted' ? 'Hunted · someone will follow you' : kind === 'rush' ? 'In a rush' : 'Along for the ride'}${fsN() ? ' · streak ×' + (fsN() + 1) : ''} · to ${dest.pl}${far ? ', ' + dest.sy : ''}`, [
     { name: 'Take them aboard', kind: `about ${FARE.base} cr`, desc: FARE.kind === 'rush' ? 'Get there fast: they pay more the sooner you arrive, and they love hyperlight' : 'Make it a nice ride: the Star Path and smooth flying pay best; hits and fights cost you', run: () => { if (FARE && FARE.ch === ch) { FARE.ph = 'ride'; FARE.t = 0; FARE.sk = fsN() + 1; ch.met = (ch.met || 0) + 1; fareSay(pickL(PAX.yes)); navAuto = 1; save(); } } },
     { name: 'Not today', kind: '', desc: 'Let them find another pilot', run: () => { if (FARE && FARE.ch === ch) { fareSay(pickL(PAX.pass)); FARE = null; } } }], '');
@@ -7597,7 +7632,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.83';
+const BUILD = 'v1.95.85';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
