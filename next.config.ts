@@ -26,6 +26,9 @@ const nextConfig: NextConfig = {
       { source: "/infiniteendtest", destination: "/infiniteendtest/index.html" },
       { source: "/infiniteendtest/", destination: "/infiniteendtest/index.html" },
       // The Infinite End demo: the public, desktop-first build (indexable) in public/infiniteenddemo/.
+      // The Infinite End codec test: the demo line with live codec voices, its own hidden page in public/infiniteendcodec/.
+      { source: "/infiniteendcodec", destination: "/infiniteendcodec/index.html" },
+      { source: "/infiniteendcodec/", destination: "/infiniteendcodec/index.html" },
       { source: "/infiniteenddemo", destination: "/infiniteenddemo/index.html" },
       { source: "/infiniteenddemo/", destination: "/infiniteenddemo/index.html" },
     ];
@@ -38,6 +41,8 @@ const nextConfig: NextConfig = {
       { source: "/infiniteendpromo", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendpromo/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendtest", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/infiniteendcodec", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/infiniteendcodec/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteenddev", headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteenddev/:path*", headers: [{ key: "Cache-Control", value: "no-store, must-revalidate" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendtest/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
