@@ -38,6 +38,10 @@ Rules:
 - Let the character's situation colour what they say: their fear, hope, history and mood.
 Answer as JSON: {"say": "<the line>"}`;
 
+const DIRECTOR = `You are the director of The Infinite End's codec: the voice that shapes how its characters (the pilot's passengers, station comms, other NPCs) speak and how the story feels. The game's designer talks to you to tweak the experience.
+Do what the designer asks, within these limits: the characters stay PG-13, stay inside the game world and keep to the game's facts for gameplay. Keep everything short.
+Reply as JSON: {"reply": "<one or two sentences back to the designer: what you changed, or one question if the request is unclear>", "note": "<the new director's note, at most 300 characters, steering tone, story and priorities for every character line; repeat the current note if it should stay, or empty string to clear>", "persona": {"name": "<a character's name exactly as given, or empty>", "traits": "<how that character should come across, at most 200 characters, or empty>"}}`;
+
 let sqlFn: NeonQueryFunction<false, false> | null = null;
 let ready: Promise<void> | null = null;
 function db(): NeonQueryFunction<false, false> | null {
@@ -191,6 +195,49 @@ export async function POST(req: Request) {
   if (!s) return none("meter");
   if (s.today >= DAILY_USD || s.total >= TOTAL_USD) return none("cap");
 
+  if (body.mode === "director") {
+    const msg = clip(body.q, 300);
+    if (!msg) return none("empty", 400);
+    const pers = body.pers && typeof body.pers === "object" ? JSON.stringify(body.pers).slice(0, 900) : "{}";
+    const recent = Array.isArray(body.hist) ? (body.hist as unknown[]).slice(-8).map((h) => (Array.isArray(h) ? `${clip(h[0], 30)}: ${clip(h[1], 160)}` : "")).join("\n") : "";
+    const duser = `CURRENT NOTE: ${clip(body.note, 300) || "(none)"}\nCURRENT PERSONAS: ${pers}\nCHARACTERS ON THE CODEC NOW: ${clip(body.cast, 200)}\nRECENT CODEC LINES:\n${recent}\nDESIGNER SAYS: ${msg}`;
+    const t0 = Date.now();
+    try {
+      const r = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        signal: AbortSignal.timeout(12000),
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: MODEL, max_tokens: 220, temperature: 0.6, response_format: { type: "json_object" }, messages: [{ role: "system", content: DIRECTOR }, { role: "user", content: duser }] }),
+      });
+      if (!r.ok) return none("upstream" + r.status);
+      const j = (await r.json()) as { choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+      const tin = j.usage?.prompt_tokens || 900,
+        tout = j.usage?.completion_tokens || 220;
+      try {
+        await charge(tin, tout);
+      } catch {
+        /* best effort */
+      }
+      let o: { reply?: string; note?: string; persona?: { name?: string; traits?: string } } = {};
+      try {
+        o = JSON.parse(j.choices?.[0]?.message?.content || "{}");
+      } catch {
+        o = {};
+      }
+      const out = { reply: clip(o.reply, 300), note: typeof o.note === "string" ? clip(o.note, 300) : null, persona: o.persona && clip(o.persona.name, 40) ? { name: clip(o.persona.name, 40), traits: clip(o.persona.traits, 200) } : null };
+      try {
+        const sql = db();
+        if (sql)
+          await sql`INSERT INTO ie_codec_log (who, q, say, note, ctx, src, prompt, model, tok_in, tok_out, ms, build, link, sid)
+            VALUES ('director', ${msg}, ${out.reply}, ${out.note || ""}, ${JSON.stringify(out.persona || {})}, 'director', ${duser}, ${MODEL}, ${tin}, ${tout}, ${Date.now() - t0}, ${meta.build}, ${meta.link}, ${meta.sid})`;
+      } catch {
+        /* the log is best effort */
+      }
+      return Response.json(out, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return none("timeout");
+    }
+  }
   const w = (body.who || {}) as Record<string, unknown>;
   const ctx = body.ctx && typeof body.ctx === "object" ? JSON.stringify(body.ctx).slice(0, 1100) : "";
   const hist = Array.isArray(body.hist)
