@@ -16,8 +16,10 @@ export const runtime = "nodejs";
  - Per-visitor pacing kept in memory only (one line every 4 s, 20 per 10 min); no IP is stored.
  - Only pages on ikosagon.com (or a Vercel preview, or localhost) may call it.
  A director's note (from the game's CODEC LINK tab) may steer tone and story, always below the rules.
- Every live exchange is kept in ie_codec_log (line, reply, character, note, situation; no IP) for review:
- GET ?log=<IE_LOG_TOKEN>&n=200 returns the latest as plain text, only when IE_LOG_TOKEN is set and matches.
+ Every exchange is kept in ie_codec_log for review and, one day, training data: the full prompt the model saw, the reply, its
+ source (grok, tutor, or a human orchestrator), tokens, time taken, build, link mode and an anonymous session id. No IP.
+ POST {logOnly:true, q, say, src, ...} records a tutor or orchestrator reply without calling xAI.
+ GET ?log=<IE_LOG_TOKEN>&n=200 returns the latest as text; add &format=jsonl for a dataset. Only when IE_LOG_TOKEN is set.
 */
 
 const MODEL = process.env.IE_XAI_MODEL?.trim() || "grok-4-1-fast-non-reasoning";
@@ -60,6 +62,9 @@ function init(sql: NeonQueryFunction<false, false>) {
         ts timestamptz NOT NULL DEFAULT now(),
         who text, q text, say text, note text, ctx text
       )`;
+      await sql`ALTER TABLE ie_codec_log ADD COLUMN IF NOT EXISTS src text, ADD COLUMN IF NOT EXISTS prompt text, ADD COLUMN IF NOT EXISTS model text,
+        ADD COLUMN IF NOT EXISTS tok_in integer, ADD COLUMN IF NOT EXISTS tok_out integer, ADD COLUMN IF NOT EXISTS ms integer,
+        ADD COLUMN IF NOT EXISTS build text, ADD COLUMN IF NOT EXISTS link text, ADD COLUMN IF NOT EXISTS sid text`;
     })().catch((e) => {
       ready = null;
       throw e;
@@ -117,10 +122,20 @@ export async function GET(req: Request) {
     if (!sql) return new Response("no database", { status: 503 });
     await init(sql);
     const n = Math.max(1, Math.min(1000, Number(u.searchParams.get("n") || 200)));
-    const rows = (await sql`SELECT ts, who, q, say, note, ctx FROM ie_codec_log ORDER BY id DESC LIMIT ${n}`) as { ts: string; who: string; q: string; say: string; note: string; ctx: string }[];
+    const rows = (await sql`SELECT ts, who, q, say, note, ctx, src, prompt, model, tok_in, tok_out, ms, build, link, sid FROM ie_codec_log ORDER BY id DESC LIMIT ${n}`) as Record<string, string>[];
+    if (u.searchParams.get("format") === "jsonl") {
+      const sys = SYSTEM;
+      return new Response(
+        rows
+          .reverse()
+          .map((r) => JSON.stringify({ ...r, system: sys, messages: [{ role: "system", content: sys }, { role: "user", content: r.prompt || r.q }, { role: "assistant", content: JSON.stringify({ say: r.say }) }] }))
+          .join("\n"),
+        { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } },
+      );
+    }
     const txt = rows
       .reverse()
-      .map((r) => `[${new Date(r.ts).toISOString().slice(0, 19).replace("T", " ")}] PILOT: ${r.q}\n  ${r.who}: ${r.say}\n  · ${r.ctx}${r.note ? "\n  · note: " + r.note : ""}`)
+      .map((r) => `[${new Date(r.ts).toISOString().slice(0, 19).replace("T", " ")}] ${r.build || ""} ${r.sid || ""} link ${r.link || ""}\n  PILOT: ${r.q}\n  ${r.who} (${r.src || "grok"}${r.ms ? ", " + r.ms + " ms" : ""}): ${r.say}\n  · ${r.ctx}${r.note ? "\n  · note: " + r.note : ""}`)
       .join("\n\n");
     return new Response(txt || "(empty)", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
@@ -144,7 +159,6 @@ export async function POST(req: Request) {
   if (!key) return none("nokey");
   if (!allowed(req)) return none("origin", 403);
   const who = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
-  if (!paced(who)) return none("pace", 429);
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
@@ -153,6 +167,21 @@ export async function POST(req: Request) {
   } catch {
     return none("bad", 400);
   }
+  const meta = { build: clip(body.build, 20), link: clip(body.link, 10), sid: clip(body.sid, 24) };
+  if (body.logOnly) {
+    const sql = db();
+    if (!sql) return none("nodb");
+    try {
+      await init(sql);
+      const lw = (body.who || {}) as Record<string, unknown>;
+      await sql`INSERT INTO ie_codec_log (who, q, say, note, ctx, src, build, link, sid)
+        VALUES (${clip(lw.name, 40)}, ${clip(body.q, 200)}, ${clip(body.say, 300)}, ${clip(body.note, 300)}, ${body.ctx && typeof body.ctx === "object" ? JSON.stringify(body.ctx).slice(0, 900) : ""}, ${clip(body.src, 12) || "tutor"}, ${meta.build}, ${meta.link}, ${meta.sid})`;
+    } catch {
+      return none("log");
+    }
+    return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (!paced(who)) return none("pace", 429);
   let s: { today: number; total: number } | null;
   try {
     s = await spent();
@@ -163,7 +192,7 @@ export async function POST(req: Request) {
   if (s.today >= DAILY_USD || s.total >= TOTAL_USD) return none("cap");
 
   const w = (body.who || {}) as Record<string, unknown>;
-  const ctx = body.ctx && typeof body.ctx === "object" ? JSON.stringify(body.ctx).slice(0, 700) : "";
+  const ctx = body.ctx && typeof body.ctx === "object" ? JSON.stringify(body.ctx).slice(0, 1100) : "";
   const hist = Array.isArray(body.hist)
     ? (body.hist as unknown[]).slice(-6).map((h) => (Array.isArray(h) ? `${clip(h[0], 30) || "Someone"}: ${clip(h[1], 180)}` : "")).filter(Boolean)
     : [];
@@ -178,7 +207,8 @@ RECENT:
 ${hist.join("\n")}
 ${note ? "DIRECTOR NOTE (shape tone and story with it, always within the rules): " + note + "\n" : ""}PILOT SAYS: ${q}`;
 
-  const ac = new AbortController(),
+  const t0 = Date.now(),
+    ac = new AbortController(),
     tmo = setTimeout(() => ac.abort(), 9000);
   try {
     const r = await fetch("https://api.x.ai/v1/chat/completions", {
@@ -215,7 +245,11 @@ ${note ? "DIRECTOR NOTE (shape tone and story with it, always within the rules):
     if (say) {
       try {
         const sql = db();
-        if (sql) await sql`INSERT INTO ie_codec_log (who, q, say, note, ctx) VALUES (${clip(w.name, 40)}, ${q}, ${say}, ${note}, ${ctx})`;
+        if (sql) {
+          await init(sql);
+          await sql`INSERT INTO ie_codec_log (who, q, say, note, ctx, src, prompt, model, tok_in, tok_out, ms, build, link, sid)
+            VALUES (${clip(w.name, 40)}, ${q}, ${say}, ${note}, ${ctx}, 'grok', ${user}, ${MODEL}, ${tin}, ${tout}, ${Date.now() - t0}, ${meta.build}, ${meta.link}, ${meta.sid})`;
+        }
       } catch {
         /* the log is best effort */
       }
