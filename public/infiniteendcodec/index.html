@@ -105,11 +105,11 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #card dt.ch { color: var(--t); }
 #keyn { margin: 1em 0 0; color: var(--dim); font-size: .9em; }
 @media (pointer: coarse) { #keys { display: none !important; } }
-#duo { position: absolute; z-index: 6; left: max(2.2vw, env(safe-area-inset-left)); top: 48.5vh; width: min(25em, 32vw); pointer-events: none; display: none; font-family: inherit; }
+#duo { position: absolute; z-index: 6; left: max(2.2vw, env(safe-area-inset-left)); top: 48.5vh; width: min(23.5em, 34vw); pointer-events: none; display: none; font-family: inherit; }
 #duo.on { display: block; } .p #duo, .m #duo, .p #mban, .m #mban { display: none !important; }
 #duo .pp { display: flex; gap: .6em; pointer-events: auto; cursor: pointer; } #duo .pp > div { position: relative; background: rgba(4, 12, 20, .6); border: 1px solid rgba(127, 230, 255, .35); border-radius: 8px; padding: 3px 3px 0; transition: border-color .2s, box-shadow .2s; }
 #duo .pp > div:nth-child(2) { border-color: rgba(255, 194, 122, .4); } #duo .pp > div:nth-child(1) { background: rgba(2, 6, 10, .8); } #duo .pp > div.tk { border-color: #fff; box-shadow: 0 0 14px rgba(255, 220, 170, .35); }
-#duo canvas { display: block !important; position: static !important; inset: auto !important; width: 72px !important; height: 84px !important; z-index: auto !important; image-rendering: pixelated; } #duo .pp b { display: block; font-size: 10px; letter-spacing: .14em; text-align: center; color: var(--dim); padding: 2px 0 3px; font-weight: 700; }
+#duo canvas { display: block !important; position: static !important; inset: auto !important; width: 100px !important; height: 117px !important; z-index: auto !important; image-rendering: pixelated; } #duo .pp b { display: block; font-size: 10px; letter-spacing: .14em; text-align: center; color: var(--dim); padding: 2px 0 3px; font-weight: 700; }
 #duoL { margin-top: .5em; } #duoL p { margin: 0 0 .35em; padding: .35em .6em; border-radius: 8px; background: rgba(4, 10, 16, .55); font-size: 13px; line-height: 1.35; color: rgba(232, 242, 250, .6); text-shadow: 0 1px 2px #000; }
 #duoL p.new { color: #fff; background: rgba(4, 10, 16, .72); } #duoL u { display: block; text-decoration: none; font-size: 10px; letter-spacing: .16em; font-weight: 700; margin-bottom: .1em; }
 #duoL p.me u { color: #7fe6ff; } #duoL p.pax u { color: #ffc27a; } #duoL p.pax.new { border-left: 2px solid #ffc27a; } #duoL p.ext u { color: #b9f3a8; } #duoL p.ext.new { border-left: 2px solid #b9f3a8; } #duo .pp > div:nth-child(3) { border-color: rgba(185, 243, 168, .4); } #duoL p.me.new { border-left: 2px solid #7fe6ff; }
@@ -2593,8 +2593,8 @@ function vaoFor(L, m) {
 }
 
 // ---- what lives in a cell. cellRnd leaves the cell's hash, a position inside it and a seed in globals ----
-const dead = new Set(), dmg = new Map(); let SWRL = [], SWPORT = [], SWSAFE = [];
-const SWSC = 5, swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 2) === 0, swRogueAt = (g, x, y, z) => swRogue(g) && !SWPORT.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 2600) && !SWSAFE.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 4000);   /* v1.95.73: swarms far bigger, half of them rogue */                     // destroyed cells, and damage taken so far
+const dead = new Set(), dmg = new Map(); let SWRL = [], SWPORT = [], SWSAFE = []; const ROGUEF = new Set();
+const SWSC = 5, swRogue = (g) => QS.has('rogue') || ((g >>> 11) % 2) === 0, swRogueAt = (g, x, y, z) => ROGUEF.has(g) || swRogue(g) && !SWPORT.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 2600) && !SWSAFE.some((q) => Math.hypot(q[0] - x, q[1] - y, q[2] - z) < 4000);   /* v1.95.73: swarms far bigger, half of them rogue */                     // destroyed cells, and damage taken so far
 let gh = 0, gj0 = 0, gj1 = 0, gj2 = 0, gsd = 0;
 const hx = (k) => hs(gh + k) * U;
 function cellRnd(wx, wy, wz, s) { gh = h3(wx, wy, wz, s ^ SYS.salt); gj0 = (gh & 1023) / 1024; gj1 = (gh >>> 10 & 1023) / 1024; gj2 = (gh >>> 20 & 1023) / 1024; gsd = hx(77); }
@@ -7704,7 +7704,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.87';
+const BUILD = 'v1.95.89';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7839,6 +7839,11 @@ const DUOL = {
   wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, two gates toward the Maw. Everyone else is running from it.'], ['me', 'Two gates. Toward that.'], ['pax', 'Please. Get me home before it engulfs it. My patients cannot fly.'], ['ext', 'All traffic: the evacuation order stands. Lanes toward the Maw are closing.', '{ctl}'], ['pax', 'Then we take them before they close. The gate first.']],
   gate2: [['ext', 'Unknown vessel, the Maw has swollen past our outer markers. Turn back.', '{ctl}'], ['pax', 'It is bigger. Look at it. One more gate, please.'], ['me', 'Hold on to something.']],
   home: [['pax', 'That is {pl}. Right under it.'], ['ext', 'Anyone still on {pl}: the last lift is leaving now. God help you.', '{ctl}'], ['pax', 'Faster. Please.']],
+  swarm: [['ext', 'Gate traffic: a rogue swarm is stripping hulls on the approach. Anyone armed, clear it. Anyone not, pray.', '{ctl}'], ['pax', 'It is eating that hauler alive. Shoot it. Please.']],
+  swarmdown: [['ext', 'Swarm down. Gate is clear. Whoever you are, thank you.', '{ctl}'], ['pax', 'You are better at this than you look.']],
+  heal: [['pax', 'We are leaking air. There, the silver ones: they patch ships, if you let them close.']],
+  healed: [['me', 'Hull is holding.'], ['pax', 'Good. Gate. Go.']],
+  dropnow: [['pax', 'That ship. Those are my people. Get me alongside, I will step across.']],
   emerge: [['pax', 'Something is moving inside it. Something the size of a world.'], ['me', 'Do not look at it. Get to your people.']],
   path: [['pax', 'See that glowing line? Your HUD is drawing us a slipstream. Follow it: it is faster, and it threads between the rocks.']],
   on: [['me', 'Got it. It is pulling us along.']],
@@ -7852,24 +7857,24 @@ const DUOL = {
 function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I || I.said[k] || !FARE || !FARE.intro)) return; if (I) I.said[k] = 1;
   const hk = mob ? 'tap HYPER' : 'press ' + KY('hyper'), f = (s) => s.replace('{d}', DUO.doc).replace(/\{pl\}/g, DUO.pl).replace('{hk}', hk).replace('{ctl}', ctl());
   for (const [w, s, n] of DUOL[k]) duoSay(w, f(s), w === 'pax' ? 'Dr. ' + DUO.doc : n ? f(n) : ''); }
-function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; }
+function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; setTimeout(() => { try { duoSay('ext', 'Pilot, the board is open. Work finds people out here, whether they want it or not. Fly around; I will send what comes in.', ctl()); } catch (e) {} if (typeof FPL !== 'undefined') { FPL.offerT = performance.now() - 30000; } }, 9000); }
 function duoTick() {
   let xrOn = 1; try { xrOn = !!xr; } catch (e) {} if (!CODEC_ON || xrOn) return; const now = performance.now();
   if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHADOW'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e; e.querySelector('.pp').addEventListener('click', () => pipOpen('CODEC'));
     const b = document.createElement('div'); b.id = 'mban'; document.body.appendChild(b); DUO.ban = b; }
   if (DUO.q.length && now > DUO.nextT && flying()) { const [w, s, nm] = DUO.q.shift(); if (w === 'pax') DUO.pax = nm || DUO.pax; if (w === 'ext') DUO.ext = nm; DUO.log.push([w, s, now, nm]); if (DUO.log.length > 3) DUO.log.shift(); if (DUO.hist) { DUO.hist.push([w, s, now, w === 'me' ? 'Shadow' : nm]); if (DUO.hist.length > 80) DUO.hist.shift(); } try { orcLog(w, w === 'me' ? 'Shadow' : nm, s, DUO.src ? { src: DUO.src, note: DUO.src === 'grok' ? ORC.note : undefined } : null); DUO.src = ''; } catch (e) {} DUO.nextT = now + 2600 + s.length * 55; DUO.until = now + 7000 + s.length * 70; try { radioVoice(Math.min(2.2, .5 + s.length * .018)); } catch (e) {}
     $('duoL').innerHTML = DUO.log.map(([w, s, t, nm], i) => `<p class="${w}${i === DUO.log.length - 1 ? ' new' : ''}"><u>${w === 'me' ? 'SHADOW' : (nm || 'COMMS').toUpperCase().slice(0, 30)}</u>${s.replace(/[&<>]/g, '')}</p>`).join(''); }
-  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until); DUO.el.classList.toggle('on', !!act); DUO.ban.classList.toggle('on', !!INTRO && flying() && !jpOpen && !PIP.big); if (!act) return;
+  const act = flying() && !jpOpen && !PIP.big && (INTRO || DUO.q.length || now < DUO.until || !!(FARE && FARE.ch && FARE.ph !== 'offer')); DUO.el.classList.toggle('on', !!act); DUO.ban.classList.toggle('on', !!INTRO && flying() && !jpOpen && !PIP.big); if (!act) return;
   const paxOn = !!(INTRO || FARE && FARE.ch && FARE.ph !== 'offer' || DUO.log.some((l) => l[0] === 'pax')), extOn = !!(INTRO || DUO.log.some((l) => l[0] === 'ext'));
   $('duoBw').style.display = paxOn ? '' : 'none'; $('duoCw').style.display = extOn ? '' : 'none';
-  const pn = DUO.pax || (FARE && FARE.ch ? FARE.ch.n : ''); $('duoBn').textContent = pn ? pn.replace(/^Dr\. /, 'DR. ').split(' ').slice(-1)[0].toUpperCase().replace(/^/, pn.startsWith('Dr.') ? 'DR. ' : '') : 'PASSENGER'; $('duoCn').textContent = (DUO.ext || 'COMMS').toUpperCase().split(',')[0].slice(0, 14);
+  const pn = DUO.pax || (FARE && FARE.ch ? FARE.ch.n : ''); $('duoBn').textContent = pn ? pn.replace(/^Dr\. /, 'DR. ').split(' ').slice(-1)[0].toUpperCase().replace(/^/, pn.startsWith('Dr.') ? 'DR. ' : '') : 'PASSENGER'; $('duoCn').textContent = (() => { const e = (DUO.ext || 'COMMS').split(',')[0]; return / control$/i.test(e) ? 'CONTROL' : e.toUpperCase().slice(0, 14); })();
   const last = DUO.log[DUO.log.length - 1], talk = (w) => last && last[0] === w && now - last[2] < 900 + last[1].length * 45;
   for (const [id, nm, w, tint] of [['duoA', DUO.me || 'Kai pilot', 'me', '#13303c'], ['duoB', pn.replace(/^Dr\. /, '') || 'Ines Doe', 'pax', '#ffc27a'], ['duoC', '~' + (DUO.ext || 'Comms'), 'ext', '#7fe6ff']]) { const cv = $(id); if (cv.parentNode.style.display === 'none') continue; const F = holoFace(nm, tint); if (!F) continue; const x = cv.getContext('2d'), tk = talk(w), fr = tk && ((now / 150 | 0) & 1) ? F[1 + (now / 300 | 0) % (F.length - 1)] : F[0];
     x.clearRect(0, 0, 72, 84); x.imageSmoothingEnabled = false; const sc = Math.min(70 / fr.width, 82 / fr.height); x.globalAlpha = tk ? 1 : .7; x.drawImage(fr, (72 - fr.width * sc) / 2, (84 - fr.height * sc) / 2, fr.width * sc, fr.height * sc);
     if (w === 'me') { x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 0, 72, 0); g.addColorStop(0, 'rgba(127,230,255,.55)'); g.addColorStop(.18, 'rgba(127,230,255,0)'); g.addColorStop(.82, 'rgba(127,230,255,0)'); g.addColorStop(1, 'rgba(127,230,255,.55)'); x.fillStyle = g; x.fillRect(0, 0, 72, 84); x.globalCompositeOperation = 'source-over'; }
     cv.parentNode.classList.toggle('tk', tk); }
   if (INTRO) { const n = navCur(); let dd = ''; if (n && !n.far) { const d = Math.hypot((n.npc ? n.npc.x : n.x) - px, (n.npc ? n.npc.y : n.y) - py, (n.npc ? n.npc.z : n.z) - pz); dd = d < 1000 ? Math.round(d) + ' M' : (d / 1000).toFixed(d < 1e4 ? 1 : 0) + ' KM'; } else if (n && n.far) dd = plDist(n) + (plRaw(n) < .1 ? ' KM' : ' MM');
-    const lg = FARE && FARE.leg, R = INTRO.R, how = !lg ? 'Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids' : lg < 3 ? `Leg ${lg} of 3 · ride the slipstream to the warp gate · ${mob ? 'tap GATE' : 'press ' + KY('use')} there and choose ${(lg === 1 ? R.S1 : R.S2).name}` : `Last leg · ${DUO.pl} is under the Maw · the slipstream keeps you clear of the rocks`, tg = n ? n.name.toUpperCase() : '';
+    const lg = FARE && FARE.leg, R = INTRO.R, how = (lg ? 'Leg ' + Math.min(3, lg) + ' of 3 · ' : '') + hpHow(), tg = n ? n.name.toUpperCase() : '';
     const sur = DUO.doc.split(' ').pop(), h = `<s>FIRST JOB · DR. ${DUO.doc.toUpperCase()}</s><b>Get Dr. ${sur} home to ${DUO.pl} before the Maw engulfs it</b><i>${how}</i>${dd ? `<em>${tg} · ${dd}</em>` : ''}`;
     if (DUO.ban._h !== h) { DUO.ban._h = h; DUO.ban.innerHTML = h; }
     if (mob) { const bx = $('tbx'), b0 = bx && bx.querySelector('button'); if (b0 && bx.style.display !== 'none') { const l = bx.offsetLeft + b0.offsetLeft; DUO.ban.style.right = Math.max(8, document.body.clientWidth - l + 10) + 'px'; DUO.ban.style.left = 'auto'; DUO.ban.style.transform = 'none'; DUO.ban.style.maxWidth = Math.max(180, Math.min(440, l - 10 - 175)) + 'px'; } } }
@@ -7979,6 +7984,52 @@ function orcJobStart(m) { const L = ORC.tg || []; const steps = (m.steps || []).
 function orcJobNext() { if (!ORCJ) return; ORCJ.i++; const s = ORCJ.steps[ORCJ.i];
   if (!s) { const pay = 60 + 50 * ORCJ.steps.length; ST.credits += pay; try { gain({ xp: 10 * ORCJ.steps.length }); showCargo(); save(); } catch (e) {} pop('JOB DONE · ' + ORCJ.title.toUpperCase() + ' · +' + pay + ' CR', '#ffc27a'); duoSay('ext', 'That is it. Payment sent: ' + pay + ' credits.', ORCJ.giver); orcLog('orc', 'director', 'job done: ' + ORCJ.title + ' +' + pay); ORCJ = null; PIP.L = null; return; }
   navId = s.id; navLock = s.id; navAuto = 0; if (s.say) duoSay('ext', s.say, ORCJ.giver); PIP.L = null; }
+// ======================================================================================================================
+// v1.95.89: free play, after the first job. A small planner looks at the pilot's state every second and picks the one thing that
+// matters most: a hurt hull, low fuel, a full hold, nothing to do, or sitting still. It says so on the codec (whoever is aboard, or
+// Control), offers the target, and when there is no work it hands out a quick job built from what is around: Crazy Taxi simple,
+// on the targeting system, paid by the game. All of it is written here, so none of it costs a call. Live AI only when the pilot talks.
+// ======================================================================================================================
+const FPL = { t: 0, lastSay: -1e9, idle: 0, still: 0, offerT: 0, said: {}, n: 0 };
+const PLL = {
+  heal: [['pax', 'We are bleeding hull. Find a silver swarm before something finds us.'], ['ext', 'Pilot, your hull is reading ragged. Menders are working off your {dir}. Let them close.'], ['pax', 'I patch people, not ships. The silver ones, there. Go.']],
+  fuel: [['ext', 'You are running dry. Yellow siphon swarms turn rock into fuel; one is {dir}.'], ['pax', 'Fuel light. Out here that is how people end: quietly, drifting. Find a yellow swarm.']],
+  full: [['ext', 'Your hold is full. Sell at the hub or the trader before you start throwing ore away.'], ['pax', 'We are heavy. Sell it before someone decides to take it.']],
+  still: [['pax', 'Are we waiting for something? Because the Maw is not.'], ['ext', 'Pilot, you are drifting in a traffic lane. Move, or I tow you and bill you.'], ['pax', 'If you are thinking, think while flying.'], ['ext', 'Still there? Space is big and your air is not.']],
+  work: [['ext', 'Work came in. Nothing glamorous. Pays the same as glamorous.'], ['ext', 'Got a job for anyone sober and armed. You will do.'], ['ext', 'Quiet hands make for empty tanks. Here, take this one.']],
+  arch: [['pax', 'That rock is a cube. The Architect has not got to it yet.'], ['ext', 'If the stars look painted on, that is the Architect, still working. Ignore it, fly.'], ['pax', 'Some days this whole place looks half built. Maybe it is.']]
+};
+// quick jobs: each needs target kinds from what is around, and gives a hook and lines. {a} {b} are the target names.
+const PJ = [
+  { title: 'Cold courier', need: [['dock', 'station', 'settle'], ['dock', 'station', 'settle', 'gate']], do: ['reach', 'reach'], hook: 'Package for {b}, picked up at {a}. Do not open it. Do not ask what the stain is.', say: ['Pickup at {a}.', 'Now {b}. Quickly.'] },
+  { title: 'Look but do not touch', need: [['ship'], ['rock', 'signal', 'wreck', 'ship']], do: ['scan', 'scan'], hook: 'Someone wants {a} scanned, and then {b}. They did not say why. They paid upfront, which worries me.', say: ['Scan {a}. Stay centred on it.', 'And {b}. Then we never speak of this.'] },
+  { title: 'Bounty: red swarm', need: [['swarm!']], do: ['shred'], hook: 'A rogue swarm out here has taken three haulers this week. The families want it gone. So do I.', say: ['There. {a}. Shred it.'] },
+  { title: 'What is left', need: [['wreck', 'signal'], ['dock', 'station', 'gate']], do: ['reach', 'reach'], hook: 'There is a {a} out there. Someone I loved was on it. Go and look, then come back and tell me nothing.', say: ['Go to {a}.', 'Come back to {b}. Slowly.'] },
+  { title: 'Say hello', need: [['ship'], ['dock', 'station', 'gate']], do: ['reach', 'reach'], hook: '{a} owes my family money. Fly alongside so they see who sent you. Then leave.', say: ['Get alongside {a}. Let them look at you.', 'Done. Out to {b}.'] },
+  { title: 'Prospect', need: [['rock'], ['dock', 'station', 'gate']], do: ['scan', 'reach'], hook: 'A rich rock near here, if my readings are honest. Scan {a} and bring the numbers to {b}.', say: ['Scan {a}.', 'Numbers to {b}.'] }
+];
+function plFmt(s) { return s; }
+function plSay(key, vars) { const L = PLL[key]; if (!L) return; const w0 = codecWho(), aboard = w0[0] === 'pax', opts = L.filter((x) => x[0] === (aboard ? 'pax' : 'ext')), pick = (opts.length ? opts : L.filter((x) => x[0] === 'ext'))[FPL.n++ % Math.max(1, (opts.length ? opts : L).length)];
+  if (!pick) return; let t = pick[1]; for (const k in vars || {}) t = t.replace('{' + k + '}', vars[k]); const nm = pick[0] === 'pax' && aboard ? w0[1] : (() => { try { return ctl(); } catch (e) { return 'Control'; } })(); duoSay(pick[0] === 'pax' && aboard ? 'pax' : 'ext', t, nm); FPL.lastSay = performance.now(); }
+function plJob() { const T = orcTargets(); if (!T.length) return false; const tries = PJ.slice().sort(() => Math.random() - .5);
+  for (const J of tries) { const used = new Set(), pick = []; let ok = true;
+    for (const kinds of J.need) { const want = kinds.map((k) => k.replace('!', '')), hostile = kinds.some((k) => k.endsWith('!')); const n = NAV.filter((q) => want.includes(q.kind) && !used.has(q.id) && (!hostile || /^rg/.test(q.id) || /^(RAIDER|HOSTILE)/.test(q.name || ''))).map((q) => T.find((t) => t.id === q.id)).filter(Boolean)[0];
+      if (!n) { ok = false; break; } used.add(n.id); pick.push(n); }
+    if (!ok) continue; ORC.tg = T; const name = (() => { try { return castNew().n; } catch (e) { return 'A stranger'; } })(), V = { a: pick[0] ? pick[0].name.toLowerCase() : '', b: pick[1] ? pick[1].name.toLowerCase() : '' }, f = (s) => s.replace('{a}', V.a).replace('{b}', V.b);
+    return orcJobStart({ title: J.title, name, hook: f(J.hook), steps: J.do.map((d, i) => ({ t: T.indexOf(pick[i]), do: d, say: f(J.say[i] || '') })) }); }
+  return false; }
+function plTick() { let fl = 0; try { fl = flying(); } catch (e) {} if (!fl || INTRO || PIP.big || jpOpen || jumpTo || SYS.atm) return; FPL.t++;
+  const now = performance.now(), sp = Math.hypot(vx, vy, vz), quiet = now - FPL.lastSay > 45000 && !DUO.q.length, aboard = !!(FARE && FARE.ch && FARE.ph !== 'offer');
+  FPL.still = sp < 4 ? FPL.still + 1 : 0; FPL.idle = !ORCJ && !aboard && !(rp().jobs || []).length ? FPL.idle + 1 : 0;
+  const near = (id) => { const n = NAV.find((q) => q.id === id); if (!n) return ''; return orcDir(n.x - px, n.y - py, n.z - pz); }, offer = (id) => { if (!navLock && tm - manT > 10 && NAV.some((q) => q.id === id)) { navId = id; navAuto = 0; } };
+  if (ST.hull < 45 && quiet) { offer('sw0'); plSay('heal', { dir: near('sw0') || 'nearby' }); return; }
+  if ((ST.fuel || 100) < 22 && quiet) { offer('sw1'); plSay('fuel', { dir: near('sw1') || 'nearby' }); return; }
+  try { if (slotsUsed() >= holdSlots() && quiet) { offer(NAV.some((q) => q.id === 'trader') ? 'trader' : 'gate'); plSay('full'); return; } } catch (e) {}
+  if (FPL.idle > 25 && now - FPL.offerT > 60000 && !DUO.q.length) { FPL.offerT = now; FPL.idle = 0; if (Math.random() < .35 && !FARE) { try { fareOffer(); } catch (e) {} } else if (plJob()) { plSay('work'); } return; }
+  if (FPL.still > 40 && quiet) { plSay(Math.random() < .12 ? 'arch' : 'still'); FPL.still = 0; return; }
+  if (quiet && Math.random() < .004) plSay('arch');
+}
+setInterval(plTick, 1000);
 const ORCR = { gate: 2600, trader: 900, settle: 900, signal: 400, wreck: 400, rock: 300, ship: 300, swarm: 500 };
 setInterval(() => { if (!ORCJ) return; const s = ORCJ.steps[ORCJ.i]; if (!s) return; let n = null; try { n = (NAV || []).find((q) => q.id === s.id); } catch (e) {}
   if (!n) { if (s.do === 'shred' && s.seen) { pop('TARGET DOWN', '#ff8a6a'); orcJobNext(); } else if (++s.miss > 10) { duoSay('ext', 'We lost ' + s.name.toLowerCase() + '. Move on.', ORCJ.giver); orcJobNext(); } return; }
@@ -7991,7 +8042,8 @@ setInterval(() => { if (!ORCJ) return; const s = ORCJ.steps[ORCJ.i]; if (!s) ret
   else ok = d < (ORCR[n.id] || ORCR[n.kind] || (n.kind === 'station' || n.kind === 'dock' ? 900 : 500));
   if (ok) { pop((s.do === 'scan' ? 'SCANNED · ' : s.do === 'shred' ? 'SHREDDED · ' : 'REACHED · ') + s.name, '#ffc27a'); orcJobNext(); } }, 400);
 const objective0 = objective;
-objective = function () { const s = ORCJ && ORCJ.steps[ORCJ.i]; if (s) return { text: `${ORCJ.title} · ${s.do === 'scan' ? 'scan' : s.do === 'shred' ? 'shred' : 'reach'} ${s.name} (${ORCJ.i + 1}/${ORCJ.steps.length})`, key: s.do === 'scan' ? 'Get close and keep it centred to scan' : s.do === 'shred' ? 'Shoot it apart' : 'Ride the Star Path to it', nav: s.id }; return objective0(); };
+objective = function () { const I = INTRO; if (I && I.beat === 'swarm') return { text: 'Shred the rogue swarm at the gate', key: hpKey('fire') + ' · keep it in your sights', nav: 'rg' + I.sw }; if (I && I.beat === 'heal') return { text: 'Patch your hull at the silver mender swarm', key: 'Fly into it and hold still a moment', nav: 'sw0' };
+  const s = ORCJ && ORCJ.steps[ORCJ.i]; if (s) return { text: `${ORCJ.title} · ${s.do === 'scan' ? 'scan' : s.do === 'shred' ? 'shred' : 'reach'} ${s.name} (${ORCJ.i + 1}/${ORCJ.steps.length})`, key: s.do === 'scan' ? 'Get close and keep it centred to scan' : s.do === 'shred' ? 'Shoot it apart' : 'Ride the Star Path to it', nav: s.id }; return objective0(); };
 async function orcDirector(t) { if (ORC.dirBusy) return; if (!(await codecAiOk())) { pop('THE DIRECTOR IS OFFLINE', '#ff8a7a'); return; } ORC.dirBusy = 1; PIP.L = null; orcLog('me', 'Designer', t, { src: 'director' });
   let o = null; try { const cast = [codecWho()[1], DUO.ext].filter(Boolean).join(', '); const r = await fetch('/api/ie-companion', { method: 'POST', signal: AbortSignal.timeout(14000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'director', q: t, note: ORC.note, pers: ORC.pers || {}, cast, targets: (ORC.tg = orcTargets()).map((x) => x.label), dests: (ORC.dests = orcDests()).map((d) => d.pl + (sameSec(d.sec, SYS.sec) ? ' (this system)' : ', ' + d.sy + ' (through the gate)')), can: (ORCJ ? '' : 'job') + (FARE ? '' : ' fare'), hist: DUO.hist.slice(-8).map(([w, s, , nm]) => [w === 'me' ? 'Shadow' : nm, s]), build: BUILD, link: ORC.link, sid: CSID }) }); o = await r.json(); } catch (e) {}
   ORC.dirBusy = 0; if (!o || !o.reply) { pop('THE DIRECTOR DID NOT ANSWER', '#ff8a7a'); PIP.L = null; return; }
@@ -8055,7 +8107,7 @@ function codecPaint(x, A, T, ink) {
 // v1.95.62: launch facing the objective: the ship turns smoothly to the current objective (on a first flight, the locked place)
 const objective3 = objective;
 objective = function () {   // v1.95.62: while the Star Path is showing and you are not yet in its slipstream, the hint is the path itself
-  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' home to ' + DUO.pl + ' before the Maw engulfs it'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
+  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc && !(INTRO && (INTRO.beat === 'swarm' || INTRO.beat === 'heal'))) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' home to ' + DUO.pl + ' before the Maw engulfs it'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
 };
 function faceObjective() {
   try { if (!flying() || SYS.atm) return; let id = navId; try { const o = objective(); if (o && o.nav) id = o.nav; } catch (e) {}
@@ -8076,7 +8128,7 @@ function introStart() {
     const s1 = tw(SYS.sec, [SYS.sec]), s2 = s1 && tw(s1, [SYS.sec, s1]);
     if (s2) { const S1 = mkSys(sysIdAt(s1[0], s1[1], s1[2])), S2 = mkSys(sysIdAt(s2[0], s2[1], s2[2])), H = S2.locs.find((l) => !l.atm && l.body >= 0 && l.i) || S2.locs.find((l) => !l.atm && l.i) || S2.locs[0];
       INTRO.R = { s1, s2, S1, S2, H, M: [2 * s2[0] - s1[0], 2 * s2[1] - s1[1], 2 * s2[2] - s1[2]] }; DUO.pl = H.name.indexOf(', ') > 0 ? H.name.slice(H.name.indexOf(', ') + 2) : H.name;
-      Object.assign(FARE, { dest: { sec: s1.slice(), loc: 0, pl: S1.locs[0].name, sy: S1.name }, far: true, lim: 5400, leg: 1, base: 420 }); navId = 'gate'; navLock = 'gate'; } } catch (e) { console.warn(e); }
+      Object.assign(FARE, { dest: { sec: s1.slice(), loc: 0, pl: S1.locs[0].name, sy: S1.name }, far: true, lim: 5400, leg: 1, base: 420 }); navId = 'gate'; navLock = 'gate'; INTRO.beat = 'gate1'; INTRO.bt = 0; } } catch (e) { console.warn(e); }
   try { mawStage(0); } catch (e) {}
   /* v1.95.86: start the first job well out from the gate, so the first leg is a real ride along the Star Path; step out further if a big rock is close */
   try { let d = Math.hypot(px, py, pz); if (d < 50) { px = 300; py = 40; pz = 200; d = Math.hypot(px, py, pz); } const k = 7000 / d; px *= k; py *= k * .5; pz *= k; vx = vy = vz = 0; SWSAFE.push([px, py, pz]); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9;   /* no rogue swarms around where a new pilot starts */
@@ -8095,15 +8147,43 @@ const INL = {
   go: ['Oh. Oh. OH.', 'Everything is stretching. Is it supposed to stretch?']
 };
 function introLeg() { const F = FARE, R = INTRO.R; F.leg++; try { mawStage(F.leg - 1); } catch (e) {}
-  if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); navId = 'gate'; navLock = 'gate'; navAuto = 0; }
-  else { F.dest = { sec: R.s2.slice(), loc: R.H.i, pl: R.H.name, sy: R.S2.name }; F.far = false; INTRO.L = R.H; duoKey('home'); navId = 'L' + R.H.i; navLock = navId; navAuto = 0; } }
+  if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); navId = 'gate'; navLock = 'gate'; navAuto = 0; hpBeat('arrive1'); }
+  else { F.dest = { sec: R.s2.slice(), loc: R.H.i, pl: R.H.name, sy: R.S2.name }; F.far = false; INTRO.L = R.H; duoKey('home'); navId = 'L' + R.H.i; navLock = navId; navAuto = 0; hpBeat('hyper'); } }
+// ======================================================================================================================
+// v1.95.88: the first job as a happy path, beat by beat. Each beat teaches one thing, with one objective, one locked target, a line or
+// two on the codec and a check before the next:
+//   gate1  ride the slipstream to the gate (boost, the Star Path), open it and pick her lane (marked in the panel)
+//   swarm  at the next gate a rogue swarm is stripping ships: shoot it apart (fire)
+//   heal   if the hull took damage: fly into a silver mender swarm and let it patch you
+//   gate2  the next gate, her lane again
+//   hyper  her world is far off: hyperlight across
+//   drop   alongside the waiting ship; she steps off, the god stirs in the Maw, you are paid
+// ======================================================================================================================
+const hpKey = (a) => mob ? { boost: 'hold BOOST', fire: 'hold FIRE', gate: 'tap GATE', hyper: 'tap HYPER' }[a] : a === 'boost' ? (CFG.ctl === 2 ? 'hold the right mouse button' : 'hold Shift') : a === 'fire' ? (CFG.ctl === 2 ? 'hold the left mouse button' : 'hold Space') : a === 'gate' ? 'press ' + KY('use') : 'press ' + KY('hyper');
+function hpBeat(b) { const I = INTRO; if (!I || I.beat === b) return; I.beat = b; I.bt = 0; }
+function hpHold(id) { if (navId !== id && tm - manT > 10 && NAV.some((n) => n.id === id)) { navId = id; navLock = id; navAuto = 0; } }
+function hpTick(dt) { const I = INTRO; if (!I || !I.R || !FARE || !FARE.intro) return; I.bt = (I.bt || 0) + dt; const R = I.R;
+  if (I.beat === 'arrive1' && I.bt > 1.2 && !jumpTo) { let b = null, bd = 5000; for (const S of SWRL) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < bd && !dead.has(S.g)) { bd = d; b = S; } }
+    if (b) { ROGUEF.add(b.g); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9; I.sw = b.g; hpBeat('swarm'); duoKey('swarm'); setTimeout(() => { navId = 'rg' + b.g; navLock = navId; navAuto = 0; }, 700); } else hpBeat('gate2'); }
+  else if (I.beat === 'swarm') { hpHold('rg' + I.sw); if (dead.has(I.sw)) { duoKey('swarmdown'); if (ST.hull < 75 && NAV.some((n) => n.id === 'sw0')) { hpBeat('heal'); duoKey('heal'); navId = 'sw0'; navLock = 'sw0'; navAuto = 0; } else { hpBeat('gate2'); navId = 'gate'; navLock = 'gate'; } } else if (I.bt > 150) { hpBeat('gate2'); navId = 'gate'; navLock = 'gate'; } }
+  else if (I.beat === 'heal') { hpHold('sw0'); if (ST.hull >= 92 || I.bt > 50) { duoKey('healed'); hpBeat('gate2'); navId = 'gate'; navLock = 'gate'; navAuto = 0; } }
+  else if (I.beat === 'hyper') { if (sameSec(SYS.sec, R.s2) && SYS.loc === R.H.i && !jumpTo) hpBeat('drop'); }
+  else if (I.beat === 'drop') { if (FARE.ph === 'drop') duoKey('dropnow'); }
+}
+function hpHow() { const I = INTRO, R = I && I.R; if (!R) return 'Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids';
+  return { gate1: `Ride the slipstream to the warp gate: ${hpKey('boost')} to boost and stay on the glowing Star Path · then ${hpKey('gate')} and choose ▶ ${R.S1.name}`,
+    arrive1: 'Through the lane', swarm: `A rogue swarm is stripping ships at this gate · ${hpKey('fire')} to shoot it apart`,
+    heal: 'Your hull is hurt · fly into the silver mender swarm and let it patch you', gate2: `Back to the gate · ${hpKey('gate')} and choose ▶ ${R.S2.name}`,
+    hyper: `${DUO.pl} is too far to fly · ${hpKey('hyper')} once it is charged, to leap across`, drop: 'Bring her alongside the waiting ship · within 300 m' }[I.beat] || ''; }
+
 const fareArrive1 = fareArrive;
 fareArrive = function () { const F = FARE; if (F && F.intro && F.leg && F.leg < 3) return; if (F && F.intro && F.leg === 3 && F.ph === 'ride' && isHere(F.dest) && mawN < 3) { try { mawStage(3); } catch (e) {} duoKey('emerge'); } fareArrive1(); };
 function introSay(k) { if (DUOL[k]) duoKey(k); }
 function introTick(dt) {
   const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) duoDone(ST.credits > DUO.cr0); return; }
   if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
-  if (I.R && FARE.leg < 3 && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }   /* the job's target is the gate until you choose otherwise */
+  if (I.R && FARE.leg < 3 && (I.beat === 'gate1' || I.beat === 'gate2') && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }
+  try { hpTick(dt); } catch (e) {}   /* the job's target is the gate until you choose otherwise */
   I.t += dt; if (I.t > 2.5) introSay('wake');
   if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
   if (I.said.path && trkOn && !rail) introSay('on');
@@ -8424,7 +8504,7 @@ function gatePanel() {
   list.push({ name: 'In this system', kind: 'SAME PLANETS', desc: 'Other places around ' + SYS.name + '\'s star' });   // v1.95.7: two groups, so it is clear which jumps bring new planets
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
   if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: 'Lanes to other stars: new worlds, new names' });
-  if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id]; list.push({ far: 1, name: s.name, kind: s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
+  if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id], hr = !!(FARE && FARE.intro && FARE.dest && sameSec(FARE.dest.sec, n)); list.push({ far: 1, name: (hr ? '▶ ' : '') + s.name, kind: hr ? 'HER ROUTE' : s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
   panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
 function tradePanel() {
