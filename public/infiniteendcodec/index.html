@@ -345,7 +345,7 @@ const GPBRV = [.5, .75, 1, 1.5, 2]; let GPBR = 1.5;   /* v1.95.30: 150% unless y
 let lhK = 0;
 // v1.95.4: a new player (no settings saved yet) hears the first song (v1.95.14: "Instruments 2"), from the start, through the launch
 const NEWU = (() => { try { return !localStorage.ibCfg && !localStorage.ieFirstSong; } catch { return false; } })();
-let rdFirst = NEWU ? 1 : 0;
+let rdFirst = 0;   /* v1.95.87: no forced first song; the menus have their own track now */
 try { if (DGT) document.getElementById('sup').hidden = false; } catch {}
 const DGOFF = new Set((() => { try { return (localStorage.ieDiagOff || '').split(',').filter(Boolean); } catch { return []; } })());
 const dgOff = (k) => DGOFF.has(k);
@@ -4585,13 +4585,13 @@ async function myAdd(files) {
 }
 async function myClear() { try { const d = await myDb(); d.transaction('t', 'readwrite').objectStore('t').clear(); } catch (e) {} for (const t of MYT) URL.revokeObjectURL(t.url); MYT.length = 0; myIdx = -1; setUi(); tip('Your tracks are cleared from this device', 2500); }
 myLoad();
-let RDORD = 1, rdQi = -1; try { if (localStorage.ieRadOrd === '0') RDORD = 0; } catch {}
+let RDORD = 0, rdQi = -1; try { if (localStorage.ieRadOrd === '1') RDORD = 1; } catch {}   /* v1.95.87: shuffled by default */
 function radioNext(seek) {
   radioLoad(); const mineOk = MYT.length && MYMODE; if ((!rdList && !mineOk) || !rdA) return;
   let t; const useMine = mineOk && (myForce || MYMODE === 2 || !rdList || (myAlt = (myAlt + 1) % 2) === 0); myForce = 0;
   if (useMine) { myIdx = (myIdx + 1) % MYT.length; t = MYT[myIdx]; seek = 0; }
-  else if (RDORD) { const L = rdList.slice().reverse(); rdQi = (rdQi + 1) % L.length; t = L[rdQi]; if (L.length > 1 && t.url === rdLast) { rdQi = (rdQi + 1) % L.length; t = L[rdQi]; } }
-  else { t = rdList[Math.random() * rdList.length | 0]; if (rdList.length > 1) while (t.url === rdLast) t = rdList[Math.random() * rdList.length | 0]; }
+  else if (RDORD) { const L = rdList.filter((x) => !/^pale\s*horizon$/i.test(String(x.title || '').trim())).reverse(); rdQi = (rdQi + 1) % L.length; t = L[rdQi]; if (L.length > 1 && t.url === rdLast) { rdQi = (rdQi + 1) % L.length; t = L[rdQi]; } }
+  else { const R = rdList.filter((x) => !/^pale\s*horizon$/i.test(String(x.title || '').trim())), Q = R.length ? R : rdList; t = Q[Math.random() * Q.length | 0]; if (Q.length > 1) while (t.url === rdLast) t = Q[Math.random() * Q.length | 0]; }
   if (rdFirst === 1 && !useMine) { const ttl = (x) => String(x.title || '').trim(), h = rdList.find((x) => /^instruments\s*2$/i.test(ttl(x))) || rdList.find((x) => /^higher than$/i.test(ttl(x))); rdFirst = h ? 2 : 0; if (h) { t = h; seek = 0; } try { localStorage.ieFirstSong = '1'; } catch {} } else if (rdFirst === 2) rdFirst = 0;
   rdLast = t.url; rdName = String(t.title || 'On air').slice(0, 30); rdA.src = t.url; rdNew = t.mine ? 0 : 1; rdVol = Math.min(rdVol, .05); rdA.volume = rdFx ? 1 : rdVol;
   rdA.onloadedmetadata = seek ? () => { try { if (rdA.duration > 60) rdA.currentTime = rdA.duration * (.1 + Math.random() * .65); } catch {} } : null;
@@ -4626,7 +4626,7 @@ function radioTick(dt) {
   if (!rdList) { rdFetchT -= dt; if (rdFetchT <= 0 && rdBad < 6) { rdFetchT = 8; radioLoad(); } return; }
   if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.addEventListener('playing', rdCount); rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
   if (fly && !rdWas) rdWas = 1;                                   // once, at the first launch: pausing and resuming leaves the song alone
-  rdHold = rdWas && !fly;                                                           // paused: the song waits where it is
+  rdHold = !fly || !!(SETM && SETM.want === 'con');   /* v1.95.87: the radio waits in menus and in the console, where their own tracks play */                                                           // paused: the song waits where it is
   if (rdHold) { if (!rdA.paused) rdA.pause(); rdAirT = performance.now(); return; }
   if (rdA.paused && !rdA.ended) { rdRetry -= dt; if (rdRetry <= 0) { rdRetry = .3; const p = rdA.play(); if (p && p.catch) p.catch(() => {}); } return; }
   let lv = .34; try { lv = !fly ? .3 : jpOpen ? .14 : tm - shHit < 6 ? .16 : .34; } catch {}
@@ -4636,7 +4636,22 @@ function radioTick(dt) {
   rdOn = 1; rdAirT = performance.now(); if (plOn && plA) { plA.pause(); plOn = 0; }
 }
 let rdAirT = -1e9;
-const radioAir = () => !!CFG.radio && performance.now() - rdAirT < 8000;   // true while a song is playing, and through the moment between songs
+const radioAir = () => (!!CFG.radio && performance.now() - rdAirT < 8000) || !!(SETM && SETM.want);
+/* v1.95.87: set music. "Higher Than" plays in the menus (title screen and pause), from the very first visit and always; "Pale Horizon"
+   plays while the console is open (the game is paused there). Both loop, fade in and out, follow the radio volume and the Sound switch. */
+var SETM = { menu: null, con: null, want: '', ask: 0 };
+function setMusic() {
+  if (!rdList) { if (!SETM.ask) { SETM.ask = 1; try { radioLoad(); } catch (e) {} setTimeout(() => { SETM.ask = 0; }, 8000); } return; }
+  const c = document.body.className[0], want = c === 'm' ? 'menu' : c === 'g' && PIP.big ? 'con' : ''; let on = '';
+  for (const [k, re] of [['menu', /^higher than$/i], ['con', /^pale\s*horizon$/i]]) {
+    let a = SETM[k]; const me = want === k;
+    if (me && !a) { const t = rdList.find((x) => re.test(String(x.title || '').trim())); if (!t) continue; a = SETM[k] = new Audio(t.url); a.loop = true; a.preload = 'auto'; a.volume = 0; }
+    if (!a) continue;
+    const tv = me && !muted ? .55 * (CFG.vRad == null ? 1 : CFG.vRad) : 0; a.volume = Math.max(0, Math.min(1, a.volume + (tv - a.volume) * .3));
+    if (me && a.paused) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } else if (!me && !a.paused && a.volume < .02) a.pause();
+    if (me && !a.paused) on = k; }
+  SETM.want = on; }
+setInterval(setMusic, 120);   // true while a song is playing, and through the moment between songs
 let bootOK = 0;
 setInterval(() => { if (bootOK) radioTick(.25); }, 250);   // v1.41: the radio waited for nothing and ran into the sound system before it existed, 4 times a second while loading
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { if (CFG.radio && rdA && rdA.paused && !rdHold) { const p = rdA.play(); if (p && p.catch) p.catch(() => {}); } }, true);   // browsers hold sound until the first tap or key
@@ -7689,7 +7704,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.86';
+const BUILD = 'v1.95.87';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9267,7 +9282,7 @@ function frame(now, xf) {
   const raw = (now - last) / 1000; last = now; frEma = frEma ? frEma * .95 + Math.min(raw, 1) * .05 : raw; if (raw > .35 && raw > frEma * 3 && bootOK && raw < 60) evLog(`Hitch · a frame took ${Math.round(raw * 1000)} ms` + (SYS.atm ? ' (in a sky)' : ''));
   const rdt = Math.min(.05, Math.max(.001, raw)); btT = Math.max(0, btT - rdt);
   btMan = SPX && flying() && !jpOpen && !PIP.big && (CFG.ctl === 2 ? K.KeyG : K.KeyY) && (ST.spice || 0) > 0 ? 1 : 0; if (btMan) ST.spice = Math.max(0, ST.spice - rdt * 10);
-  slow += (((jpOpen || invOpen || PIP.big) && flying() ? .12 : btMan ? .3 : btT > 0 ? .14 + .86 * Math.pow(1 - btT / btMax, 2.4) : 1) - slow) * Math.min(1, rdt * (btT > 0 || btMan ? 14 : 4));
+  slow += ((PIP.big && flying() ? .0001 : (jpOpen || invOpen) && flying() ? .12 : btMan ? .3 : btT > 0 ? .14 + .86 * Math.pow(1 - btT / btMax, 2.4) : 1) - slow) * Math.min(1, rdt * (btT > 0 || btMan ? 14 : 4));
   const dt = rdt * slow; tm += dt;                             // with a panel open the world all but stops, and eases back when it closes
   acc += raw; nf++;
   if (nf >= 40) {                                            // hold the frame rate by trading resolution
