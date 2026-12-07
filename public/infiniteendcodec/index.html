@@ -7704,7 +7704,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.89';
+const BUILD = 'v1.95.90';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8171,6 +8171,7 @@ function hpTick(dt) { const I = INTRO; if (!I || !I.R || !FARE || !FARE.intro) r
   else if (I.beat === 'drop') { if (FARE.ph === 'drop') duoKey('dropnow'); }
 }
 function hpHow() { const I = INTRO, R = I && I.R; if (!R) return 'Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids';
+  if ((I.beat === 'gate1' || I.beat === 'gate2') && SYS.loc !== 0) return `Lanes out of this system leave from ${SYS.locs[0].name} · at this gate ${hpKey('gate')} and choose ▶ ${SYS.locs[0].name} first`;
   return { gate1: `Ride the slipstream to the warp gate: ${hpKey('boost')} to boost and stay on the glowing Star Path · then ${hpKey('gate')} and choose ▶ ${R.S1.name}`,
     arrive1: 'Through the lane', swarm: `A rogue swarm is stripping ships at this gate · ${hpKey('fire')} to shoot it apart`,
     heal: 'Your hull is hurt · fly into the silver mender swarm and let it patch you', gate2: `Back to the gate · ${hpKey('gate')} and choose ▶ ${R.S2.name}`,
@@ -8505,6 +8506,10 @@ function gatePanel() {
   SYS.locs.forEach((l, i) => { if (i !== SYS.loc && !l.atm) list.push({ name: l.name, kind: i === 0 ? 'system gate' : l.kind, desc: l.desc + (ST.visited[SYS.id].locs.includes(i) ? '' : ' · not yet visited') + (i === 0 ? ' · lanes to other systems leave from here' : ''), run: () => startJump({ sec: SYS.sec, loc: i }) }); });
   if (home) list.push({ name: 'Other systems', kind: 'NEW PLANETS', desc: 'Lanes to other stars: new worlds, new names' });
   if (home) for (const n of reach(SYS.sec)) { const s = mkSys(sysIdAt(n[0], n[1], n[2])), v = ST.visited[s.id], hr = !!(FARE && FARE.intro && FARE.dest && sameSec(FARE.dest.sec, n)); list.push({ far: 1, name: (hr ? '▶ ' : '') + s.name, kind: hr ? 'HER ROUTE' : s.star, desc: `Lane to sector ${n.join(' ')} · ${s.locs.filter((l) => !l.atm).length} places${v ? ' · visited' : ''}`, run: () => startJump({ sec: n, loc: 0 }) }); }
+  if (FARE && FARE.intro && FARE.leg < 3) {   /* v1.95.90: on her job the right choice leads the panel (it was a place in this system, which looped) */
+    let i = list.findIndex((d) => d.run && /^▶ /.test(d.name || ''));
+    if (i < 0 && !home) { i = list.findIndex((d) => d.run && d.kind === 'system gate'); if (i >= 0) { list[i].name = '▶ ' + list[i].name; list[i].kind = 'GO HERE FIRST'; list[i].desc = 'Lanes to other systems only leave from ' + SYS.locs[0].name; } }
+    if (i > 0) { const r = list.splice(i, 1)[0]; list.unshift(r); } }
   panel('Warp gate', `${SYS.locs[SYS.loc].name} · ${SYS.name} · ${SYS.star}`, list, home ? 'Press a number to warp · right click to close' : `Lanes to other systems leave from ${SYS.locs[0].name} · right click to close`);
 }
 function tradePanel() {
