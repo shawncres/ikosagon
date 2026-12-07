@@ -105,6 +105,11 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #card dt.ch { color: var(--t); }
 #keyn { margin: 1em 0 0; color: var(--dim); font-size: .9em; }
 @media (pointer: coarse) { #keys { display: none !important; } }
+#cho { position: absolute; z-index: 7; right: max(2.2vw, env(safe-area-inset-right)); top: 52vh; width: min(21em, 28vw); display: none; padding: .6em .8em .7em; border-radius: 12px; background: rgba(4, 10, 16, .8); border: 1px solid rgba(255, 194, 122, .7); box-shadow: 0 0 22px rgba(255, 180, 90, .25); font-family: inherit; color: #fff; text-shadow: 0 1px 2px #000; }
+#cho.on { display: block; } #cho.hide { display: none !important; } #cho s { display: block; text-decoration: none; font-size: 10.5px; letter-spacing: .18em; color: #ffc27a; font-weight: 700; } #cho i { display: block; font-style: normal; font-size: 13.5px; line-height: 1.35; margin: .3em 0 .5em; }
+#cho button { display: flex; gap: .6em; align-items: center; width: 100%; text-align: left; margin-top: .35em; padding: .45em .6em; border-radius: 8px; border: 1px solid rgba(127, 230, 255, .45); background: rgba(10, 24, 34, .75); color: #e8f6ff; font: 600 13px/1.25 inherit; cursor: pointer; }
+#cho button u { text-decoration: none; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: #ffc27a; color: #1a1006; font-weight: 800; font-size: 12px; } #cho button.no { opacity: .45; }
+@media (pointer: coarse) { #cho { right: calc(env(safe-area-inset-right) + 112px); top: 30%; width: min(19em, 37vw); padding: .45em .6em .55em; } #cho i { font-size: 11.5px; margin: .2em 0 .3em; } #cho button { font-size: 11.5px; padding: .4em .55em; margin-top: .28em; } }
 #duo { position: absolute; z-index: 6; left: max(2.2vw, env(safe-area-inset-left)); top: 48.5vh; width: min(23.5em, 34vw); pointer-events: none; display: none; font-family: inherit; }
 #duo.on { display: block; } .p #duo, .m #duo, .p #mban, .m #mban { display: none !important; }
 #duo .pp { display: flex; gap: .6em; pointer-events: auto; cursor: pointer; } #duo .pp > div { position: relative; background: rgba(4, 12, 20, .6); border: 1px solid rgba(127, 230, 255, .35); border-radius: 8px; padding: 3px 3px 0; transition: border-color .2s, box-shadow .2s; }
@@ -3656,6 +3661,7 @@ const relay = (e) => {
   if (rebind && e.type === 'keydown') { e.stopImmediatePropagation(); e.preventDefault(); if (e.code !== 'Escape') { const a = rebind.slice(4); for (const k in CFG.keys) if (CFG.keys[k] === e.code) delete CFG.keys[k]; if (e.code === a) delete CFG.keys[a]; else CFG.keys[a] = e.code; } rebind = null; setUi(); return; }
   if (PIP.big && e.target && e.target.id === 'pipIn') { if (e.type === 'keydown' && e.code === 'Escape') e.target.blur(); else if (e.type === 'keydown' && e.code === 'Tab') { e.preventDefault(); e.target.blur(); pipClose(); } else if (e.type === 'keydown' && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); codecSend(); } e.stopImmediatePropagation(); return; }
   if (PIP.big) { if (e.type === 'keydown' && (e.code === 'Enter' || e.code === 'NumpadEnter') && PIP.tabs[PIP.tab] === 'CODEC' && PIP.in) { PIP.in.focus(); e.stopImmediatePropagation(); e.preventDefault(); return; } pipKey(e); e.stopImmediatePropagation(); e.preventDefault(); return; }
+  if (CHO.cur && /^(Digit|Numpad)[1-3]$/.test(e.code) && flying() && !PIP.big && !jpOpen) { if (e.type === 'keydown') choose(+e.code.slice(-1) - 1); e.stopImmediatePropagation(); e.preventDefault(); return; }
   if (e.type === 'keydown' && (e.code === 'Enter' || e.code === 'NumpadEnter') && flying() && !jpOpen && !invOpen) { pipOpen('CODEC'); setTimeout(() => { try { PIP.in.focus(); } catch (x) {} }, 30); e.stopImmediatePropagation(); e.preventDefault(); return; }   /* Enter in flight: talk */   // the aux display has the keys while it is open
   if (invOpen) { if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'KeyI')) invClose(); e.stopImmediatePropagation(); return; }
   if (setP.style.display !== 'none') { if (e.code === 'Escape' && e.type === 'keydown') { setP.style.display = 'none'; e.stopImmediatePropagation(); } return; }
@@ -4960,7 +4966,7 @@ function scTick() {
 // tints it the HUD colour and adds scanlines, glow, flicker and roll), and in the HUD colour onto the full-screen canvas.
 // Its 16:9 frame is sized so a whole game could later run inside it.
 const PIP = { c: null, x: null, t: 0, tex: null, col: [1, .7, .3], hud: -1, tab: 0, big: 0, o: null, bc: null, bx: null, bt: 0, tabR: [], log: [],
-  tabs: ['STATUS', 'CODEC', 'CODEC LINK', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS', 'ANCIENT CLASH'], L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
+  tabs: ['STATUS', 'CODEC', 'CONTACTS', 'CODEC LINK', 'CARGO', 'MISSIONS', 'GATE', 'MAP', 'COMMS', 'LOG', 'OPTIONS', 'ANCIENT CLASH'], L: null, Lt: 0, sel: 0, sub: 0, rowR: [] };   // v1.83: the console holds every screen
 function pipLog(s) { try { if (!s || (PIP.log[0] && PIP.log[0].s === s)) return; PIP.log.unshift({ s: String(s), t: Date.now() }); if (PIP.log.length > 40) PIP.log.pop(); } catch {} }
 function pipInit() {
   PIP.c = document.createElement('canvas'); PIP.c.width = 640; PIP.c.height = 360; PIP.x = PIP.c.getContext('2d', { willReadFrequently: true });   // kept on the CPU: uploading it then never stalls the GPU
@@ -5053,6 +5059,7 @@ function pipBuild() {
   else if (tab === 'LOG') L = pipCap(logPanel);
   else if (tab === 'CODEC') L = { sub: 'Codec', list: [] };
   else if (tab === 'CODEC LINK') L = orcList();
+  else if (tab === 'CONTACTS') { const C = Object.values(storyC()).sort((a, b) => b.rel - a.rel); L = { sub: 'People who remember you', list: C.length ? C.map((c) => ({ name: c.n, kind: relWord(c.rel) + ' ' + (c.rel > 0 ? '+' : '') + c.rel, desc: (c.role ? c.role.toUpperCase() + ' · ' : '') + (c.last || '') })) : [{ name: 'Nobody yet', kind: '', desc: 'Do jobs, make choices: people will remember' }] }; }
   else if (tab === 'ANCIENT CLASH') L = { sub: 'The old gods are not gone', list: [{ name: 'The Scatter', kind: 'lore', desc: 'This reach of space is where the gods came to fight, as mechs on the scale of worlds: part machine, part living thing. Some were evolved by two-legged civilisations that kept a living being alive in the mech\'s heart. Their broken arms and legs drift through the asteroid fields, growing larger the deeper you go, and the rare iridescent skies are what the insides of those gods look like. Life should not exist in the wreckage. It does, and so does spice. Pilots call it the Scatter.' }, { name: 'Coming soon', kind: '', desc: 'The legends of the old gods, and what is left of them out here' }] };
   else if (tab === 'GATE') { L = gateDist() <= 2600 ? pipCap(gatePanel) : { sub: '', list: [{ name: 'Warp gate ' + (gateDist() / 1000).toFixed(1) + ' km away', kind: '', desc: 'Fly within 2.6 km of the gate to pick a destination. Target it and follow the marker.', run: () => { navId = 'gate'; navAuto = 0; tip('Warp gate targeted', 1800); }, stay: 1 }] }; }
   else if (tab === 'CARGO') { const it = ITEMS.filter((q) => q.get() > 0);
@@ -5370,7 +5377,7 @@ function fareNear() { if (SYS.atm || !sysP) return false; for (let k = 0; k < NP
 function fareOffer(D, P) {
   const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); if (P && P.n) { ch.n = P.n; if (P.sh) ch.sh = P.sh; } ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
   let dest = D || null; const others = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc);
-  if (dest) {} else if (others.length && Math.random() < .85) { const L = others[Math.random() * others.length | 0]; dest = { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }; }
+  if (dest) {} else if (others.length && Math.random() < .97) { const L = others[Math.random() * others.length | 0]; dest = { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }; }
   else { const nb = reach(SYS.sec); if (!nb.length) return; const sc = nb[Math.random() * nb.length | 0], s2 = mkSys(sysIdAt(sc[0], sc[1], sc[2])); dest = { sec: sc.slice(), loc: 0, pl: s2.locs[0].name, sy: s2.name }; }
   const far = !sameSec(dest.sec, SYS.sec), kind = Math.random() < .5 ? 'rush' : 'ride', base = far ? 250 + (Math.random() * 16 | 0) * 10 : 90 + (Math.random() * 10 | 0) * 10;
   FARE = { ch, kind, dest, base, far, lim: far ? 240 : 100, ph: 'offer', t: 0, enjoy: 60, chatT: 14, bumpT: 0, slowT: 0, hyp: 0, pathT: 0 }; fareSub(FARE);
@@ -7704,7 +7711,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.90';
+const BUILD = 'v1.95.91';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7836,7 +7843,7 @@ const DUO = { q: [], log: [], nextT: 0, el: null, ban: null, until: 0, cr0: 0, d
 function duoSay(who, s, nm) { if (who === 'ext' && DUO.q.length > 3) DUO.q = DUO.q.filter((x) => x[0] !== 'ext'); DUO.q.push([who, s, nm || '']); }
 function codecExt(s) { const i = s.indexOf(': '), has = i > 0 && i < 44; duoSay('ext', (has ? s.slice(i + 2) : s).replace(/^"|"$/g, ''), has ? s.slice(0, i) : 'Comms'); }
 const DUOL = {
-  wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, two gates toward the Maw. Everyone else is running from it.'], ['me', 'Two gates. Toward that.'], ['pax', 'Please. Get me home before it engulfs it. My patients cannot fly.'], ['ext', 'All traffic: the evacuation order stands. Lanes toward the Maw are closing.', '{ctl}'], ['pax', 'Then we take them before they close. The gate first.']],
+  wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, across this system, under the Maw. Everyone else is running from it.'], ['me', 'Toward it, then.'], ['pax', 'Please. Get me home before it engulfs it. But my medicine case is with the trader, and my patients need it.'], ['ext', 'All traffic: the evacuation order stands. Do not fly toward the Maw.', '{ctl}'], ['pax', 'They say that every week. The trader first.']],
   gate2: [['ext', 'Unknown vessel, the Maw has swollen past our outer markers. Turn back.', '{ctl}'], ['pax', 'It is bigger. Look at it. One more gate, please.'], ['me', 'Hold on to something.']],
   home: [['pax', 'That is {pl}. Right under it.'], ['ext', 'Anyone still on {pl}: the last lift is leaving now. God help you.', '{ctl}'], ['pax', 'Faster. Please.']],
   swarm: [['ext', 'Gate traffic: a rogue swarm is stripping hulls on the approach. Anyone armed, clear it. Anyone not, pray.', '{ctl}'], ['pax', 'It is eating that hauler alive. Shoot it. Please.']],
@@ -7857,7 +7864,7 @@ const DUOL = {
 function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I || I.said[k] || !FARE || !FARE.intro)) return; if (I) I.said[k] = 1;
   const hk = mob ? 'tap HYPER' : 'press ' + KY('hyper'), f = (s) => s.replace('{d}', DUO.doc).replace(/\{pl\}/g, DUO.pl).replace('{hk}', hk).replace('{ctl}', ctl());
   for (const [w, s, n] of DUOL[k]) duoSay(w, f(s), w === 'pax' ? 'Dr. ' + DUO.doc : n ? f(n) : ''); }
-function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; setTimeout(() => { try { duoSay('ext', 'Pilot, the board is open. Work finds people out here, whether they want it or not. Fly around; I will send what comes in.', ctl()); } catch (e) {} if (typeof FPL !== 'undefined') { FPL.offerT = performance.now() - 30000; } }, 9000); }
+function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; try { if (ok && DUO.S) { if (DUO.S.case) { ST.credits += 100; showCargo(); save(); setTimeout(() => { duoSay('pax', 'And the medicine. Thirty people will see next week because of you. Take this, it is all I have.', 'Dr. ' + DUO.doc); pop('+100 CR · HER THANKS', '#ffc27a'); }, 5000); cRel('Dr. ' + DUO.doc, 1, 'you got her and her medicine home', 'doctor'); } else { cRel('Dr. ' + DUO.doc, 0, 'you got her home, without her medicine', 'doctor'); } } } catch (e) {} setTimeout(() => { try { duoSay('ext', 'Pilot, the board is open. Work finds people out here, whether they want it or not. Fly around; I will send what comes in.', ctl()); } catch (e) {} if (typeof FPL !== 'undefined') { FPL.offerT = performance.now() - 30000; } }, 9000); }
 function duoTick() {
   let xrOn = 1; try { xrOn = !!xr; } catch (e) {} if (!CODEC_ON || xrOn) return; const now = performance.now();
   if (!DUO.el) { const e = document.createElement('div'); e.id = 'duo'; e.innerHTML = '<div class="pp">' + [['A', 'SHADOW'], ['B', 'PASSENGER'], ['C', 'COMMS']].map(([k, n]) => `<div id="duo${k}w"><canvas id="duo${k}" width="72" height="84"></canvas><b id="duo${k}n">${n}</b></div>`).join('') + '</div><div id="duoL"></div>'; document.body.appendChild(e); DUO.el = e; e.querySelector('.pp').addEventListener('click', () => pipOpen('CODEC'));
@@ -7982,6 +7989,8 @@ function orcJobStart(m) { const L = ORC.tg || []; const steps = (m.steps || []).
   if (!steps.length) return false; ORCJ = { title: m.title || 'A job', giver: m.name || (() => { try { return ctl(); } catch (e) { return 'Control'; } })(), steps, i: -1 };
   if (m.hook) duoSay('ext', m.hook, ORCJ.giver); orcLog('orc', 'director', 'job: ' + ORCJ.title + ' · ' + steps.map((s) => s.do + ' ' + s.name).join(' → ')); orcJobNext(); return true; }
 function orcJobNext() { if (!ORCJ) return; ORCJ.i++; const s = ORCJ.steps[ORCJ.i];
+  if (!s && ORCJ.end && !ORCJ.ended) { const J = ORCJ; J.ended = 1; choice({ w: 'ext', name: J.giver, text: J.end.text, opts: J.end.opts.map((op) => ({ t: op.t, fn: () => orcFinish(op) })) }); return; }
+  if (!s) { orcFinish(null); return; }
   if (!s) { const pay = 60 + 50 * ORCJ.steps.length; ST.credits += pay; try { gain({ xp: 10 * ORCJ.steps.length }); showCargo(); save(); } catch (e) {} pop('JOB DONE · ' + ORCJ.title.toUpperCase() + ' · +' + pay + ' CR', '#ffc27a'); duoSay('ext', 'That is it. Payment sent: ' + pay + ' credits.', ORCJ.giver); orcLog('orc', 'director', 'job done: ' + ORCJ.title + ' +' + pay); ORCJ = null; PIP.L = null; return; }
   navId = s.id; navLock = s.id; navAuto = 0; if (s.say) duoSay('ext', s.say, ORCJ.giver); PIP.L = null; }
 // ======================================================================================================================
@@ -8000,14 +8009,34 @@ const PLL = {
   arch: [['pax', 'That rock is a cube. The Architect has not got to it yet.'], ['ext', 'If the stars look painted on, that is the Architect, still working. Ignore it, fly.'], ['pax', 'Some days this whole place looks half built. Maybe it is.']]
 };
 // quick jobs: each needs target kinds from what is around, and gives a hook and lines. {a} {b} are the target names.
+// v1.95.91: quick jobs end on a choice with consequences. No gates in them. Givers become contacts and come back: friends ask for you
+// by name and pay more; enemies stop calling, or point a swarm at you. Jobs finished back to back build a combo (up to x2).
 const PJ = [
-  { title: 'Cold courier', need: [['dock', 'station', 'settle'], ['dock', 'station', 'settle', 'gate']], do: ['reach', 'reach'], hook: 'Package for {b}, picked up at {a}. Do not open it. Do not ask what the stain is.', say: ['Pickup at {a}.', 'Now {b}. Quickly.'] },
-  { title: 'Look but do not touch', need: [['ship'], ['rock', 'signal', 'wreck', 'ship']], do: ['scan', 'scan'], hook: 'Someone wants {a} scanned, and then {b}. They did not say why. They paid upfront, which worries me.', say: ['Scan {a}. Stay centred on it.', 'And {b}. Then we never speak of this.'] },
-  { title: 'Bounty: red swarm', need: [['swarm!']], do: ['shred'], hook: 'A rogue swarm out here has taken three haulers this week. The families want it gone. So do I.', say: ['There. {a}. Shred it.'] },
-  { title: 'What is left', need: [['wreck', 'signal'], ['dock', 'station', 'gate']], do: ['reach', 'reach'], hook: 'There is a {a} out there. Someone I loved was on it. Go and look, then come back and tell me nothing.', say: ['Go to {a}.', 'Come back to {b}. Slowly.'] },
-  { title: 'Say hello', need: [['ship'], ['dock', 'station', 'gate']], do: ['reach', 'reach'], hook: '{a} owes my family money. Fly alongside so they see who sent you. Then leave.', say: ['Get alongside {a}. Let them look at you.', 'Done. Out to {b}.'] },
-  { title: 'Prospect', need: [['rock'], ['dock', 'station', 'gate']], do: ['scan', 'reach'], hook: 'A rich rock near here, if my readings are honest. Scan {a} and bring the numbers to {b}.', say: ['Scan {a}.', 'Numbers to {b}.'] }
+  { title: 'Cold courier', need: [['dock', 'station', 'settle'], ['dock', 'station', 'settle']], do: ['reach', 'reach'], hook: 'Package for {b}, picked up at {a}. Do not open it. Do not ask about the stain.', say: ['Pickup at {a}.', 'Now {b}. Quickly.'],
+    end: { text: 'The package is warm. Something in it is ticking. Or breathing.', opts: [{ t: 'Deliver it sealed', cr: 20, rel: 1, say: 'Good. Some things are better not known. A little extra for your discretion.' }, { t: 'Open it', cr: 0, rel: -2, say: 'You opened it. Now you know. Now you are part of it.' }] } },
+  { title: 'Look but do not touch', need: [['ship'], ['rock', 'signal', 'wreck', 'ship']], do: ['scan', 'scan'], hook: 'Scan {a}, then {b}. They did not say why. They paid upfront, which worries me.', say: ['Scan {a}. Stay centred on it.', 'And {b}. Then we never speak of this.'],
+    end: { text: 'A buyer is on the channel, offering triple for the same scans.', opts: [{ t: 'Hand them over as agreed', cr: 0, rel: 1, say: 'Honest. Rare out here. I will remember it.' }, { t: 'Sell them to the buyer', cr: 120, rel: -3, say: 'You sold me out. Do not fly near me again.' }] } },
+  { title: 'Bounty: red swarm', need: [['swarm!']], do: ['shred'], hook: 'A rogue swarm out here has taken three haulers this week. The families want it gone. So do I.', say: ['There. {a}. Shred it.'],
+    end: { text: 'Its core is still warm. The Combine pays for intact cores, no questions.', opts: [{ t: 'Scrap it, as the families asked', cr: 0, rel: 2, say: 'They can sleep now. Thank you.' }, { t: 'Sell the core', cr: 80, rel: -1, say: 'The bounty was for killing it. Not selling it.' }] } },
+  { title: 'What is left', need: [['wreck', 'signal'], ['dock', 'station', 'settle']], do: ['reach', 'reach'], hook: 'There is a {a} out there. Someone I loved was on it. Go and look, then come back to {b}.', say: ['Go to {a}.', 'Now back to {b}. Slowly.'],
+    end: { text: 'Did you find anything? Tell me.', opts: [{ t: 'Tell the truth', cr: 0, rel: 2, say: 'Thank you. I needed to stop hoping.' }, { t: 'Lie: it was empty', cr: 0, rel: 1, say: 'Then maybe they got out. Maybe.' }] } },
+  { title: 'Say hello', need: [['ship'], ['dock', 'station', 'settle']], do: ['reach', 'reach'], hook: '{a} owes my family money. Fly alongside so they see who sent you. Then {b}.', say: ['Get alongside {a}. Let them look at you.', 'Done. Out to {b}.'],
+    end: { text: 'They are begging for another week.', foe: 'a', opts: [{ t: 'Give them the week', cr: 0, rel: -1, foeRel: 2, say: 'Soft. I will remember that.' }, { t: 'Squeeze them now', cr: 60, rel: 1, foeRel: -3, say: 'Paid in full. They will hate you. Good.' }] } },
+  { title: 'Prospect', need: [['rock'], ['dock', 'station', 'settle']], do: ['scan', 'reach'], hook: 'A rich rock near here, if my readings are honest. Scan {a} and bring the numbers to {b}.', say: ['Scan {a}.', 'Numbers to {b}.'],
+    end: { text: 'The Combine is listening. They offer good money for those numbers.', opts: [{ t: 'Bring them home', cr: 0, rel: 2, say: 'You could have sold me out. You did not. There will be more work.' }, { t: 'Sell to the Combine', cr: 90, rel: -2, say: 'Smart. Cold, but smart.' }] } },
+  { title: 'Distress call', need: [['signal', 'wreck'], ['dock', 'station', 'settle']], do: ['scan', 'reach'], hook: 'A distress call, faint, from {a}. Somebody might still be breathing in there.', say: ['Scan {a}. See what is left.', 'Bring what you found to {b}.'],
+    end: { text: 'One survivor, half frozen. Their pod is worth more than they are, to some people.', opts: [{ t: 'Bring them home', cr: 0, rel: 2, save: 1, say: 'Alive. Because of you. Out here that is a debt.' }, { t: 'Strip the pod', cr: 100, rel: -2, say: 'Profitable. I hope you never need someone to stop for you.' }] } }
 ];
+const CMB = { n: 0, last: -1e9, revT: -1e9 };
+function orcFinish(op) { const J = ORCJ; if (!J) return; const now = performance.now(); CMB.n = now - CMB.last < 180000 ? Math.min(4, CMB.n + 1) : 0; CMB.last = now;
+  const mult = 1 + .25 * CMB.n, pay = Math.round((60 + 50 * J.steps.length) * (J.mul || 1) * mult) + (op ? op.cr || 0 : 0); ST.credits += pay; try { gain({ xp: 10 * J.steps.length }); showCargo(); save(); } catch (e) {}
+  pop('JOB DONE · ' + J.title.toUpperCase() + ' · +' + pay + ' CR' + (CMB.n ? ' · COMBO ×' + mult.toFixed(2).replace(/0$/, '') : ''), '#ffc27a');
+  duoSay('ext', op ? op.say : 'That is it. Payment sent: ' + pay + ' credits.', J.giver); cRel(J.giver, op ? op.rel : 1, op ? op.t.toLowerCase() : 'you did the job', J.role || 'job giver');
+  if (op && op.foeRel && J.foe) cRel(J.foe, op.foeRel, op.foeRel > 0 ? 'you gave them time' : 'you squeezed them for a debt', 'debtor');
+  if (op && op.save) { const sv = (() => { try { return castNew().n; } catch (e) { return 'A survivor'; } })(); cRel(sv, 3, 'you pulled them out of a dead pod', 'survivor'); }
+  orcLog('orc', 'director', 'job done: ' + J.title + ' +' + pay + (op ? ' · chose ' + op.t : '')); ORCJ = null; PIP.L = null; }
+function plRevenge() { const C = storyC(), foes = Object.values(C).filter((c) => c.rel <= -2); if (!foes.length || performance.now() - CMB.revT < 300000) return false; let b = null, bd = 3500; for (const S of SWRL) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < bd && !S.r && !dead.has(S.g)) { bd = d; b = S; } } if (!b) return false;
+  CMB.revT = performance.now(); const f = foes[Math.random() * foes.length | 0]; ROGUEF.add(b.g); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9; duoSay('ext', 'Remember me? That swarm is a gift. You earned it.', f.n); setTimeout(() => { navId = 'rg' + b.g; navAuto = 0; }, 700); f.last = 'turned a swarm on you'; try { save(); } catch (e) {} return true; }
 function plFmt(s) { return s; }
 function plSay(key, vars) { const L = PLL[key]; if (!L) return; const w0 = codecWho(), aboard = w0[0] === 'pax', opts = L.filter((x) => x[0] === (aboard ? 'pax' : 'ext')), pick = (opts.length ? opts : L.filter((x) => x[0] === 'ext'))[FPL.n++ % Math.max(1, (opts.length ? opts : L).length)];
   if (!pick) return; let t = pick[1]; for (const k in vars || {}) t = t.replace('{' + k + '}', vars[k]); const nm = pick[0] === 'pax' && aboard ? w0[1] : (() => { try { return ctl(); } catch (e) { return 'Control'; } })(); duoSay(pick[0] === 'pax' && aboard ? 'pax' : 'ext', t, nm); FPL.lastSay = performance.now(); }
@@ -8015,8 +8044,9 @@ function plJob() { const T = orcTargets(); if (!T.length) return false; const tr
   for (const J of tries) { const used = new Set(), pick = []; let ok = true;
     for (const kinds of J.need) { const want = kinds.map((k) => k.replace('!', '')), hostile = kinds.some((k) => k.endsWith('!')); const n = NAV.filter((q) => want.includes(q.kind) && !used.has(q.id) && (!hostile || /^rg/.test(q.id) || /^(RAIDER|HOSTILE)/.test(q.name || ''))).map((q) => T.find((t) => t.id === q.id)).filter(Boolean)[0];
       if (!n) { ok = false; break; } used.add(n.id); pick.push(n); }
-    if (!ok) continue; ORC.tg = T; const name = (() => { try { return castNew().n; } catch (e) { return 'A stranger'; } })(), V = { a: pick[0] ? pick[0].name.toLowerCase() : '', b: pick[1] ? pick[1].name.toLowerCase() : '' }, f = (s) => s.replace('{a}', V.a).replace('{b}', V.b);
-    return orcJobStart({ title: J.title, name, hook: f(J.hook), steps: J.do.map((d, i) => ({ t: T.indexOf(pick[i]), do: d, say: f(J.say[i] || '') })) }); }
+    if (!ok) continue; ORC.tg = T; const C = Object.values(storyC()).filter((c) => c.rel > -2 && c.met), back = C.length && Math.random() < .45 ? C[Math.random() * C.length | 0] : null, name = back ? back.n : (() => { try { return castNew().n; } catch (e) { return 'A stranger'; } })(), V = { a: pick[0] ? pick[0].name.toLowerCase() : '', b: pick[1] ? pick[1].name.toLowerCase() : '' }, f = (s) => s.replace('{a}', V.a).replace('{b}', V.b);
+    const r = orcJobStart({ title: J.title, name, hook: (back && back.rel >= 2 ? 'Pilot. I asked for you by name. ' : back ? 'You again. Fine. ' : '') + f(J.hook), steps: J.do.map((d, i) => ({ t: T.indexOf(pick[i]), do: d, say: f(J.say[i] || '') })) });
+    if (r && ORCJ) { ORCJ.end = J.end; ORCJ.mul = back ? (back.rel >= 4 ? 1.6 : back.rel >= 2 ? 1.35 : back.rel >= 1 ? 1.15 : 1) : 1; ORCJ.role = back ? back.role : 'job giver'; if (J.end && J.end.foe === 'a' && pick[0]) ORCJ.foe = pick[0].name.replace(/^\S+\s/, '').replace(/\b\w/g, (m) => m.toUpperCase()).replace(/\B\w+/g, (m) => m.toLowerCase()); contact(name, ORCJ.role); } return r; }
   return false; }
 function plTick() { let fl = 0; try { fl = flying(); } catch (e) {} if (!fl || INTRO || PIP.big || jpOpen || jumpTo || SYS.atm) return; FPL.t++;
   const now = performance.now(), sp = Math.hypot(vx, vy, vz), quiet = now - FPL.lastSay > 45000 && !DUO.q.length, aboard = !!(FARE && FARE.ch && FARE.ph !== 'offer');
@@ -8025,7 +8055,8 @@ function plTick() { let fl = 0; try { fl = flying(); } catch (e) {} if (!fl || I
   if (ST.hull < 45 && quiet) { offer('sw0'); plSay('heal', { dir: near('sw0') || 'nearby' }); return; }
   if ((ST.fuel || 100) < 22 && quiet) { offer('sw1'); plSay('fuel', { dir: near('sw1') || 'nearby' }); return; }
   try { if (slotsUsed() >= holdSlots() && quiet) { offer(NAV.some((q) => q.id === 'trader') ? 'trader' : 'gate'); plSay('full'); return; } } catch (e) {}
-  if (FPL.idle > 25 && now - FPL.offerT > 60000 && !DUO.q.length) { FPL.offerT = now; FPL.idle = 0; if (Math.random() < .35 && !FARE) { try { fareOffer(); } catch (e) {} } else if (plJob()) { plSay('work'); } return; }
+  if (FPL.idle > 12 && Math.random() < .02 && plRevenge()) return;
+  if (FPL.idle > (FPL.n ? 25 : 10) && now - FPL.offerT > (FPL.n ? 60000 : 15000) && !DUO.q.length) { FPL.n++; FPL.offerT = now; FPL.idle = 0; if (Math.random() < .35 && !FARE) { try { fareOffer(); } catch (e) {} } else if (plJob()) { plSay('work'); } return; }
   if (FPL.still > 40 && quiet) { plSay(Math.random() < .12 ? 'arch' : 'still'); FPL.still = 0; return; }
   if (quiet && Math.random() < .004) plSay('arch');
 }
@@ -8042,8 +8073,24 @@ setInterval(() => { if (!ORCJ) return; const s = ORCJ.steps[ORCJ.i]; if (!s) ret
   else ok = d < (ORCR[n.id] || ORCR[n.kind] || (n.kind === 'station' || n.kind === 'dock' ? 900 : 500));
   if (ok) { pop((s.do === 'scan' ? 'SCANNED · ' : s.do === 'shred' ? 'SHREDDED · ' : 'REACHED · ') + s.name, '#ffc27a'); orcJobNext(); } }, 400);
 const objective0 = objective;
-objective = function () { const I = INTRO; if (I && I.beat === 'swarm') return { text: 'Shred the rogue swarm at the gate', key: hpKey('fire') + ' · keep it in your sights', nav: 'rg' + I.sw }; if (I && I.beat === 'heal') return { text: 'Patch your hull at the silver mender swarm', key: 'Fly into it and hold still a moment', nav: 'sw0' };
-  const s = ORCJ && ORCJ.steps[ORCJ.i]; if (s) return { text: `${ORCJ.title} · ${s.do === 'scan' ? 'scan' : s.do === 'shred' ? 'shred' : 'reach'} ${s.name} (${ORCJ.i + 1}/${ORCJ.steps.length})`, key: s.do === 'scan' ? 'Get close and keep it centred to scan' : s.do === 'shred' ? 'Shoot it apart' : 'Ride the Star Path to it', nav: s.id }; return objective0(); };
+objective = function () { const I = INTRO; if (I && (I.beat === 'case' || I.beat === 'casec')) return { text: 'Pick up her medicine at the trader', key: 'Ride the Star Path there', nav: 'trader' }; if (I && I.beat === 'swarm') return { text: 'Shred the rogue swarm off the hauler', key: hpKey('fire') + ' · keep it in your sights', nav: 'rg' + I.sw }; if (I && I.beat === 'heal') return { text: 'Patch your hull at the silver mender swarm', key: 'Fly into it and hold still a moment', nav: 'sw0' };
+  const s = ORCJ && ORCJ.steps[ORCJ.i]; if (s) return { text: `${ORCJ.title} · ${s.do === 'scan' ? 'scan' : s.do === 'shred' ? 'shred' : 'reach'} ${s.name} (${ORCJ.i + 1}/${ORCJ.steps.length})`, key: s.do === 'scan' ? 'Get close and keep it centred to scan' : s.do === 'shred' ? 'Shoot it apart' : 'Ride the Star Path to it', nav: s.id }; const o = objective0(); if (!INTRO && !FARE && o && /^The trail/.test(o.text) && o.nav === 'gate' && ST.story) return { text: 'Free to work · people out here will call you', key: CHO.cur ? 'Answer the call: ' + (mob ? 'tap a choice' : 'press 1, 2 or 3') : 'Cruise near ships and the trader · jobs come over the codec · CONTACTS in the console', nav: '' }; return o; };
+// ======================================================================================================================
+// v1.95.91: choices with consequences, and people who remember. A choice card sits beside the codec (1, 2, 3 on the keyboard, a tap on
+// a phone); each option changes credits, how someone feels about you (standing, -5 to +5) and what happens next. Everyone you deal
+// with becomes a contact (ST.story.c), listed in the console's CONTACTS tab; friends come back with better work, enemies with worse.
+// ======================================================================================================================
+const CHO = { cur: null, el: null, t: 0 };
+function storyC() { if (!ST.story) ST.story = { c: {} }; if (!ST.story.c) ST.story.c = {}; return ST.story.c; }
+function contact(name, role) { const C = storyC(); if (!C[name]) C[name] = { n: name, role: role || '', rel: 0, met: 0, last: '' }; else if (role && !C[name].role) C[name].role = role; return C[name]; }
+function cRel(name, d, note, role) { if (!name) return; const c = contact(name, role); c.rel = Math.max(-5, Math.min(5, c.rel + d)); if (note) c.last = note; c.met = (c.met || 0) + 1; try { save(); } catch (e) {} if (d) pop((d > 0 ? '+' : '') + d + ' STANDING · ' + name.toUpperCase(), d > 0 ? '#9fe7a8' : '#ff8a7a'); }
+const relWord = (r) => r >= 4 ? 'ALLY' : r >= 2 ? 'FRIEND' : r >= 1 ? 'WARM' : r <= -4 ? 'ENEMY' : r <= -2 ? 'HOSTILE' : r <= -1 ? 'WARY' : 'NEUTRAL';
+function choice(o) { CHO.cur = o; CHO.t = performance.now(); if (!CHO.el) { const e = document.createElement('div'); e.id = 'cho'; document.body.appendChild(e); CHO.el = e; e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (b) choose(+b.dataset.i); }); }
+  CHO.el.innerHTML = `<s>${(o.name || 'CHOICE').toUpperCase()}</s><i>${o.text.replace(/[&<>]/g, '')}</i>` + o.opts.map((op, i) => `<button data-i="${i}" class="${op.ok && !op.ok() ? 'no' : ''}"><u>${i + 1}</u>${op.t.replace(/[&<>]/g, '')}</button>`).join('');
+  CHO.el.classList.add('on'); try { duoSay(o.w || 'ext', o.text, o.name); } catch (e) {} try { buzz(.25, 40); } catch (e) {} }
+function choose(i) { const o = CHO.cur; if (!o) return; const op = o.opts[i]; if (!op) return; if (op.ok && !op.ok()) { pop(op.no || 'NOT POSSIBLE', '#ff8a7a'); return; }
+  CHO.cur = null; CHO.el.classList.remove('on'); try { const now = performance.now(); DUO.hist.push(['me', op.t, now, 'Shadow']); orcLog('me', 'Shadow', 'chose: ' + op.t); } catch (e) {} try { op.fn(); } catch (e) { console.warn(e); } }
+setInterval(() => { if (CHO.el) CHO.el.classList.toggle('hide', !!(PIP.big || jpOpen || document.body.className[0] !== 'g')); }, 200);
 async function orcDirector(t) { if (ORC.dirBusy) return; if (!(await codecAiOk())) { pop('THE DIRECTOR IS OFFLINE', '#ff8a7a'); return; } ORC.dirBusy = 1; PIP.L = null; orcLog('me', 'Designer', t, { src: 'director' });
   let o = null; try { const cast = [codecWho()[1], DUO.ext].filter(Boolean).join(', '); const r = await fetch('/api/ie-companion', { method: 'POST', signal: AbortSignal.timeout(14000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'director', q: t, note: ORC.note, pers: ORC.pers || {}, cast, targets: (ORC.tg = orcTargets()).map((x) => x.label), dests: (ORC.dests = orcDests()).map((d) => d.pl + (sameSec(d.sec, SYS.sec) ? ' (this system)' : ', ' + d.sy + ' (through the gate)')), can: (ORCJ ? '' : 'job') + (FARE ? '' : ' fare'), hist: DUO.hist.slice(-8).map(([w, s, , nm]) => [w === 'me' ? 'Shadow' : nm, s]), build: BUILD, link: ORC.link, sid: CSID }) }); o = await r.json(); } catch (e) {}
   ORC.dirBusy = 0; if (!o || !o.reply) { pop('THE DIRECTOR DID NOT ANSWER', '#ff8a7a'); PIP.L = null; return; }
@@ -8107,7 +8154,7 @@ function codecPaint(x, A, T, ink) {
 // v1.95.62: launch facing the objective: the ship turns smoothly to the current objective (on a first flight, the locked place)
 const objective3 = objective;
 objective = function () {   // v1.95.62: while the Star Path is showing and you are not yet in its slipstream, the hint is the path itself
-  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc && !(INTRO && (INTRO.beat === 'swarm' || INTRO.beat === 'heal'))) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' home to ' + DUO.pl + ' before the Maw engulfs it'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
+  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc && !(INTRO && (INTRO.beat === 'swarm' || INTRO.beat === 'heal' || INTRO.beat === 'case' || INTRO.beat === 'casec'))) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' home to ' + DUO.pl + ' before the Maw engulfs it'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
 };
 function faceObjective() {
   try { if (!flying() || SYS.atm) return; let id = navId; try { const o = objective(); if (o && o.nav) id = o.nav; } catch (e) {}
@@ -8124,11 +8171,7 @@ function introStart() {
   FARE = { ch, kind: 'rush', sub: '', dest: { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }, base: 160, far: false, lim: 600, ph: 'ride', t: 0, enjoy: 70, chatT: 1e9, bumpT: 0, slowT: 0, hyp: 0, pathT: 0, sk: 1, det: false, intro: 1 };
   navId = 'L' + L.i; navLock = navId; navAuto = 0; navLockGone = 0;
   INTRO = { t: 0, said: {}, ch, L }; PORT = null; DUO.cr0 = ST.credits; DUO.end = 0;
-  try { const M = FEED && FEED.sec ? FEED.sec : FEEDSEC, dM = (q) => Math.hypot(q[0] - M[0], q[1] - M[1], q[2] - M[2]), tw = (q, av) => { const nb = reach(q).filter((x) => !av.some((a) => sameSec(a, x))); nb.sort((a, b) => dM(a) - dM(b)); return nb[0] || null; };
-    const s1 = tw(SYS.sec, [SYS.sec]), s2 = s1 && tw(s1, [SYS.sec, s1]);
-    if (s2) { const S1 = mkSys(sysIdAt(s1[0], s1[1], s1[2])), S2 = mkSys(sysIdAt(s2[0], s2[1], s2[2])), H = S2.locs.find((l) => !l.atm && l.body >= 0 && l.i) || S2.locs.find((l) => !l.atm && l.i) || S2.locs[0];
-      INTRO.R = { s1, s2, S1, S2, H, M: [2 * s2[0] - s1[0], 2 * s2[1] - s1[1], 2 * s2[2] - s1[2]] }; DUO.pl = H.name.indexOf(', ') > 0 ? H.name.slice(H.name.indexOf(', ') + 2) : H.name;
-      Object.assign(FARE, { dest: { sec: s1.slice(), loc: 0, pl: S1.locs[0].name, sy: S1.name }, far: true, lim: 5400, leg: 1, base: 420 }); navId = 'gate'; navLock = 'gate'; INTRO.beat = 'gate1'; INTRO.bt = 0; } } catch (e) { console.warn(e); }
+  DUO.S = {}; Object.assign(FARE, { base: 220, lim: 1800 });   /* v1.95.91: her world is in this system; the first job has no gates */
   try { mawStage(0); } catch (e) {}
   /* v1.95.86: start the first job well out from the gate, so the first leg is a real ride along the Star Path; step out further if a big rock is close */
   try { let d = Math.hypot(px, py, pz); if (d < 50) { px = 300; py = 40; pz = 200; d = Math.hypot(px, py, pz); } const k = 7000 / d; px *= k; py *= k * .5; pz *= k; vx = vy = vz = 0; SWSAFE.push([px, py, pz]); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9;   /* no rogue swarms around where a new pilot starts */
@@ -8170,7 +8213,37 @@ function hpTick(dt) { const I = INTRO; if (!I || !I.R || !FARE || !FARE.intro) r
   else if (I.beat === 'hyper') { if (sameSec(SYS.sec, R.s2) && SYS.loc === R.H.i && !jumpTo) hpBeat('drop'); }
   else if (I.beat === 'drop') { if (FARE.ph === 'drop') duoKey('dropnow'); }
 }
-function hpHow() { const I = INTRO, R = I && I.R; if (!R) return 'Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids';
+// v1.95.91: the first job in one system, no gates. Beats:
+//   case   collect her medical case at the trader: pay, haggle, or leave it
+//   haul   Control: a hauler is being stripped by a rogue swarm nearby: help, or keep going (she is in a hurry)
+//   swarm  shred it (if you chose to help)       heal   patch up at menders if hurt
+//   hyper  her world is across the system: hyperlight       drop   alongside the waiting ship
+// What you chose carries on: her standing, the hauler captain as a new contact (or not), Control's opinion, the pay.
+function hp2Say(w, s, nm) { try { duoSay(w, s.replace(/\{pl\}/g, DUO.pl), nm ? nm : w === 'pax' ? 'Dr. ' + DUO.doc : (() => { try { return ctl(); } catch (e) { return 'Control'; } })()); } catch (e) {} }
+function hp2Doc() { return 'Dr. ' + DUO.doc; }
+function hp2Swarm() { let b = null, bd = 6000; for (const S of SWRL) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < bd && !dead.has(S.g)) { bd = d; b = S; } } return b; }
+function hp2Tick(dt) { const I = INTRO; if (!I || I.R || !FARE || !FARE.intro) return; I.bt = (I.bt || 0) + dt; const S = DUO.S;
+  if (!I.beat) { I.beat = NAV.some((n) => n.id === 'trader') ? 'case' : 'haulask'; I.bt = 0; if (I.beat === 'case') { navId = 'trader'; navLock = 'trader'; navAuto = 0; } }
+  if (I.beat === 'case') { hpHold('trader'); const n = NAV.find((q) => q.id === 'trader'); if (!n) { I.beat = 'haulask'; I.bt = 0; return; }
+    if (Math.hypot(n.x - px, n.y - py, n.z - pz) < 900 && !CHO.cur) { I.beat = 'casec'; choice({ w: 'ext', name: 'Trader', text: 'Her case? Medicine, by the smell. Forty credits and it is yours, doctor or no doctor.', opts: [
+      { t: 'Pay 40 credits', ok: () => ST.credits >= 40, no: 'NOT ENOUGH CREDITS', fn: () => { ST.credits -= 40; S.case = 1; cRel(hp2Doc(), 2, 'you paid for her medicine', 'doctor'); hp2Say('pax', 'Thank you. You have no idea how many people are in that case.'); I.beat = 'haulask'; I.bt = 0; } },
+      { t: 'Haggle', fn: () => { if (Math.random() < .55) { ST.credits = Math.max(0, ST.credits - 15); S.case = 1; hp2Say('ext', 'Fine. Fifteen. Get out of my light.', 'Trader'); cRel(hp2Doc(), 1, 'you got her case cheap', 'doctor'); } else { S.case = 0; hp2Say('ext', 'Haggle with someone else. The case stays.', 'Trader'); hp2Say('pax', 'We cannot go back for it now. Go.'); cRel(hp2Doc(), -1, 'you lost her case haggling', 'doctor'); } I.beat = 'haulask'; I.bt = 0; } },
+      { t: 'Leave it', fn: () => { S.case = 0; hp2Say('pax', 'Then people will die waiting. Fine. Fly.'); cRel(hp2Doc(), -1, 'you left her medicine behind', 'doctor'); I.beat = 'haulask'; I.bt = 0; } }] }); } }
+  else if (I.beat === 'haulask' && !CHO.cur && ((I.bt > 4 && !DUO.q.length) || I.bt > 12)) { const b = hp2Swarm(); if (!b) { I.beat = 'hyper'; I.bt = 0; navId = 'L' + I.L.i; navLock = navId; return; }
+    I.sw = b.g; S.cap = (() => { try { return castNew().n; } catch (e) { return 'Captain Okoro'; } })(); I.beat = 'haulc'; try { mawStage(1); } catch (e) {}
+    choice({ w: 'ext', name: (() => { try { return ctl(); } catch (e) { return 'Control'; } })(), text: `All traffic: hauler ${S.cap.split(' ').pop()} is being stripped by a rogue swarm, ${orcDir(b.x - px, b.y - py, b.z - pz)} of you. Anyone armed?`, opts: [
+      { t: 'Help the hauler', fn: () => { ROGUEF.add(b.g); for (const L of [LDr, LDs, LDe]) L.root.cx = 1e9; hp2Say('pax', 'Quickly, then. Every minute counts down there too.'); I.beat = 'swarm'; I.bt = 0; setTimeout(() => { navId = 'rg' + b.g; navLock = navId; navAuto = 0; }, 600); } },
+      { t: 'Keep going, she is in a hurry', fn: () => { S.left = 1; hp2Say('ext', 'Understood. Hauler is gone. Logged.'); hp2Say('pax', 'Somebody else\'s people. I know. It still sits wrong.'); cRel((() => { try { return ctl(); } catch (e) { return 'Control'; } })(), -1, 'you flew past a hauler in trouble', 'traffic control'); I.beat = 'hyper'; I.bt = 0; navId = 'L' + I.L.i; navLock = navId; navAuto = 0; } }] }); }
+  else if (I.beat === 'swarm') { hpHold('rg' + I.sw); if (dead.has(I.sw)) { ST.credits += 60; try { showCargo(); } catch (e) {} duoSay('ext', 'You saved my ship and my crew. Sixty credits is nothing. Call on me, I mean it.', S.cap); cRel(S.cap, 3, 'you saved their hauler from a rogue swarm', 'hauler captain'); cRel(hp2Doc(), 1, 'you stopped to save a hauler', 'doctor');
+      if (ST.hull < 75 && NAV.some((n) => n.id === 'sw0')) { I.beat = 'heal'; I.bt = 0; hp2Say('pax', 'We are leaking. The silver swarm there patches ships, if you let it close.'); navId = 'sw0'; navLock = 'sw0'; navAuto = 0; } else { I.beat = 'hyper'; I.bt = 0; navId = 'L' + I.L.i; navLock = navId; navAuto = 0; } }
+    else if (I.bt > 150) { I.beat = 'hyper'; I.bt = 0; navId = 'L' + I.L.i; navLock = navId; } }
+  else if (I.beat === 'heal') { hpHold('sw0'); if (ST.hull >= 92 || I.bt > 50) { hp2Say('me', 'Hull is holding.'); I.beat = 'hyper'; I.bt = 0; navId = 'L' + I.L.i; navLock = navId; navAuto = 0; } }
+  else if (I.beat === 'hyper') { if (!I.said.hyp) { I.said.hyp = 1; hp2Say('pax', '{pl} is across the system. Too far to fly. Use the hyperlight.'); try { mawStage(2); } catch (e) {} } hpHold('L' + I.L.i); if (SYS.loc === I.L.i && !jumpTo) { I.beat = 'drop'; I.bt = 0; } }
+  else if (I.beat === 'drop') { if (FARE.ph === 'drop' && !I.said.dropnow) { I.said.dropnow = 1; hp2Say('pax', 'That ship. My people. Get me alongside and I will step across.'); try { mawStage(3); } catch (e) {} } }
+}
+function hp2How() { const I = INTRO; if (!I) return ''; const t = { case: `Her medicine is at the trader · ride the Star Path there (${hpKey('boost')} to boost)`, casec: mob ? 'Tap a choice' : 'Choose: press 1, 2 or 3', haulask: `Head for ${DUO.pl}`, haulc: mob ? 'Tap a choice' : 'Choose: press 1 or 2',
+    swarm: `Shred the rogue swarm · ${hpKey('fire')}`, heal: 'Fly into the silver mender swarm and let it patch you', hyper: `${DUO.pl} is across the system · ${hpKey('hyper')} once it is charged`, drop: 'Bring her alongside the waiting ship · within 300 m' }; return t[I.beat] || `Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids`; }
+function hpHow() { const I = INTRO, R = I && I.R; if (!R) return hp2How();
   if ((I.beat === 'gate1' || I.beat === 'gate2') && SYS.loc !== 0) return `Lanes out of this system leave from ${SYS.locs[0].name} · at this gate ${hpKey('gate')} and choose ▶ ${SYS.locs[0].name} first`;
   return { gate1: `Ride the slipstream to the warp gate: ${hpKey('boost')} to boost and stay on the glowing Star Path · then ${hpKey('gate')} and choose ▶ ${R.S1.name}`,
     arrive1: 'Through the lane', swarm: `A rogue swarm is stripping ships at this gate · ${hpKey('fire')} to shoot it apart`,
@@ -8184,7 +8257,7 @@ function introTick(dt) {
   const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) duoDone(ST.credits > DUO.cr0); return; }
   if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
   if (I.R && FARE.leg < 3 && (I.beat === 'gate1' || I.beat === 'gate2') && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }
-  try { hpTick(dt); } catch (e) {}   /* the job's target is the gate until you choose otherwise */
+  try { if (I.R) hpTick(dt); else hp2Tick(dt); } catch (e) { console.warn(e); }   /* the job's target is the gate until you choose otherwise */
   I.t += dt; if (I.t > 2.5) introSay('wake');
   if (I.said.wake && I.t > 24 && trk && trkRv > .9) introSay('path');
   if (I.said.path && trkOn && !rail) introSay('on');
