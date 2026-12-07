@@ -105,6 +105,12 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 #card dt.ch { color: var(--t); }
 #keyn { margin: 1em 0 0; color: var(--dim); font-size: .9em; }
 @media (pointer: coarse) { #keys { display: none !important; } }
+#tabn { position: absolute; z-index: 7; left: 50%; top: 61vh; transform: translateX(-50%); display: none; align-items: center; gap: .55em; padding: .3em .75em .3em .35em; border-radius: 999px; background: rgba(4, 10, 16, .72); border: 1px solid rgba(255, 194, 122, .75); color: #ffe2bd; font: 700 12px/1 inherit; letter-spacing: .14em; white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000; }
+#tabn.on { display: flex; animation: tabn 1.6s ease-in-out infinite; } #tabn.hide { display: none !important; }
+#tabn b { display: inline-grid; place-items: center; min-width: 2.6em; height: 1.75em; padding: 0 .5em; border-radius: 6px; background: #ffc27a; color: #1a1006; font-weight: 800; letter-spacing: .08em; }
+@keyframes tabn { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 194, 122, .0); } 50% { box-shadow: 0 0 18px 2px rgba(255, 194, 122, .55); } }
+#tbx button.msg { border-color: #ffc27a !important; color: #ffc27a !important; animation: tabn 1.6s ease-in-out infinite; }
+@media (pointer: coarse) { #tabn { top: 47%; left: 59%; font-size: 10.5px; } }
 #cho { position: absolute; z-index: 7; right: max(2.2vw, env(safe-area-inset-right)); top: 52vh; width: min(21em, 28vw); display: none; padding: .6em .8em .7em; border-radius: 12px; background: rgba(4, 10, 16, .8); border: 1px solid rgba(255, 194, 122, .7); box-shadow: 0 0 22px rgba(255, 180, 90, .25); font-family: inherit; color: #fff; text-shadow: 0 1px 2px #000; }
 #cho.on { display: block; } #cho.hide { display: none !important; } #cho s { display: block; text-decoration: none; font-size: 10.5px; letter-spacing: .18em; color: #ffc27a; font-weight: 700; } #cho i { display: block; font-style: normal; font-size: 13.5px; line-height: 1.35; margin: .3em 0 .5em; }
 #cho button { display: flex; gap: .6em; align-items: center; width: 100%; text-align: left; margin-top: .35em; padding: .45em .6em; border-radius: 8px; border: 1px solid rgba(127, 230, 255, .45); background: rgba(10, 24, 34, .75); color: #e8f6ff; font: 600 13px/1.25 inherit; cursor: pointer; }
@@ -5114,6 +5120,7 @@ function pipTick() {
 }
 // full screen: the same screen, close up, behind curved glass
 function pipOpen(tabName) {
+  try { if (!tabName && MSG.n && !PIP.big) tabName = 'CODEC'; msgClear(); } catch (e) {}
   if (tabName) { const ti = PIP.tabs.indexOf(tabName); if (ti >= 0) pipTab(ti); } else if (!PIP.big) pipBuild();
   if (PIP.big) return;
   if (!PIP.o) {
@@ -7711,7 +7718,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.91';
+const BUILD = 'v1.95.92';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8085,11 +8092,22 @@ function storyC() { if (!ST.story) ST.story = { c: {} }; if (!ST.story.c) ST.sto
 function contact(name, role) { const C = storyC(); if (!C[name]) C[name] = { n: name, role: role || '', rel: 0, met: 0, last: '' }; else if (role && !C[name].role) C[name].role = role; return C[name]; }
 function cRel(name, d, note, role) { if (!name) return; const c = contact(name, role); c.rel = Math.max(-5, Math.min(5, c.rel + d)); if (note) c.last = note; c.met = (c.met || 0) + 1; try { save(); } catch (e) {} if (d) pop((d > 0 ? '+' : '') + d + ' STANDING · ' + name.toUpperCase(), d > 0 ? '#9fe7a8' : '#ff8a7a'); }
 const relWord = (r) => r >= 4 ? 'ALLY' : r >= 2 ? 'FRIEND' : r >= 1 ? 'WARM' : r <= -4 ? 'ENEMY' : r <= -2 ? 'HOSTILE' : r <= -1 ? 'WARY' : 'NEUTRAL';
-function choice(o) { CHO.cur = o; CHO.t = performance.now(); if (!CHO.el) { const e = document.createElement('div'); e.id = 'cho'; document.body.appendChild(e); CHO.el = e; e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (b) choose(+b.dataset.i); }); }
+function choice(o) { CHO.cur = o; CHO.t = performance.now(); try { setTimeout(() => msgFlag(o.name), 0); } catch (e) {} if (!CHO.el) { const e = document.createElement('div'); e.id = 'cho'; document.body.appendChild(e); CHO.el = e; e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (b) choose(+b.dataset.i); }); }
   CHO.el.innerHTML = `<s>${(o.name || 'CHOICE').toUpperCase()}</s><i>${o.text.replace(/[&<>]/g, '')}</i>` + o.opts.map((op, i) => `<button data-i="${i}" class="${op.ok && !op.ok() ? 'no' : ''}"><u>${i + 1}</u>${op.t.replace(/[&<>]/g, '')}</button>`).join('');
   CHO.el.classList.add('on'); try { duoSay(o.w || 'ext', o.text, o.name); } catch (e) {} try { buzz(.25, 40); } catch (e) {} }
 function choose(i) { const o = CHO.cur; if (!o) return; const op = o.opts[i]; if (!op) return; if (op.ok && !op.ok()) { pop(op.no || 'NOT POSSIBLE', '#ff8a7a'); return; }
   CHO.cur = null; CHO.el.classList.remove('on'); try { const now = performance.now(); DUO.hist.push(['me', op.t, now, 'Shadow']); orcLog('me', 'Shadow', 'chose: ' + op.t); } catch (e) {} try { op.fn(); } catch (e) { console.warn(e); } }
+/* v1.95.92: a TAB badge on the HUD when something important to the mission comes over the codec. It stays lit until you open the
+   console (Tab, or CONSOLE on a phone), which then opens straight on the CODEC tab, or until it is 45 s old. */
+const MSG = { n: 0, t: 0, el: null, who: '' };
+function msgFlag(who) { if (PIP.big) return; MSG.n++; MSG.t = performance.now(); MSG.who = who || MSG.who; if (!MSG.el) { const e = document.createElement('div'); e.id = 'tabn'; document.body.appendChild(e); MSG.el = e; e.addEventListener('click', () => pipOpen('CODEC')); }
+  MSG.el.innerHTML = '<b>' + (mob ? 'CONSOLE' : (() => { try { return KEYN(CFG.keys.Tab || 'Tab'); } catch (e) { return 'TAB'; } })()).toUpperCase() + '</b><span>' + (mob ? MSG.n + ' NEW' : (MSG.n > 1 ? MSG.n + ' NEW MESSAGES' : 'NEW MESSAGE') + (MSG.who ? ' · ' + MSG.who.toUpperCase() : '')) + '</span>'; MSG.el.classList.remove('on'); void MSG.el.offsetWidth; MSG.el.classList.add('on'); try { const cb = [...document.querySelectorAll('#tbx button')].find((b) => b.textContent === 'CONSOLE'); if (cb) cb.classList.add('msg'); } catch (e) {} }
+function msgClear() { MSG.n = 0; MSG.who = ''; if (MSG.el) MSG.el.classList.remove('on'); try { for (const b of document.querySelectorAll('#tbx button.msg')) b.classList.remove('msg'); } catch (e) {} }
+/* ambient traffic chatter and the planner's idle remarks do not light it; job offers do */
+const codecExt0 = codecExt; codecExt = function (s) { MSG.amb = 1; try { return codecExt0.apply(this, arguments); } finally { MSG.amb = 0; } };
+const plSay0 = plSay; plSay = function (k) { MSG.amb = k !== 'work'; try { return plSay0.apply(this, arguments); } finally { MSG.amb = 0; } };
+const duoSay0 = duoSay; duoSay = function (who, s, nm) { duoSay0(who, s, nm); try { if (who !== 'me' && !MSG.amb && (INTRO || ORCJ || (FARE && FARE.ph === 'ride'))) msgFlag(nm || (who === 'pax' && FARE && FARE.ch ? FARE.ch.n : '')); } catch (e) {} };
+setInterval(() => { if (MSG.el) { if (MSG.n && performance.now() - MSG.t > 45000) msgClear(); MSG.el.classList.toggle('hide', !!(PIP.big || jpOpen || CHO.cur || document.body.className[0] !== 'g')); } }, 200);
 setInterval(() => { if (CHO.el) CHO.el.classList.toggle('hide', !!(PIP.big || jpOpen || document.body.className[0] !== 'g')); }, 200);
 async function orcDirector(t) { if (ORC.dirBusy) return; if (!(await codecAiOk())) { pop('THE DIRECTOR IS OFFLINE', '#ff8a7a'); return; } ORC.dirBusy = 1; PIP.L = null; orcLog('me', 'Designer', t, { src: 'director' });
   let o = null; try { const cast = [codecWho()[1], DUO.ext].filter(Boolean).join(', '); const r = await fetch('/api/ie-companion', { method: 'POST', signal: AbortSignal.timeout(14000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'director', q: t, note: ORC.note, pers: ORC.pers || {}, cast, targets: (ORC.tg = orcTargets()).map((x) => x.label), dests: (ORC.dests = orcDests()).map((d) => d.pl + (sameSec(d.sec, SYS.sec) ? ' (this system)' : ', ' + d.sy + ' (through the gate)')), can: (ORCJ ? '' : 'job') + (FARE ? '' : ' fare'), hist: DUO.hist.slice(-8).map(([w, s, , nm]) => [w === 'me' ? 'Shadow' : nm, s]), build: BUILD, link: ORC.link, sid: CSID }) }); o = await r.json(); } catch (e) {}
