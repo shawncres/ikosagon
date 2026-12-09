@@ -2965,7 +2965,6 @@ function trail() {
 // With no contract the waypoint is more work: the trader's board, else a ship to hail.
 const objKey = (a) => { if (mob) return { tgt: 'TGT', use: 'USE', gate: 'GATE', fire: 'FIRE' }[a]; try { return a === 'fire' ? 'LEFT CLICK' : KN({ tgt: CFG.ctl === 2 ? 'KeyE' : 'KeyT', use: 'KeyF', gate: 'KeyJ' }[a]).toUpperCase(); } catch (e) { return { tgt: 'E', use: 'F', gate: 'J' }[a]; } };
 function objective() {                                        // what to do next, and where the HUD should point
-  if (segSave === 1 && segFirst) { const pl = NAV.find((n) => n.id === navLock); return { text: 'First stop · ' + (SYS.atm ? 'hold in the air ' + Math.min(5, segSaveT).toFixed(1) + ' / 5 s while she beams up the case' : 'dive into ' + (pl ? pl.name.replace(/ · .*/, '') : 'the locked planet') + '\'s atmosphere and hold 5 s'), key: SYS.atm ? '' : 'It is locked: follow the Star Path · hold BOOST to get there faster', nav: navLock }; }
   if (segSave === 1) { const pl = NAV.find((n) => n.id === navLock); return { text: 'Save the planet · ' + (SYS.atm ? 'hold in the atmosphere ' + Math.min(5, segSaveT).toFixed(1) + ' / 5 s' : 'fly into ' + (pl ? pl.name : 'the locked planet') + '\'s atmosphere and hold 5 s'), key: '', nav: navLock }; }   /* v1.95.79: one clear goal line with the hold progress */
   { const eo = lifeObjective(); if (eo) return eo; }
   const r = rp(), j = r.jobs[0], T = objKey('tgt'), F = objKey('use'); let d, pre = '';
@@ -7909,7 +7908,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.93';
+const BUILD = 'v1.95.84';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8050,16 +8049,7 @@ function segPlace(why) { if (SYS.atm) return; const u = mawDir(); segN++;
   px = -u[0] * SD; py = -u[1] * SD; pz = -u[2] * SD; thr = Math.max(thr, .8); vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180;   /* v1.95.79: already cruising toward the gate, which is far ahead on the line to the Maw */
   const yp = ypFromDir([u[0], u[1], u[2]]); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
   navId = 'gate'; navLock = 'gate'; navAuto = 0; navLockGone = 0; mawGen++; segT0 = tm; segBoost = 0;
-  if (segN === 1) try { segPlanetStart(why); } catch (e) { console.warn(e); }
   ieStoryAdd('segment', { seg: segN, why, gateKm: +(SD / 1000).toFixed(2), laneGaps: SL.gaps.length, targetS: SL.T, mawJumps: +mawD().toFixed(2), facing: 'toward' }); }
-/* v1.95.93: the session starts locked onto a planet in this system, not the gate. First-time pilots: the first stop of her route is a quick
-   pass through that planet's air (the same 5 s hold as the later planet save), and then the gate locks. Returning pilots just start facing it. */
-let segFirst = 0;
-function segPlanetStart(why) { let k = -1, b = -1, kA = -1, bA = -1; for (let j = 0; j < NPL; j++) { if (!SYS.planets[j] || !(SYS.pr[j] > 0)) continue; const air = SYS.locs.some((l) => l.atm === j + 1); if (SYS.pr[j] > b) { b = SYS.pr[j]; k = j; } if (air && SYS.pr[j] > bA) { bA = SYS.pr[j]; kA = j; } }
-  if (kA >= 0) k = kA; if (k < 0) return; const l = Math.hypot(SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]) || 1, u = [SYS.pl[k * 4] / l, SYS.pl[k * 4 + 1] / l, SYS.pl[k * 4 + 2] / l];
-  vx = u[0] * 180; vy = u[1] * 180; vz = u[2] * 180; const yp = ypFromDir(u); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
-  navId = 'p' + k; navLock = 'p' + k; navAuto = 0; navLockGone = 0; manT = tm;
-  if (why === 'intro' && kA >= 0) { segSave = 1; segSaveT = 0; segFirst = 1; } ieStoryAdd('planet_start', { planet: SYS.planets[k].name, air: kA >= 0 ? 1 : 0, why }); }
 function introApproach() { if (!INTRO || !INTRO.R || !FARE || !FARE.intro || FARE.leg >= 3 || SYS.atm) return; if (segPend) { segPend = 0; return; }   /* already placed right after the gate jump */
   segPlace('intro'); }
 /* v1.95.75: story journal, kept in this browser only (key ieStoryLog, last 200 entries of { t, build, ev, data }). Nothing is sent anywhere yet; ieStory() in the console dumps it */
@@ -8078,7 +8068,7 @@ const DUO = { q: [], log: [], nextT: 0, el: null, ban: null, until: 0, cr0: 0, d
 function duoSay(who, s, nm) { if (who === 'ext' && DUO.q.length > 3) DUO.q = DUO.q.filter((x) => x[0] !== 'ext'); DUO.q.push([who, s, nm || '']); }
 function codecExt(s) { const i = s.indexOf(': '), has = i > 0 && i < 44; duoSay('ext', (has ? s.slice(i + 2) : s).replace(/^"|"$/g, ''), has ? s.slice(0, i) : 'Comms'); }
 const DUOL = {
-  wake: [['pax', 'Dr. {d}. Thank you for stopping. I am needed at {pl}, two gates toward the Maw. It is close to it, and I have to get there.'], ['me', 'Two gates. Toward that.'], ['pax', 'Please. Get me there before it swells any further. My patients are waiting.'], ['ext', 'All traffic: the evacuation order stands. Lanes toward the Maw are closing.', '{ctl}'], ['pax', 'Then we take them before they close. But first, {p0}. My sister runs the clinic there and she has my medicine case. One pass through the air and she can beam it up.']],
+  wake: [['pax', 'Dr. {d}. Thank you for stopping. I am needed at {pl}, two gates toward the Maw. It is close to it, and I have to get there.'], ['me', 'Two gates. Toward that.'], ['pax', 'Please. Get me there before it swells any further. My patients are waiting.'], ['ext', 'All traffic: the evacuation order stands. Lanes toward the Maw are closing.', '{ctl}'], ['pax', 'Then we take them before they close. The gate first.']],
   gate2: [['ext', 'Unknown vessel, the Maw has swollen past our outer markers. Turn back.', '{ctl}'], ['pax', 'It is bigger. Look at it. One more gate, please.'], ['me', 'Hold on to something.']],
   home: [['pax', 'That is {pl}. Close beside it.'], ['ext', 'Anyone still on {pl}: the last lift is leaving now. God help you.', '{ctl}'], ['pax', 'Faster. Please.']],
   emerge: [['pax', 'Something is moving inside it. Something the size of a world.'], ['me', 'Do not look at it. Get to your people.']],
@@ -8092,7 +8082,7 @@ const DUOL = {
   fail: [['pax', 'Too late for today. Maybe they got out on their own.']]
 };
 function duoKey(k) { const I = INTRO; if (k !== 'done' && k !== 'fail' && (!I || I.said[k] || !FARE || !FARE.intro)) return; if (I) I.said[k] = 1;
-  const hk = mob ? 'tap HYPER' : 'press ' + KY('hyper'), p0 = (() => { const n = /^p\d/.test(navLock) ? NAV.find((q) => q.id === navLock) : null; return n ? SYS.planets[+navLock.slice(1)].name : 'the planet ahead'; })(), f = (s) => s.replace('{d}', DUO.doc).replace('{p0}', p0).replace(/\{pl\}/g, DUO.pl).replace('{hk}', hk).replace('{ctl}', ctl());
+  const hk = mob ? 'tap HYPER' : 'press ' + KY('hyper'), f = (s) => s.replace('{d}', DUO.doc).replace(/\{pl\}/g, DUO.pl).replace('{hk}', hk).replace('{ctl}', ctl());
   for (const [w, s, n] of DUOL[k]) duoSay(w, f(s), w === 'pax' ? 'Dr. ' + DUO.doc : n ? f(n) : ''); }
 function duoDone(ok) { duoKey(ok ? 'done' : 'fail'); DUO.end = 1; }
 function duoTick() {
@@ -8122,7 +8112,7 @@ setInterval(duoTick, 150);
 // v1.95.62: launch facing the objective: the ship turns smoothly to the current objective (on a first flight, the locked place)
 const objective3 = objective;
 objective = function () {   // v1.95.62: while the Star Path is showing and you are not yet in its slipstream, the hint is the path itself
-  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc && segSave !== 1) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' to ' + DUO.pl + ', close to the Maw'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
+  const o = objective3(); try { if (o && FARE && FARE.intro && DUO.doc) o.text = 'Get Dr. ' + DUO.doc.split(' ').pop() + ' to ' + DUO.pl + ', close to the Maw'; } catch (e) {} try { if (o && trk && trkRv > .5 && pathInt < .33 && !hl && !SYS.atm) o.key = 'Fly along the Star Path to stay safe and move fast'; } catch (e) {} return o;
 };
 function faceObjective() {
   try { if (!flying() || SYS.atm) return; let id = navId; try { const o = objective(); if (o && o.nav) id = o.nav; } catch (e) {}
@@ -8160,7 +8150,7 @@ const INL = {
   hyper: ['The panel says HYPERLIGHT READY. Is that... good? I think that is good.', 'HYPERLIGHT READY. I have read about that. Hold on to something.'],
   go: ['Oh. Oh. OH.', 'Everything is stretching. Is it supposed to stretch?']
 };
-function introLeg() { const F = FARE, R = INTRO.R; F.leg++; segFirst = 0; ieStoryAdd('intro_leg', { leg: F.leg }); try { mawStage(F.leg - 1); } catch (e) {}
+function introLeg() { const F = FARE, R = INTRO.R; F.leg++; ieStoryAdd('intro_leg', { leg: F.leg }); try { mawStage(F.leg - 1); } catch (e) {}
   if (F.leg === 2) { F.dest = { sec: R.s2.slice(), loc: 0, pl: R.S2.locs[0].name, sy: R.S2.name }; duoKey('gate2'); try { introApproach(); } catch (e) {}
     const pl = NAV.find((n) => /^p\d/.test(n.id) && !/NO AIR/.test(n.name)) || NAV.find((n) => /^p\d/.test(n.id)); if (pl && !SYS.atm) { segSave = 1; segSaveT = 0; navId = pl.id; navLock = pl.id; navAuto = 0; duoSay('pax', 'Could we drop into that planet\'s atmosphere, just a few seconds? We might still save it.'); ieStoryAdd('planet_save_ask', { planet: pl.name, seg: segN }); }   /* v1.95.79: after gate 1 the passenger asks for a short dive into a nearby planet's atmosphere */
     else { navId = 'gate'; navLock = 'gate'; navAuto = 0; } }
@@ -8171,7 +8161,7 @@ function introSay(k) { if (DUOL[k]) duoKey(k); }
 function introTick(dt) {
   const I = INTRO; if (!I) return; if (!FARE || !FARE.intro) { INTRO = null; if (!DUO.end) { const ok = ST.credits > DUO.cr0; duoDone(ok); ieStoryAdd('intro_done', { ok: ok ? 1 : 0 }); } return; }
   if (I.R && FARE.leg < 3 && !jumpTo && sameSec(SYS.sec, FARE.dest.sec)) introLeg();
-  if (segSave === 1) { if (SYS.atm) { segSaveT += dt; if (segSaveT >= 5) { segSave = 2; navId = 'gate'; navLock = 'gate'; navAuto = 0; if (segFirst) { segFirst = 0; duoSay('pax', 'Got it. The case is aboard. My sister says hello, and to hurry. Now the gate.'); pop('MEDICINE CASE ABOARD', '#ffc27a'); } else duoSay('pax', 'Thank you. It is breathing again. Now the next gate, toward the Maw.'); ieStoryAdd('planet_saved', { held: +segSaveT.toFixed(1), seg: segN }); } }
+  if (segSave === 1) { if (SYS.atm) { segSaveT += dt; if (segSaveT >= 5) { segSave = 2; navId = 'gate'; navLock = 'gate'; navAuto = 0; duoSay('pax', 'Thank you. It is breathing again. Now the next gate, toward the Maw.'); ieStoryAdd('planet_saved', { held: +segSaveT.toFixed(1), seg: segN }); } }
     else if (navLock && /^p\d/.test(navLock)) { segSaveT = 0; } }
   if (bst > .3) segBoost = 1;
   else if (I.R && FARE.leg < 3 && segSave !== 1 && navId !== 'gate' && tm - manT > 10 && NAV.some((n) => n.id === 'gate')) { navId = 'gate'; navAuto = 0; }   /* the job's target is the gate until you choose otherwise */
