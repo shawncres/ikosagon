@@ -7718,7 +7718,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.92';
+const BUILD = 'v1.95.94';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -7850,7 +7850,7 @@ const DUO = { q: [], log: [], nextT: 0, el: null, ban: null, until: 0, cr0: 0, d
 function duoSay(who, s, nm) { if (who === 'ext' && DUO.q.length > 3) DUO.q = DUO.q.filter((x) => x[0] !== 'ext'); DUO.q.push([who, s, nm || '']); }
 function codecExt(s) { const i = s.indexOf(': '), has = i > 0 && i < 44; duoSay('ext', (has ? s.slice(i + 2) : s).replace(/^"|"$/g, ''), has ? s.slice(0, i) : 'Comms'); }
 const DUOL = {
-  wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, across this system, under the Maw. Everyone else is running from it.'], ['me', 'Toward it, then.'], ['pax', 'Please. Get me home before it engulfs it. But my medicine case is with the trader, and my patients need it.'], ['ext', 'All traffic: the evacuation order stands. Do not fly toward the Maw.', '{ctl}'], ['pax', 'They say that every week. The trader first.']],
+  wake: [['pax', 'Dr. {d}. Thank you for stopping. My home is {pl}, across this system, under the Maw. Everyone else is running from it.'], ['me', 'Toward it, then.'], ['pax', 'Please. Get me home before it engulfs it. My patients cannot fly.'], ['ext', 'All traffic: the evacuation order stands. Do not fly toward the Maw.', '{ctl}'], ['pax', 'They say that every week. That is home, dead ahead. Go.']],
   gate2: [['ext', 'Unknown vessel, the Maw has swollen past our outer markers. Turn back.', '{ctl}'], ['pax', 'It is bigger. Look at it. One more gate, please.'], ['me', 'Hold on to something.']],
   home: [['pax', 'That is {pl}. Right under it.'], ['ext', 'Anyone still on {pl}: the last lift is leaving now. God help you.', '{ctl}'], ['pax', 'Faster. Please.']],
   swarm: [['ext', 'Gate traffic: a rogue swarm is stripping hulls on the approach. Anyone armed, clear it. Anyone not, pray.', '{ctl}'], ['pax', 'It is eating that hauler alive. Shoot it. Please.']],
@@ -8240,8 +8240,21 @@ function hpTick(dt) { const I = INTRO; if (!I || !I.R || !FARE || !FARE.intro) r
 function hp2Say(w, s, nm) { try { duoSay(w, s.replace(/\{pl\}/g, DUO.pl), nm ? nm : w === 'pax' ? 'Dr. ' + DUO.doc : (() => { try { return ctl(); } catch (e) { return 'Control'; } })()); } catch (e) {} }
 function hp2Doc() { return 'Dr. ' + DUO.doc; }
 function hp2Swarm() { let b = null, bd = 6000; for (const S of SWRL) { const d = Math.hypot(S.x - px, S.y - py, S.z - pz); if (d < bd && !dead.has(S.g)) { bd = d; b = S; } } return b; }
+/* v1.95.94: start locked onto a planet in this system, far ahead, so launch never spins the ship round. Prefers the planet given (her home),
+   then the biggest planet with air, then the biggest. Faces it, already cruising toward it. Returns the planet index or -1. */
+function planetStart(pref) { if (SYS.atm || !SYS.pl || !SYS.pr) return -1; let k = -1, b = -1, kA = -1, bA = -1; for (let j = 0; j < NPL; j++) { if (!SYS.planets[j] || !(SYS.pr[j] > 0)) continue; const air = SYS.locs.some((l) => l.atm === j + 1); if (SYS.pr[j] > b) { b = SYS.pr[j]; k = j; } if (air && SYS.pr[j] > bA) { bA = SYS.pr[j]; kA = j; } }
+  if (pref != null && pref >= 0 && SYS.planets[pref] && SYS.pr[pref] > 0) k = pref; else if (kA >= 0) k = kA; if (k < 0) return -1;
+  const l = Math.hypot(SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]) || 1, u = [SYS.pl[k * 4] / l, SYS.pl[k * 4 + 1] / l, SYS.pl[k * 4 + 2] / l], sp = Math.max(180, Math.hypot(vx, vy, vz));
+  vx = u[0] * sp; vy = u[1] * sp; vz = u[2] * sp; const yp = ypFromDir(u); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
+  navId = 'p' + k; navLock = 'p' + k; navAuto = 0; navLockGone = 0; manT = tm; return k; }
 function hp2Tick(dt) { const I = INTRO; if (!I || I.R || !FARE || !FARE.intro) return; I.bt = (I.bt || 0) + dt; const S = DUO.S;
-  if (!I.beat) { I.beat = NAV.some((n) => n.id === 'trader') ? 'case' : 'haulask'; I.bt = 0; if (I.beat === 'case') { navId = 'trader'; navLock = 'trader'; navAuto = 0; } }
+  if (!I.beat) { I.beat = 'home'; I.bt = 0; }
+  if (I.beat === 'home') { const tr = NAV.some((n) => n.id === 'trader'); if (!tr && I.bt > 6) { I.beat = 'haulask'; I.bt = 0; return; }
+    if (tr && !CHO.cur && ((I.said.wake && !DUO.q.length && I.bt > 8) || I.bt > 22)) { I.beat = 'homec'; choice({ w: 'pax', name: 'Dr. ' + DUO.doc, text: 'Wait. My medicine case. It is still with the trader. Can we swing back for it?', opts: [
+      { t: 'Swing back for it', fn: () => { I.beat = 'case'; I.bt = 0; navId = 'trader'; navLock = 'trader'; navAuto = 0; hp2Say('pax', 'Thank you. Thirty people need what is in it.'); } },
+      { t: 'No time. Straight home.', fn: () => { cRel('Dr. ' + DUO.doc, -1, 'you would not go back for her medicine', 'doctor'); hp2Say('pax', 'Then I will manage without it. Somehow.'); I.beat = 'haulask'; I.bt = 0; } }] }); }
+    return; }
+  if (I.beat === 'homec') return;
   if (I.beat === 'case') { hpHold('trader'); const n = NAV.find((q) => q.id === 'trader'); if (!n) { I.beat = 'haulask'; I.bt = 0; return; }
     if (Math.hypot(n.x - px, n.y - py, n.z - pz) < 900 && !CHO.cur) { I.beat = 'casec'; choice({ w: 'ext', name: 'Trader', text: 'Her case? Medicine, by the smell. Forty credits and it is yours, doctor or no doctor.', opts: [
       { t: 'Pay 40 credits', ok: () => ST.credits >= 40, no: 'NOT ENOUGH CREDITS', fn: () => { ST.credits -= 40; S.case = 1; cRel(hp2Doc(), 2, 'you paid for her medicine', 'doctor'); hp2Say('pax', 'Thank you. You have no idea how many people are in that case.'); I.beat = 'haulask'; I.bt = 0; } },
@@ -8259,7 +8272,7 @@ function hp2Tick(dt) { const I = INTRO; if (!I || I.R || !FARE || !FARE.intro) r
   else if (I.beat === 'hyper') { if (!I.said.hyp) { I.said.hyp = 1; hp2Say('pax', '{pl} is across the system. Too far to fly. Use the hyperlight.'); try { mawStage(2); } catch (e) {} } hpHold('L' + I.L.i); if (SYS.loc === I.L.i && !jumpTo) { I.beat = 'drop'; I.bt = 0; } }
   else if (I.beat === 'drop') { if (FARE.ph === 'drop' && !I.said.dropnow) { I.said.dropnow = 1; hp2Say('pax', 'That ship. My people. Get me alongside and I will step across.'); try { mawStage(3); } catch (e) {} } }
 }
-function hp2How() { const I = INTRO; if (!I) return ''; const t = { case: `Her medicine is at the trader · ride the Star Path there (${hpKey('boost')} to boost)`, casec: mob ? 'Tap a choice' : 'Choose: press 1, 2 or 3', haulask: `Head for ${DUO.pl}`, haulc: mob ? 'Tap a choice' : 'Choose: press 1 or 2',
+function hp2How() { const I = INTRO; if (!I) return ''; const t = { home: `Her home is ahead: ${DUO.pl} · it is locked, so ride the Star Path (${hpKey('boost')} to boost)`, homec: mob ? 'Tap a choice' : 'Choose: press 1 or 2', case: `Her medicine is at the trader · ride the Star Path there (${hpKey('boost')} to boost)`, casec: mob ? 'Tap a choice' : 'Choose: press 1, 2 or 3', haulask: `Head for ${DUO.pl}`, haulc: mob ? 'Tap a choice' : 'Choose: press 1 or 2',
     swarm: `Shred the rogue swarm · ${hpKey('fire')}`, heal: 'Fly into the silver mender swarm and let it patch you', hyper: `${DUO.pl} is across the system · ${hpKey('hyper')} once it is charged`, drop: 'Bring her alongside the waiting ship · within 300 m' }; return t[I.beat] || `Follow the slipstream your HUD draws: it is fast, and it steers you clear of the asteroids`; }
 function hpHow() { const I = INTRO, R = I && I.R; if (!R) return hp2How();
   if ((I.beat === 'gate1' || I.beat === 'gate2') && SYS.loc !== 0) return `Lanes out of this system leave from ${SYS.locs[0].name} · at this gate ${hpKey('gate')} and choose ▶ ${SYS.locs[0].name} first`;
@@ -8758,7 +8771,7 @@ const fireFree = lockBtn('fire', (v) => { tFire = v; }, 'FIRE');
 const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = performance.now() + Math.min(ms, 6000); const e = $('tip'); e.textContent = t; e.className = 'on'; clearTimeout(tip.t); tip.t = setTimeout(() => { e.className = ''; }, ms); };
 function go() {
   if (!started) setTimeout(() => cue('theme', 1), 9000);     // the first flight opens with the theme
-  if (!started) { thr = Math.max(thr, .4); setTimeout(() => { try { introStart(); } catch (e) {} }, 1800); setTimeout(faceObjective, 2300); }   /* v1.95.64: the first launch starts at 40% throttle */ B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
+  if (!started) { thr = Math.max(thr, .4); setTimeout(() => { try { introStart(); } catch (e) {} try { const L = INTRO && INTRO.L; if (INTRO) INTRO.pk = planetStart(L && L.atm ? L.atm - 1 : -1); else planetStart(-1); } catch (e) { console.warn(e); } }, 1800); setTimeout(faceObjective, 2300); }   /* v1.95.64: the first launch starts at 40% throttle */ B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
   if (!mob && !TEST && !xr) { goCap = 1; lock(); }   // v1.95.63: capture the mouse first: asking for full screen uses up the click, and a capture asked for after it is refused
   const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
   if (mob && fsP) fsP.then(() => { try { const r = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (r && r.catch) r.catch(() => {}); } catch {} });   // v1.95.14: phones hold landscape once full screen (Android)   // launching goes full screen (Settings can turn it off; F11 works any time)
