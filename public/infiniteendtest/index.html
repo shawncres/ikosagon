@@ -7632,7 +7632,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.85';
+const BUILD = 'v1.95.94';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8143,6 +8143,7 @@ const fireFree = lockBtn('fire', (v) => { tFire = v; }, 'FIRE');
 
 const tip = (t, ms = 7000) => { pipLog(t); evLog(t); hudTipS = t; hudTipT = performance.now() + Math.min(ms, 6000); const e = $('tip'); e.textContent = t; e.className = 'on'; clearTimeout(tip.t); tip.t = setTimeout(() => { e.className = ''; }, ms); };
 function go() {
+  if (!started) setTimeout(() => { try { planetStart(-1); } catch (e) { console.warn(e); } }, 1500);   /* v1.95.94: start locked onto a far planet, dead ahead */
   if (!started) setTimeout(() => cue('theme', 1), 9000);     // the first flight opens with the theme
   B.className = 'g'; if (!started) setTimeout(bgBuild, 3000); started = 1; $('launch').textContent = 'Back to the dark'; audio(); cv.focus();
   const fsP = !TEST && !xr && CFG.fs !== 0 && !document.fullscreenElement && document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}) : null;
@@ -9143,6 +9144,14 @@ function tuneToggle() {
   else if (flying() && !xr && matchMedia('(pointer:fine)').matches) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch {} }
 }
 setInterval(tuneLog, 1000);
+
+/* v1.95.94: start locked onto a planet in this system, far ahead, so launch never spins the ship round. Prefers the planet given (her home),
+   then the biggest planet with air, then the biggest. Faces it, already cruising toward it. Returns the planet index or -1. */
+function planetStart(pref) { if (SYS.atm || !SYS.pl || !SYS.pr) return -1; let k = -1, b = -1, kA = -1, bA = -1; for (let j = 0; j < NPL; j++) { if (!SYS.planets[j] || !(SYS.pr[j] > 0)) continue; const air = SYS.locs.some((l) => l.atm === j + 1); if (SYS.pr[j] > b) { b = SYS.pr[j]; k = j; } if (air && SYS.pr[j] > bA) { bA = SYS.pr[j]; kA = j; } }
+  if (pref != null && pref >= 0 && SYS.planets[pref] && SYS.pr[pref] > 0) k = pref; else if (kA >= 0) k = kA; if (k < 0) return -1;
+  const l = Math.hypot(SYS.pl[k * 4], SYS.pl[k * 4 + 1], SYS.pl[k * 4 + 2]) || 1, u = [SYS.pl[k * 4] / l, SYS.pl[k * 4 + 1] / l, SYS.pl[k * 4 + 2] / l], sp = Math.max(180, Math.hypot(vx, vy, vz));
+  vx = u[0] * sp; vy = u[1] * sp; vz = u[2] * sp; const yp = ypFromDir(u); yaw = yp[0]; pitch = yp[1]; yawL = yaw; pitchL = pitch; snap = 1; QA = qYP(yaw, pitch); QAs = QA.slice();
+  navId = 'p' + k; navLock = 'p' + k; navAuto = 0; navLockGone = 0; manT = tm; return k; }
 
 })().catch(e=>{console.error(e);document.body.className='l e';document.getElementById('st').textContent=(e.cause?'':'Failed to start: ')+e.message});
 </script>
