@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import type { ProjectMeta } from "@/lib/projects";
 import { ProjectCardCover } from "@/components/ProjectCardCover";
 
@@ -13,7 +13,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <article className="card-surface group relative rounded-2xl p-5 transition hover:-translate-y-1 hover:border-accent/50">
       {project.cover ? (
-        <div className="mb-4 overflow-hidden rounded-xl border border-border/80 bg-black/40">
+        <div className="relative mb-4 overflow-hidden rounded-xl border border-border/80 bg-black/40">
           <ProjectCardCover
             cover={project.cover}
             coverFit={project.coverFit}
@@ -21,6 +21,20 @@ export function ProjectCard({ project }: ProjectCardProps) {
             coverLoopPoster={project.coverLoopPoster}
             title={project.title}
           />
+          {project.watchUrl ? (
+            <a
+              href={project.watchUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="absolute inset-0 z-10 flex items-center justify-center bg-black/20 transition hover:bg-black/35"
+              aria-label={project.watchLabel ?? `Watch ${project.title} on X`}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/70 px-3 py-2 text-sm text-white">
+                <Play className="h-4 w-4 fill-current" aria-hidden />
+                {project.watchLabel ?? "Watch on X"}
+              </span>
+            </a>
+          ) : null}
         </div>
       ) : null}
       <div className="mb-3 flex items-center justify-between text-xs font-mono text-zinc-400">
@@ -56,6 +70,16 @@ export function ProjectCard({ project }: ProjectCardProps) {
           >
             Read the notes
           </Link>
+          {project.watchUrl ? (
+            <a
+              href={project.watchUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="relative z-10 text-sm text-zinc-300 underline-offset-4 hover:text-accent hover:underline"
+            >
+              {project.watchLabel ?? "Watch on X"}
+            </a>
+          ) : null}
         </div>
       ) : (
         <Link

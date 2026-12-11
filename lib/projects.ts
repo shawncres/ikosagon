@@ -54,12 +54,30 @@ export type ProjectMeta = {
   status: string;
   /** Optional ProjectCard CTA label (defaults to "View case study"). */
   linkLabel?: string;
+  /** Optional https link to a public post or video (for example an X gameplay clip). */
+  watchUrl?: string;
+  /** Optional label for watchUrl (defaults to "Watch on X"). */
+  watchLabel?: string;
+  /** Optional short description shown with the watch poster on the project page. */
+  watchDescription?: string;
   tracks?: ProjectTrack[];
 };
 
 export type Project = ProjectMeta & {
   content: string;
 };
+
+function parseHttpsUrl(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const value = raw.trim();
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:") return url.toString();
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 function parseTracks(raw: unknown): ProjectTrack[] | undefined {
   if (!Array.isArray(raw) || raw.length === 0) return undefined;
@@ -144,6 +162,15 @@ export async function getAllProjects(): Promise<Project[]> {
         })(),
         status: String(data.status ?? "In progress"),
         linkLabel: data.linkLabel ? String(data.linkLabel) : undefined,
+        watchUrl: parseHttpsUrl(data.watchUrl),
+        watchLabel:
+          typeof data.watchLabel === "string" && data.watchLabel.trim()
+            ? data.watchLabel.trim()
+            : undefined,
+        watchDescription:
+          typeof data.watchDescription === "string" && data.watchDescription.trim()
+            ? data.watchDescription.trim()
+            : undefined,
         tracks: parseTracks(data.tracks),
         content,
       } satisfies Project;
