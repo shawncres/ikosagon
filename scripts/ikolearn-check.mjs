@@ -1086,8 +1086,9 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const privacy = fs.readFileSync("public/ikolearn/privacy.html", "utf8");
   const cfg = fs.readFileSync("next.config.ts", "utf8");
   const mdx = fs.readFileSync("content/projects/ikolearn.mdx", "utf8");
-  ok(/<meta name="robots" content="noindex/.test(html) && /noindex/.test(privacy), "pages are noindex");
-  ok(/"\/ikolearn\/:path\*"[\s\S]{0,80}noindex/.test(cfg) && /source: "\/ikolearn"/.test(cfg), "next.config: rewrites + X-Robots-Tag");
+  ok(!/noindex|nofollow/i.test(html) && !/noindex|nofollow/i.test(privacy), "SEO: app + privacy are indexable (no noindex/nofollow)");
+  ok(/<meta name="description" content="[^"]*free learning[^"]*no account needed[^"]*">/i.test(html) && /<meta name="description" content="[^"]*free learning[^"]*no account needed[^"]*">/i.test(privacy) && /<meta property="og:image"/.test(html) && /<meta name="twitter:card"/.test(html) && /<meta property="og:image"/.test(privacy) && /<meta name="twitter:card"/.test(privacy), "SEO: app + privacy have descriptions, OG and Twitter tags");
+  ok(!/source: "\/ikolearn(\/:path\*)?", headers:[^\n]*noindex/.test(cfg) && /source: "\/ikolearn"/.test(cfg), "next.config: rewrites, no IkoLearn X-Robots-Tag");
   ok(!/<script[^>]+src="https?:/i.test(html) && !/<link[^>]+href="https?:/i.test(html) && !/@import|url\(https?:/i.test(css), "no external scripts, styles or fonts");
   ok(!/generativelanguage|GEMINI_API_KEY|x-goog-api-key/.test(app + view + model + html), "client never talks to Gemini or sees the key");
   ok(/localStorage/.test(app) && !/document\.cookie/.test(app), "state in localStorage, no cookies");

@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
       { source: "/ikoreadtube", destination: "/ikoreadtube/index.html" },
       { source: "/ikoreadtube/", destination: "/ikoreadtube/index.html" },
       { source: "/ikoreadtube/privacy", destination: "/ikoreadtube/privacy.html" },
-      // IkoLearn: standalone static app in public/ikolearn/ (unlisted, single-user testing).
+      // IkoLearn: standalone static app in public/ikolearn/ (indexable; learners + legacy family pages stay noindex).
       { source: "/ikolearn", destination: "/ikolearn/index.html" },
       { source: "/ikolearn/", destination: "/ikolearn/index.html" },
       { source: "/ikolearn/privacy", destination: "/ikolearn/privacy.html" },
@@ -36,8 +36,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/ikoreadtube/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      { source: "/ikolearn", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      { source: "/ikolearn/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendpromo", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendpromo/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/infiniteendtest", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
