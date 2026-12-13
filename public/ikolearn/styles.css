@@ -988,6 +988,8 @@ body.intake.kbd .cs-few { display: none; } /* the keyboard up: Iko's question st
 .age-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
 .age-opts .age-opt { font-size: 13px; min-height: 40px; padding: 4px 12px; border-color: var(--rule); color: var(--soft); }
 .age-opts .age-opt.on, .font-opts .font-opt.on { color: var(--ink); border-color: var(--ink); }
+/* Settings: selected pills keep .btn.on's paper text on the ink fill (the outline rule above hid the label). */
+#settings-menu .age-opts .age-opt.on, #settings-menu .font-opts .font-opt.on { color: var(--paper); }
 .font-opts { justify-content: flex-start; }
 .font-preview { font-size: 17px; line-height: 1.45; }
 .age-q { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--soft); }
