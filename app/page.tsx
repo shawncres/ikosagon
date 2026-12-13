@@ -56,7 +56,10 @@ export default async function Home() {
                 Cards fill in as the learning sticks. No account needed; your learning stays on your device.
               </p>
               <div className="flex flex-wrap gap-3">
-                <a href="https://ikolearn.com" className="rounded-xl bg-accent px-4 py-2 font-semibold text-black">
+                <a href="/ikolearn" className="rounded-xl bg-accent px-5 py-2.5 text-lg font-semibold text-black shadow-[0_0_24px_rgba(255,255,255,0.08)] transition hover:brightness-110">
+                  Try now →
+                </a>
+                <a href="https://ikolearn.com" className="rounded-xl border border-border px-4 py-2 transition hover:border-accent">
                   Open IkoLearn
                 </a>
                 <Link href="/projects/ikolearn" className="rounded-xl border border-border px-4 py-2 transition hover:border-accent">
@@ -64,8 +67,8 @@ export default async function Home() {
                 </Link>
               </div>
             </div>
-            <a href="https://ikolearn.com" aria-label="Open IkoLearn" className="group block overflow-hidden rounded-xl border border-border transition hover:border-accent">
-              {SHOW_IKOLEARN_TRAILER ? (
+            {SHOW_IKOLEARN_TRAILER ? (
+              <a href="https://ikolearn.com" aria-label="Open IkoLearn" className="group block overflow-hidden rounded-xl border border-border transition hover:border-accent">
                 <ProjectCardCover
                   cover="/projects/ikolearn/cover.png"
                   coverFit="cover"
@@ -75,17 +78,29 @@ export default async function Home() {
                   className="aspect-[1600/840] h-auto w-full"
                   alt="IkoLearn: a short lesson with its card, a few cards to pick up next, and a learning cloud with subjects like Ocean Life, Astronomy, Music, Cooking and History."
                 />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element -- static public asset, same as project cards
-                <img
-                  src="/projects/ikolearn/cover.png"
-                  alt="IkoLearn: a short lesson with its card, a few cards to pick up next, and a learning cloud with subjects like Ocean Life, Astronomy, Music, Cooking and History."
-                  width={1600}
-                  height={840}
-                  className="h-auto w-full"
+              </a>
+            ) : (
+              <figure className="m-0 overflow-hidden rounded-xl border border-border bg-black/40">
+                <video
+                  className="block aspect-video h-auto w-full object-contain"
+                  src="/projects/ikolearn/tutorial.mp4"
+                  poster="/projects/ikolearn/tutorial-poster.jpg"
+                  width={1920}
+                  height={1080}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                  preload="metadata"
+                  aria-label="IkoLearn quick tutorial: a 52-second walkthrough"
                 />
-              )}
-            </a>
+                <figcaption className="flex items-center justify-between gap-3 px-3 py-2 font-mono text-xs text-zinc-400">
+                  <span className="text-accent">Quick tutorial</span>
+                  <span>52s walkthrough</span>
+                </figcaption>
+              </figure>
+            )}
           </article>
         </div>
       </section>
