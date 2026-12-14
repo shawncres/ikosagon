@@ -209,7 +209,7 @@
     if (!n) return wrap;
     if (!n.path || !n.path.ids.length) {
       if (n.end) wrap.appendChild(mk("p", "fine", "This branch ends here."));
-      else if (opts.offer) wrap.appendChild(linkBtn("What comes next in " + n.label + "?", function () { createNext(id); }));
+      else if (opts.offer && !el.lNext.querySelector(".wn-grow")) wrap.appendChild(linkBtn("What comes next in " + n.label + "?", function () { createNext(id); }));
       return wrap;
     }
     var rec = P.pathNext(state.cloud, id); /* the same "next" Where Next continues with */
@@ -2683,34 +2683,65 @@
   }
 
   /* ---------- Where Next (in every lesson, 0 calls) ---------- */
-  /*
-   * Two quiet groups of equal boxes. Where next: only this lesson's own parent (continue this path, then related or
-   * deeper steps). Also in progress: other branches, the place for switching context. One box is selected (the next
-   * step, or the learner's own tap); its action ("Continue" for the path, "Open" otherwise) sits inside that box, so
-   * the choice and the action stay together. Every box keeps the same size: the action's room is kept in each one.
-   */
+  function leWords(t) { return String(t || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 4 && !/^(basic|intro|advance|with|from|into|your|about|using|what|that|this|part)/.test(w); }).map(function (w) { return w.replace(/(ing|es|s)$/, ""); }); }
+  function leVisited(m) { return Boolean(m.opened || m.engaged > 0 || m.correct > 0); }
+  function lePathOrder(pid) {
+    var p = nodeOf(pid), kids = C.childrenOf(state.cloud, pid).map(function (c) { return c.id; });
+    var path = p && p.path ? p.path.ids.filter(function (x) { return kids.indexOf(x) >= 0; }) : [];
+    return path.concat(kids.filter(function (x) { return path.indexOf(x) < 0; }));
+  }
+  function lessonEnds(id) {
+    var n = nodeOf(id), subj = C.subjectOf(state.cloud, id), used = {};
+    used[id] = 1;
+    var ok = function (x) { var m = nodeOf(x); return Boolean(m && !used[x] && m.parent && !m.absorbedInto && !C.isDone(state.cloud, x)); };
+    var inSubj = function (x) { var s = C.subjectOf(state.cloud, x); return Boolean(s && subj && s.id === subj.id); };
+    var cont = [], branch = [];
+    var add = function (list, x, why, kind) { if (!ok(x)) return; used[x] = 1; list.push({ id: x, why: why, kind: kind }); };
+    var pn = P.pathNext(state.cloud, id);
+    if (pn && inSubj(pn)) add(cont, pn, "Next on this path", "path");
+    var lead = cont.length;
+    lePathOrder(id).forEach(function (x) { if (nodeOf(x).role !== "optional") add(cont, x, "Goes deeper into " + n.label, "branch"); });
+    if (n.parent) {
+      var sibs = lePathOrder(n.parent), i = sibs.indexOf(id);
+      (i >= 0 ? sibs.slice(i + 1).concat(sibs.slice(0, i)) : sibs).forEach(function (x) { if (nodeOf(x).role !== "optional") add(cont, x, "Next on this path", "path"); });
+    }
+    var w = P.whereNext(state.cloud, id, nextStep(id));
+    w.choices.forEach(function (c) { if (inSubj(c.id)) add(cont, c.id, c.kind === "path" ? "Next on this path" : "Related · in " + ((nodeOf(nodeOf(c.id).parent) || n).label), c.kind); });
+    var head = cont.slice(0, lead), rest = cont.slice(lead);
+    rest = rest.filter(function (c) { return !leVisited(nodeOf(c.id)); }).concat(rest.filter(function (c) { return leVisited(nodeOf(c.id)); }));
+    cont = head.concat(rest).slice(0, 3);
+    cont.forEach(function (c) { var a = afterOf(c.id); if (a) c.why += " · " + a; });
+    var sides = P.sidePaths(state.cloud, id).concat(n.parent ? P.sidePaths(state.cloud, n.parent) : []).map(function (x) { return x.id; }).concat(state.cloud.order.filter(function (x) { return nodeOf(x).role === "optional"; }));
+    sides.some(function (x) { if (ok(x) && inSubj(x)) { add(branch, x, "A side path in " + subj.label + ", off the main path", "branch"); return true; } return false; });
+    var mine = {};
+    C.ancestry(state.cloud, id).forEach(function (a) { leWords(nodeOf(a).label + " " + (nodeOf(a).blurb || "")).forEach(function (t) { mine[t] = 1; }); });
+    var best = null, bestScore = 0;
+    state.cloud.order.forEach(function (x) {
+      var m = nodeOf(x);
+      if (!ok(x) || !m.parent || inSubj(x)) return;
+      var s = C.subjectOf(state.cloud, x), score = 0;
+      leWords(m.label + " " + (m.blurb || "") + " " + (s ? s.label : "")).forEach(function (t) { if (mine[t]) score += 1; });
+      if (score > bestScore) { bestScore = score; best = x; }
+    });
+    if (best) add(branch, best, "Related · in " + C.subjectOf(state.cloud, best).label, "branch");
+    return { cont: cont, branch: branch, w: w, subj: subj };
+  }
   function renderWhereNext() {
     var id = state.lessonNode, n = nodeOf(id);
-    var oldList = el.lNext.querySelector("#wn-alt.wn-all"), keepTop = oldList ? oldList.scrollTop : 0; /* a pick in the long list keeps its place */
+    var oldList = el.lNext.querySelector("#wn-alt.wn-all"), keepTop = oldList ? oldList.scrollTop : 0; 
     el.lNext.textContent = "";
     if (!n || state.mode !== "lesson") return;
-    var w = P.whereNext(state.cloud, id, nextStep(id));
+    var E = lessonEnds(id), w = E.w;
     var forkIds = n.fork && n.fork.ids ? n.fork.ids : [];
-    /* Also in progress: the 3 most recent by default; "more · N" shows the rest inline (in its own scrolling area), "fewer"
-       folds it again. Open per lesson (state.aipMore holds the lesson's id); nothing is fetched (0 calls). */
-    var more = w.allOthers.length > w.others.length, expanded = more && state.aipMore === id;
-    var others = expanded ? w.allOthers : w.others;
-    var items = w.choices.map(function (c) { return c.id; }).concat(others);
-    var grow = !w.path && !n.end && !C.isTerminal(state.cloud, id) && (!n.path || P.needsNext(state.cloud, id));
-    /* PR 103: the next paths open once the check is passed; Also in progress (switching to other work) is always here */
-    if (!nextOpen(id)) { w = Object.assign({}, w, { choices: [], next: null }); grow = false; items = others.slice(); }
+    var allOthers = w.allOthers.filter(function (x) { var s = C.subjectOf(state.cloud, x); return !(s && E.subj && s.id === E.subj.id); });
+    var more = allOthers.length > 2, expanded = more && state.aipMore === id;
+    var others = expanded ? allOthers : allOthers.slice(0, 2);
+    var items = E.cont.concat(E.branch).map(function (c) { return c.id; }).concat(others);
+    var grow = !n.end && !C.isTerminal(state.cloud, id) && (!n.path || !n.path.ids.length || P.needsNext(state.cloud, id));
     if (!items.length && !grow) return;
-    /* the learner's own tap wins; otherwise the computed pick (it can change, e.g. when the fork arrives) */
-    var sel = items.indexOf(state.pick) >= 0 ? state.pick : w.next || items[0];
-    var onPath = P.pathNext(state.cloud, id);
+    var sel = items.indexOf(state.pick) >= 0 ? state.pick : (E.cont[0] && E.cont[0].id) || items[0];
     var go = function (to) {
       if (!nodeOf(to)) return;
-      /* a fork choice: remember it as the learner's pick (it becomes the planned next step) */
       if (forkIds.indexOf(to) >= 0) { C.pickChoice(state.cloud, id, to); save(); }
       openLesson(to);
     };
@@ -2733,34 +2764,33 @@
       pick.appendChild(mk("span", "why", why));
       pick.addEventListener("click", function () { state.pick = x; renderWhereNext(); var f = el.lNext.querySelector('.wn-opt[data-id="' + x + '"] .wn-act'); if (f) f.focus(); });
       b.appendChild(pick);
-      /* the action lives in the box; unselected boxes keep its room (hidden, not focusable) so every box is the same size */
       var act = mk("button", "btn sm wn-act", cont ? "Continue" : "Open");
       act.type = "button";
       act.setAttribute("aria-label", (cont ? "Continue with " : "Open ") + m.label);
       if (!on) { act.tabIndex = -1; act.setAttribute("aria-hidden", "true"); }
-      act.addEventListener("click", function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        /* Open always opens that topic's lesson. It does not only move the cloud. */
-        go(x);
-      });
+      act.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); /* Open always opens that topic's lesson */ go(x); });
       b.appendChild(act);
       list.appendChild(b);
     };
-    /* honest reasons, from the cloud itself; the model's own reason only for choices in this subject */
-    var join = function (a, c) { return c ? a + " · " + c : a; };
-    if (w.choices.length || grow) el.lNext.appendChild(mk("p", "l-head", "Where next"));
-    if (w.choices.length) {
-      var main = group("Where next");
-      w.choices.forEach(function (c) {
-        var m = nodeOf(c.id), par = nodeOf(m.parent), why;
-        if (c.kind === "path") why = join(join(c.id === onPath ? "Next on this path" : "Closest to this lesson", afterOf(c.id)), c.why);
-        else why = join(m.parent === id ? "Goes deeper into " + n.label : par ? "Related · in " + par.label : "Related", c.why);
-        box(main, c.id, c.kind, why);
-      });
+    var title = E.subj && E.subj.id !== id ? "Continue in " + E.subj.label + " / " + n.label : "Continue in " + n.label;
+    if (E.cont.length || grow) {
+      el.lNext.appendChild(mk("p", "l-head wn-cont-head", title));
+      var main = group(title, "wn-cont");
+      E.cont.forEach(function (c) { box(main, c.id, c.kind, c.why); });
+      if (grow) {
+        var gb = mk("div", "wn-opt wn-grow");
+        gb.appendChild(linkBtn("What comes next in " + n.label + "?", function () { createNext(id); }, "link"));
+        gb.appendChild(mk("span", "why", "Grow the next step of " + n.label + " on your cloud"));
+        main.appendChild(gb);
+      }
       el.lNext.appendChild(main);
     }
-    if (grow) el.lNext.appendChild(mk("p", "fine")).appendChild(linkBtn("What comes next in " + n.label + "?", function () { createNext(id); }));
+    if (E.branch.length) {
+      el.lNext.appendChild(mk("p", "wn-sub wn-branch-head", "Or branch out"));
+      var bg = group("Or branch out", "wn-branch");
+      E.branch.forEach(function (c) { box(bg, c.id, "branch", c.why); });
+      el.lNext.appendChild(bg);
+    }
     if (others.length) {
       el.lNext.appendChild(mk("p", "wn-sub", "Also in progress"));
       var alt = group("Also in progress", "wn-alt" + (expanded ? " wn-all" : ""));
@@ -2771,13 +2801,12 @@
       });
       el.lNext.appendChild(alt);
       if (expanded) {
-        var sb = alt.offsetWidth - alt.clientWidth; /* a scrollbar that takes room: given back on the right, so the boxes stay as wide as Where Next's */
+        var sb = alt.offsetWidth - alt.clientWidth;
         if (sb > 0) { alt.style.marginRight = -sb + "px"; alt.style.paddingRight = "0"; }
         if (keepTop) alt.scrollTop = keepTop;
       }
       if (more) {
-        /* a quiet link: how many more there are, or fold them away again; focus stays on it */
-        var tg = linkBtn(expanded ? "fewer" : "more · " + (w.allOthers.length - w.others.length), function () {
+        var tg = linkBtn(expanded ? "fewer" : "more · " + (allOthers.length - 2), function () {
           state.aipMore = expanded ? null : id;
           renderWhereNext();
           var again = el.lNext.querySelector(".wn-more");
@@ -2786,7 +2815,7 @@
         }, "link wn-more");
         tg.setAttribute("aria-expanded", expanded ? "true" : "false");
         tg.setAttribute("aria-controls", "wn-alt");
-        tg.setAttribute("aria-label", expanded ? "Show fewer topics in progress" : "Show all " + w.allOthers.length + " topics in progress");
+        tg.setAttribute("aria-label", expanded ? "Show fewer topics in progress" : "Show all " + allOthers.length + " topics in progress");
         el.lNext.appendChild(mk("p", "fine wn-more-row")).appendChild(tg);
       }
     }

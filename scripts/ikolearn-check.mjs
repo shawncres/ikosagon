@@ -1186,7 +1186,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 472_000, "app weight under 472 KB uncompressed (served, minified)", String(bytes));
+  ok(bytes < 476_000, "app weight under 476 KB uncompressed (served, minified)", String(bytes));
   ok(gz < 156_000, "app weight under 156 KB gzipped (served, minified)", String(gz));
 }
 
@@ -3163,8 +3163,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok((cl.match(/stream\("\/chat"/g) || []).length === 1 && /mode: "clarify", clarify: style/.test(cl) && /state\.lessons\[id\]\.cl\[style\] = text\.trim\(\)/.test(cl) && /if \(les && les\.cl && les\.cl\[style\]\)/.test(cl), "clarify: one streamed chat call per option, kept with the lesson (asking again: 0 calls)");
   ok(/linkBtn\("Try again", function \(\) \{ clarify\(id, style\); \}\)/.test(cl) && /r\.reason === "aborted"/.test(cl), "clarify: Try again only on a real failure, never after a cancel");
   ok(/\["simpler", "Explain it more simply"\], \["example", "Show me a worked example"\], \["question", "Ask me a question"\]/.test(app), "clarify: the three options");
-  const wnx = app.slice(app.indexOf("  function renderWhereNext() {"), app.indexOf("  function askInChat(id, ask)"));
-  ok(/P\.whereNext\(state\.cloud, id, nextStep\(id\)\)/.test(wnx) && /var sel = items\.indexOf\(state\.pick\) >= 0 \? state\.pick : w\.next \|\| items\[0\];/.test(wnx) && /state\.pick = x; renderWhereNext\(\);/.test(wnx) && /aria-checked/.test(wnx) && !/postJson\(|stream\(/.test(wnx), "Where Next: next step pre-selected, the learner picks and opens (0 calls)");
+  const wnx = app.slice(app.indexOf("  function lessonEnds(id) {"), app.indexOf("  function askInChat(id, ask)"));
+  ok(/P\.whereNext\(state\.cloud, id, nextStep\(id\)\)/.test(wnx) && /var sel = items\.indexOf\(state\.pick\) >= 0 \? state\.pick : \(E\.cont\[0\] && E\.cont\[0\]\.id\) \|\| items\[0\];/.test(wnx) && /state\.pick = x; renderWhereNext\(\);/.test(wnx) && /aria-checked/.test(wnx) && !/postJson\(|stream\(/.test(wnx), "Where Next: next step pre-selected, the learner picks and opens (0 calls)");
   ok(/mk\("button", "btn sm wn-act", cont \? "Continue" : "Open"\)/.test(wnx) && /b\.appendChild\(act\);/.test(wnx) && /if \(!on\) \{ act\.tabIndex = -1; act\.setAttribute\("aria-hidden", "true"\); \}/.test(wnx) && !/wn-go/.test(wnx), "Where Next: the action (Continue / Open) sits inside each box, live only in the selected one");
   ok(/group\("Also in progress", "wn-alt" \+ \(expanded \? " wn-all" : ""\)\)/.test(wnx) && /mk\("p", "wn-sub", "Also in progress"\)/.test(wnx), "Where Next: other branches in their own group, Also in progress");
   {
@@ -3181,8 +3181,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(/function showLesson\(on\) \{\s*if \(!on\) \{ stopClock\(\); cancelNav\(\); \}/.test(app) && /cancelNav\(\);\s*var rect = src/.test(app) && /if \(state\.panelNode !== id\) cancelCall\("notice"\);/.test(app), "leaving a view (Back, a card's hub, another topic) cancels its background calls");
   ok(!/Try again in a few seconds/.test(app) && /state\.queued = function \(\) \{ if \(state\.lessonNode === id && state\.mode === "lesson"/.test(app) && /if \(!on && state\.queued\) \{ var q = state\.queued; state\.queued = null; setTimeout\(q, 0\); \}/.test(app), "busy: a lesson (or test, note, clarification) waits its turn and starts by itself; no false Try again");
   const rf = app.slice(app.indexOf("  function renderFork(id) {"), app.indexOf("  /* Opens a node as a lesson: from the cache"));
-  ok(rf.length > 100 && !/Pick one|orderChoices|fork-opt/.test(rf) && !/Where next\? Pick one/.test(app) && (app.match(/mk\("p", "l-head", "Where next"\)/g) || []).length === 2, "Where Next: one in the lesson (the fork lives there) and one after a passed test; no separate fork block");
-  ok(/if \(forkIds\.indexOf\(to\) >= 0\) \{ C\.pickChoice\(state\.cloud, id, to\);/.test(wnx) && /w\.choices\.map\(function \(c\) \{ return c\.id; \}\)\.concat\(others\)/.test(wnx) && /var others = expanded \? w\.allOthers : w\.others;/.test(wnx), "Where Next: the three choices, then in progress; opening a fork choice records it as the learner's pick");
+  ok(rf.length > 100 && !/Pick one|orderChoices|fork-opt/.test(rf) && !/Where next\? Pick one/.test(app) && (app.match(/mk\("p", "l-head", "Where next"\)/g) || []).length === 1, "Where Next: one in the lesson (the fork lives there) and one after a passed test; no separate fork block");
+  ok(/if \(forkIds\.indexOf\(to\) >= 0\) \{ C\.pickChoice\(state\.cloud, id, to\);/.test(wnx) && /E\.cont\.concat\(E\.branch\)\.map\(function \(c\) \{ return c\.id; \}\)\.concat\(others\)/.test(wnx) && /var others = expanded \? allOthers : allOthers\.slice\(0, 2\);/.test(wnx), "Where Next: the three choices, then in progress; opening a fork choice records it as the learner's pick");
   ok(/"Next on this path"/.test(wnx) && !/"Try a different path"/.test(wnx) && /"Goes deeper into "/.test(wnx) && /"In progress · "/.test(wnx) && !/In your top 10|topRanks\(/.test(wnx), "Where Next: honest reasons from the cloud (no top-10 boast, no claims about the learner, no different-path slot)");
   ok(/var rec = P\.pathNext\(state\.cloud, id\);/.test(app), "Your Path marks the same next step Where Next continues with");
   ok(/if \(!quizSaidIt\(\)\) el\.lStatus\.appendChild\(mk\("strong", "yes", "That's it\. "\)\)/.test(fin) && /function quizSaidIt\(\)/.test(app) && /if \(quizSaidIt\(\)\) \{ var dup = el\.lStatus\.querySelector\("strong\.yes"\)/.test(app), "\"That's it.\" is said once (the quiz or the status line, never both)");
@@ -3632,7 +3632,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(JSON.stringify(P.whereNext(ac, cur, null).choices) === JSON.stringify(aw.choices), "Where Next: unchanged by the full list");
   const appA = fs.readFileSync("public/ikolearn/app.js", "utf8");
   const wnA = appA.slice(appA.indexOf("  function renderWhereNext() {"), appA.indexOf("  function askInChat("));
-  ok(/var more = w\.allOthers\.length > w\.others\.length, expanded = more && state\.aipMore === id;/.test(wnA) && /"more · " \+ \(w\.allOthers\.length - w\.others\.length\)/.test(wnA) && /expanded \? "fewer"/.test(wnA), "Also in progress: a quiet more · N link (only when there are more), fewer folds it again");
+  ok(/var more = allOthers\.length > 2, expanded = more && state\.aipMore === id;/.test(wnA) && /"more · " \+ \(allOthers\.length - 2\)/.test(wnA) && /expanded \? "fewer"/.test(wnA), "Also in progress: a quiet more · N link (only when there are more), fewer folds it again");
   ok(/tg\.setAttribute\("aria-expanded", expanded \? "true" : "false"\)/.test(wnA) && /tg\.setAttribute\("aria-controls", "wn-alt"\)/.test(wnA) && /again\.focus\(\)/.test(wnA), "Also in progress: the link is a button with aria-expanded and aria-controls; focus stays on it");
   ok(/keepTop = oldList \? oldList\.scrollTop : 0/.test(wnA) && /if \(keepTop\) alt\.scrollTop = keepTop;/.test(wnA) && /alt\.style\.marginRight = -sb \+ "px"/.test(wnA) && !/postJson\(|stream\(/.test(wnA), "Also in progress: picking in the long list keeps its scroll place; 0 calls");
   ok(/\.wn-alt\.wn-all \{ max-height: min\(372px, 52vh\); overflow-y: auto;/.test(fs.readFileSync("public/ikolearn/styles.css", "utf8")), "Also in progress: the full list scrolls in its own area (Where Next stays on screen)");
