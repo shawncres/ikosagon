@@ -102,7 +102,9 @@
     };
   }
   /* Iko the guide (the iko-pebble svg in index.html); mood "happy" gets a wider smile and rosy cheeks */
+  var KD = null; /* Kindle-friendly pictures while a Kindle book is written: { iko, orn, "part:<id>", "lesson:<id>" } -> PNG bytes */
   function iko(w, lk, mood) {
+    if (KD && KD.iko) return '<img class="iko" src="iko.png" alt="Iko" width="' + w + '" height="' + Math.round(w * 56 / 64) + '"/>';
     var t = lk.t, happy = mood === "happy";
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 56" width="' + w + '" height="' + Math.round(w * 56 / 64) + '" role="img"><title>Iko</title>' +
       '<path d="M32 4C49 4 60 14 60 29C60 44 48 52 31 52C15 52 4 44 4 30C4 15 16 4 32 4Z" fill="' + t.pebble + '" stroke="' + t.edge + '" stroke-width="1.8"/>' +
@@ -112,12 +114,12 @@
       '<path d="' + (happy ? "M26 35Q32 41 38 35" : "M28 36Q32 39 36 36") + '" fill="none" stroke="' + t.face + '" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
   /* a rule with an ornament in the middle: a wave and dots when playful, a small diamond otherwise, a plain line when clean */
-  function ornament(lk) {
-    var mid = lk.tone === "playful"
+  function ornamentSvg(lk) {
+    return lk.tone === "playful"
       ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 20" width="120" height="20" role="presentation"><circle cx="18" cy="10" r="2.5" fill="' + lk.t.accent + '"/><path d="M30 10c8-8 12-8 20 0s12 8 20 0 12-8 20 0" fill="none" stroke="' + lk.t.soft + '" stroke-width="1.8" stroke-linecap="round"/><circle cx="102" cy="10" r="2.5" fill="' + lk.t.accent + '"/></svg>'
       : lk.tone === "clean" ? "" : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 16" width="60" height="16" role="presentation"><path d="M30 2l6 6-6 6-6-6z" fill="none" stroke="' + lk.t.accent + '" stroke-width="1.6"/><circle cx="12" cy="8" r="1.8" fill="' + lk.t.soft + '"/><circle cx="48" cy="8" r="1.8" fill="' + lk.t.soft + '"/></svg>';
-    return '<div class="orn">' + mid + "</div>";
   }
+  function ornament(lk) { return '<div class="orn">' + (KD && KD.orn ? '<img class="orni" src="orn.png" alt=""/>' : ornamentSvg(lk)) + "</div>"; }
 
   /* ---------- pictures: the cloud's own layout and colours, as SVG ---------- */
   function ro(n) { return Math.round(n * 10) / 10; }
@@ -223,7 +225,7 @@
   }
 
   /* ---------- stylesheet: IkoLearn's look, tinted by the learner's theme ---------- */
-  function cssOf(lk) {
+  function cssOf(lk, kindle) {
     var t = lk.t, rad = lk.tone === "playful" ? "1.3em" : lk.tone === "clean" ? ".3em" : ".7em";
     return (lk.font ? "body{font-family:" + lk.font + "}" : "") +
       "body{line-height:1.5;margin:0 .5em}h1{font-size:1.65em;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:.3em 0}h2{font-size:1.15em;font-weight:600;line-height:1.2;margin:1.2em 0 .3em}" +
@@ -234,7 +236,9 @@
       ".check{border:2px solid " + t.ink + ";border-radius:" + rad + ";padding:.4em .9em .7em;margin:1.6em 0 .5em}.check h2{margin-top:.3em;font-variant:small-caps;letter-spacing:.08em}.check ul{list-style:none;margin-left:.3em}.check svg{vertical-align:middle;margin-right:.4em}" +
       ".part{text-align:center;margin-top:1.2em}.part .num{font-size:1em;letter-spacing:.2em;font-variant:small-caps}.part h1{font-size:2.1em}.part .about{font-style:italic;margin:1em 1.2em}" +
       ".toc ol{list-style:none;margin-left:0}.toc li{margin:.35em 0}.toc .ph{font-weight:600;font-size:1.1em;margin:1em 0 .3em;border-bottom:1px solid " + t.rule + "}.toc .pill{font-size:.7em}" +
-      ".cov{margin:0;text-align:center}.cov img{max-width:100%;max-height:100%}.mid{text-align:center}";
+      ".cov{margin:0;text-align:center}.cov img{max-width:100%;max-height:100%}.mid{text-align:center}" +
+      /* Kindle: plain rules, no negative margins or rounded corners it renders unevenly; pictures sized in em */
+      (kindle ? ".orn{line-height:normal}.orn img{margin:0;vertical-align:middle}img.iko{vertical-align:middle}.check img.iko{margin-right:.4em}pre,.check{border-radius:0}" : "");
   }
 
   function page(title, body) {
@@ -382,15 +386,106 @@
       } catch { resolve(null); }
     });
   }
-  /* -> Promise<{ cover, cloud }> (a missing key: that picture couldn't be drawn here) */
+
+  /* ---------- Kindle-friendly: every SVG picture as a small grayscale palette PNG ----------
+     Send to Kindle may drop inline SVG, so in this mode each picture is drawn on an offscreen canvas and written as a
+     4-bit indexed (16 gray levels) PNG: about 600 px wide, a few KB each. The book then has no <svg> at all. */
+  function sized(svg, w, h) { return svg.replace(/^<svg\b([^>]*)>/, function (m, a) { return "<svg" + a.replace(/\s(width|height)="[^"]*"/g, "") + ' width="' + w + '" height="' + h + '">'; }); }
+  /* -> Promise<{ px: palette indices 0..15, w, h } | null> */
+  function drawGray(svg, w, h) {
+    return new Promise(function (resolve) {
+      try {
+        var img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+        img.onload = function () {
+          try {
+            var cv = document.createElement("canvas"), cx;
+            cv.width = w; cv.height = h; cx = cv.getContext("2d");
+            cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h);
+            cx.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+            var d = cx.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h), i;
+            for (i = 0; i < px.length; i++) px[i] = Math.round((0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]) / 17);
+            resolve({ px: px, w: w, h: h });
+          } catch { resolve(null); }
+        };
+        img.src = url;
+      } catch { resolve(null); }
+    });
+  }
+  function chunk(type, data) {
+    var t = utf8(type), body = new Uint8Array(4 + data.length), out = new Uint8Array(12 + data.length), crc;
+    body.set(t, 0); body.set(data, 4); crc = crc32(body);
+    out[0] = data.length >>> 24; out[1] = (data.length >>> 16) & 255; out[2] = (data.length >>> 8) & 255; out[3] = data.length & 255;
+    out.set(body, 4);
+    out[out.length - 4] = crc >>> 24; out[out.length - 3] = (crc >>> 16) & 255; out[out.length - 2] = (crc >>> 8) & 255; out[out.length - 1] = crc & 255;
+    return out;
+  }
+  /* a zlib stream of stored deflate blocks, for browsers without CompressionStream */
+  function zlibStored(raw) {
+    var parts = [new Uint8Array([0x78, 0x01])], i, n, a = 1, b = 0, out, pos = 0;
+    for (i = 0; i < raw.length; i++) { a = (a + raw[i]) % 65521; b = (b + a) % 65521; }
+    for (i = 0; i < raw.length || i === 0; i += 65535) {
+      n = Math.min(65535, raw.length - i);
+      parts.push(new Uint8Array([i + n >= raw.length ? 1 : 0, n & 255, n >>> 8, ~n & 255, (~n >>> 8) & 255]), raw.subarray(i, i + n));
+    }
+    parts.push(new Uint8Array([b >>> 8, b & 255, a >>> 8, a & 255]));
+    parts.forEach(function (p) { pos += p.length; });
+    out = new Uint8Array(pos); pos = 0;
+    parts.forEach(function (p) { out.set(p, pos); pos += p.length; });
+    return out;
+  }
+  function deflate(raw) {
+    if (typeof CompressionStream === "undefined") return Promise.resolve(zlibStored(raw));
+    try {
+      var cs = new CompressionStream("deflate"), w = cs.writable.getWriter();
+      w.write(raw); w.close();
+      return new Response(cs.readable).arrayBuffer().then(function (ab) { return new Uint8Array(ab); }, function () { return zlibStored(raw); });
+    } catch { return Promise.resolve(zlibStored(raw)); }
+  }
+  /* 4-bit indexed PNG, 16-entry grayscale palette */
+  function palettePng(im) {
+    var w = im.w, h = im.h, stride = (w + 1) >> 1, raw = new Uint8Array((stride + 1) * h), y, x, o;
+    for (y = 0; y < h; y++) {
+      o = y * (stride + 1) + 1;
+      for (x = 0; x < w; x++) { if (x & 1) raw[o + (x >> 1)] |= im.px[y * w + x]; else raw[o + (x >> 1)] = im.px[y * w + x] << 4; }
+    }
+    var ihdr = new Uint8Array([w >>> 24, (w >>> 16) & 255, (w >>> 8) & 255, w & 255, h >>> 24, (h >>> 16) & 255, (h >>> 8) & 255, h & 255, 4, 3, 0, 0, 0]);
+    var plte = new Uint8Array(48), k;
+    for (k = 0; k < 16; k++) plte[k * 3] = plte[k * 3 + 1] = plte[k * 3 + 2] = k * 17;
+    return deflate(raw).then(function (z) {
+      var sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), cs = [chunk("IHDR", ihdr), chunk("PLTE", plte), chunk("IDAT", z), chunk("IEND", new Uint8Array(0))];
+      var n = 8 + cs.reduce(function (t, c) { return t + c.length; }, 0), out = new Uint8Array(n), pos = 8;
+      out.set(sig, 0); cs.forEach(function (c) { out.set(c, pos); pos += c.length; });
+      return out;
+    });
+  }
+  function rasterKindle(svg, w, h) { return drawGray(svg, w, h).then(function (im) { return im ? palettePng(im) : null; }); }
+
+  /* -> Promise<{ cover, cloud }> (a missing key: that picture couldn't be drawn here);
+     opts.kindle: also every other picture (iko, ornament, part clusters, chapter close-ups) as palette PNGs under
+     out.k = { iko, orn, "part:<subject id>", "lesson:<id>" }; out.kindle is true when they were made */
   function pngs(data, opts) {
     opts = opts || {};
     var list = listOf(data, opts), have = haveOf(list), st = stamp(opts.now), pts = project(C.layout(data.cloud)), lk = lookOf(opts.look);
     if (typeof document === "undefined" || !list.length) return Promise.resolve({});
-    return Promise.all([rasterize(coverSvg(data.cloud, have, pts, list.length, st.date, lk), 1200, 1600), rasterize(cloudPageSvg(data.cloud, have, pts, lk), 1200, 1400)]).then(function (r) {
+    if (!opts.kindle) return Promise.all([rasterize(coverSvg(data.cloud, have, pts, list.length, st.date, lk), 1200, 1600), rasterize(cloudPageSvg(data.cloud, have, pts, lk), 1200, 1400)]).then(function (r) {
       var out = {};
       if (r[0]) out.cover = r[0];
       if (r[1]) out.cloud = r[1];
+      return out;
+    });
+    var jobs = [["cover", sized(coverSvg(data.cloud, have, pts, list.length, st.date, lk), 600, 800)], ["cloud", sized(cloudPageSvg(data.cloud, have, pts, lk), 600, 700)],
+      ["k:iko", sized(iko(192, lk, lk.tone === "playful" ? "happy" : ""), 192, 168)]];
+    if (lk.tone !== "clean") jobs.push(["k:orn", lk.tone === "playful" ? sized(ornamentSvg(lk).replace(/^<div class="orn">|<\/div>$/g, ""), 240, 40) : sized(ornamentSvg(lk).replace(/^<div class="orn">|<\/div>$/g, ""), 180, 48)]);
+    partsOf(data.cloud, list).forEach(function (p) { jobs.push(["k:part:" + p.id, sized(partSvg(data.cloud, p.id, have, pts, lk), 600, 268)]); });
+    list.forEach(function (e) { jobs.push(["k:lesson:" + e.id, sized(closeUp(data.cloud, e.id, pts, lk), 600, 283)]); });
+    return Promise.all(jobs.map(function (j) { return rasterKindle(j[1], +/width="(\d+)"/.exec(j[1])[1], +/height="(\d+)"/.exec(j[1])[1]); })).then(function (r) {
+      var out = { k: {} }, okAll = true;
+      jobs.forEach(function (j, i) {
+        if (!r[i]) { okAll = false; return; }
+        if (j[0].indexOf("k:") === 0) out.k[j[0].slice(2)] = r[i]; else out[j[0]] = r[i];
+      });
+      out.kindle = okAll;
       return out;
     });
   }
@@ -402,11 +497,18 @@
     var title = "IkoLearn \u2013 " + plural(list.length, "lesson", "lessons") + " \u2013 " + st.date;
     if (!list.length) return { bytes: null, count: 0, title: title, modified: st.modified };
     var have = haveOf(list), pts = project(C.layout(cloud)), nodes = cloud.nodes || {}, topics = 0, subjects = 0, parts = partsOf(cloud, list);
+    var kd = Boolean(opts.kindle && png.kindle && png.cover && png.cloud);
+    KD = kd ? png.k : null;
+    try { return build(); } finally { KD = null; }
+    function build() {
     Object.keys(nodes).forEach(function (k) { if (!nodes[k].ghost) { topics++; if (!nodes[k].parent) subjects++; } });
-    var svgProp = lk.tone === "clean" ? "" : ' properties="svg"';
+    var svgProp = lk.tone === "clean" || kd ? "" : ' properties="svg"';
+    var art = [], used = {};
+    function artItem(name, data) { if (used[name]) return; used[name] = 1; art.push({ name: "OEBPS/" + name, data: data }); man += '<item id="img-' + name.replace(/\W/g, "-") + '" href="' + name + '" media-type="image/png"/>'; }
+    function kpic(key, file, svg, alt) { if (kd && KD[key]) { artItem(file, KD[key]); return '<img src="' + file + '" alt="' + esc(alt) + '"/>'; } return svg; }
     var files = [], man = '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>' +
-      '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"' + (png.cover ? "" : ' properties="svg"') + '/><item id="intro" href="intro.xhtml" media-type="application/xhtml+xml" properties="svg"/><item id="toc" href="contents.xhtml" media-type="application/xhtml+xml"' + svgProp + "/>" +
-      '<item id="colophon" href="colophon.xhtml" media-type="application/xhtml+xml" properties="svg"/><item id="cloud" href="cloud.xhtml" media-type="application/xhtml+xml"' + (png.cloud ? svgProp : ' properties="svg"') + "/>"
+      '<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"' + (png.cover ? "" : ' properties="svg"') + '/><item id="intro" href="intro.xhtml" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + '/><item id="toc" href="contents.xhtml" media-type="application/xhtml+xml"' + svgProp + "/>" +
+      '<item id="colophon" href="colophon.xhtml" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + '/><item id="cloud" href="cloud.xhtml" media-type="application/xhtml+xml"' + (png.cloud ? svgProp : ' properties="svg"') + "/>"
     if (png.cover) man += '<item id="cover-image" href="cover.png" media-type="image/png" properties="cover-image"/>';
     if (png.cloud) man += '<item id="cloud-image" href="cloud.png" media-type="image/png"/>';
     var spine = '<itemref idref="cover"/><itemref idref="intro"/><itemref idref="cloud"/><itemref idref="toc"/>';
@@ -420,17 +522,17 @@
     var no = 0;
     parts.forEach(function (p) {
       var pf = "p" + p.no + ".xhtml", about = aboutOf(cloud, p, data.lessons), head = "Part " + p.no + " \u00B7 " + p.name;
-      files.push({ name: "OEBPS/" + pf, data: page(head, '<div class="part"><p class="num">Part ' + p.no + "</p><h1>" + esc(p.name) + "</h1>" + ornament(lk) + "<figure>" + partSvg(cloud, p.id, have, pts, lk) + "</figure>" +
+      files.push({ name: "OEBPS/" + pf, data: page(head, '<div class="part"><p class="num">Part ' + p.no + "</p><h1>" + esc(p.name) + "</h1>" + ornament(lk) + "<figure>" + kpic("part:" + p.id, "part-" + p.no + ".png", partSvg(cloud, p.id, have, pts, lk), "The " + p.name + " part of your cloud") + "</figure>" +
         '<p><span class="pill">' + plural(p.items.length, "lesson", "lessons") + '</span></p><p class="about">' + esc(about) + "</p>" + ornament(lk) + "</div>") });
-      man += '<item id="p' + p.no + '" href="' + pf + '" media-type="application/xhtml+xml" properties="svg"/>';
+      man += '<item id="p' + p.no + '" href="' + pf + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
       spine += '<itemref idref="p' + p.no + '"/>';
       nav += '<li><a href="' + pf + '">' + esc(head) + "</a><ol>";
       toc += '<p class="ph">' + esc(head) + '</p><ol>';
       p.items.forEach(function (e) {
         no += 1;
         var f = "l" + no + ".xhtml";
-        files.push({ name: "OEBPS/" + f, data: page(e.title, lessonBody(e, no, data.lessons[e.id], closeUp(cloud, e.id, pts, lk), p.name, lk)) });
-        man += '<item id="l' + no + '" href="' + f + '" media-type="application/xhtml+xml" properties="svg"/>';
+        files.push({ name: "OEBPS/" + f, data: page(e.title, lessonBody(e, no, data.lessons[e.id], kpic("lesson:" + e.id, "node-" + no + ".png", closeUp(cloud, e.id, pts, lk), "Close-up of " + e.title + " in your cloud"), p.name, lk)) });
+        man += '<item id="l' + no + '" href="' + f + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
         spine += '<itemref idref="l' + no + '"/>';
         nav += '<li><a href="' + f + '">' + esc(e.title) + "</a></li>";
         toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a> " + levelPill(e) + "</li>";
@@ -443,6 +545,7 @@
     files.push({ name: "OEBPS/contents.xhtml", data: page("Contents", '<div class="toc"><h1 class="mid">Contents</h1>' + ornament(lk) + toc + "</div>") });
     files.push({ name: "OEBPS/colophon.xhtml", data: page("Made with IkoLearn", colophonBody(list.length, st.date, lk)) });
     var navDoc = page("Contents", '<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>' + nav + '</ol></nav><nav epub:type="landmarks" hidden="hidden"><ol><li><a epub:type="cover" href="cover.xhtml">Cover</a></li><li><a epub:type="toc" href="contents.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="intro.xhtml">Start</a></li></ol></nav>');
+    if (kd) { if (KD.iko) artItem("iko.png", KD.iko); if (KD.orn) artItem("orn.png", KD.orn); }
     var opf = '<?xml version="1.0" encoding="utf-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">' +
       '<dc:identifier id="bookid">urn:uuid:' + esc(opts.id || "00000000-0000-4000-8000-000000000000") + "</dc:identifier><dc:title>" + esc(title) + "</dc:title><dc:language>en</dc:language>" +
       "<dc:creator>IkoLearn</dc:creator><dc:publisher>IkoLearn</dc:publisher><dc:description>" + esc(plural(list.length, "lesson", "lessons") + " from your IkoLearn cloud, " + st.date) + "</dc:description>" +
@@ -450,14 +553,29 @@
     var all = [
       { name: "mimetype", data: "application/epub+zip" },
       { name: "META-INF/container.xml", data: '<?xml version="1.0" encoding="utf-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>' },
-      { name: "OEBPS/content.opf", data: opf }, { name: "OEBPS/nav.xhtml", data: navDoc }, { name: "OEBPS/style.css", data: cssOf(lk) }
+      { name: "OEBPS/content.opf", data: opf }, { name: "OEBPS/nav.xhtml", data: navDoc }, { name: "OEBPS/style.css", data: cssOf(lk, kd) }
     ];
     if (png.cover) all.push({ name: "OEBPS/cover.png", data: png.cover });
     if (png.cloud) all.push({ name: "OEBPS/cloud.png", data: png.cloud });
-    return { bytes: zip(all.concat(files), now), count: list.length, title: title, modified: st.modified, parts: parts.length };
+    return { bytes: zip(all.concat(art, files), now), count: list.length, title: title, modified: st.modified, parts: parts.length, kindle: kd };
+    }
   }
 
-  var api = { fromState: fromState, pngs: pngs, eligible: eligible, zip: zip, crc32: crc32 };
+
+  /* ---------- Settings: the "Kindle-friendly (images as PNG)" checkbox, kept in one NEW key of its own ---------- */
+  var KINDLE_KEY = "ikolearn.epub.kindle.v1";
+  function kindleOn() { try { return typeof localStorage !== "undefined" && localStorage.getItem(KINDLE_KEY) === "1"; } catch { return false; } }
+  function kindleBox(box) {
+    var d = document, kl = d.createElement("label"), kc = d.createElement("input"), kh = d.createElement("p");
+    kl.className = "fine epub-kindle"; kh.className = "hc-hint fine"; kh.textContent = "For Kindle, send this file via Send to Kindle.";
+    kc.type = "checkbox"; kc.checked = kindleOn(); kc.id = "epub-kindle"; kl.htmlFor = "epub-kindle";
+    kc.addEventListener("change", function () { try { if (kc.checked) localStorage.setItem(KINDLE_KEY, "1"); else localStorage.removeItem(KINDLE_KEY); } catch { /* holds for this visit */ } kh.hidden = !kc.checked; });
+    kc.addEventListener("click", function (e) { e.stopPropagation(); });
+    kl.appendChild(kc); kl.appendChild(d.createTextNode(" Kindle-friendly (images as PNG)"));
+    kh.hidden = !kc.checked;
+    box.appendChild(kl); box.appendChild(kh);
+  }
+  var api = { fromState: fromState, pngs: pngs, kindleOn: kindleOn, kindleBox: kindleBox, eligible: eligible, zip: zip, crc32: crc32 };
   if (node_) module.exports = api;
   else root.IkoEpub = api;
 })(typeof window !== "undefined" ? window : globalThis);

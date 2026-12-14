@@ -5556,7 +5556,7 @@
   /* builds the book from the live state -> Promise<res | null>; res.remember() records the export once it has been handed over */
   function epubBuild() {
     var t0 = performance.now(), store = epubStore(), who = epubWho(), rec = store.learners[who] || {};
-    var data = { cloud: state.cloud, lessons: state.lessons || {} }, o = { id: rec.id || epubUuid(), now: Date.now(), ok: epubOk, look: epubLook() };
+    var data = { cloud: state.cloud, lessons: state.lessons || {} }, o = { id: rec.id || epubUuid(), now: Date.now(), ok: epubOk, look: epubLook(), kindle: EP.kindleOn() };
     return EP.pngs(data, o).then(function (png) {
       o.png = png;
       var res = EP.fromState(data, o);
@@ -5580,7 +5580,7 @@
       busy = true; st.textContent = "Making your book\u2026";
       epubBuild().then(function (res) {
         if (!res) { st.textContent = "No lessons yet. Open a topic to start one, then come back."; return; }
-        var blob = new Blob([res.bytes], { type: "application/epub+zip" }), name = "ikolearn.epub", size = (res.bytes.length / 1048576).toFixed(1) + " MB";
+        var blob = new Blob([res.bytes], { type: "application/epub+zip" }), name = res.kindle ? "ikolearn-kindle.epub" : "ikolearn.epub", size = (res.bytes.length / 1048576).toFixed(1) + " MB";
         if (how === "share") {
           var f = new File([blob], name, { type: "application/epub+zip" });
           return navigator.share({ files: [f], title: res.title }).then(function () { res.remember(); st.textContent = "Shared " + res.count + " lessons (" + size + ")."; }, function (e) { st.textContent = e && e.name === "AbortError" ? "" : "Couldn't share it. Download works too."; });
@@ -5599,7 +5599,7 @@
     var canShare = false;
     try { canShare = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "ikolearn.epub", { type: "application/epub+zip" })] })); } catch { canShare = false; }
     if (canShare) { row.appendChild(document.createTextNode(" ")); row.appendChild(linkBtn("Share to app\u2026", function () { run("share"); }, "btn sm quiet")); }
-    box.appendChild(row); box.appendChild(st);
+    box.appendChild(row); EP.kindleBox(box); box.appendChild(st);
     box.appendChild(mk("p", "hc-hint fine", "On an e-reader with a browser (Boox, Kobo), open IkoLearn there and tap Download."));
   }
 
