@@ -5519,10 +5519,15 @@
     var n = ids.filter(function (i) { return !seen[i]; }).length;
     return n + (n === 1 ? " new lesson" : " new lessons") + " since your last EPUB (" + ids.length + " in all).";
   }
+  /* the learner's saved look, read only: theme and font (device keys outside the cloud) and the lesson level (or an old age band) on the cloud's profile */
+  function epubLook() {
+    var g = function (k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+    return { theme: g("ikolearn-theme"), font: g("ikolearn-font"), level: state.cloud && state.cloud.profile ? String(state.cloud.profile.band || "") : "" };
+  }
   /* builds the book from the live state -> Promise<res | null>; res.remember() records the export once it has been handed over */
   function epubBuild() {
     var t0 = performance.now(), store = epubStore(), who = epubWho(), rec = store.learners[who] || {};
-    var data = { cloud: state.cloud, lessons: state.lessons || {} }, o = { id: rec.id || epubUuid(), now: Date.now(), ok: epubOk };
+    var data = { cloud: state.cloud, lessons: state.lessons || {} }, o = { id: rec.id || epubUuid(), now: Date.now(), ok: epubOk, look: epubLook() };
     return EP.pngs(data, o).then(function (png) {
       o.png = png;
       var res = EP.fromState(data, o);
