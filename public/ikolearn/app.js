@@ -16,6 +16,7 @@
   var C = window.IkoCloud, V = window.IkoCloudView, L = window.IkoLesson, D = window.IkoDeck, R = window.IkoRank, P = window.IkoPlan, CAM = window.IkoCamera;
   var TH = window.IkoTheme; /* light and dark (theme.js): colours set from script are toned for the page */
   function tint(el, props) { if (TH) return TH.paint(el, props); Object.keys(props).forEach(function (k) { el.style.setProperty(k, props[k]); }); }
+  var EP = window.IkoEpub; /* the lessons as one EPUB for an e-reader (epub.js) */
   var T = window.IkoTransfer; /* the cloud as one file: Save IkoCloud / Open IkoCloud (transfer.js) */
   var API = "/api/ikolearn";
   var LS = { name: "ikolearn.v1.name", cloud: "ikolearn.v1.cloud", thread: "ikolearn.v1.thread", notes: "ikolearn.v1.notes", lessons: "ikolearn.v1.lessons", tests: "ikolearn.v1.tests", view: "ikolearn.v1.view", seen: "ikolearn.v1.seen" };
@@ -3916,6 +3917,7 @@
     file.appendChild(document.createTextNode(" "));
     file.appendChild(linkBtn("Enhance", function () { enhanceNow(st); }, "btn sm"));
     box.appendChild(file); box.appendChild(st);
+    if (EP) epubSection(box);
     box.appendChild(mk("p", "hc-ph", "About"));
     var links = mk("p"), priv = document.querySelector('.cloud-foot a[href="/ikolearn/privacy"]'), fb = document.querySelector("a.fb-link");
     if (priv) links.appendChild(priv.cloneNode(true));
@@ -5486,10 +5488,86 @@
     if (!window.confirm(guiding ? "Start over for " + state.name + "? This clears " + state.name + "'s chat, cloud and lessons from this device. Other learners are kept." : "Start over? This clears your name, chat, cloud and lessons from this device.")) return;
     try { localStorage.removeItem(startLearnerKey()); } catch { /* ignore */ }
     Object.keys(LS).forEach(function (k) { try { localStorage.removeItem(LS[k]); } catch { /* ignore */ } });
+    if (EP) epubForget();
     try { sessionStorage.removeItem(SESSION); sessionStorage.removeItem(VISIT); sessionStorage.removeItem(CUES); } catch { /* ignore */ }
     if (PR) PR.dropActive(localStorage); /* this learner leaves the list; a guide carries on with the next one */
     location.reload();
   });
+
+  /* ---------- Read on your e-reader: this learner's lessons as one ikolearn.epub (epub.js; made here, 0 calls, nothing sent) ----------
+     Two things are kept in one NEW key, ikolearn.epub.v1 (no existing key or format is touched), per learner name:
+     a stable book id (a random UUID, the EPUB's dc:identifier, so a reader treats a new export as an update) and the lesson ids in the last export. */
+  var EPUB_KEY = "ikolearn.epub.v1";
+  function epubStore() {
+    try { var o = JSON.parse(localStorage.getItem(EPUB_KEY)); if (o && typeof o === "object" && o.learners && typeof o.learners === "object") return o; } catch { /* none yet */ }
+    return { learners: {} };
+  }
+  function epubWho() { return String(state.name || (state.cloud && state.cloud.name) || "").trim().toLowerCase() || "you"; }
+  function epubUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("");
+    return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+  }
+  function epubOk(id, les) { return lessonBodyOk(les); }
+  function epubIds() { return EP.eligible(state.cloud, state.lessons || {}).filter(function (e) { return epubOk(e.id, state.lessons[e.id]); }).map(function (e) { return e.id; }); }
+  function epubNote() {
+    var ids = epubIds(), rec = epubStore().learners[epubWho()];
+    if (!ids.length) return "No lessons yet. Open a topic to start one, then come back.";
+    if (!rec) return ids.length + (ids.length === 1 ? " lesson" : " lessons") + " ready for your first EPUB.";
+    var seen = {}; (rec.ids || []).forEach(function (i) { seen[i] = 1; });
+    var n = ids.filter(function (i) { return !seen[i]; }).length;
+    return n + (n === 1 ? " new lesson" : " new lessons") + " since your last EPUB (" + ids.length + " in all).";
+  }
+  /* builds the book from the live state -> Promise<res | null>; res.remember() records the export once it has been handed over */
+  function epubBuild() {
+    var t0 = performance.now(), store = epubStore(), who = epubWho(), rec = store.learners[who] || {};
+    var data = { cloud: state.cloud, lessons: state.lessons || {} }, o = { id: rec.id || epubUuid(), now: Date.now(), ok: epubOk };
+    return EP.pngs(data, o).then(function (png) {
+      o.png = png;
+      var res = EP.fromState(data, o);
+      if (!res.bytes) return null;
+      res.ms = Math.round(performance.now() - t0);
+      res.remember = function () {
+        var s = epubStore(); s.learners[who] = { id: o.id, ids: epubIds(), at: o.now, n: res.count };
+        try { localStorage.setItem(EPUB_KEY, JSON.stringify(s)); } catch { /* a full store: the file is already made */ }
+      };
+      return res;
+    });
+  }
+  function epubForget() {
+    try { var s = epubStore(); delete s.learners[epubWho()]; if (Object.keys(s.learners).length) localStorage.setItem(EPUB_KEY, JSON.stringify(s)); else localStorage.removeItem(EPUB_KEY); } catch { /* ignore */ }
+  }
+  function epubSection(box) {
+    var note = mk("p", "fine", epubNote()), st = mk("p", "fine ct-status"), row = mk("p"), busy = false;
+    st.setAttribute("role", "status"); st.setAttribute("aria-live", "polite");
+    function run(how) {
+      if (busy) return;
+      busy = true; st.textContent = "Making your book\u2026";
+      epubBuild().then(function (res) {
+        if (!res) { st.textContent = "No lessons yet. Open a topic to start one, then come back."; return; }
+        var blob = new Blob([res.bytes], { type: "application/epub+zip" }), name = "ikolearn.epub", size = (res.bytes.length / 1048576).toFixed(1) + " MB";
+        if (how === "share") {
+          var f = new File([blob], name, { type: "application/epub+zip" });
+          return navigator.share({ files: [f], title: res.title }).then(function () { res.remember(); st.textContent = "Shared " + res.count + " lessons (" + size + ")."; }, function (e) { st.textContent = e && e.name === "AbortError" ? "" : "Couldn't share it. Download works too."; });
+        }
+        var url = URL.createObjectURL(blob), a = mk("a");
+        a.setAttribute("href", url); a.download = name; a.hidden = true;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        res.remember();
+        st.textContent = "Saved " + name + ": " + res.count + (res.count === 1 ? " lesson" : " lessons") + ", " + size + ".";
+      }).catch(function () { st.textContent = "Couldn't make the EPUB just now."; }).then(function () { busy = false; note.textContent = epubNote(); });
+    }
+    box.appendChild(mk("p", "hc-ph", "Read on your e-reader"));
+    box.appendChild(note);
+    row.appendChild(linkBtn("Download EPUB", function () { run("download"); }, "btn sm primary"));
+    var canShare = false;
+    try { canShare = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "ikolearn.epub", { type: "application/epub+zip" })] })); } catch { canShare = false; }
+    if (canShare) { row.appendChild(document.createTextNode(" ")); row.appendChild(linkBtn("Share to app\u2026", function () { run("share"); }, "btn sm quiet")); }
+    box.appendChild(row); box.appendChild(st);
+    box.appendChild(mk("p", "hc-hint fine", "On an e-reader with a browser (Boox, Kobo), open IkoLearn there and tap Download."));
+  }
 
   /* ---------- the cloud as one file, an IkoCloud: Save IkoCloud / Open IkoCloud (transfer.js; no server, no account) ---------- */
   /* the quiet pair, with its own status line (the stats card, the Deck); the welcome has its own Open IkoCloud */
