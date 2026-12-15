@@ -1201,3 +1201,13 @@ button.gcard:active { transform: scale(.985); }
 /* the question sits inside its pane (a legend would otherwise cut the pane's top edge) */
 .q > legend { float: left; width: 100%; padding: 0; margin: 0 0 var(--s-3); }
 .q > legend + * { clear: both; }
+
+/* lesson end: Continue in <Subject> is the prominent block; Or branch out is lighter; Also in progress stays quiet */
+.wn-cont { padding: 8px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--sheet); }
+.wn-cont .wn-opt { background: var(--paper); }
+.wn-cont .wn-opt.on { background: var(--sheet); }
+.wn-grow { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: center; border-style: dashed; }
+.wn-grow .why { font-size: 13px; color: var(--soft); }
+.wn-branch .wn-opt { height: 68px; border-style: dashed; border-color: var(--rule); }
+.wn-branch .wn-label { font-size: .95em; }
+.wn-branch-head { opacity: .85; }
