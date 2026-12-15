@@ -1,7 +1,8 @@
 // End-to-end check for Settings > "Read on your e-reader" (Download EPUB), in a real browser, every /api/ikolearn call mocked:
 // the section is there, counts "N lessons ready / N new lessons since your last EPUB", Download EPUB saves ikolearn.epub
 // straight away (a zip whose first entry is a stored "mimetype"), a second export keeps the same book id, a new lesson is
-// counted as new, and other Settings controls are still there. Run at 1280 desktop and 390x700 touch.
+// counted as new, and other Settings controls are still there. Kindle-friendly: the checkbox (off by default) is remembered
+// in its own key, and on it saves ikolearn-kindle.epub with no inline SVG, only small 4-bit palette PNGs, under the same book id. Run at 1280 desktop and 390x700 touch.
 // Run: IKOLEARN_PW=<path to node_modules/playwright-core> node scripts/ikolearn-epub-e2e.mjs [--out DIR] [--root public]
 import http from "node:http";
 import fs from "node:fs";
@@ -45,6 +46,8 @@ const SEED = ({ now }) => {
 };
 const idOf = (bytes) => { const t = new TextDecoder().decode(bytes); const m = /<dc:identifier id="bookid">urn:uuid:([^<]+)</.exec(t); return m ? m[1] : ""; };
 const readBytes = (f) => new Uint8Array(fs.readFileSync(f));
+/* stored zip entries -> { name: bytes } */
+const zipEntries = (b) => { const out = {}, dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 0; while (o + 30 <= b.length && dv.getUint32(o, true) === 0x04034b50) { const n = dv.getUint32(o + 18, true), nl = dv.getUint16(o + 26, true), xl = dv.getUint16(o + 28, true); const name = new TextDecoder().decode(b.slice(o + 30, o + 30 + nl)); out[name] = b.slice(o + 30 + nl + xl, o + 30 + nl + xl + n); o += 30 + nl + xl + n; } return out; };
 
 for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
   const tag = String(width);
@@ -94,6 +97,43 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
     const stored = await p.evaluate(() => JSON.parse(localStorage.getItem("ikolearn.epub.v1")));
     ok(stored && stored.learners.maya && stored.learners.maya.ids.length === 9, tag + " new key holds id + exported lesson ids");
     ok(await p.evaluate(() => !!document.querySelector("#settings-menu .age-opts, #settings-menu .font-opts")), tag + " pills still there");
+    /* Kindle-friendly: off by default; on, the book is ikolearn-kindle.epub with every picture a PNG (no <svg>), same book id */
+    const kc = () => p.evaluate(() => { const c = document.querySelector("#settings-menu #epub-kindle"); const h = c && c.closest("label") ? c.closest("label").nextElementSibling : null; return c ? { checked: c.checked, label: c.closest("label").textContent.trim(), hint: h && !h.hidden ? h.textContent : "" } : null; });
+    let k = await kc();
+    ok(k && !k.checked && k.label === "Kindle-friendly (images as PNG)", tag + " Kindle-friendly checkbox, off by default", JSON.stringify(k));
+    ok(k && k.hint === "", tag + " no Kindle hint while off", JSON.stringify(k));
+    if (touch) await p.tap("#epub-kindle"); else await p.check("#epub-kindle");
+    k = await kc();
+    ok(k && k.checked && k.hint === "For Kindle, send this file via Send to Kindle.", tag + " Kindle hint shown when on", JSON.stringify(k));
+    ok(await p.evaluate(() => localStorage.getItem("ikolearn.epub.kindle.v1") === "1"), tag + " Kindle choice kept in its own new key");
+    const tk = Date.now();
+    const [dlk] = await Promise.all([p.waitForEvent("download"), p.click("text=Download EPUB")]);
+    const msk = Date.now() - tk;
+    ok(dlk.suggestedFilename() === "ikolearn-kindle.epub", tag + " Kindle file name", dlk.suggestedFilename());
+    const fk = path.join(OUT || "/tmp", "ikolearn-kindle-" + tag + ".epub"); await dlk.saveAs(fk);
+    const bk = readBytes(fk);
+    ok(new TextDecoder().decode(bk.slice(30, 38)) === "mimetype", tag + " Kindle book is a zip with mimetype first");
+    const ents = zipEntries(bk);
+    const txt = (n) => new TextDecoder().decode(ents[n] || new Uint8Array());
+    const docs = Object.keys(ents).filter((n) => /\.xhtml$/.test(n));
+    ok(docs.length > 5 && docs.every((n) => !/<svg[\s>]/.test(txt(n))), tag + " Kindle book has no inline SVG", docs.filter((n) => /<svg[\s>]/.test(txt(n))).join("|"));
+    const pngs = Object.keys(ents).filter((n) => /\.png$/.test(n));
+    ok(["OEBPS/cover.png", "OEBPS/cloud.png", "OEBPS/iko.png", "OEBPS/part-1.png", "OEBPS/node-1.png"].every((n) => pngs.includes(n)), tag + " Kindle pictures are PNGs", pngs.join("|"));
+    ok(pngs.every((n) => ents[n].length <= 25 * 1024 && ents[n][24] === 4 && ents[n][25] === 3), tag + " each PNG is 4-bit palette and <= 25 KB", pngs.map((n) => n + ":" + ents[n].length).join("|"));
+    ok(pngs.every((n) => txt("OEBPS/content.opf").includes('href="' + n.slice(6) + '"')), tag + " every PNG is in the manifest");
+    const refs = docs.flatMap((n) => [...txt(n).matchAll(/<img[^>]* src="([^"]+)"/g)].map((m) => "OEBPS/" + m[1]));
+    ok(refs.length > 0 && refs.every((n) => ents[n]), tag + " every <img> points at a file in the book");
+    ok(!/display:\s*(flex|grid)/.test(txt("OEBPS/style.css")), tag + " Kindle CSS has no flex or grid");
+    ok(idOf(bk) === idOf(readBytes(f1)), tag + " Kindle book keeps the same book id", idOf(bk) + " / " + idOf(readBytes(f1)));
+    ok(/Saved ikolearn-kindle\.epub: 10 lessons/.test(await p.evaluate(() => [...document.querySelectorAll("#settings-menu .ct-status")].map((e) => e.textContent).join("|"))), tag + " Kindle status line");
+    console.log(tag + ": Kindle click to download " + msk + " ms, " + bk.length + " bytes, " + pngs.length + " PNGs, largest PNG " + Math.max(...pngs.map((n) => ents[n].length)) + " bytes");
+    await p.goto(BASE + "/ikolearn", { waitUntil: "networkidle" }); await p.waitForTimeout(700); await p.click("#settings-btn");
+    k = await kc();
+    ok(k && k.checked, tag + " Kindle choice remembered after reload", JSON.stringify(k));
+    if (touch) await p.tap("#epub-kindle"); else await p.uncheck("#epub-kindle");
+    const [dln] = await Promise.all([p.waitForEvent("download"), p.click("text=Download EPUB")]);
+    ok(dln.suggestedFilename() === "ikolearn.epub", tag + " back to the standard book when off", dln.suggestedFilename());
+    ok(await p.evaluate(() => localStorage.getItem("ikolearn.epub.kindle.v1") === null), tag + " key removed when switched off");
     ok(errs.length === 0, tag + " no console errors", errs.join(" | "));
   } catch (e) { fails.push(tag + " threw: " + e.message.split("\n")[0]); }
   await ctx.close();
