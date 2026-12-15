@@ -53,7 +53,8 @@ export default async function Home() {
                 Follow as many or as few threads as you like.
               </p>
               <p className="mb-5 max-w-3xl text-sm text-zinc-400">
-                Cards fill in as the learning sticks. No account needed; your learning stays on your device.
+                Cards fill in as the learning sticks. No account needed. Export your lessons as an EPUB themed like IkoLearn, read
+                it on any e-reader (Kindle-friendly option included), then come back to answer checks and earn cards.
               </p>
               <div className="flex flex-wrap gap-3">
                 <a href="/ikolearn" className="rounded-xl bg-accent px-5 py-2.5 text-lg font-semibold text-black shadow-[0_0_24px_rgba(255,255,255,0.08)] transition hover:brightness-110">
