@@ -297,7 +297,7 @@
         var leg = reads(n.id);
         if (!mini && (zoom > 1.15 || nearIds[n.id])) leg = Math.max(leg, nearIds[n.id] ? 0.95 : 0.55); /* zoomed in, neighbours stay a readable size */
         var r = mini ? base * 0.6 : base * Math.max(0.55, Math.min(1.6, leg * 0.9 + (d > 1 ? 0.25 : 0))) * p.f;
-        var col = colorOf(n);
+        var col = colorOf(n), ms = !mini && n.parent && !n.ghost && root.IkoMastery ? root.IkoMastery.look(n.id) : null; /* mastery.js: dim, lit, gold, fading gold */
         var sel = !mini && n.id === focusId, sk = sel ? selEase(now) : 0;
         if (sel) { r *= 1 + 0.28 * sk; if (sk < 1) pulsing = true; }
         /* quiet: with a node selected, everything off its branch steps back */
@@ -322,7 +322,7 @@
           ctx.globalAlpha = 0.6 * sk; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + 3 * (1 - sk), 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * p.f) * (absorbed ? 0.85 : 1) * (n.ghost ? (n.leaving ? 0.16 : 0.4) : 1) * quiet;
+        ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * p.f) * (absorbed ? 0.85 : 1) * (n.ghost ? (n.leaving ? 0.16 : 0.4) : 1) * quiet * (ms ? ms.a : 1);
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         if (n.ghost) { ctx.setLineDash([1.5, 2]); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
         else { ctx.fillStyle = col; ctx.fill(); }
@@ -331,6 +331,7 @@
           ctx.globalAlpha = (0.42 - mr * 0.1) * Math.min(1, 0.5 + p.f * 0.5); ctx.strokeStyle = col; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 3 + mr * 2.8, 0, Math.PI * 2); ctx.stroke();
         }
+        if (ms && ms.g) { ctx.globalAlpha = ms.g * quiet; ctx.strokeStyle = ms.c; ctx.lineWidth = 1.8; if (ms.d) ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.arc(p.x, p.y, r + 3.4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
         if (!mini && n.mastery >= C.MASTERED && !n.ghost && !ml) {
           ctx.globalAlpha = 0.5; ctx.strokeStyle = INK; ctx.lineWidth = 1;
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 1.8, 0, Math.PI * 2); ctx.stroke();

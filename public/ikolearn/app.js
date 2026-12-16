@@ -27,6 +27,8 @@
   var HISTORY = 10, TIMEOUT_MS = 60000, CREATE_TIMEOUT_MS = 95000, MAX_LESSONS = 30;
 
   var $ = function (id) { return document.getElementById(id); };
+  function MS(f) { var m = window.IkoMastery; if (m) m[f](); } /* mastery.js: dim/lit/gold cloud, collection, review (loaded after the page) */
+  window.IkoMasteryHost = { get s() { return state; }, open: openLesson, redraw: refreshViews };
   var el = {
     welcome: $("welcome"), nameForm: $("name-form"), nameIn: $("name-in"), who: $("who"), nameLabel: $("name-label"), nameHint: $("name-hint"), whoNow: $("who-now"),
     chat: $("chat"), thread: $("thread"), dock: $("dock"), composer: $("composer"), input: $("input"), send: $("send"),
@@ -97,6 +99,7 @@
   }
   function save() {
     C.joinDeck(state.cloud); /* any topic past the threshold joins the deck for good */
+    MS("sync");
     if (window.IkoUsage) window.IkoUsage.sync(state.cloud); /* anonymous counts only (usage.js) */
     var text = C.serialize(state.cloud);
     if (text.length > C.STORE.softChars && C.prune(state.cloud)) text = C.serialize(state.cloud); /* past the byte ceiling: old placeholders go */
@@ -3150,6 +3153,7 @@
   /* the cloud's own quiet links: Talk to Iko, the deck (once there is a card), and the learner switch when guiding */
   function renderHomeNav() {
     renderFeedback();
+    MS("home");
     var n = (state.cloud && state.cloud.deck || []).length;
     el.cloudDeck.hidden = !n;
     if (n) deckFan(el.cloudDeck, miniDeckCards(), n); /* the Deck's own icon and count, as in the header (PR 103) */
@@ -5388,6 +5392,7 @@
     var held = (state.cloud.deck || []).length - ids.length;
     el.dLede.textContent = (ids.length === 1 ? "1 card you've earned" : ids.length + " cards you've earned") + (held ? " (plus " + held + " merged into parent cards)" : "") + ", by subject. Cards move from Sketch to Inked, Tinted and Achieved as you learn, and finished subtopics merge into their parent.";
     renderAlbum(opening);
+    MS("deck");
     saveSeen();
     var rows = D.balance(state.cloud, D.dayOf(Date.now())).filter(function (r) { return r.draws; });
     el.dBalance.textContent = rows.length ? "Drawn this year: " + rows.map(function (r) { return r.subject + " " + r.draws; }).join(" · ") : "";
