@@ -21,7 +21,7 @@ const SCHEMA = {
   type: "object",
   properties: {
     base: { type: "string", enum: BASES },
-    colors: { type: "object", properties: Object.fromEntries(KEYS.map((k) => [k, { type: "string" }])) },
+    colors: { type: "object", properties: Object.fromEntries(KEYS.map((k) => [k, { type: "string" }])), required: [...KEYS] },
   },
   required: ["base", "colors"],
 };
@@ -44,7 +44,7 @@ export function cleanPalette(raw: unknown, fallbackBase: string): { base: string
     if (HEX.test(v)) colors[k] = v.toLowerCase();
     else if (/^#[0-9a-f]{3}$/i.test(v)) colors[k] = ("#" + v.slice(1).split("").map((c) => c + c).join("")).toLowerCase();
   }
-  if (!Object.keys(colors).length) return null;
+  if (Object.keys(colors).length < KEYS.length) return null; /* all 7 keys, each #rrggbb, or the reply is unusable */
   const base = typeof o.base === "string" && BASES.includes(o.base) ? o.base : fallbackBase;
   return { base, colors };
 }
