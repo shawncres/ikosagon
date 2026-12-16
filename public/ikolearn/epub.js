@@ -207,8 +207,8 @@
     function lab(k, bold) { var xy = at(pts[k]); return label(xy[0], ro(xy[1] + (bold ? 28 : 19)), bold ? 13 : 10.5, cut(nodes[k].label, bold ? 28 : 15), bold, lk); }
     near.forEach(function (k) { g += dot(cloud, nodes[k], at(pts[k]), 6, false, lk); });
     g += dot(cloud, n, at(pts[id]), 13, true, lk);
-    near.forEach(function (k) { g += lab(k, false); });
-    g += lab(id, true);
+    near.forEach(function (k) { g += SEP.trim() + lab(k, false); });
+    g += SEP.trim() + lab(id, true);
     return svgOpen(W, H, ' width="100%" role="img"') + "<title>" + esc("Close-up of " + n.label + " in your cloud") + '</title><rect x="1" y="1" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="' + (lk.tone === "playful" ? 22 : 8) + '" fill="' + lk.t.sheet + '" stroke="' + lk.t.ink + '" stroke-width="1.5"/>' + g + "</svg>";
   }
   /* a Part's own cluster: the subject and every topic under it (up to 40), the lessons in the book drawn large and named */
@@ -231,12 +231,14 @@
       "body{line-height:1.5;margin:0 .5em}h1{font-size:1.65em;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:.3em 0}h2{font-size:1.15em;font-weight:600;line-height:1.2;margin:1.2em 0 .3em}" +
       "p{margin:.55em 0}ol,ul{margin:.4em 0 .4em 1.3em;padding:0}li{margin:.3em 0}pre{white-space:pre-wrap;font-family:monospace;font-size:.9em;border:1px solid " + t.soft + ";border-radius:.6em;padding:.4em;margin:.6em 0}code{font-family:monospace}" +
       ".num{font-size:3.2em;line-height:1;margin:.3em 0 0;font-weight:600}.lab{margin:.3em 0}.pill{display:inline-block;font-family:'Avenir Next',Avenir,Futura,sans-serif;font-variant:small-caps;letter-spacing:.1em;font-size:.8em;border:1px solid " + t.soft + ";border-radius:999px;padding:.05em .8em;margin:0 .25em .2em 0}.pill.lv{border-color:" + t.accent + ";border-width:2px}" +
+      "body{hyphens:auto;-webkit-hyphens:auto}p,li{orphans:2;widows:2}h1,h2{page-break-after:avoid;break-after:avoid}pre,.check{page-break-inside:avoid;break-inside:avoid}h1,h2,p,li{color:" + t.ink + "}" +
       "hr{border:0;border-top:1px solid " + t.rule + ";margin:1em 0}.orn{text-align:center;margin:.9em 0;border-top:1px solid " + t.rule + ";line-height:0}.orn svg{margin-top:-.55em;background:transparent}" +
       "figure{margin:.8em 0;padding:0;text-align:center}figure img,figure svg{max-width:100%;height:auto}figcaption{font-size:.85em;margin-top:.3em}" +
       ".check{border:2px solid " + t.ink + ";border-radius:" + rad + ";padding:.4em .9em .7em;margin:1.6em 0 .5em}.check h2{margin-top:.3em;font-variant:small-caps;letter-spacing:.08em}.check ul{list-style:none;margin-left:.3em}.check svg{vertical-align:middle;margin-right:.4em}" +
       ".part{text-align:center;margin-top:1.2em}.part .num{font-size:1em;letter-spacing:.2em;font-variant:small-caps}.part h1{font-size:2.1em}.part .about{font-style:italic;margin:1em 1.2em}" +
       ".toc ol{list-style:none;margin-left:0}.toc li{margin:.35em 0}.toc .ph{font-weight:600;font-size:1.1em;margin:1em 0 .3em;border-bottom:1px solid " + t.rule + "}.toc .pill{font-size:.7em}" +
       ".cov{margin:0;text-align:center}.cov img{max-width:100%;max-height:100%}.mid{text-align:center}" +
+      ".near,.meta{font-size:.9em}.gl dt{font-weight:600;margin-top:.6em}.gl dd{margin:0 0 .2em 1.2em}.checks li{margin:.5em 0}.ded{font-style:italic;margin-top:1.2em}" +
       /* Kindle: plain rules, no negative margins or rounded corners it renders unevenly; pictures sized in em */
       (kindle ? ".orn{line-height:normal}.orn img{margin:0;vertical-align:middle}img.iko{vertical-align:middle}.check img.iko{margin-right:.4em}pre,.check{border-radius:0}" : "");
   }
@@ -247,10 +249,29 @@
   }
 
   /* ---------- pages ---------- */
-  function levelPill(e) { return '<span class="pill lv">Level ' + e.level + "</span>" + (e.side ? '<span class="pill">Side path</span>' : ""); }
+  var SEP = " \u00B7 ";
+  function levelPill(e) { return '<span class="pill lv">Level ' + e.level + "</span>" + (e.side ? SEP + '<span class="pill">Side path</span>' : ""); }
+  function trailRest(e, partName) { var t = String(e.trail || ""); return t.indexOf(partName) === 0 ? t.slice(partName.length).replace(/^ > /, "") : t === partName ? "" : t; }
+  /* "~4 min": the lesson's words at about 180 a minute, at least 1 */
+  function readMin(les) { var w = (String(les.text || "") + " " + String(les.key || "")).replace(/\x60{3}[\s\S]*?\x60{3}/g, " ").split(/\s+/).filter(Boolean).length; return Math.max(1, Math.round(w / 180)); }
+  /* a saved lesson that opens "You, flying drones is ...": the vocative "You, " is dropped and the next word capitalised. Only at the very start, only before a lowercase letter. */
+  function tidyOpen(t) { return String(t).replace(/^(\s*(?:INTRO:\s*)?)You,\s+(?=[a-z])/, "$1").replace(/^(\s*(?:INTRO:\s*)?)([a-z])/, function (m, a, c) { return a + c.toUpperCase(); }); }
+  function nearby(cloud, id) {
+    var nodes = cloud.nodes || {}, n = nodes[id], out = [], seen = {};
+    if (!n) return out;
+    Object.keys(nodes).forEach(function (k) {
+      var m = nodes[k];
+      if (k === id || seen[m.label]) return;
+      if (m.parent === id || (n.parent && m.parent === n.parent && k !== id)) { if (m.label !== n.label && !(n.parent && nodes[n.parent] && m.label === nodes[n.parent].label)) { seen[m.label] = 1; out.push(m.label); } }
+    });
+    return out.slice(0, 8);
+  }
   /* one lesson as a chapter: opener (number, part and level pills, title, close-up), the teaching, then the "Check yourself" box */
-  function lessonBody(e, no, les, svg, partName, lk) {
-    var p = L.parse(les.text), h = '<p class="num">' + two(no) + '</p><p class="lab"><span class="pill">' + esc(partName) + "</span>" + levelPill(e) + (e.trail && e.trail !== partName ? '<span class="pill">' + esc(e.trail.replace(/ > /g, " \u203A ")) + "</span>" : "") + "</p><h1>" + esc(e.title) + "</h1>" + (svg ? "<figure>" + svg + "</figure>" : "") + ornament(lk);
+  function lessonBody(e, no, les, svg, partName, lk, cloudOf) {
+    les = Object.assign({}, les, { text: tidyOpen(les.text) });
+    var p = L.parse(les.text), rest = trailRest(e, partName), near = nearby(cloudOf, e.id);
+    var h = '<p class="num">' + two(no) + '</p><p class="lab"><span class="pill">' + esc(partName) + "</span>" + SEP + levelPill(e) + (rest ? SEP + '<span class="pill">' + esc(rest.replace(/ > /g, " \u203A ")) + "</span>" : "") + (e.isNew ? SEP + '<span class="pill nw">New</span>' : "") + SEP + '<span class="rt">~' + readMin(les) + " min</span></p><h1>" + esc(e.title) + "</h1>" + (svg ? "<figure>" + svg + "</figure>" : "") +
+      (near.length ? '<p class="near mid">Nearby in your cloud: ' + near.map(esc).join(SEP) + "</p>" : "") + ornament(lk);
     p.intro.forEach(function (t) { h += item("p", t); });
     (p.explain || []).forEach(function (t) { h += item("p", t); });
     if (p.steps.length) {
@@ -263,27 +284,27 @@
     if (p.next) h += "<h2>What next</h2>" + item("p", p.next);
     var qs = (Array.isArray(les.qs) ? les.qs : []).filter(function (q) { return q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 3);
     if (!qs.length && !p.check) return h;
-    h += '<div class="check"><h2>' + iko(30, lk, lk.tone === "playful" ? "happy" : "") + "Check yourself</h2>";
+    h += '<div class="check"><hr/><h2>' + iko(30, lk, lk.tone === "playful" ? "happy" : "") + "Check yourself</h2>";
     if (qs.length) qs.forEach(function (q, i) {
       h += "<p><b>" + (i + 1) + ".</b> " + inline(q.q) + "</p>" + (q.code ? "<pre><code>" + esc(q.code) + "</code></pre>" : "") + "<ul>";
-      q.options.forEach(function (o, j) { h += "<li>" + String.fromCharCode(65 + j) + ". " + inline(o) + "</li>"; });
+      q.options.forEach(function (o, j) { h += "<li>\u2610 " + String.fromCharCode(65 + j) + ". " + inline(o) + "</li>"; });
       h += "</ul>";
     });
     else h += item("p", p.check);
-    return h + "</div>";
+    return h + "<hr/></div>";
   }
 
-  function introBody(count, parts, dateText, lk) {
+  function introBody(count, parts, dateText, lk, ded) {
     var young = lk.tone === "playful";
     return '<p class="mid">' + iko(96, lk, young ? "happy" : "") + '</p><h1 class="mid">' + (young ? "Hi, I'm Iko!" : "Welcome") + "</h1>" + ornament(lk) +
       "<p>" + (young ? "Hi, I'm Iko! " : "I'm Iko. ") + "This book holds " + plural(count, "lesson", "lessons") + " from your learning cloud, gathered into " + plural(parts, "part", "parts") + ", as they stood on " + esc(dateText) + ".</p>" +
       "<p>Each part opens with a picture of its corner of your cloud and a line on what it covers. Inside a part, the lessons follow the order they build on each other: the basics first, then what grows from them.</p>" +
       "<p>Every lesson ends with a <b>Check yourself</b> box. Read the questions, pick your answers in your head, and see how much stayed with you.</p>" +
-      "<p>" + (young ? "Take it at your own pace, and have fun! " : "Take it at your own pace. ") + "The contents page lists every part and lesson.</p>" + ornament(lk) +
-      '<p class="mid"><span class="pill">made on your device \u00B7 nothing was sent anywhere</span></p>';
+      "<p>" + (young ? "Take it at your own pace, and have fun! " : "Take it at your own pace. ") + "The contents page lists every part and lesson.</p>" + (ded ? '<p class="mid ded">Made for ' + esc(ded) + "</p>" : "") + ornament(lk) +
+      '<p class="mid">made on your device \u00B7 nothing was sent anywhere</p>';
   }
   function colophonBody(count, dateText, lk) {
-    return '<p class="mid">' + iko(80, lk, lk.tone === "playful" ? "happy" : "") + '</p><h1 class="mid">Made with IkoLearn</h1>' + ornament(lk) + '<p class="mid"><span class="pill">free \u00B7 no account needed \u00B7 guided by Iko</span></p>' +
+    return '<p class="mid">' + iko(80, lk, lk.tone === "playful" ? "happy" : "") + '</p><h1 class="mid">Made with IkoLearn</h1>' + ornament(lk) + '<p class="mid">free \u00B7 no account needed \u00B7 guided by Iko</p>' +
       '<p class="mid">' + plural(count, "lesson", "lessons") + ", " + esc(dateText) + ".</p><p class=\"mid\">Your learning cloud grows around your name, on your device.</p>";
   }
 
@@ -361,6 +382,33 @@
   function stamp(now) {
     var d = new Date(now || Date.now());
     return { date: d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()), modified: d.toISOString().replace(/\.\d+Z$/, "Z") };
+  }
+  function prevIds(cloud) {
+    try {
+      var o = JSON.parse(localStorage.getItem("ikolearn.epub.v1")), who = String((cloud && cloud.name) || "").trim().toLowerCase() || "you", rec = o && o.learners && o.learners[who];
+      return rec && Array.isArray(rec.ids) ? rec.ids : null;
+    } catch (e) { return null; }
+  }
+  function dedication() { try { return String(localStorage.getItem(DED_KEY) || "").replace(/\s+/g, " ").trim().slice(0, 60); } catch (e) { return ""; } }
+  var DED_KEY = "ikolearn.epub.dedication.v1";
+  function qsOf(les) { return (Array.isArray(les && les.qs) ? les.qs : []).filter(function (q) { return q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 3); }
+  /* glossary: the lesson's key idea is the definition of its topic; plus terms the lesson itself marks in backticks or **bold** */
+  function glossary(parts, lessons) {
+    var out = [], seen = {};
+    parts.forEach(function (p) { p.items.forEach(function (e) {
+      var les = lessons[e.id] || {}, key = String(les.key || "").trim();
+      if (key && !seen[e.title.toLowerCase()]) { seen[e.title.toLowerCase()] = 1; out.push({ term: e.title, def: key, from: e.title }); }
+      var txt = String(les.text || ""), re = /\x60([^\x60\n]{2,40})\x60|\*\*([^*\n]{2,40})\*\*/g, m;
+      while ((m = re.exec(txt))) {
+        var term = (m[1] || m[2]).trim();
+        if (!term || seen[term.toLowerCase()] || /[{}=;()\[\]<>]|\s\S+\s\S+\s\S+/.test(term)) continue;
+        var at = txt.indexOf(m[0]) + m[0].length, tail = txt.slice(at, at + 220).replace(/^\s*(is|are|means|:)\s*/, "");
+        var sent = (/^(.{10,200}?[.!?])(\s|$)/.exec(tail) || [])[1];
+        if (!/^\s*(is|are|means|:)/.test(txt.slice(at, at + 8)) || !sent) continue;
+        seen[term.toLowerCase()] = 1; out.push({ term: term, def: sent, from: e.title });
+      }
+    }); });
+    return out.sort(function (a, b) { return a.term.toLowerCase() < b.term.toLowerCase() ? -1 : a.term.toLowerCase() > b.term.toLowerCase() ? 1 : 0; });
   }
   function listOf(data, opts) { return eligible(data.cloud, data.lessons).filter(function (e) { return !opts.ok || opts.ok(e.id, data.lessons[e.id]); }); }
   function haveOf(list) { var h = {}; list.forEach(function (e) { h[e.id] = true; }); return h; }
@@ -498,6 +546,8 @@
     if (!list.length) return { bytes: null, count: 0, title: title, modified: st.modified };
     var have = haveOf(list), pts = project(C.layout(cloud)), nodes = cloud.nodes || {}, topics = 0, subjects = 0, parts = partsOf(cloud, list);
     var kd = Boolean(opts.kindle && png.kindle && png.cover && png.cloud);
+    var prev = prevIds(cloud), was = {}, newN = 0, ded = dedication();
+    if (prev) { prev.forEach(function (i) { was[i] = 1; }); list.forEach(function (e) { e.isNew = !was[e.id]; if (e.isNew) newN++; }); }
     KD = kd ? png.k : null;
     try { return build(); } finally { KD = null; }
     function build() {
@@ -517,32 +567,53 @@
     var cap = "Your cloud on " + st.date + ": " + plural(list.length, "lesson", "lessons") + " in this book, " + plural(topics, "topic", "topics") + " across " + plural(subjects, "subject", "subjects") + ". Large dots have a chapter here.";
     var cloudPic = png.cloud ? '<img src="cloud.png" alt="' + esc("Your IkoLearn cloud: " + plural(topics, "topic", "topics")) + '"/>' : cloudPageSvg(cloud, have, pts, lk);
     files.push({ name: "OEBPS/cover.xhtml", data: page("Cover", '<div class="cov">' + coverPic + "</div>") });
-    files.push({ name: "OEBPS/intro.xhtml", data: page("Welcome", introBody(list.length, parts.length, st.date, lk)) });
+    files.push({ name: "OEBPS/intro.xhtml", data: page("Welcome", introBody(list.length, parts.length, st.date, lk, ded)) });
     files.push({ name: "OEBPS/cloud.xhtml", data: page("Your cloud", '<h1 class="mid">Your cloud</h1>' + ornament(lk) + "<figure>" + cloudPic + "<figcaption>" + esc(cap) + "</figcaption></figure>") });
     var no = 0;
     parts.forEach(function (p) {
       var pf = "p" + p.no + ".xhtml", about = aboutOf(cloud, p, data.lessons), head = "Part " + p.no + " \u00B7 " + p.name;
       files.push({ name: "OEBPS/" + pf, data: page(head, '<div class="part"><p class="num">Part ' + p.no + "</p><h1>" + esc(p.name) + "</h1>" + ornament(lk) + "<figure>" + kpic("part:" + p.id, "part-" + p.no + ".png", partSvg(cloud, p.id, have, pts, lk), "The " + p.name + " part of your cloud") + "</figure>" +
-        '<p><span class="pill">' + plural(p.items.length, "lesson", "lessons") + '</span></p><p class="about">' + esc(about) + "</p>" + ornament(lk) + "</div>") });
+        '<p class="meta">' + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(data.lessons[e.id]); }, 0) + ' min</p><p class="about">' + esc(about) + "</p>" + ornament(lk) + "</div>") });
       man += '<item id="p' + p.no + '" href="' + pf + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
       spine += '<itemref idref="p' + p.no + '"/>';
       nav += '<li><a href="' + pf + '">' + esc(head) + "</a><ol>";
-      toc += '<p class="ph">' + esc(head) + '</p><ol>';
+      toc += '<p class="ph">' + esc(head) + SEP + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(data.lessons[e.id]); }, 0) + " min</p><ol>";
       p.items.forEach(function (e) {
         no += 1;
         var f = "l" + no + ".xhtml";
-        files.push({ name: "OEBPS/" + f, data: page(e.title, lessonBody(e, no, data.lessons[e.id], kpic("lesson:" + e.id, "node-" + no + ".png", closeUp(cloud, e.id, pts, lk), "Close-up of " + e.title + " in your cloud"), p.name, lk)) });
+        files.push({ name: "OEBPS/" + f, data: page(e.title, lessonBody(e, no, data.lessons[e.id], kpic("lesson:" + e.id, "node-" + no + ".png", closeUp(cloud, e.id, pts, lk), "Close-up of " + e.title + " in your cloud"), p.name, lk, cloud)) });
         man += '<item id="l' + no + '" href="' + f + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
         spine += '<itemref idref="l' + no + '"/>';
         nav += '<li><a href="' + f + '">' + esc(e.title) + "</a></li>";
-        toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a> " + levelPill(e) + "</li>";
+        toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a>" + SEP + "Level " + e.level + (e.side ? SEP + "Side path" : "") + (e.isNew ? SEP + "<b>New</b>" : "") + SEP + "~" + readMin(data.lessons[e.id]) + " min</li>";
       });
+      var qf = "q" + p.no + ".xhtml", qh = "", qn = 0;
+      p.items.forEach(function (e) {
+        var qs = qsOf(data.lessons[e.id]);
+        if (!qs.length) return;
+        qh += "<h2>" + esc(e.title) + "</h2><ul>";
+        qs.forEach(function (q) { qn++; qh += "<li>\u2610 " + inline(q.q) + "</li>"; });
+        qh += "</ul>";
+      });
+      if (qn) {
+        files.push({ name: "OEBPS/" + qf, data: page("Your checks: " + p.name, '<div class="checks"><h1>Your checks' + SEP + esc(p.name) + "</h1>" + ornament(lk) + "<p>Answer these in IkoLearn to earn your cards.</p>" + qh + "</div>") });
+        man += '<item id="q' + p.no + '" href="' + qf + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
+        spine += '<itemref idref="q' + p.no + '"/>';
+        nav += '<li><a href="' + qf + '">Your checks</a></li>';
+      }
       nav += "</ol></li>";
       toc += "</ol>";
     });
+    var gl = glossary(parts, data.lessons);
+    if (gl.length) {
+      files.push({ name: "OEBPS/glossary.xhtml", data: page("Glossary", '<div class="gl"><h1 class="mid">Glossary</h1>' + ornament(lk) + "<dl>" + gl.map(function (g) { return "<dt>" + esc(g.term) + "</dt><dd>" + inline(g.def) + (g.from !== g.term ? " <i>(from " + esc(g.from) + ")</i>" : " <i>(from the lesson " + esc(g.from) + ")</i>") + "</dd>"; }).join("") + "</dl></div>") });
+      man += '<item id="glossary" href="glossary.xhtml" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
+      spine += '<itemref idref="glossary"/>';
+      nav += '<li><a href="glossary.xhtml">Glossary</a></li>';
+    }
     nav += '<li><a href="colophon.xhtml">Made with IkoLearn</a></li>';
     spine += '<itemref idref="colophon"/>';
-    files.push({ name: "OEBPS/contents.xhtml", data: page("Contents", '<div class="toc"><h1 class="mid">Contents</h1>' + ornament(lk) + toc + "</div>") });
+    files.push({ name: "OEBPS/contents.xhtml", data: page("Contents", '<div class="toc"><h1 class="mid">Contents</h1>' + ornament(lk) + (newN ? '<p class="mid">' + plural(newN, "new lesson", "new lessons") + " since your last book.</p>" : "") + toc + "</div>") });
     files.push({ name: "OEBPS/colophon.xhtml", data: page("Made with IkoLearn", colophonBody(list.length, st.date, lk)) });
     var navDoc = page("Contents", '<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>' + nav + '</ol></nav><nav epub:type="landmarks" hidden="hidden"><ol><li><a epub:type="cover" href="cover.xhtml">Cover</a></li><li><a epub:type="toc" href="contents.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="intro.xhtml">Start</a></li></ol></nav>');
     if (kd) { if (KD.iko) artItem("iko.png", KD.iko); if (KD.orn) artItem("orn.png", KD.orn); }
@@ -574,6 +645,13 @@
     kl.appendChild(kc); kl.appendChild(d.createTextNode(" Kindle-friendly (images as PNG)"));
     kh.hidden = !kc.checked;
     box.appendChild(kl); box.appendChild(kh);
+    /* optional "Made for" line on the welcome page, kept in one NEW key of its own */
+    var dl = d.createElement("label"), di = d.createElement("input");
+    dl.className = "fine epub-ded"; dl.htmlFor = "epub-ded"; dl.appendChild(d.createTextNode("Made for (optional) "));
+    di.type = "text"; di.id = "epub-ded"; di.maxLength = 60; di.placeholder = "a name"; di.autocomplete = "off"; di.value = dedication();
+    di.addEventListener("change", function () { try { var v = di.value.replace(/\s+/g, " ").trim().slice(0, 60); if (v) localStorage.setItem(DED_KEY, v); else localStorage.removeItem(DED_KEY); } catch { /* holds for this visit */ } });
+    di.addEventListener("click", function (e) { e.stopPropagation(); });
+    dl.appendChild(di); box.appendChild(dl);
   }
   var api = { fromState: fromState, pngs: pngs, kindleOn: kindleOn, kindleBox: kindleBox, eligible: eligible, zip: zip, crc32: crc32 };
   if (node_) module.exports = api;
