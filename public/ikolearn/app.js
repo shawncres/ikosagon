@@ -29,6 +29,8 @@
   var $ = function (id) { return document.getElementById(id); };
   function MS(f) { var m = window.IkoMastery; if (m) m[f](); } /* mastery.js: dim/lit/gold cloud, collection, review (loaded after the page) */
   window.IkoMasteryHost = { get s() { return state; }, open: openLesson, redraw: refreshViews };
+  window.IkoBooksHost = { get s() { return state; }, atEnd: function () { var id = state.lessonNode; return Boolean(id && !el.lesson.hidden && state.mode === "lesson" && lessonDone(id)); } };
+  setTimeout(function () { var sc = document.createElement("script"); sc.src = "/ikolearn/books.js"; document.head.appendChild(sc); }, 2500); /* books.js: rare Open Library suggestions, loaded late */
   var el = {
     welcome: $("welcome"), nameForm: $("name-form"), nameIn: $("name-in"), who: $("who"), nameLabel: $("name-label"), nameHint: $("name-hint"), whoNow: $("who-now"),
     chat: $("chat"), thread: $("thread"), dock: $("dock"), composer: $("composer"), input: $("input"), send: $("send"),
