@@ -1182,12 +1182,18 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
    * Intake without a name, branch framing, the type size, deck thumbnails and the usage note need about 8 KB raw / 2 KB gzip.
    * Rename inside the user card, a wider phone card, and the quiet one-step correction need about 8 KB raw / 2 KB gzip.
    */
+  {
+    const ms = fs.readFileSync("public/ikolearn/mastery.js", "utf8"), cvw = fs.readFileSync("public/ikolearn/cloud-view.js", "utf8"), appM = fs.readFileSync("public/ikolearn/app.js", "utf8"), htmlM = fs.readFileSync("public/ikolearn/index.html", "utf8");
+    ok(/ikolearn\.mastery\.v1/.test(ms) && !/fetch\(|XMLHttpRequest|sendBeacon|postJson/.test(ms) && (ms.match(/localStorage\.setItem\(/g) || []).length === 1 && /setItem\(KEY,/.test(ms), "mastery.js: no calls; the one new key is the only thing it writes");
+    ok(/STEPS = \[1, 3, 7, 14, 30\]/.test(ms) && !/xp|leaderboard|streak/i.test(ms.replace(/No XP, no ranks, no streaks/, "")), "mastery.js: spaced steps 1, 3, 7, 14, 30 days; no XP, ranks or streaks");
+    ok(/root\.IkoMastery\.look\(n\.id\)/.test(cvw) && /!mini && n\.parent && !n\.ghost/.test(cvw) && /MS\("sync"\)/.test(appM) && /MS\("home"\)/.test(appM) && /MS\("deck"\)/.test(appM) && /mastery\.js" defer/.test(htmlM), "mastery: the cloud asks look() per topic node (not the mini cloud); app.js calls sync, home and deck; the script loads deferred");
+  }
   const files = ["index.html", "styles.css", "app.js", "cloud-model.js", "cloud-view.js", "lesson.js", "deck.js", "rank.js", "orchestrator.js", "camera.js", "profiles.js", "icon.svg"];
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
   ok(bytes < 476_000, "app weight under 476 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 156_000, "app weight under 156 KB gzipped (served, minified)", String(gz));
+  ok(gz < 156_200, "app weight under 156.2 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -2333,7 +2339,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(pkg.scripts.prebuild === "node scripts/ikolearn-minify.mjs" && /^\^?0\.\d+/.test(pkg.devDependencies.esbuild || ""), "minify: runs before next build (prebuild), esbuild is a dev dependency");
   const mjs = fs.readFileSync("scripts/ikolearn-minify.mjs", "utf8");
   ok(/process\.env\.VERCEL === "1" \|\| process\.env\.IKOLEARN_MINIFY === "1"/.test(mjs) && !/mangleProps|keepNames: false|bundle: true/.test(mjs) && /sourcesContent: true/.test(mjs), "minify: in place only on Vercel's build (or when asked), no property mangling, no bundling, readable source in the maps");
-  eq(minTargets(), ["app.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "orchestrator.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
+  eq(minTargets(), ["app.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "mastery.js", "orchestrator.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
   const min = {}, src = {};
   minTargets().forEach((f) => { src[f] = fs.readFileSync("public/ikolearn/" + f, "utf8"); min[f] = minifyFile(f, src[f]); });
   ok(Object.keys(min).every((f) => min[f].code.length < src[f].length * 0.85 && min[f].code.endsWith(`sourceMappingURL=${f}.map${f.endsWith(".css") ? " */" : ""}\n`)), "minify: every file is smaller and links its source map");
