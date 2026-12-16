@@ -131,4 +131,10 @@
   else mount("[data-theme-slot]");
 
   root.IkoTheme = { KEY: KEY, FONT_KEY: FONT_KEY, SIZE_KEY: SIZE_KEY, SIZES: SIZES, BAR: BAR, THEMES: THEMES, FONTS: FONTS, mode: mode, saved: saved, dark: dark, night: night, font: fontName, size: sizeName, set: set, setFont: setFont, setSize: setSize, toggle: toggle, tone: tone, forDark: forDark, paint: paint, inks: inks, button: button, mount: mount };
+  /* background sound (ambient.js): loaded when it is switched on, or when Settings is first opened */
+  if (doc && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) {
+    var ald = false, aload = function () { if (ald) return; ald = true; var sc = doc.createElement("script"); sc.src = "/ikolearn/ambient.js"; sc.defer = true; doc.head.appendChild(sc); };
+    var ahas = false; try { ahas = /"on":true/.test(root.localStorage.getItem("ikolearn.ambient.v1") || ""); } catch (e) {}
+    if (ahas) aload(); else doc.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn")) aload(); }, true);
+  }
 })(typeof window !== "undefined" ? window : globalThis);
