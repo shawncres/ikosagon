@@ -9,8 +9,8 @@
   "use strict";
   var KEY = "ikolearn-theme", FONT_KEY = "ikolearn-font", SIZE_KEY = "ikolearn-size", doc = root.document;
   var SIZES = { small: "0.88", "default": "1", large: "1.16" };
-  var THEMES = ["light", "dark", "ikosagon"]; /* more names can be added here, with a matching html[data-theme] palette */
-  var BAR = { light: "#f3ead8", dark: "#1e1712", ikosagon: "#000000" }; /* the browser's bar: the page's own paper */
+  var THEMES = ["light", "dark", "ikosagon", "forest-dusk", "ocean-deep", "ember-glow", "aurora", "sakura-garden", "quiet-library"]; /* more names can be added here, with a matching html[data-theme] palette */
+  var BAR = { light: "#f3ead8", dark: "#1e1712", ikosagon: "#000000", "forest-dusk": "#16201a", "ocean-deep": "#0d1b28", "ember-glow": "#211410", aurora: "#101524", "sakura-garden": "#fbeef1", "quiet-library": "#ece6d6" }; /* the browser's bar: the page's own paper */
   var FONTS = {
     current: "",
     futura: "Futura, 'Century Gothic', 'Avenir Next', Avenir, 'Trebuchet MS', sans-serif",
@@ -25,7 +25,8 @@
   function system() { return mq && mq.matches ? "dark" : "light"; }
   function mode() { return saved() || system(); }
   function dark() { return doc.documentElement.getAttribute("data-theme") === "dark"; }
-  function night() { var t = doc.documentElement.getAttribute("data-theme"); return t === "dark" || t === "ikosagon"; }
+  var NIGHT = ["dark", "ikosagon", "forest-dusk", "ocean-deep", "ember-glow", "aurora"]; /* the dark themes: node and card colours are toned for them */
+  function night() { return NIGHT.indexOf(doc.documentElement.getAttribute("data-theme")) >= 0; }
   function fontName() { try { var v = root.localStorage.getItem(FONT_KEY); return v && FONTS[v] ? v : "current"; } catch { return "current"; } }
   function sizeName() { try { var v = root.localStorage.getItem(SIZE_KEY); return SIZES[v] ? v : "default"; } catch { return "default"; } }
 
@@ -130,10 +131,4 @@
   else mount("[data-theme-slot]");
 
   root.IkoTheme = { KEY: KEY, FONT_KEY: FONT_KEY, SIZE_KEY: SIZE_KEY, SIZES: SIZES, BAR: BAR, THEMES: THEMES, FONTS: FONTS, mode: mode, saved: saved, dark: dark, night: night, font: fontName, size: sizeName, set: set, setFont: setFont, setSize: setSize, toggle: toggle, tone: tone, forDark: forDark, paint: paint, inks: inks, button: button, mount: mount };
-  /* custom colours (theme-custom.js): loaded when one is saved, or when Settings or Iko's chat is first used */
-  if (doc && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) {
-    var ld = false, load = function () { if (ld) return; ld = true; var sc = doc.createElement("script"); sc.src = "/ikolearn/theme-custom.js"; sc.defer = true; doc.head.appendChild(sc); };
-    var has = false; try { has = Boolean(root.localStorage.getItem("ikolearn.theme.custom.v1")); } catch (e) {}
-    if (has) load(); else { doc.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn, #iko, #composer, #dock")) load(); }, true); doc.addEventListener("focusin", load, true); }
-  }
 })(typeof window !== "undefined" ? window : globalThis);

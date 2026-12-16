@@ -3929,7 +3929,7 @@
     box.appendChild(bandRow(function (b) { setBand(b); fillSettings(); }));
     if (TH) {
       box.appendChild(mk("p", "hc-ph", "Theme"));
-      box.appendChild(choiceRow("Theme", [["light", "Light"], ["dark", "Dark"], ["ikosagon", "Ikosagon"]], function () { return TH.saved() || TH.mode(); }, function (v) { TH.set(v); }));
+      box.appendChild(choiceRow("Theme", [["light", "Light"], ["dark", "Dark"], ["ikosagon", "Ikosagon"], ["forest-dusk", "Forest Dusk"], ["ocean-deep", "Ocean Deep"], ["ember-glow", "Ember Glow"], ["aurora", "Aurora"], ["sakura-garden", "Sakura Garden"], ["quiet-library", "Quiet Library"]], function () { return TH.saved() || TH.mode(); }, function (v) { TH.set(v); }));
       box.appendChild(mk("p", "hc-ph", "Font"));
       box.appendChild(fontChoices());
       box.appendChild(mk("p", "hc-ph", "Size"));
@@ -4311,7 +4311,7 @@
       panes.prefs.appendChild(mk("p", "hc-ph", "Appearance"));
       var tr = mk("div", "place-opts hc-theme"); tr.setAttribute("role", "group"); tr.setAttribute("aria-label", "Appearance");
       var paintTheme = function () { tr.querySelectorAll("button").forEach(function (b) { var on = (TH.saved() || "") === b.getAttribute("data-mode"); b.setAttribute("aria-pressed", String(on)); b.classList.toggle("on", on); }); };
-      [["light", "Light"], ["dark", "Dark"], ["ikosagon", "Ikosagon"], ["", "Match device"]].forEach(function (x) {
+      [["light", "Light"], ["dark", "Dark"], ["ikosagon", "Ikosagon"], ["forest-dusk", "Forest Dusk"], ["ocean-deep", "Ocean Deep"], ["ember-glow", "Ember Glow"], ["aurora", "Aurora"], ["sakura-garden", "Sakura Garden"], ["quiet-library", "Quiet Library"], ["", "Match device"]].forEach(function (x) {
         var b = linkBtn(x[1], function () { TH.set(x[0] || null); paintTheme(); }, "btn sm age-opt"); b.setAttribute("data-mode", x[0]); tr.appendChild(b);
       });
       paintTheme(); panes.prefs.appendChild(tr);
