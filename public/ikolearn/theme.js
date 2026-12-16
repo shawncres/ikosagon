@@ -130,4 +130,10 @@
   else mount("[data-theme-slot]");
 
   root.IkoTheme = { KEY: KEY, FONT_KEY: FONT_KEY, SIZE_KEY: SIZE_KEY, SIZES: SIZES, BAR: BAR, THEMES: THEMES, FONTS: FONTS, mode: mode, saved: saved, dark: dark, night: night, font: fontName, size: sizeName, set: set, setFont: setFont, setSize: setSize, toggle: toggle, tone: tone, forDark: forDark, paint: paint, inks: inks, button: button, mount: mount };
+  /* custom colours (theme-custom.js): loaded when one is saved, or when Settings or Iko's chat is first used */
+  if (doc && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) {
+    var ld = false, load = function () { if (ld) return; ld = true; var sc = doc.createElement("script"); sc.src = "/ikolearn/theme-custom.js"; sc.defer = true; doc.head.appendChild(sc); };
+    var has = false; try { has = Boolean(root.localStorage.getItem("ikolearn.theme.custom.v1")); } catch (e) {}
+    if (has) load(); else { doc.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn, #iko, #composer, #dock")) load(); }, true); doc.addEventListener("focusin", load, true); }
+  }
 })(typeof window !== "undefined" ? window : globalThis);

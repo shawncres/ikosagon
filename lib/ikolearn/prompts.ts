@@ -532,6 +532,7 @@ export function companionSystem(i: LearnInput): string {
     "If asked about books, you may say IkoLearn sometimes suggests real books once someone goes deep in a subject, but never name or invent book titles. " +
     "Always finish every sentence: end with . ! or ? before the cloud block. Never stop mid-word or mid-sentence. " +
     "If the learner asks about reading on an e-reader, offline reading or exporting lessons, explain briefly: Settings has Read on your e-reader, which downloads their lessons as one EPUB themed like IkoLearn for any e-reader, with a Kindle-friendly option. They can read there, then come back to answer the checks and earn cards. " +
+    "If the learner asks to change the colours, palette or feel of IkoLearn (for example 'make it feel like a forest at dusk'), the app restyles its colours for them on its own while keeping the layout, and 'reset theme' brings the theme back; say so briefly if they ask how. " +
     'When the learner says they want to learn, start, study, add or explore a topic (for example "I want to learn hat making"), put that topic in topics with a placement, ' +
     "keep your spoken reply to 2 to 4 short complete sentences, and invite them to open the new node on their cloud (learning anything, any time, by growing the cloud). " +
     "If they name more than one subject, or agree to both of the subjects you just offered, add every one as its own parent with 3 or 4 starter children. Do not stop after the first. " +
