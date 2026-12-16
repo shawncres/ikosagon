@@ -1192,8 +1192,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 477_500, "app weight under 477.5 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 157_000, "app weight under 156.2 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
+  ok(bytes < 482_500, "app weight under 482.5 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 158_300, "app weight under 158.3 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -2339,7 +2339,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(pkg.scripts.prebuild === "node scripts/ikolearn-minify.mjs" && /^\^?0\.\d+/.test(pkg.devDependencies.esbuild || ""), "minify: runs before next build (prebuild), esbuild is a dev dependency");
   const mjs = fs.readFileSync("scripts/ikolearn-minify.mjs", "utf8");
   ok(/process\.env\.VERCEL === "1" \|\| process\.env\.IKOLEARN_MINIFY === "1"/.test(mjs) && !/mangleProps|keepNames: false|bundle: true/.test(mjs) && /sourcesContent: true/.test(mjs), "minify: in place only on Vercel's build (or when asked), no property mangling, no bundling, readable source in the maps");
-  eq(minTargets(), ["app.js", "books.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "mastery.js", "orchestrator.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme-custom.js", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
+  eq(minTargets(), ["app.js", "books.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "mastery.js", "orchestrator.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
   const min = {}, src = {};
   minTargets().forEach((f) => { src[f] = fs.readFileSync("public/ikolearn/" + f, "utf8"); min[f] = minifyFile(f, src[f]); });
   ok(Object.keys(min).every((f) => min[f].code.length < src[f].length * 0.85 && min[f].code.endsWith(`sourceMappingURL=${f}.map${f.endsWith(".css") ? " */" : ""}\n`)), "minify: every file is smaller and links its source map");
@@ -3932,9 +3932,14 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
     ok(low.length === 0, `theme ${nm}: text pairs (ink and soft on paper and sheet, a pressed chip) pass WCAG AA 4.5:1`, JSON.stringify(low));
   }
   ok(ratio(dark.ink, dark.paper) >= 4.5 && /who-opt\.on:hover/.test(css) && /\.btn\.on:hover:not\(:disabled\)[\s\S]{0,220}background-color: var\(--ink\)/.test(css), "theme dark: a selected pill (Learning for yourself) keeps ink on paper when hovered, WCAG AA", ratio(dark.ink, dark.paper).toFixed(2));
+  for (const t of ["forest-dusk", "ocean-deep", "ember-glow", "aurora", "sakura-garden", "quiet-library"]) {
+    const v = vars(block(`html[data-theme="${t}"]`));
+    const low = [["ink", "paper"], ["ink", "sheet"], ["soft", "paper"], ["soft", "sheet"], ["accent", "paper"], ["accent", "sheet"]].map(([a, b]) => [a + "/" + b, v[a] && v[b] ? ratio(v[a], v[b]) : 0]).filter((p) => p[1] < 4.5);
+    ok(low.length === 0 && ["paper", "sheet", "ink", "soft", "rule", "fold", "ink-rgb", "shadow-rgb", "pebble", "pebble-face", "scrim", "accent"].every((k) => v[k]), `theme ${t}: the full palette, text pairs and the accent pass WCAG AA 4.5:1`, JSON.stringify(low));
+  }
   ok(["paper", "sheet", "ink", "soft", "rule", "fold", "ink-rgb", "shadow-rgb", "pebble", "pebble-face", "scrim"].every((k) => light[k] && dark[k] && iko[k]), "theme: every colour has a light, a dark and an Ikosagon value (custom properties)");
   ok(lum(dark.paper) > 0.004 && lum(dark.paper) < 0.02 && /^#(?!000)/.test(dark.paper), "theme dark: a deep warm brown paper, not black");
-  ok(!/#[0-9a-f]{3,8}\b/i.test(css.replace(block(":root"), "").replace(block('html[data-theme="dark"]'), "").replace(block('html[data-theme="ikosagon"]'), "").replace(/rgba\((255, 255, 255|0, 0, 0|150, 110, 60)[^)]*\)/g, "")), "theme: no colour is written outside the three palettes (bar white and black washes)");
+  ok(!/#[0-9a-f]{3,8}\b/i.test(["forest-dusk", "ocean-deep", "ember-glow", "aurora", "sakura-garden", "quiet-library"].reduce((c, t) => c.replace(block(`html[data-theme="${t}"]`), ""), css.replace(block(":root"), "").replace(block('html[data-theme="dark"]'), "").replace(block('html[data-theme="ikosagon"]'), "")).replace(/rgba\((255, 255, 255|0, 0, 0|150, 110, 60)[^)]*\)/g, "")), "theme: no colour is written outside the three palettes (bar white and black washes)");
   for (const f of ["index.html", "learners.html", "family.html", "privacy.html"]) {
     const h = fs.readFileSync("public/ikolearn/" + f, "utf8"), i = h.indexOf('setAttribute("data-theme"'), j = h.indexOf('<link rel="stylesheet"');
     ok(i > 0 && i < j && /localStorage\.getItem\("ikolearn-theme"\)/.test(h) && /prefers-color-scheme: dark/.test(h) && /<meta name="theme-color" content="#f3ead8">/.test(h) && /"#1e1712":"#f3ead8"/.test(h) && /<script src="\/ikolearn\/theme\.js"><\/script>/.test(h), `theme ${f}: set before the first paint (the saved choice, else the device), theme-color for both, theme.js loaded`);

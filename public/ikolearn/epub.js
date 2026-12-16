@@ -85,35 +85,14 @@
   var THEMES = {
     light: { paper: "#f3ead8", sheet: "#f9f3e6", ink: "#2b2118", soft: "#5f4e3c", rule: "#d8c9ac", accent: "#9a5a2a", pebble: "#e8dabd", edge: "#8f7754", face: "#3b2e22" },
     dark: { paper: "#f1e6d2", sheet: "#f7efe0", ink: "#3a2c20", soft: "#6b5642", rule: "#b9a483", accent: "#a86b3c", pebble: "#e6d3b2", edge: "#8c775b", face: "#2a2018" },
-    ikosagon: { paper: "#f2fbf9", sheet: "#ffffff", ink: "#0d2b28", soft: "#2f6f68", rule: "#9fd3cc", accent: "#0f8f82", pebble: "#e3f6f2", edge: "#1f7d72", face: "#0d2b28" }
+    ikosagon: { paper: "#f2fbf9", sheet: "#ffffff", ink: "#0d2b28", soft: "#2f6f68", rule: "#9fd3cc", accent: "#0f8f82", pebble: "#e3f6f2", edge: "#1f7d72", face: "#0d2b28" },
+    "forest-dusk": { paper: "#e1eae5", sheet: "#eff3f0", ink: "#373936", soft: "#565d52", rule: "#b3bcb4", accent: "#7b643a", pebble: "#deded8", edge: "#868370", face: "#373936" },
+    "ocean-deep": { paper: "#d9e6f2", sheet: "#eaf1f8", ink: "#36393a", soft: "#4d585f", rule: "#acb8c3", accent: "#3e6d78", pebble: "#d6dde1", edge: "#70858c", face: "#36393a" },
+    "ember-glow": { paper: "#eee1dd", sheet: "#f6efec", ink: "#3a3633", soft: "#63554b", rule: "#c1b5ae", accent: "#905636", pebble: "#e2dad5", edge: "#947b6a", face: "#3a3633" },
+    "aurora": { paper: "#dce1ef", sheet: "#eceef6", ink: "#333336", soft: "#525662", rule: "#afb3c0", accent: "#3d6c58", pebble: "#d8dedf", edge: "#718484", face: "#333336" },
+    "sakura-garden": { paper: "#fbeef1", sheet: "#fdf7f8", ink: "#3a232c", soft: "#6e4a57", rule: "#d4c5ca", accent: "#a83e62", pebble: "#e8dadd", edge: "#97848b", face: "#49333c" },
+    "quiet-library": { paper: "#ece6d6", sheet: "#f5f1e6", ink: "#2a261d", soft: "#574f3f", rule: "#c5c0b1", accent: "#3f5e46", pebble: "#d9d3c4", edge: "#878276", face: "#3a352c" }
   };
-  /* custom colours (theme-custom.js, ikolearn.theme.custom.v1): the book's art, pills, rules and frames take them, kept on a
-     light ground like every theme (a dark custom background is turned light, its hues kept), with ink and accent darkened to read */
-  function customLook(t) {
-    var o, v;
-    try { o = JSON.parse((typeof localStorage !== "undefined" && localStorage.getItem("ikolearn.theme.custom.v1")) || "null"); } catch (e) { return t; }
-    if (!o || o.v !== 1 || !o.vars) return t;
-    v = o.vars;
-    var ok = function (x) { return typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x); };
-    var L = function (h) { var r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255; return (Math.max(r, g, b) + Math.min(r, g, b)) / 2; };
-    var lum = function (h) { var f = function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(parseInt(h.slice(1, 3), 16)) + 0.7152 * f(parseInt(h.slice(3, 5), 16)) + 0.0722 * f(parseInt(h.slice(5, 7), 16)); };
-    var cr = function (a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-    var hx = function (n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? "0" : "") + n.toString(16); };
-    var mix = function (a, b, k) { return "#" + [1, 3, 5].map(function (i) { var x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return hx(x + (y - x) * k); }).join(""); };
-    var darken = function (h, bg, min) { var k = 0, o0 = h; while (cr(h, bg) < min && k < 1) { k += 0.05; h = mix(o0, "#000000", k); } return h; };
-    var turn = function (h, target) { return L(h) >= target ? h : mix(h, "#ffffff", (target - L(h)) / Math.max(0.01, 1 - L(h))); };
-    var c = { paper: t.paper, sheet: t.sheet, ink: t.ink, soft: t.soft, rule: t.rule, accent: t.accent, pebble: t.pebble, edge: t.edge, face: t.face };
-    if (ok(v["--paper"])) c.paper = L(v["--paper"]) < 0.6 ? turn(v["--paper"], 0.92) : v["--paper"];
-    if (ok(v["--sheet"])) c.sheet = L(v["--sheet"]) < 0.6 ? turn(v["--sheet"], 0.96) : v["--sheet"];
-    if (ok(v["--ink"])) c.ink = darken(v["--ink"], c.paper, 7);
-    if (ok(v["--soft"])) c.soft = darken(v["--soft"], c.paper, 4.5);
-    if (ok(v["--rule"])) c.rule = L(v["--rule"]) < 0.45 ? mix(v["--rule"], "#ffffff", 0.5) : v["--rule"];
-    if (ok(v["--accent"])) c.accent = darken(v["--accent"], c.paper, 3);
-    if (ok(v["--pebble"])) c.pebble = L(v["--pebble"]) < 0.6 ? turn(v["--pebble"], 0.86) : v["--pebble"];
-    if (ok(v["--pebble-edge"])) c.edge = darken(v["--pebble-edge"], c.paper, 3);
-    c.face = c.ink;
-    return c;
-  }
   var FONTS = {
     futura: "Futura,'Century Gothic','Avenir Next',Avenir,'Trebuchet MS',sans-serif", sans: "system-ui,'Segoe UI',Roboto,'Helvetica Neue',sans-serif",
     inter: "Inter,system-ui,'Segoe UI',sans-serif", georgia: "Georgia,'Iowan Old Style','Palatino Linotype',serif",
@@ -123,7 +102,7 @@
     look = look || {};
     var lv = String(look.level || "");
     return {
-      t: customLook(THEMES[look.theme] || THEMES.light),
+      t: THEMES[look.theme] || THEMES.light,
       tone: lv === "simple" || lv === "u10" || lv === "10-13" ? "playful" : lv === "deeper" ? "clean" : "standard",
       font: FONTS[look.font] || ""
     };

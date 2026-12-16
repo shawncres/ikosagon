@@ -83,6 +83,143 @@ html[data-theme="ikosagon"] {
   --state-sketch: #8aa8a4; --state-inked: #f4fffd; --state-tinted: #2bffe8;
   color-scheme: dark;
 }
+/* more themes, in the same shape as the three above: Forest Dusk, Ocean Deep, Ember Glow, Aurora, Sakura Garden, Quiet Library. Text pairs and the accent pass WCAG AA on paper and sheet */
+/* Forest Dusk: a dark theme */
+html[data-theme="forest-dusk"] {
+  --paper: #16201a;
+  --sheet: #1f2c24;
+  --ink: #e6ecdf;
+  --soft: #b3c2ab;
+  --rule: #485149;
+  --fold: #333d36;
+  --ink-rgb: 230, 236, 223;
+  --soft-rgb: 199, 211, 192;
+  --shadow-rgb: 0, 0, 0;
+  --paper-rgb: 22, 32, 26;
+  --sheet-rgb: 31, 44, 36;
+  --hi-rgb: 238, 242, 233;
+  --tray: #54584a; --tray-a: #585c4e; --tray-b: #454b3f; --tray-foot: rgba(0, 0, 0, .3);
+  --pebble: #8d8c77; --pebble-hover: #999881; --pebble-edge: #bab69b; --pebble-shine: #beb99e; --pebble-face: #16201a;
+  --glow-a: 220, 178, 104; --glow-b: 225, 190, 127;
+  --scrim: rgba(0, 0, 0, .5);
+  --art-paper: #f3ead8;
+  --art-turn: invert(.86) hue-rotate(180deg) saturate(.85);
+  --accent: #dcb268; --accent-ink: #16201a; --state-sketch: #b3c2ab; --state-inked: #e6ecdf; --state-tinted: #dcb268;
+  color-scheme: dark;
+}
+/* Ocean Deep: a dark theme */
+html[data-theme="ocean-deep"] {
+  --paper: #0d1b28;
+  --sheet: #14283a;
+  --ink: #e3edf3;
+  --soft: #a8bfce;
+  --rule: #404d59;
+  --fold: #2b3844;
+  --ink-rgb: 227, 237, 243;
+  --soft-rgb: 192, 209, 221;
+  --shadow-rgb: 0, 0, 0;
+  --paper-rgb: 13, 27, 40;
+  --sheet-rgb: 20, 40, 58;
+  --hi-rgb: 235, 242, 247;
+  --tray: #435662; --tray-a: #465a66; --tray-b: #364855; --tray-foot: rgba(0, 0, 0, .3);
+  --pebble: #758d99; --pebble-hover: #8099a4; --pebble-edge: #9cb9c3; --pebble-shine: #a0bdc7; --pebble-face: #0d1b28;
+  --glow-a: 111, 195, 214; --glow-b: 133, 204, 220;
+  --scrim: rgba(0, 0, 0, .5);
+  --art-paper: #f3ead8;
+  --art-turn: invert(.86) hue-rotate(180deg) saturate(.85);
+  --accent: #6fc3d6; --accent-ink: #0d1b28; --state-sketch: #a8bfce; --state-inked: #e3edf3; --state-tinted: #6fc3d6;
+  color-scheme: dark;
+}
+/* Ember Glow: a dark theme */
+html[data-theme="ember-glow"] {
+  --paper: #211410;
+  --sheet: #2d1c16;
+  --ink: #f3e3d3;
+  --soft: #cfb29c;
+  --rule: #53463f;
+  --fold: #3e312b;
+  --ink-rgb: 243, 227, 211;
+  --soft-rgb: 221, 198, 178;
+  --shadow-rgb: 0, 0, 0;
+  --paper-rgb: 33, 20, 16;
+  --sheet-rgb: 45, 28, 22;
+  --hi-rgb: 247, 235, 224;
+  --tray: #604b40; --tray-a: #644e43; --tray-b: #513e35; --tray-foot: rgba(0, 0, 0, .3);
+  --pebble: #9a7e6c; --pebble-hover: #a78876; --pebble-edge: #c8a68f; --pebble-shine: #cca992; --pebble-face: #211410;
+  --glow-a: 240, 144, 90; --glow-b: 242, 161, 115;
+  --scrim: rgba(0, 0, 0, .5);
+  --art-paper: #f3ead8;
+  --art-turn: invert(.86) hue-rotate(180deg) saturate(.85);
+  --accent: #f0905a; --accent-ink: #211410; --state-sketch: #cfb29c; --state-inked: #f3e3d3; --state-tinted: #f0905a;
+  color-scheme: dark;
+}
+/* Aurora: a dark theme */
+html[data-theme="aurora"] {
+  --paper: #101524;
+  --sheet: #182036;
+  --ink: #e6e9f5;
+  --soft: #b3bbd6;
+  --rule: #434856;
+  --fold: #2e3341;
+  --ink-rgb: 230, 233, 245;
+  --soft-rgb: 199, 205, 226;
+  --shadow-rgb: 0, 0, 0;
+  --paper-rgb: 16, 21, 36;
+  --sheet-rgb: 24, 32, 54;
+  --hi-rgb: 238, 240, 248;
+  --tray: #47545d; --tray-a: #4b5861; --tray-b: #3a4550; --tray-foot: rgba(0, 0, 0, .3);
+  --pebble: #7a8e93; --pebble-hover: #859b9e; --pebble-edge: #a2bcbd; --pebble-shine: #a6c0c1; --pebble-face: #101524;
+  --glow-a: 127, 224, 184; --glow-b: 146, 229, 195;
+  --scrim: rgba(0, 0, 0, .5);
+  --art-paper: #f3ead8;
+  --art-turn: invert(.86) hue-rotate(180deg) saturate(.85);
+  --accent: #7fe0b8; --accent-ink: #101524; --state-sketch: #b3bbd6; --state-inked: #e6e9f5; --state-tinted: #7fe0b8;
+  color-scheme: dark;
+}
+/* Sakura Garden: a light theme */
+html[data-theme="sakura-garden"] {
+  --paper: #fbeef1;
+  --sheet: #fdf7f8;
+  --ink: #3a232c;
+  --soft: #6e4a57;
+  --rule: #d4c5ca;
+  --fold: #e6d8db;
+  --ink-rgb: 58, 35, 44;
+  --soft-rgb: 89, 58, 70;
+  --shadow-rgb: 46, 28, 35;
+  --paper-rgb: 251, 238, 241;
+  --sheet-rgb: 253, 247, 248;
+  --hi-rgb: 254, 252, 252;
+  --tray: #d4c5ca; --tray-a: #d2c3c8; --tray-b: #c7b7bc; --tray-foot: rgba(52, 32, 40, .14);
+  --pebble: #e8dadd; --pebble-hover: #efe2e5; --pebble-edge: #97848b; --pebble-shine: #fefbfc; --pebble-face: #49333c;
+  --glow-a: 168, 62, 98; --glow-b: 185, 101, 129;
+  --scrim: rgba(var(--ink-rgb), .18);
+  --accent: #a83e62; --accent-ink: #fefbfc;
+  --state-sketch: #6e4a57; --state-inked: #3a232c; --state-tinted: #a83e62; --state-achieved: #86324e;
+  color-scheme: light;
+}
+/* Quiet Library: a light theme */
+html[data-theme="quiet-library"] {
+  --paper: #ece6d6;
+  --sheet: #f5f1e6;
+  --ink: #2a261d;
+  --soft: #574f3f;
+  --rule: #c5c0b1;
+  --fold: #d7d1c2;
+  --ink-rgb: 42, 38, 29;
+  --soft-rgb: 69, 63, 49;
+  --shadow-rgb: 34, 30, 23;
+  --paper-rgb: 236, 230, 214;
+  --sheet-rgb: 245, 241, 230;
+  --hi-rgb: 251, 249, 245;
+  --tray: #c5c0b1; --tray-a: #c3beaf; --tray-b: #b8b2a4; --tray-foot: rgba(38, 34, 26, .14);
+  --pebble: #d9d3c4; --pebble-hover: #e0dacb; --pebble-edge: #878276; --pebble-shine: #faf8f3; --pebble-face: #3a352c;
+  --glow-a: 63, 94, 70; --glow-b: 101, 126, 107;
+  --scrim: rgba(var(--ink-rgb), .18);
+  --accent: #3f5e46; --accent-ink: #faf8f3;
+  --state-sketch: #574f3f; --state-inked: #2a261d; --state-tinted: #3f5e46; --state-achieved: #324b38;
+  color-scheme: light;
+}
 /* a change of theme eases (the first paint never does: the theme is set before it) */
 html.theme-easing, html.theme-easing body, html.theme-easing .iko-sheet, html.theme-easing .node-card, html.theme-easing .gcard { transition: background-color .3s ease, color .3s ease, border-color .3s ease; }
 @media (prefers-reduced-motion: reduce) { html.theme-easing, html.theme-easing * { transition: none !important; } }
@@ -102,7 +239,7 @@ html.theme-easing, html.theme-easing body, html.theme-easing .iko-sheet, html.th
 .settings-menu a { display: inline-flex; align-items: center; min-height: 44px; }
 /* the art on cards is drawn for paper: on the dark page it is turned to light lines on dark, keeping its hues */
 .gc-art .art, .md-card .art { filter: var(--art-turn); }
-html[data-theme="dark"] .gc-art .art, html[data-theme="dark"] .md-card .art { background: var(--art-paper); } /* drawn on light paper, then turned as one (--art-turn): warm stays warm */
+html:is([data-theme="dark"], [data-theme="forest-dusk"], [data-theme="ocean-deep"], [data-theme="ember-glow"], [data-theme="aurora"]) :is(.gc-art, .md-card) .art { background: var(--art-paper); } /* drawn on light paper, then turned as one (--art-turn): warm stays warm */
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--ink); }
 body { font-size: 17px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
@@ -1041,7 +1178,7 @@ fieldset.q { min-width: 0; }
 .l-main[data-phase="check"] #l-body, .l-main[data-phase="missed"] #l-body, .l-main[data-phase="check"] .l-read, .l-main[data-phase="missed"] .l-read { display: none; }
 /* PR 108: an earned card is a little more vivid (still sepia) */
 .gcard.earned { filter: saturate(1.22) contrast(1.04); }
-html[data-theme="dark"] .gcard.earned { filter: saturate(1.3) brightness(1.06); }
+html[data-theme="dark"] .gcard.earned, html[data-theme="forest-dusk"] .gcard.earned, html[data-theme="ocean-deep"] .gcard.earned, html[data-theme="ember-glow"] .gcard.earned, html[data-theme="aurora"] .gcard.earned { filter: saturate(1.3) brightness(1.06); }
 /* PR 108: Iko's lines are easier to read on a computer (a phone keeps its size) */
 @media (min-width: 900px), (pointer: fine) {
   .iko-line { font-size: 16px; line-height: 1.45; max-width: min(480px, 100%); padding: 8px 13px; }
@@ -1058,7 +1195,7 @@ html[data-theme="dark"] .gcard.earned { filter: saturate(1.3) brightness(1.06); 
 .l-conf:focus { outline: none; }
 .q-again { margin: 0 0 14px; }
 /* PR 109: in light mode the fog is multiplied into the parchment, so its colour reads on paper (dark mode as it was) */
-html:not([data-theme="dark"]) .cloud-fog { mix-blend-mode: multiply; }
+html:not([data-theme="dark"]):not([data-theme="forest-dusk"]):not([data-theme="ocean-deep"]):not([data-theme="ember-glow"]):not([data-theme="aurora"]) .cloud-fog { mix-blend-mode: multiply; }
 
 /* PR 109 (t297u): the age step on a desktop: room to breathe, centred under the name; the question, then the bands on one
    row, then Skip as a quiet link. Phones keep their layout. */
