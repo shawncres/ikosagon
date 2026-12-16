@@ -859,7 +859,7 @@ export function lessonSystem(i: LearnInput): string {
     "Stay calm. No points, streaks, badges, scores, or cheerleading. Do not write your own headings; the tags are the sections. " +
     "The plain-text rule above still holds for the words. A fenced block is allowed only for a short piece of code, or for one diagram, as below.\n" +
     "Write plain text lines, each starting with one of these tags, in this order:\n" +
-    "INTRO: one or two warm sentences: what it is and why it is useful, using the learner's first name once.\n" +
+    "INTRO: one or two warm sentences: what it is and why it is useful, using the learner's first name once, placed naturally inside a sentence (for example \"..., Sam.\"). Never open with the name or with \"You,\" followed by the topic, and never write the name or \"You\" as a label before the topic; the first sentence starts with the topic or a plain statement about it.\n" +
     "EXPLAIN: a short paragraph (two or three sentences) that carries one part of the idea, with a concrete picture or comparison. Each EXPLAIN line builds on the one before and does not repeat it.\n" +
     "STEP: one small step for doing it or spotting it yourself, one or two short sentences.\n" +
     "EXAMPLE: optional only when there is nothing to work through. Otherwise one concrete worked example, with real numbers or a familiar scene, shown in order on its own EXAMPLE lines.\n" +

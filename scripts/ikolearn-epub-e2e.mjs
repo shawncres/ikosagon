@@ -35,7 +35,7 @@ const SEED = ({ now }) => {
   const lessons = {};
   c.order.filter((x) => c.nodes[x].parent).slice(0, 9).forEach((id, i) => {
     const l = c.nodes[id].label;
-    const text = ["INTRO: " + l + " is easier than it sounds & worth a look.", "EXPLAIN: First, " + l + " has a small core. Think of it as <one> idea you can hold, with a snippet like \x60x = 1\x60 to anchor it.", "STEP 1: Look closely at " + l + ".", "STEP 2: Name what you see.", "EXAMPLE: A worked example of " + l + ".", "\x60\x60\x60python", "print('hi')", "\x60\x60\x60", "CHECK: What is " + l + "?", "ANSWER: A thing worth knowing.", "NEXT: Try the next topic after " + l + "."].join("\n");
+    const text = ["INTRO: " + (l === "Ocean Life" ? "You, ocean life" : l) + " is easier than it sounds & worth a look.", "EXPLAIN: First, " + l + " has a small core. Think of it as <one> idea you can hold, with a snippet like \x60x = 1\x60 to anchor it.", "STEP 1: Look closely at " + l + ".", "STEP 2: Name what you see.", "EXAMPLE: A worked example of " + l + ".", "\x60\x60\x60python", "print('hi')", "\x60\x60\x60", "CHECK: What is " + l + "?", "ANSWER: A thing worth knowing.", "NEXT: Try the next topic after " + l + "."].join("\n");
     lessons[id] = { at: now - i * 1000, ans: [], key: "The key idea of " + l + " in one line.", text,
       qs: [0, 1, 2].map((q) => ({ q: "Question " + (q + 1) + " about " + l + "?", options: ["First option", "Second option, the longest one here", "Third option"], answer: 1 })) };
   });
@@ -70,6 +70,8 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
     ok(/^9 lessons ready for your first EPUB\./.test(s.note), tag + " first-export note", s.note);
     /* download: time from the click to the saved file */
     const t0 = Date.now();
+    await p.fill("#epub-ded", "Noor"); await p.locator("#epub-ded").press("Tab");
+    ok(await p.evaluate(() => localStorage.getItem("ikolearn.epub.dedication.v1") === "Noor"), tag + " dedication kept in its own new key");
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click("text=Download EPUB")]);
     const ms = Date.now() - t0;
     ok(dl.suggestedFilename() === "ikolearn.epub", tag + " file name", dl.suggestedFilename());
@@ -134,6 +136,33 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
     const [dln] = await Promise.all([p.waitForEvent("download"), p.click("text=Download EPUB")]);
     ok(dln.suggestedFilename() === "ikolearn.epub", tag + " back to the standard book when off", dln.suggestedFilename());
     ok(await p.evaluate(() => localStorage.getItem("ikolearn.epub.kindle.v1") === null), tag + " key removed when switched off");
+
+    /* polish checks: separators in text, no "You, " opening, CSS stripped reads cleanly, New marks, dedication, glossary, Your checks */
+    const plain = (x) => x.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#?\w+;/g, " ");
+    const books = { normal: zipEntries(readBytes(f1)), kindle: zipEntries(readBytes(fk)) };
+    for (const [mode, z] of Object.entries(books)) {
+      const dec = (n) => new TextDecoder().decode(z[n]);
+      const names = Object.keys(z).filter((n) => /^OEBPS\/l\d+\.xhtml$/.test(n));
+      const labs = names.map((n) => /<p class="lab">([\s\S]*?)<\/p>/.exec(dec(n))[1]);
+      ok(labs.every((l) => !/<\/span><span/.test(l) && /<\/span> \u00B7 <span/.test(l)), tag + " " + mode + ": header pills are separated by ' \u00B7 ' text", labs[0]);
+      ok(names.every((n) => !/You,\s+[a-z]/.test(plain(dec(n)))), tag + " " + mode + ": no lesson opens with 'You, '");
+      const you = names.map((n) => dec(n)).find((x) => /worth a look/.test(x) && /<h1>Ocean Life<\/h1>/.test(x));
+      ok(you && /<p>Ocean Life is easier/.test(you) || names.some((n) => /<p>Ocean life is easier than it sounds/.test(dec(n))), tag + " " + mode + ": a saved 'You, ocean life is...' opening is cleaned to 'Ocean Life is...'");
+      const svgs = names.map((n) => dec(n)).filter((x) => /<svg/.test(x) && /<text/.test(x));
+      ok(mode === "kindle" || svgs.every((x) => /<\/text>\u00B7<text/.test(x)), tag + " " + mode + ": close-up labels carry ' \u00B7 ' separators in the markup");
+      ok(names.every((n) => /Nearby in your cloud: [^<]+ \u00B7 /.test(dec(n)) || /Nearby in your cloud: [^<]+<\/p>/.test(dec(n))), tag + " " + mode + ": a Nearby line under the picture");
+      ok(names.every((n) => { const h = /<h1>([^<]*)<\/h1>/.exec(dec(n))[1]; const nb = /Nearby in your cloud: ([^<]*)</.exec(dec(n)); return !nb || !nb[1].split(" \u00B7 ").includes(h); }), tag + " " + mode + ": the Nearby line does not repeat the lesson title");
+      // CSS stripped: text content reads with separators, headings are semantic
+      const stripped = names.map((n) => plain(dec(n).replace(/<link[^>]*>/, "")));
+      ok(stripped.every((t) => !/[a-z]Level \d/.test(t) && /\u00B7 Level \d/.test(t)), tag + " " + mode + ": with CSS stripped the header still reads separated");
+      ok(names.every((n) => /<h1>/.test(dec(n)) && /<h2>/.test(dec(n))), tag + " " + mode + ": semantic headings");
+      const toc = dec("OEBPS/contents.xhtml");
+      ok(/Part 1 \u00B7 [^<]* \u00B7 \d+ lessons? \u00B7 ~\d+ min/.test(toc) && /<\/a> \u00B7 Level \d \u00B7 ~\d+ min/.test(toc), tag + " " + mode + ": contents shows reading time per lesson and per part");
+      ok(z["OEBPS/glossary.xhtml"] && /<dl>/.test(dec("OEBPS/glossary.xhtml")), tag + " " + mode + ": glossary page");
+      ok(Object.keys(z).some((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)) && /Answer these in IkoLearn to earn your cards\./.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))) && !/https?:\/\/(?!www\.w3\.org|www\.idpf)/.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))), tag + " " + mode + ": Your checks page, no URL");
+    }
+    ok(/Made for Noor/.test(new TextDecoder().decode(books.normal["OEBPS/intro.xhtml"])), tag + " dedication shown on the welcome page");
+    ok(/1 new lesson since your last book\./.test(new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"])) && (new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"]).match(/<b>New<\/b>/g) || []).length === 1 && !/New/.test(new TextDecoder().decode(books.normal["OEBPS/contents.xhtml"])), tag + " the lesson added since the last export is marked New, and the contents says 1 new lesson");
     ok(errs.length === 0, tag + " no console errors", errs.join(" | "));
   } catch (e) { fails.push(tag + " threw: " + e.message.split("\n")[0]); }
   await ctx.close();
