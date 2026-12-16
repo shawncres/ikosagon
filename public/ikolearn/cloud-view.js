@@ -44,7 +44,7 @@
     var focusId = null, focusSet = {}, nearIds = {}, selectAt = 0, drawnRoot = null, holdT = 0; /* selectAt: when the focused node was picked. nearIds: parent, siblings and children, kept visible when zoomed in. */
     var branchIds = {}, branchScale = 1, branchWant = 1;
     /* the big cloud's idle spin (camera.js spinState): on only while the overlay is open (spinOn) and nothing covers it (spinHeld) */
-    var spinOn = false, spinHeld = false, lastInput = 0, lastFrame = 0, spinning = false, spinFrom = 0, resumeTimer = 0;
+    var spinOn = false, spinHeld = false, lastInput = 0, turnHold = 0, turnMark = null /* turnHold: idle spin stays off while turning and ~4 s after */, lastFrame = 0, spinning = false, spinFrom = 0, resumeTimer = 0;
     var doc = root.document;
     function touch() { lastInput = performance.now(); }
     var projected = [];
@@ -396,6 +396,11 @@
       var nw = ctx.measureText(cloud.name).width;
       if (!hideRoot) placed.push({ x0: rootP.x - nw / 2 - 20, x1: rootP.x + nw / 2 + 20, y0: rootP.y - 23, y1: rootP.y + 23 }); /* the name plate and its ring */
       labels.sort(function (a, b) { return labelRank(b) - labelRank(a); });
+      if (turnMark && !mini && !reduce) { /* faint ring at the turn pivot while turning; fades over 700 ms after release */
+        var mkA = turnMark === 1 ? 0.45 : Math.max(0, 1 - (now - turnMark) / 700) * 0.45;
+        if (mkA > 0.01) { ctx.globalAlpha = mkA; ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(w / 2 + (turnPivot ? 0 : panX), h / 2 + (turnPivot ? 0 : panY), 11, 0, Math.PI * 2); ctx.stroke(); pulsing = true; }
+        else if (turnMark !== 1) turnMark = null;
+      }
       ctx.textAlign = "center"; ctx.fillStyle = INK;
       labels.forEach(function (l) {
         var near = l.n.id === focusId || l.n.id === cloud.next || l.fresh || !l.n.parent || nearIds[l.n.id] || (focusId && focusSet[l.n.id]);
@@ -467,7 +472,7 @@
       if (idleSpin) yaw += 0.00015 * (lastFrame ? Math.max(0, Math.min(50, now - lastFrame)) : 16); /* PR 109: by time, not by frame (a 120 Hz screen spun it twice as fast) */
       var sp = { on: false, wait: Infinity };
       if (!mini) {
-        if (tween) lastInput = now; /* a focus glide (it follows a click) is waited out; a drag, pan, pinch or glide keeps the spin going */
+        if (tween || turnHold > now || (gesture && gesture.type === "rotate")) lastInput = now; /* turning holds the idle spin off, and for ~4 s after release; a focus glide (it follows a click) is waited out; a drag, pan, pinch or glide keeps the spin going */
         sp = CAM.spinState({ reduce: reduce, hidden: Boolean(doc && doc.hidden), active: spinOn, paused: spinHeld, busy: Boolean(tween), now: now, lastInput: lastInput });
         if (sp.on && !spinning) spinFrom = now; /* eases in from here */
         var dtS = spinning ? now - lastFrame : 16;
@@ -652,9 +657,10 @@
     function stepGlide(now) {
       var dt = Math.min(64, now - glideV.t);
       var gx = CAM.glide(glideV.x, dt), gy = CAM.glide(glideV.y, dt);
-      panX += gx.d; panY += gy.d; glideV.x = gx.v; glideV.y = gy.v; glideV.t = now;
+      if (glideV.turn) { yaw += gx.d; pitch = Math.max(-1.3, Math.min(1.3, pitch + gy.d)); holdPivot(); } else { panX += gx.d; panY += gy.d; }
+      glideV.x = gx.v; glideV.y = gy.v; glideV.t = now;
       if (slowNow(now)) { glideV.x *= NEAR.glide; glideV.y *= NEAR.glide; } /* near a node: the glide settles sooner */
-      if (Math.hypot(glideV.x, glideV.y) < CAM.CAM.glideStop) { glideV = null; changed(); }
+      if (Math.hypot(glideV.x, glideV.y) < (glideV.turn ? 0.00006 : CAM.CAM.glideStop)) { glideV = null; changed(); }
     }
     /* Tells the app the view settled (it stores it, so the focus and camera come back next time). */
     var changeTimer = 0;
@@ -668,6 +674,25 @@
     function local(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
     function zoomAt(k, at) { var v = CAM.zoomAbout(view(), k, at, w, h); zoom = v.zoom; panX = v.panX; panY = v.panY; request(); }
 
+    /* Re-pivot for a turn: the pivot sits at centre + pan, so after a pan (or a focus placed off centre) a turn would orbit an
+       off-centre or off-screen point. Move the pivot to the 3D point that is drawn at the view centre, keeping its depth, and set
+       pan to 0: the same point stays at the centre, so nothing moves. Skipped when the pivot is already near the centre. */
+    var turnPivot = null;
+    function repivot() {
+      turnPivot = null;
+      if (Math.hypot(panX, panY) < 12) return;
+      var s = Math.min(w, h) * 0.34 * zoom;
+      var x = -panX / s, y = panY / s, z = 0, best = 1e9;
+      projected.forEach(function (it) { var d = Math.hypot(it.p.x - w / 2, it.p.y - h / 2); if (d < best) { best = d; z = it.p.z; } });
+      if (best > Math.min(w, h) * 0.35) z = 0; /* nothing near the centre: use the pivot's own depth */
+      var f = camD / (camD + Math.max(z, -camD * 0.8));
+      x /= f; y /= f;
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      var py = y * cp + z * sp, z1 = -y * sp + z * cp;
+      turnPivot = { x: pivot.x + x * cy + z1 * sy, y: pivot.y + py, z: pivot.z - x * sy + z1 * cy };
+    }
+    function holdPivot() { if (!turnPivot) return; var q = project(turnPivot); panX += w / 2 - q.x; panY += h / 2 - q.y; }
+    function turnRate() { return 0.008 / Math.max(1, Math.min(3, Math.pow(zoom, 0.6))); }
     if (mini) {
       canvas.addEventListener("click", function () { if (opts.onOpen) opts.onOpen(); });
     } else {
@@ -693,6 +718,7 @@
           gesture = { type: "pinch", dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, zoom: zoom, a: a, b: b, moved: 99, far: 99, mode: "", twAll: 0 };
         }
         canvas.classList.toggle("turning", gesture && gesture.type === "rotate");
+        if (gesture && gesture.type === "rotate" && ids.length === 1) { repivot(); turnHold = Infinity; turnMark = 1; gesture.vy2 = 0; gesture.vp = 0; }
         request();
       });
       canvas.addEventListener("pointermove", function (e) {
@@ -722,7 +748,11 @@
           clearTimeout(holdT);
           gesture.last = p;
           if (gesture.type === "pan") { panX += dx; panY += dy; gesture.vx = CAM.velocity(gesture.vx, dx, dt); gesture.vy = CAM.velocity(gesture.vy, dy, dt); gesture.t = t; }
-          else { yaw += dx * 0.008; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * 0.008)); }
+          else {
+            var rate = turnRate(), p0 = pitch;
+            yaw += dx * rate; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * rate)); holdPivot();
+            gesture.vy2 = CAM.velocity(gesture.vy2 || 0, dx * rate, dt); gesture.vp = CAM.velocity(gesture.vp || 0, pitch - p0, dt); gesture.t = t;
+          }
         }
         request();
       });
@@ -742,6 +772,10 @@
             var hit = pick(g.start.x, g.start.y) || pick(g.last.x, g.last.y);
             if (hit) { touch(); opts.onPick(hit); } /* a click on a node pauses the spin */
             else if (opts.onEmpty) opts.onEmpty(); /* a tap on empty sky: dismiss the card */
+          } else if (g && g.type === "rotate") {
+            turnHold = performance.now() + 4000; turnMark = reduce ? null : performance.now();
+            if (!reduce && CAM.dragging(g) && performance.now() - g.t < 90 && Math.hypot(g.vy2 || 0, g.vp || 0) > 0.0004) glideV = { turn: 1, x: g.vy2, y: g.vp, t: performance.now() };
+            else changed();
           } else if (g && g.type === "pan" && !reduce && performance.now() - g.t < 90 && Math.hypot(g.vx, g.vy) > CAM.CAM.glideMin) {
             glideV = { x: g.vx, y: g.vy, t: performance.now() };
           } else changed();
