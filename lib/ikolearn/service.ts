@@ -6,6 +6,7 @@
  */
 import { createRateLimiter } from "../ikoreadtube/service";
 import { originOk } from "../ikoreadtube/summarize";
+import { byokLimiter, readByok, withByok } from "./byok";
 import { MODEL_LIMITS, callModel, generateJson, llmReady, streamJson, streamText, type Content, type Env, type FailCode } from "./llm";
 import {
   ADJACENT_SCHEMA,
@@ -134,8 +135,10 @@ function dailyCap(env: Env) {
 export type StreamRun = { spend?: () => boolean };
 
 /** One call from the instance's daily budget, for a hedged fallback; false when the day's budget is spent. */
-export function budgetSpend(state: LearnState, env: Env): () => boolean {
+/** byok: a BYOK request never spends the free daily budget (no hedge is skipped for it either). */
+export function budgetSpend(state: LearnState, env: Env, byok = false): () => boolean {
   return () => {
+    if (byok) return true;
     const day = ptDay(state.now());
     if (state.budget.day !== day) state.budget = { day, calls: 0 };
     if (state.budget.calls >= dailyCap(env)) return false;
@@ -144,10 +147,10 @@ export function budgetSpend(state: LearnState, env: Env): () => boolean {
   };
 }
 
-export type Prepared = { ok: true; input: LearnInput } | { ok: false; out: Out };
+export type Prepared = { ok: true; input: LearnInput; env: Env; byok: boolean } | { ok: false; out: Out };
 
 /** Shared checks for every route: origin, size, JSON, input, key, rate limit, daily budget (reserves one call). */
-export function prepare(opts: { rawBody: string; origin: string | null; host: string | null; ip: string; env: Env; state: LearnState; requireFocus?: boolean }): Prepared {
+export function prepare(opts: { rawBody: string; origin: string | null; host: string | null; ip: string; env: Env; state: LearnState; requireFocus?: boolean; headers?: Headers }): Prepared {
   const { env, state } = opts;
   if (!originOk(opts.origin, opts.host, env)) return { ok: false, out: json(403, { error: "origin" }) };
   if (Buffer.byteLength(opts.rawBody || "", "utf8") > LEARN_LIMITS.bodyBytes) return { ok: false, out: json(413, { error: "too_large" }) };
@@ -161,6 +164,15 @@ export function prepare(opts: { rawBody: string; origin: string | null; host: st
   const input = parseLearnInput(opts.requireFocus && raw && typeof raw === "object" ? { ...(raw as object), mode: "notice" } : raw);
   if ("error" in input) return { ok: false, out: json(422, { error: input.error }) };
   if (opts.requireFocus && !input.focus) return { ok: false, out: json(422, { error: "focus" }) };
+  /* BYOK: the learner's own provider and key (headers only). Bad headers are refused; valid ones skip the free-tier
+     rate limit and daily budget, and use a generous separate per-IP ceiling instead. */
+  const b = opts.headers ? readByok(opts.headers) : ({ kind: "none" } as const);
+  if (b.kind === "bad") return { ok: false, out: b.out };
+  if (b.kind === "ok") {
+    const bl = byokLimiter().check(opts.ip);
+    if (!bl.ok) return { ok: false, out: json(429, { error: bl.code, retryAfter: bl.retryAfter }, { "Retry-After": String(bl.retryAfter) }) };
+    return { ok: true, input, env: withByok(env, b.byok), byok: true };
+  }
   if (!llmReady(env)) return { ok: false, out: json(503, { error: "off" }) };
   const rl = state.limiter.check(opts.ip);
   if (!rl.ok) return { ok: false, out: json(429, { error: rl.code, retryAfter: rl.retryAfter }, { "Retry-After": String(rl.retryAfter) }) };
@@ -168,7 +180,7 @@ export function prepare(opts: { rawBody: string; origin: string | null; host: st
   if (state.budget.day !== day) state.budget = { day, calls: 0 };
   if (state.budget.calls >= dailyCap(env)) return { ok: false, out: json(429, { error: "budget" }) };
   state.budget.calls += 1;
-  return { ok: true, input };
+  return { ok: true, input, env, byok: false };
 }
 
 export type ChatEvent =
@@ -376,7 +388,8 @@ export function eventStream<E = ChatEvent>(events: AsyncGenerator<E>): ReadableS
   });
 }
 
-const reasonStatus = (code: FailCode) => (code === "busy" ? 429 : code === "no_key" ? 503 : 502);
+const BYOK_STATUS: Record<string, number> = { invalid_key: 400, insufficient_credits: 400, model_not_found: 400, provider_rate_limit: 429, provider_error: 502 };
+const reasonStatus = (code: FailCode | string) => (code in BYOK_STATUS ? BYOK_STATUS[code] : code === "busy" ? 429 : code === "no_key" ? 503 : 502);
 
 export async function cardFor(input: LearnInput, env: Env, fetchImpl: typeof fetch = fetch): Promise<Out> {
   const recent = input.messages.map((m) => `${m.role === "user" ? input.name : "IkoLearn"}: ${m.text}`).join("\n");

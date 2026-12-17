@@ -12,16 +12,16 @@ export const maxDuration = 90;
  */
 export async function POST(request: Request) {
   const raw = await request.text();
-  const p = prepare({ rawBody: raw, ...reqMeta(request), env: process.env, state });
+  const p = prepare({ rawBody: raw, ...reqMeta(request), headers: request.headers, env: process.env, state });
   if (!p.ok) return reply(p.out);
   if (wantsStream(raw) && (p.input.kind === "start" || p.input.kind === "more")) {
     const bad = createCheck(p.input);
     if (bad) return reply(bad);
-    return new Response(eventStream(createEvents(p.input, process.env, fetch, { spend: budgetSpend(state, process.env) })), {
+    return new Response(eventStream(createEvents(p.input, p.env, fetch, { spend: budgetSpend(state, process.env, p.byok) })), {
       headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "X-Accel-Buffering": "no", ...NO_STORE },
     });
   }
-  return reply(await createFor(p.input, process.env));
+  return reply(await createFor(p.input, p.env));
 }
 
 function wantsStream(raw: string): boolean {

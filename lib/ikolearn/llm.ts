@@ -12,6 +12,7 @@
 import { DEFAULT_MODEL, FALLBACK_MODEL, GEMINI_BASE, geminiJson, geminiJsonStream, geminiStream } from "./gemini";
 import { openaiJson, openaiStream } from "./openai-compatible";
 import type { Content, Env, Fail, JsonResult, LlmConfig, StreamOptions, StreamStart } from "./llm-types";
+import { byokJson, byokOf, byokStream } from "./byok";
 
 export { MODEL_LIMITS, LOG_DETAIL_CHARS, redact, setLlmLogSink } from "./llm-types";
 export type { Content, Env, Fail, FailCode, JsonResult, LlmConfig, LlmFailLog, StreamOptions, StreamStart } from "./llm-types";
@@ -53,6 +54,8 @@ const notReady = (): Fail => ({ ok: false, code: "no_key" });
 
 /** Opens a streamed reply from the configured provider. */
 export async function streamText(system: string, contents: Content[], env: Env, fetchImpl: typeof fetch = fetch, opts: StreamOptions = {}): Promise<StreamStart> {
+  const b = byokOf(env);
+  if (b) return byokStream(b, system, contents, fetchImpl, opts);
   const cfg = llmConfig(env);
   if ("error" in cfg) return notReady();
   return cfg.provider === "gemini" ? geminiStream(cfg, system, contents, fetchImpl, opts) : openaiStream(cfg, system, contents, fetchImpl, opts);
@@ -60,6 +63,8 @@ export async function streamText(system: string, contents: Content[], env: Env, 
 
 /** One structured (JSON) call to the configured provider; `parse` validates the text, null means unusable. */
 export async function generateJson<T>(system: string, user: string, schema: unknown, parse: (t: string) => T | null, env: Env, fetchImpl: typeof fetch = fetch, opts: StreamOptions = {}): Promise<JsonResult<T>> {
+  const b = byokOf(env);
+  if (b) return byokJson(b, system, user, schema, parse, fetchImpl, opts);
   const cfg = llmConfig(env);
   if ("error" in cfg) return notReady();
   return cfg.provider === "gemini" ? geminiJson(cfg, system, user, schema, parse, fetchImpl, opts) : openaiJson(cfg, system, user, schema, parse, fetchImpl, opts);
@@ -71,6 +76,12 @@ export async function generateJson<T>(system: string, user: string, schema: unkn
  * answers in one piece (the same JSON call), so callers work the same either way.
  */
 export async function streamJson(system: string, user: string, schema: unknown, env: Env, fetchImpl: typeof fetch = fetch, opts: StreamOptions = {}): Promise<StreamStart> {
+  const b = byokOf(env);
+  if (b) {
+    const r = await byokJson(b, system, user, schema, (t) => t || null, fetchImpl, opts);
+    if (!r.ok) return r;
+    return { ok: true, model: r.model, pieces: (async function* () { yield r.value; })(), abort: () => {}, finishReason: () => "" };
+  }
   const cfg = llmConfig(env);
   if ("error" in cfg) return notReady();
   if (cfg.provider === "gemini") return geminiJsonStream(cfg, system, user, schema, fetchImpl, opts);
