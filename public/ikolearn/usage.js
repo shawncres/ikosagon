@@ -76,6 +76,7 @@
       localStorage.setItem(SENT, String(Date.now()));
       var u = read(), v = visitOf(), body = { level_chosen: u.level_chosen };
       NUMS.forEach(function (k) { body[k] = u[k]; });
+      RNUMS.forEach(function (k) { var v = Number(u[k]); if (v > 0) body[k] = Math.floor(v); });
       var w = 0;
       try { w = window.innerWidth || 0; } catch { w = 0; }
       var coarse = false;
@@ -91,7 +92,32 @@
       fetch("/api/ikolearn/usage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "omit" }).catch(function () {});
     } catch { /* silent */ }
   }
+  /* The pocket e-reader demo page (/ikolearn/reader) fires an "ikolearn-reader" window event per named action, with only
+     the action name. Each known action adds one to its own count in the same store, and the counts ride along with the
+     next usage send. A reader visit is not counted as an IkoLearn session. */
+  var READER = { "demo-turned-a-page": "reader_turned_page", "demo-turned-5-pages": "reader_turned_5", "demo-turned-20-pages": "reader_turned_20",
+    "demo-reached-last-page": "reader_last_page", "demo-reader-picco": "reader_picco", "demo-reader-x3": "reader_x3", "demo-reader-x4pro": "reader_x4pro",
+    "demo-reader-x4c": "reader_x4c", "demo-opened-own-epub": "reader_own_epub", "demo-tapped-try-ikolearn": "reader_try_ikolearn" };
+  var RNUMS = ["reader_views"].concat(Object.keys(READER).map(function (k) { return READER[k]; }));
+  var onReader = false;
+  try { onReader = /^\/ikolearn\/reader\/?$/.test(location.pathname); } catch { onReader = false; }
+  function rbump(k) {
+    if (RNUMS.indexOf(k) < 0) return;
+    var u = read(); u[k] = (Number(u[k]) > 0 ? Math.floor(Number(u[k])) : 0) + 1; write(u);
+  }
+  window.addEventListener("ikolearn-reader", function (e) {
+    try { var n = e && e.detail && e.detail.name; if (typeof n === "string" && READER[n]) rbump(READER[n]); } catch { /* silent */ }
+  });
+  var readerSent = false;
+  function readerLeave() { if (!readerSent) { readerSent = true; send(); } }
   function start() {
+    if (onReader) {
+      try { if (!sessionStorage.getItem("ikolearn-reader-seen")) { sessionStorage.setItem("ikolearn-reader-seen", "1"); rbump("reader_views"); } } catch { /* silent */ }
+      /* sent when the visitor leaves, so the actions of this visit are included */
+      window.addEventListener("pagehide", readerLeave);
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") readerLeave(); });
+      return;
+    }
     try { if (!sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, "1"); bump("sessions"); } } catch { /* silent */ }
     setTimeout(send, 4000);
   }

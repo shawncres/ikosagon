@@ -375,6 +375,29 @@
     });
     return parts;
   }
+  /* Active parts first: once there is an earlier export, parts holding lessons new since that export lead the book,
+     then parts by their most recently added or updated lesson (born, touched, the lesson's own time), newest first.
+     Ties keep the existing order, so with no earlier export (or nothing new and no times) the order is unchanged.
+     Inside a part the prerequisite order set above is never touched. */
+  function recentOf(cloud, lessons, p) {
+    var t = 0;
+    p.items.forEach(function (e) {
+      var n = (cloud.nodes || {})[e.id] || {}, les = (lessons || {})[e.id] || {};
+      [n.born, n.touched, les.at].forEach(function (v) { v = Number(v); if (isFinite(v) && v > t) t = v; });
+    });
+    return t;
+  }
+  function activeFirst(parts, cloud, lessons, prev) {
+    if (!prev || parts.length < 2) return parts;
+    parts.forEach(function (p, i) {
+      p.was = i;
+      p.fresh = p.items.some(function (e) { return e.isNew; }) ? 1 : 0;
+      p.recent = recentOf(cloud, lessons, p);
+    });
+    parts.sort(function (a, b) { return (b.fresh - a.fresh) || (b.recent - a.recent) || (a.was - b.was); });
+    parts.forEach(function (p, i) { p.no = i + 1; delete p.was; delete p.fresh; delete p.recent; });
+    return parts;
+  }
   /* one line on what a part covers, from its lesson titles and their summaries (the key idea, else the card's line) */
   function aboutOf(cloud, part, lessons) {
     var names = part.items.map(function (e) { return e.title; }), listText = names.length <= 1 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
@@ -554,6 +577,8 @@
     var kd = Boolean(opts.kindle && png.kindle && png.cover && png.cloud);
     var prev = prevIds(cloud), was = {}, newN = 0, ded = dedication();
     if (prev) { prev.forEach(function (i) { was[i] = 1; }); list.forEach(function (e) { e.isNew = !was[e.id]; if (e.isNew) newN++; }); }
+    activeFirst(parts, cloud, data.lessons, prev);
+    var fresh = []; /* [{ no, f, title, part }] the new chapters, for the jump list at the top of Contents */
     KD = kd ? png.k : null;
     try { return build(); } finally { KD = null; }
     function build() {
@@ -591,6 +616,7 @@
         man += '<item id="l' + no + '" href="' + f + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
         spine += '<itemref idref="l' + no + '"/>';
         nav += '<li><a href="' + f + '">' + esc(e.title) + "</a></li>";
+        if (e.isNew) fresh.push({ no: no, f: f, title: e.title, part: p.name });
         toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a>" + SEP + "Level " + e.level + (e.side ? SEP + "Side path" : "") + (e.isNew ? SEP + "<b>New</b>" : "") + SEP + "~" + readMin(data.lessons[e.id]) + " min</li>";
       });
       var qf = "q" + p.no + ".xhtml", qh = "", qn = 0;
@@ -619,7 +645,7 @@
     }
     nav += '<li><a href="colophon.xhtml">Made with IkoLearn</a></li>';
     spine += '<itemref idref="colophon"/>';
-    files.push({ name: "OEBPS/contents.xhtml", data: page("Contents", '<div class="toc"><h1 class="mid">Contents</h1>' + ornament(lk) + (newN ? '<p class="mid">' + plural(newN, "new lesson", "new lessons") + " since your last book.</p>" : "") + toc + "</div>") });
+    files.push({ name: "OEBPS/contents.xhtml", data: page("Contents", '<div class="toc"><h1 class="mid">Contents</h1>' + ornament(lk) + (newN ? '<p class="mid">' + plural(newN, "new lesson", "new lessons") + " since your last book.</p>" : "") + (fresh.length ? '<p class="ph">New since your last book</p><ol>' + fresh.map(function (x) { return '<li><span class="n">' + two(x.no) + '</span> <a href="' + x.f + '">' + esc(x.title) + "</a>" + SEP + esc(x.part) + "</li>"; }).join("") + "</ol>" : "") + toc + "</div>") });
     files.push({ name: "OEBPS/colophon.xhtml", data: page("Made with IkoLearn", colophonBody(list.length, st.date, lk)) });
     var navDoc = page("Contents", '<nav epub:type="toc" id="toc"><h1>Contents</h1><ol>' + nav + '</ol></nav><nav epub:type="landmarks" hidden="hidden"><ol><li><a epub:type="cover" href="cover.xhtml">Cover</a></li><li><a epub:type="toc" href="contents.xhtml">Contents</a></li><li><a epub:type="bodymatter" href="intro.xhtml">Start</a></li></ol></nav>');
     if (kd) { if (KD.iko) artItem("iko.png", KD.iko); if (KD.orn) artItem("orn.png", KD.orn); }
@@ -651,6 +677,13 @@
     kl.appendChild(kc); kl.appendChild(d.createTextNode(" Kindle-friendly (images as PNG)"));
     kh.hidden = !kc.checked;
     box.appendChild(kl); box.appendChild(kh);
+    /* "See how it reads": a link to the pocket e-reader demo, right after Download EPUB (and Share) in the same row */
+    var dl = Array.prototype.filter.call(box.querySelectorAll("button"), function (b) { return b.textContent === "Download EPUB"; })[0];
+    if (dl && dl.parentNode && !box.querySelector(".epub-reader")) {
+      var a = d.createElement("a");
+      a.className = "btn sm quiet epub-reader"; a.href = "/ikolearn/reader"; a.textContent = "See how it reads";
+      dl.parentNode.appendChild(d.createTextNode(" ")); dl.parentNode.appendChild(a);
+    }
     /* optional "Made for" line on the welcome page, kept in one NEW key of its own */
     var dl = d.createElement("label"), di = d.createElement("input");
     dl.className = "fine epub-ded"; dl.htmlFor = "epub-ded"; dl.appendChild(d.createTextNode("Made for (optional) "));

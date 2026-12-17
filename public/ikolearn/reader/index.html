@@ -59,7 +59,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #d08a4a;outline-offset:2p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-/* Usage hook: each named action fires an "ikolearn-reader" window event with only the action name, nothing about the visitor. Nothing listens yet; IkoLearn's anonymous usage counts can pick it up. */
+/* Usage hook: each named action fires an "ikolearn-reader" window event with only the action name, nothing about the visitor. IkoLearn's usage.js, loaded below, counts them anonymously with the rest of IkoLearn's usage counts. */
 const counted=new Set();
 function track(name,once){if(once){if(counted.has(name))return;counted.add(name)}try{window.dispatchEvent(new CustomEvent("ikolearn-reader",{detail:{name:name}}))}catch(e){}}
 const EPUB_URL="/ikolearn/reader/demo.epub"; // swap this file to show another book
@@ -211,4 +211,5 @@ function frame(now){const s=(now-t0)/1000;
 buildDevice();requestAnimationFrame(frame);
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>fetch(EPUB_URL)).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(loadEpub).catch(err=>{pgEl.textContent="The book didn't load: "+err.message});
 </script>
+<script src="/ikolearn/usage.js"></script>
 </body></html>

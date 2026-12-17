@@ -163,6 +163,25 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
     }
     ok(/Made for Noor/.test(new TextDecoder().decode(books.normal["OEBPS/intro.xhtml"])), tag + " dedication shown on the welcome page");
     ok(/1 new lesson since your last book\./.test(new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"])) && (new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"]).match(/<b>New<\/b>/g) || []).length === 1 && !/New/.test(new TextDecoder().decode(books.normal["OEBPS/contents.xhtml"])), tag + " the lesson added since the last export is marked New, and the contents says 1 new lesson");
+    /* new topics gravitate to the front: the part with the lesson added since the last export leads the book, lessons inside a part keep
+       prerequisite order, and Contents opens with a "New since your last book" jump list linking each new chapter */
+    {
+      const parts = (z) => { const t = new TextDecoder().decode(z["OEBPS/contents.xhtml"]); return [...t.matchAll(/<p class="ph">Part \d+ \u00B7 ([^<]*?) \u00B7 \d+ lessons?/g)].map((m) => m[1]); };
+      const first = parts(books.normal), later = parts(books.kindle);
+      ok(first.join("|") === "Nature|Art|Music", tag + " first book keeps the original part order", first.join("|"));
+      ok(later[0] === "Music" && later.slice().sort().join("|") === first.slice().sort().join("|"), tag + " the part with the new lesson moves to the front, same parts", later.join("|"));
+      const kt = new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"]);
+      const music = kt.slice(kt.indexOf("Part 1 \u00B7 Music"), kt.indexOf("Part 2"));
+      const order = [...music.matchAll(/<a href="l\d+\.xhtml">([^<]*)<\/a>/g)].map((m) => m[1]);
+      ok(order.join("|") === "Rhythm|Beats|Tempo", tag + " inside the moved part, basics still come first", order.join("|"));
+      const jump = /since your last book\.<\/p><p class="ph">New since your last book<\/p><ol>([\s\S]*?)<\/ol>/.exec(kt);
+      const items = jump ? [...jump[1].matchAll(/<li><span class="n">(\d+)<\/span> <a href="(l\d+\.xhtml)">([^<]*)<\/a> \u00B7 ([^<]*)<\/li>/g)] : [];
+      ok(jump && items.length === 1 && items[0][3] === "Tempo" && items[0][4] === "Music" && items[0][2] === "l" + Number(items[0][1]) + ".xhtml", tag + " jump list sits right under the banner: number, title, part", jump ? jump[1] : "missing");
+      ok(items.length === 1 && /<h1>Tempo<\/h1>/.test(new TextDecoder().decode(books.kindle["OEBPS/" + items[0][2]] || new Uint8Array())), tag + " jump link points at the new chapter file");
+      ok(!/New since your last book/.test(new TextDecoder().decode(books.normal["OEBPS/contents.xhtml"])), tag + " no jump list on the first book");
+      const rl = await p.evaluate(() => { const a = document.querySelector("#settings-menu a.epub-reader"); return a ? a.getAttribute("href") + " " + a.textContent + " " + (a.previousElementSibling && a.previousElementSibling.textContent) : null; });
+      ok(rl === "/ikolearn/reader See how it reads Download EPUB", tag + " Settings: See how it reads links to /ikolearn/reader next to Download EPUB", String(rl));
+    }
     ok(errs.length === 0, tag + " no console errors", errs.join(" | "));
   } catch (e) { fails.push(tag + " threw: " + e.message.split("\n")[0]); }
   await ctx.close();
