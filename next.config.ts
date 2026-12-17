@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
       { source: "/ikolearn/", destination: "/ikolearn/index.html" },
       { source: "/ikolearn/privacy", destination: "/ikolearn/privacy.html" },
       { source: "/ikolearn/learners", destination: "/ikolearn/learners.html" },
+      // IkoLearn reader demo: standalone static page in public/ikolearn/reader/ (indexable). Shows an IkoLearn EPUB on a 3D pocket e-reader and links to /ikolearn.
+      { source: "/ikolearn/reader", destination: "/ikolearn/reader/index.html" },
+      { source: "/ikolearn/reader/", destination: "/ikolearn/reader/index.html" },
       // The Infinite End promo: standalone static page in public/infiniteendpromo/ (unlisted for now).
       { source: "/infiniteendpromo", destination: "/infiniteendpromo/index.html" },
       { source: "/infiniteendpromo/", destination: "/infiniteendpromo/index.html" },
