@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // IkoLearn's public pages (www.ikolearn.com forwards to /ikolearn).
-  const ikolearnRoutes = ["/ikolearn", "/ikolearn/privacy"].map((route) => ({
+  const ikolearnRoutes = ["/ikolearn", "/ikolearn/reader", "/ikolearn/privacy"].map((route) => ({
     url: `${SITE_URL}${route}`,
     lastModified: new Date(),
   }));

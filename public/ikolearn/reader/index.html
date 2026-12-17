@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IkoLearn on a pocket e-reader: a book that keeps growing as you learn</title>
+<meta name="description" content="See IkoLearn lessons on a pocket e-reader. Pick topics together or on your own, and IkoLearn turns them into an EPUB that keeps growing as you learn. Free, no account needed.">
+<link rel="canonical" href="https://ikosagon.com/ikolearn/reader">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="IkoLearn">
+<meta property="og:title" content="IkoLearn on a pocket e-reader">
+<meta property="og:description" content="See IkoLearn lessons on a pocket e-reader. Pick topics together or on your own, and IkoLearn turns them into an EPUB that keeps growing as you learn. Free, no account needed.">
+<meta property="og:url" content="https://ikosagon.com/ikolearn/reader">
+<meta property="og:image" content="https://ikosagon.com/projects/ikolearn/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/ikolearn/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f3ead8">
+<style>
+:root{--bg:#f3ead8;--ink:#2b2118;--mut:#6f5f4e;--brown:#9a5a2c;--card:#fbf6ec;--line:#e0d3bd}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:22px 18px 40px}
+.eyebrow{font:600 13px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--brown);margin:0 0 8px}
+h1{font-size:clamp(28px,7.5vw,38px);line-height:1.1;margin:0 0 10px;text-wrap:balance;font-weight:normal}
+.lede{margin:0 0 14px;color:var(--mut);font-size:17px}
+.view{position:relative;height:min(64vh,620px);min-height:420px;border-radius:18px;background:radial-gradient(110% 80% at 50% 25%,#fffaf0,#e6d8bf);touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}
+.view:active{cursor:grabbing}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:500 13px system-ui,sans-serif;color:var(--mut);pointer-events:none;transition:opacity .6s}
+.pg{text-align:center;font:500 14px system-ui,sans-serif;color:var(--mut);margin:8px 0 0;min-height:21px}
+.devs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 4px}
+.devs button,.btn2{font:500 15px system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--brown);background:transparent;color:var(--brown);border-radius:999px;cursor:pointer}
+.devs button[aria-pressed=true]{background:var(--brown);color:#fff8ee}
+ol.steps{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+ol.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start}
+ol.steps b{font:700 18px system-ui,sans-serif;color:var(--brown)}
+.cta{display:block;text-align:center;margin:22px 0 6px;background:var(--brown);color:#fff8ee;text-decoration:none;font:600 18px system-ui,sans-serif;padding:15px 18px;border-radius:999px}
+.small{text-align:center;color:var(--mut);font:14px system-ui,sans-serif;margin:0}
+.own{display:flex;justify-content:center;margin-top:18px}
+button:focus-visible,a:focus-visible{outline:3px solid #d08a4a;outline-offset:2px}
+</style></head><body>
+<main>
+<p class="eyebrow">IkoLearn · Read on your e-reader</p>
+<h1>A book that keeps growing as you learn together.</h1>
+<p class="lede">Pick the topics you're curious about, together or on your own. IkoLearn writes short lessons and suggests what comes next, so there's always another chapter. One tap in Settings turns them into an EPUB for a pocket e-reader.</p>
+<div class="view" id="view" aria-label="E-reader showing an IkoLearn EPUB. Swipe or tap the sides to turn the page."><div class="hint" id="hint">Swipe the screen to turn the page</div></div>
+<p class="pg" id="pg" aria-live="polite">Loading the book…</p>
+<div class="devs" id="devs" role="group" aria-label="Reader"></div>
+<ol class="steps">
+<li><b>1</b><span>Pick topics together in IkoLearn, like how stars are born or how to bake bread.</span></li>
+<li><b>2</b><span>Open Settings and tap <strong>Download EPUB</strong> under Read on your e-reader. Add their name if you like.</span></li>
+<li><b>3</b><span>Put it on their reader and talk about what you read.</span></li>
+<li><b>4</b><span>Learn the next topics IkoLearn suggests, and the next EPUB picks up the new lessons. Settings shows how many are ready since the last one.</span></li>
+</ol>
+<a class="cta" id="cta" href="/ikolearn">Try IkoLearn free</a>
+<p class="small">No account needed.</p>
+<div class="own"><label class="btn2" style="display:inline-flex;align-items:center">Open your own EPUB<input type="file" id="file" accept=".epub,application/epub+zip" hidden></label></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* Usage hook: each named action fires an "ikolearn-reader" window event with only the action name, nothing about the visitor. IkoLearn's usage.js, loaded below, counts them anonymously with the rest of IkoLearn's usage counts. */
+const counted=new Set();
+function track(name,once){if(once){if(counted.has(name))return;counted.add(name)}try{window.dispatchEvent(new CustomEvent("ikolearn-reader",{detail:{name:name}}))}catch(e){}}
+const EPUB_URL="/ikolearn/reader/demo.epub"; // swap this file to show another book
+const DEVS={
+picco:{name:"Boox Picco",w:62,h:105.5,t:5.5,r:6,scr:[52.6,87.2,0,5.5],body:0xe2e3e3,metal:.6,bez:0xf4f2ec,
+ ctl:[{e:"r",y:38.5,l:8},{e:"r",y:20,l:19},{e:"r",y:-26,l:13},{e:"l",y:-25.5,l:7},{e:"b",x:16.5,l:9}],face:[]},
+x3:{name:"Xteink X3",w:63.7,h:97.6,t:5.1,r:4,scr:[52.1,78.2,-0.1,4.5],body:0xbfc2c4,metal:.1,bez:0xb3b6b8,
+ ctl:[{e:"r",y:24.5,l:15.8},{e:"l",y:24.5,l:15.8},{e:"t",x:19.45,l:8}],face:[{x:-11,y:-45.3,w:18,h:1.6},{x:11,y:-45.3,w:18,h:1.6}]},
+x4pro:{name:"Xteink X4 Pro",w:69,h:111,t:5.95,r:3.5,scr:[55.4,91.6,-0.1,3.8],body:0x232427,metal:.1,bez:0x17181a,
+ ctl:[{e:"r",y:41.75,l:7.1},{e:"r",y:22.2,l:15.4},{e:"l",y:22.2,l:15.4}],face:[{x:0,y:-48.75,d:5}]},
+x4c:{name:"Xteink X4 Classic",w:69,h:114,t:4.9,r:3.5,scr:[55.6,91.7,0,5.25],body:0xc3c5c6,metal:.1,bez:0xb5b8ba,
+ ctl:[{e:"r",y:43.9,l:7.2},{e:"r",y:23.8,l:15.4},{e:"l",y:23.8,l:15.4}],face:[{x:-12.55,y:-54.7,w:20.5,h:1.6},{x:12.7,y:-54.7,w:20.4,h:1.6}]}
+};
+let devKey="picco",D=DEVS[devKey];
+const view=document.getElementById("view"),pgEl=document.getElementById("pg"),hint=document.getElementById("hint");
+
+/* ---------- EPUB loading ---------- */
+let BLOCKS=[]; // {k:'h1'|'h2'|'p'|'li'|'em', t, n}
+async function loadEpub(buf){
+ const zip=await JSZip.loadAsync(buf);
+ const cont=await zip.file("META-INF/container.xml").async("string");
+ const opfPath=new DOMParser().parseFromString(cont,"application/xml").querySelector("rootfile").getAttribute("full-path");
+ const base=opfPath.includes("/")?opfPath.slice(0,opfPath.lastIndexOf("/")+1):"";
+ const opf=new DOMParser().parseFromString(await zip.file(opfPath).async("string"),"application/xml");
+ const items={};opf.querySelectorAll("manifest > item").forEach(i=>items[i.getAttribute("id")]={href:i.getAttribute("href"),type:i.getAttribute("media-type"),props:i.getAttribute("properties")||""});
+ const title=(opf.querySelector("metadata title")||{}).textContent||"";
+ const out=[];
+ for(const ir of opf.querySelectorAll("spine > itemref")){
+  const it=items[ir.getAttribute("idref")];if(!it||!/html/.test(it.type)||/nav/.test(it.props))continue;
+  const f=zip.file(base+decodeURI(it.href));if(!f)continue;
+  let doc=new DOMParser().parseFromString(await f.async("string"),"application/xhtml+xml");
+  if(doc.querySelector("parsererror"))doc=new DOMParser().parseFromString(await f.async("string"),"text/html");
+  walk(doc.body||doc.documentElement,out,{n:0});
+ }
+ if(!out.length&&title)out.push({k:"h1",t:title});
+ BLOCKS=out;relayout(true);
+}
+function clean(s){return s.replace(/\s+/g," ").trim()}
+function walk(el,out,ctx){
+ for(const c of el.children){
+  const tag=c.localName.toLowerCase();
+  if(/^h[1-2]$/.test(tag)){const t=clean(c.textContent);if(t)out.push({k:tag,t})}
+  else if(/^h[3-6]$/.test(tag)){const t=clean(c.textContent);if(t)out.push({k:"h2",t})}
+  else if(tag==="p"||tag==="pre"||tag==="blockquote"&&!c.querySelector("p")){const t=clean(c.textContent);if(t)out.push({k:c.querySelector("em,i")&&clean(c.querySelector("em,i").textContent)===t?"em":"p",t})}
+  else if(tag==="ol"||tag==="ul"){let n=0;for(const li of c.children){if(li.localName.toLowerCase()!=="li")continue;n++;out.push({k:"li",t:clean(li.textContent),b:tag==="ol"?n+".":"•"})}}
+  else if(tag==="img"||tag==="svg"){}
+  else if(tag==="table"){for(const tr of c.querySelectorAll("tr"))out.push({k:"p",t:clean([...tr.children].map(x=>x.textContent).join(" · "))})}
+  else walk(c,out,ctx);
+ }
+}
+
+/* ---------- pagination onto the e-ink canvas ---------- */
+const PX=10; // canvas px per mm
+let pageCv=document.createElement("canvas"),pg=pageCv.getContext("2d"),PAGES=[],cur=0;
+const FONT={h1:"700 46px Georgia,serif",h2:"700 33px Georgia,serif",p:"30px Georgia,serif",li:"30px Georgia,serif",em:"italic 28px Georgia,serif"};
+const LH={h1:56,h2:42,p:40,li:40,em:38},GAP={h1:26,h2:14,p:14,li:8,em:18},BEFORE={h1:0,h2:22,p:0,li:0,em:0};
+function wrap(text,font,maxW){pg.font=font;const words=text.split(" "),lines=[];let line="";for(const w of words){const t=line?line+" "+w:w;if(pg.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);return lines}
+function relayout(reset){
+ const W=Math.round(D.scr[0]*PX),H=Math.round(D.scr[1]*PX);pageCv.width=W;pageCv.height=H;
+ const M=34,top=40,bottom=H-70,maxW=W-2*M;
+ const keepBlock=PAGES[cur]&&PAGES[cur].first;
+ PAGES=[];let page={items:[],first:0,chap:""},y=top,chap="";
+ const newPage=bi=>{if(page.items.length)PAGES.push(page);page={items:[],first:bi,chap};y=top};
+ BLOCKS.forEach((b,bi)=>{
+  if(b.k==="h1"){chap=b.t;newPage(bi);page.chap=chap}
+  const indent=b.k==="li"?34:0,lines=wrap(b.t,FONT[b.k],maxW-indent);
+  if(page.items.length)y+=BEFORE[b.k];
+  if(b.k==="h2"&&y+LH.h2+LH.p*2>bottom)newPage(bi);
+  lines.forEach((ln,i)=>{if(y+LH[b.k]>bottom)newPage(bi);y+=LH[b.k];page.items.push({k:b.k,t:ln,y,x:M+indent,bul:i===0?b.b:null,bx:M})});
+  y+=GAP[b.k];
+ });
+ if(page.items.length)PAGES.push(page);
+ if(!PAGES.length)PAGES=[{items:[{k:"p",t:"This EPUB has no text to show.",y:top+40,x:M}],chap:"",first:0}];
+ if(reset)cur=0;else{let k=0;PAGES.forEach((p,i)=>{if(p.first<=keepBlock)k=i});cur=k}
+ if(scr)buildDevice();draw();
+}
+function draw(flash){
+ const W=pageCv.width,H=pageCv.height;
+ pg.fillStyle=flash?"#1b1b1a":"#ecebe4";pg.fillRect(0,0,W,H);
+ if(!flash){
+  const P=PAGES[cur];pg.textBaseline="alphabetic";
+  for(const it of P.items){pg.font=FONT[it.k];pg.fillStyle=it.k==="em"?"#4a4a46":"#1c1c1a";pg.fillText(it.t,it.x,it.y);if(it.bul){pg.font=FONT.li;pg.fillText(it.bul,it.bx,it.y)}}
+  pg.font="22px Georgia,serif";pg.fillStyle="#6a6a64";
+  const ct=P.chap.length>26?P.chap.slice(0,25)+"…":P.chap;pg.fillText(ct,34,H-30);
+  const n=`${cur+1} / ${PAGES.length}`;pg.fillText(n,W-34-pg.measureText(n).width,H-30);
+  pgEl.textContent=`Page ${cur+1} of ${PAGES.length}${P.chap?" · "+P.chap:""}`;
+ }
+ if(scrTex)scrTex.needsUpdate=true;
+}
+let turns=0;
+function turn(d){const n=Math.max(0,Math.min(PAGES.length-1,cur+d));if(n===cur){nudge=d*0.06;return}cur=n;turns++;if(turns===1)track('demo-turned-a-page',1);if(turns===5)track('demo-turned-5-pages',1);if(turns===20)track('demo-turned-20-pages',1);if(cur===PAGES.length-1)track('demo-reached-last-page',1);draw(true);setTimeout(()=>draw(),90);hint.style.opacity=0}
+
+/* ---------- 3D reader ---------- */
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(26,1,1,3000);
+scene.add(new THREE.HemisphereLight(0xfffaf0,0x8a7a66,0.45));
+{const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(500,32,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,color:new THREE.Color(.6,.57,.52)})));
+ [[0,300,150,400,160,6],[-320,60,120,120,300,2.2],[320,40,-80,140,260,1.6]].forEach(a=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(a[3],a[4]),new THREE.MeshBasicMaterial({color:new THREE.Color(a[5],a[5],a[5]*.96),side:THREE.DoubleSide}));m.position.set(a[0],a[1],a[2]);m.lookAt(0,0,0);es.add(m)});
+ scene.environment=new THREE.PMREMGenerator(R).fromScene(es,0.03).texture}
+const dl=new THREE.DirectionalLight(0xfff3e2,0.85);dl.position.set(90,160,260);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);dl.shadow.radius=6;Object.assign(dl.shadow.camera,{left:-120,right:120,top:120,bottom:-120,near:50,far:700});scene.add(dl);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),new THREE.ShadowMaterial({opacity:.14}));floor.position.z=-30;floor.receiveShadow=true;scene.add(floor);
+const dev=new THREE.Group();scene.add(dev);
+let scr=null,scrTex=null;
+function rr(w,h,r,x=0,y=0){const s=new THREE.Shape(),X=x-w/2,Y=y-h/2;s.moveTo(X+r,Y);s.lineTo(X+w-r,Y);s.quadraticCurveTo(X+w,Y,X+w,Y+r);s.lineTo(X+w,Y+h-r);s.quadraticCurveTo(X+w,Y+h,X+w-r,Y+h);s.lineTo(X+r,Y+h);s.quadraticCurveTo(X,Y+h,X,Y+h-r);s.lineTo(X,Y+r);s.quadraticCurveTo(X,Y,X+r,Y);return s}
+function buildDevice(){
+ while(dev.children.length){const c=dev.children.pop();c.geometry&&c.geometry.dispose()}
+ const t=D.t,bv=Math.min(1.1,t*.2);
+ const mBody=new THREE.MeshStandardMaterial({color:D.body,metalness:D.metal,roughness:.38});
+ const mBez=new THREE.MeshStandardMaterial({color:D.bez,metalness:.05,roughness:.6});
+ const body=new THREE.Mesh(new THREE.ExtrudeGeometry(rr(D.w-2*bv,D.h-2*bv,Math.max(.5,D.r-bv)),{depth:t-2*bv,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:4,curveSegments:16}),mBody);
+ body.position.z=-t/2+bv;body.castShadow=true;dev.add(body);
+ const bs=rr(D.w-1.0,D.h-1.0,Math.max(.5,D.r-.5));bs.holes.push(rr(D.scr[0],D.scr[1],.4,D.scr[2],D.scr[3]));
+ const bez=new THREE.Mesh(new THREE.ExtrudeGeometry(bs,{depth:.25,bevelEnabled:false,curveSegments:16}),mBez);bez.position.z=t/2;dev.add(bez);
+ if(scrTex)scrTex.dispose();scrTex=new THREE.CanvasTexture(pageCv);scrTex.encoding=THREE.sRGBEncoding;scrTex.anisotropy=8;
+ scr=new THREE.Mesh(new THREE.PlaneGeometry(D.scr[0],D.scr[1]),new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false}));scr.position.set(D.scr[2],D.scr[3],t/2+.12);dev.add(scr);
+ const mBtn=new THREE.MeshStandardMaterial({color:D.body,metalness:D.metal,roughness:.3});
+ D.ctl.forEach(c=>{let g,m;if(c.e==="r"||c.e==="l"){g=new THREE.BoxGeometry(.9,c.l,t*.42);m=new THREE.Mesh(g,mBtn);m.position.set((c.e==="r"?1:-1)*(D.w/2+.2),c.y,0)}else{g=new THREE.BoxGeometry(c.l,.9,t*.42);m=new THREE.Mesh(g,mBtn);m.position.set(c.x,(c.e==="t"?1:-1)*(D.h/2+.2),0)}dev.add(m)});
+ const mFace=new THREE.MeshStandardMaterial({color:new THREE.Color(D.bez).multiplyScalar(.8),roughness:.5});
+ D.face.forEach(f=>{const g=f.d?new THREE.CylinderGeometry(f.d/2,f.d/2,.3,24).rotateX(Math.PI/2):new THREE.BoxGeometry(f.w,f.h,.3);const m=new THREE.Mesh(g,mFace);m.position.set(f.x,f.y,t/2+.3);dev.add(m)});
+ fit();
+}
+function fit(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;const vf=cam.fov*Math.PI/180;const need=Math.max((D.h*1.12)/2/Math.tan(vf/2),(D.w*1.25)/2/Math.tan(vf/2)/cam.aspect);cam.position.set(0,-need*.08,need);cam.lookAt(0,0,0);cam.updateProjectionMatrix()}
+new ResizeObserver(fit).observe(view);
+
+/* ---------- input: swipe, tap, keys ---------- */
+let down=null,drag=0,nudge=0;
+view.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};view.setPointerCapture(e.pointerId)});
+view.addEventListener("pointermove",e=>{if(down)drag=(e.clientX-down.x)/view.clientWidth});
+const end=e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;
+ if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy))turn(dx<0?1:-1);
+ else if(Math.abs(dx)<10&&Math.abs(dy)<10){const r=view.getBoundingClientRect();turn(e.clientX-r.left>r.width/2?1:-1)}
+ down=null;drag=0};
+view.addEventListener("pointerup",end);view.addEventListener("pointercancel",()=>{down=null;drag=0});
+addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){turn(1);e.preventDefault()}if(e.key==="ArrowLeft"||e.key==="PageUp"){turn(-1);e.preventDefault()}});
+
+/* ---------- device switcher ---------- */
+const devsEl=document.getElementById("devs");
+devsEl.innerHTML=Object.entries(DEVS).map(([k,d])=>`<button data-k="${k}" aria-pressed="${k===devKey}">${d.name}</button>`).join("");
+devsEl.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;devKey=b.dataset.k;D=DEVS[devKey];track('demo-reader-'+devKey,1);devsEl.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));relayout(false)});
+document.getElementById("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;track('demo-opened-own-epub');pgEl.textContent="Opening "+f.name+"…";try{await loadEpub(await f.arrayBuffer())}catch(err){pgEl.textContent="That file didn't open as an EPUB."}});
+
+document.getElementById('cta').addEventListener('click',()=>track('demo-tapped-try-ikolearn'));
+/* ---------- loop ---------- */
+let ty=0,tx=0;const t0=performance.now();
+function frame(now){const s=(now-t0)/1000;
+ const tyT=drag*0.5+nudge+Math.sin(s*.5)*.05,txT=-.12+Math.sin(s*.37)*.025;nudge*=.88;
+ ty+=(tyT-ty)*.15;tx+=(txT-tx)*.1;dev.rotation.set(tx,ty,0);
+ R.render(scene,cam);requestAnimationFrame(frame)}
+buildDevice();requestAnimationFrame(frame);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>fetch(EPUB_URL)).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(loadEpub).catch(err=>{pgEl.textContent="The book didn't load: "+err.message});
+</script>
+<script src="/ikolearn/usage.js"></script>
+</body></html>

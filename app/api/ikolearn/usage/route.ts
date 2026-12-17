@@ -10,6 +10,20 @@ export const dynamic = "force-dynamic";
  */
 const NUMS = ["sessions", "lessons_completed", "cards_earned", "subjects_added", "iko_opened", "exports", "generation_retries"] as const;
 const LEVELS = ["simple", "standard", "deeper"];
+/* the pocket e-reader demo at /ikolearn/reader: named actions only, counted per browser */
+const READER: [string, string][] = [
+  ["reader_views", "visits"],
+  ["reader_turned_page", "turned a page"],
+  ["reader_turned_5", "turned 5 pages"],
+  ["reader_turned_20", "turned 20 pages"],
+  ["reader_last_page", "reached the last page"],
+  ["reader_picco", "switched to Boox Picco"],
+  ["reader_x3", "switched to Xteink X3"],
+  ["reader_x4pro", "switched to Xteink X4 Pro"],
+  ["reader_x4c", "switched to Xteink X4 Classic"],
+  ["reader_own_epub", "opened their own EPUB"],
+  ["reader_try_ikolearn", "tapped Try IkoLearn"],
+];
 const LENGTHS: Record<string, string> = {
   short: "under a minute",
   few: "a few minutes",
@@ -87,6 +101,8 @@ export function usageText(raw: Record<string, unknown>, now = new Date()): strin
   if (low) lines.push("Activity: low-activity / possible test");
   if (top.length) lines.push(`Top subjects: ${top.join(", ")}`);
   lines.push("", "All-time counts (this browser)", ...NUMS.map((k) => `${k}: ${count(raw[k])}`), `level_chosen: ${lvl}`);
+  const reader = READER.filter(([k]) => count(raw[k]) > 0).map(([k, label]) => label + ": " + count(raw[k]));
+  if (reader.length) lines.push("", "E-reader demo (/ikolearn/reader), all-time counts (this browser)", ...reader);
   return lines.join("\n");
 }
 
