@@ -8,6 +8,8 @@ export type Env = Record<string, string | undefined>;
 /** One conversation turn. "model" is the assistant; adapters map it to their own role names. */
 export type Content = { role: "user" | "model"; parts: { text: string }[] };
 export type FailCode = "no_key" | "busy" | "refused" | "timeout" | "upstream" | "empty" | "blocked";
+/** BYOK failures (byok.ts): safe codes, never the provider's own error text. */
+export type ByokFailCode = "invalid_key" | "insufficient_credits" | "provider_rate_limit" | "model_not_found" | "provider_error";
 /** status: the provider's HTTP status (none for a network error); detail: its error code and message, redacted and short (logs only, never sent to the browser). */
 export type Fail = { ok: false; code: FailCode; status?: number; detail?: string };
 /**
@@ -23,7 +25,7 @@ export type StreamStart = { ok: true; model: string; pieces: AsyncGenerator<stri
 export type JsonResult<T> = { ok: true; value: T; model: string } | Fail;
 
 /** Resolved settings for one provider (see llmConfig in llm.ts). */
-export type LlmConfig = { provider: "gemini" | "openai-compatible"; key: string; model: string; base: string; fallback?: string };
+export type LlmConfig = { provider: "gemini" | "openai-compatible" | "anthropic"; key: string; model: string; base: string; fallback?: string };
 
 export const MODEL_LIMITS = {
   /**

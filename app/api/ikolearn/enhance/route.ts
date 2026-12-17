@@ -1,6 +1,8 @@
 import path from "node:path";
 import { createRequire } from "node:module";
 import { generateJson, llmReady } from "@/lib/ikolearn/llm";
+import { byokLimiter, readByok, withByok, type Byok } from "@/lib/ikolearn/byok";
+import { clientIp } from "../_shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -85,8 +87,9 @@ function loadEnhance(): EnhanceOut {
 }
 
 /** One structured pass over the names already on the cloud. A miss returns null and the local pass runs instead. */
-async function askMoves(text: string): Promise<{ moves: Move[] } | null> {
-  if (!llmReady(process.env)) return null;
+async function askMoves(text: string, byok: Byok | null = null): Promise<{ moves: Move[] } | null> {
+  if (!byok && !llmReady(process.env)) return null;
+  const env = byok ? withByok(process.env, byok) : process.env;
   const outline = loadEnhance().outlineOf?.(text) || null;
   if (!outline || outline.length < 2) return null;
   const allowed = new Set(outline.map((n) => n.id));
@@ -107,7 +110,7 @@ async function askMoves(text: string): Promise<{ moves: Move[] } | null> {
     } catch {
       return null;
     }
-  }, process.env, fetch, { route: "enhance", timeoutMs: 12000 });
+  }, env, fetch, { route: "enhance", timeoutMs: 12000 });
   return r.ok ? r.value : null;
 }
 
@@ -123,11 +126,15 @@ export async function POST(request: Request) {
   if (!text.trim()) return fail(400, "That file is empty.");
   if (text.length > MAX_BYTES) return fail(413, "That file is too large.");
   if (!fileShape(text)) return fail(400, "That file could not be read.");
+  /* BYOK (optional headers): the learner's own provider, under the same per-IP ceiling; bad headers are ignored here
+     because this route always has a local fallback. */
+  const br = readByok(request.headers);
+  const byok = br.kind === "ok" && byokLimiter().check(clientIp(request)).ok ? br.byok : null;
   let advice: { moves: Move[] } | null = null;
-  let fallback = !llmReady(process.env);
+  let fallback = !byok && !llmReady(process.env);
   if (!fallback) {
     try {
-      advice = await askMoves(text);
+      advice = await askMoves(text, byok);
       if (!advice) fallback = true;
     } catch {
       advice = null;

@@ -9,9 +9,9 @@ export const maxDuration = 120;
  * {t:"start"} {t:"delta",text}... [{t:"path",steps,next,choices,end?}] {t:"done"}  or  {t:"error",reason}.
  */
 export async function POST(request: Request) {
-  const p = prepare({ rawBody: await request.text(), ...reqMeta(request), env: process.env, state, requireFocus: true });
+  const p = prepare({ rawBody: await request.text(), ...reqMeta(request), headers: request.headers, env: process.env, state, requireFocus: true });
   if (!p.ok) return reply(p.out);
-  return new Response(eventStream(lessonEvents(p.input, process.env, fetch, { spend: budgetSpend(state, process.env) })), {
+  return new Response(eventStream(lessonEvents(p.input, p.env, fetch, { spend: budgetSpend(state, process.env, p.byok) })), {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "X-Accel-Buffering": "no", ...NO_STORE },
   });
 }

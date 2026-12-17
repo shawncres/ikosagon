@@ -137,4 +137,11 @@
     var ahas = false; try { ahas = /"on":true/.test(root.localStorage.getItem("ikolearn.ambient.v1") || ""); } catch (e) {}
     if (ahas) aload(); else doc.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn")) aload(); }, true);
   }
+  /* bring your own key (byok.js): loaded on an OpenRouter return (?code=), when it is saved on, or when Settings is first opened */
+  if (doc && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) {
+    var bld = false, bload = function () { if (bld) return; bld = true; var sc = doc.createElement("script"); sc.src = "/ikolearn/byok.js"; sc.defer = true; doc.head.appendChild(sc); };
+    var bnow = /[?&]code=/.test(root.location.search || "");
+    try { bnow = bnow || /"enabled":true/.test(root.localStorage.getItem("ikolearn.byok.v1") || "") || Boolean(root.sessionStorage.getItem("ikolearn.byok.v1")); } catch (e) {}
+    if (bnow) bload(); else setTimeout(bload, 1500); if (!bnow) doc.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn")) bload(); }, true);
+  }
 })(typeof window !== "undefined" ? window : globalThis);
