@@ -692,6 +692,188 @@
     di.addEventListener("click", function (e) { e.stopPropagation(); });
     dl.appendChild(di); box.appendChild(dl);
   }
+
+  /* ---------- the book widget in the header, its quick EPUB sheet, and EPUB first in Settings (all added here: app.js untouched) ---------- */
+  if (!node_ && typeof document !== "undefined" && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) (function () {
+    var d = document, EPUB_KEY = "ikolearn.epub.v1", sheet = null, opener = null, moT = 0;
+    function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+    function who() { var c = cloud(); return String(localStorage.getItem("ikolearn.v1.name") || (c && c.name) || "").trim().toLowerCase() || "you"; }
+    function cloud() { try { return C.deserialize(localStorage.getItem("ikolearn.v1.cloud")); } catch { return null; } }
+    function count() {
+      var c = cloud(), l = read("ikolearn.v1.lessons");
+      if (!c || !c.nodes) return 0;
+      try { return eligible(c, l && typeof l === "object" ? l : {}).length; } catch { return 0; }
+    }
+    function summary() {
+      var n = count(), s = read(EPUB_KEY), rec = s && s.learners && s.learners[who()];
+      if (!n) return "No lessons yet. Open a topic to start one, then come back.";
+      var all = n + (n === 1 ? " lesson" : " lessons");
+      if (!rec) return all + " ready for your first EPUB.";
+      var seen = {}, l = read("ikolearn.v1.lessons") || {}, ids = eligible(cloud(), l).map(function (e) { return e.id; });
+      (rec.ids || []).forEach(function (i) { seen[i] = 1; });
+      var k = ids.filter(function (i) { return !seen[i]; }).length;
+      return k + (k === 1 ? " new lesson" : " new lessons") + " since your last EPUB (" + n + " in all).";
+    }
+    function uuid() {
+      if (root.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      return Array.prototype.map.call(b, function (x) { return (x < 16 ? "0" : "") + x.toString(16); }).join("").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+    }
+    /* the same book app.js makes from Settings: same keys, same stable id, same "new since last export" record */
+    function build() {
+      var c = cloud(), l = read("ikolearn.v1.lessons") || {}, data = { cloud: c, lessons: l }, s = read(EPUB_KEY);
+      s = s && s.learners && typeof s.learners === "object" ? s : { learners: {} };
+      var w = who(), rec = s.learners[w] || {}, g = function (k) { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
+      var o = { id: rec.id || uuid(), now: Date.now(), look: { theme: g("ikolearn-theme"), font: g("ikolearn-font"), level: c && c.profile ? String(c.profile.band || "") : "" }, kindle: kindleOn() };
+      return pngs(data, o).then(function (png) {
+        o.png = png;
+        var res = fromState(data, o);
+        if (!res.bytes) return null;
+        var s2 = read(EPUB_KEY); s2 = s2 && s2.learners && typeof s2.learners === "object" ? s2 : { learners: {} };
+        s2.learners[w] = { id: o.id, ids: eligible(c, l).map(function (e) { return e.id; }), at: o.now, n: res.count };
+        try { localStorage.setItem(EPUB_KEY, JSON.stringify(s2)); } catch { /* a full store: the file is already made */ }
+        return res;
+      });
+    }
+    function mk(tag, cls, text) { var e = d.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function style() {
+      if (d.getElementById("epub-ui-css")) return;
+      var s = mk("style"); s.id = "epub-ui-css";
+      s.textContent = ".epub-book{position:relative;width:46px;height:56px;padding:0;border:0;background:none;cursor:pointer;flex:none;color:var(--ink)}" +
+        ".epub-book svg{position:absolute;left:50%;bottom:5px;width:32px;height:42px;margin-left:-16px;overflow:visible}" +
+        ".epub-book .eb-cover{fill:var(--sheet);stroke:var(--rule);stroke-width:1.2}.epub-book .eb-spine{fill:none;stroke:var(--soft);stroke-width:1.2}" +
+        ".epub-book .eb-line{stroke:var(--soft);stroke-width:1.3;stroke-linecap:round}.epub-book .eb-mark{fill:var(--accent,var(--ink))}" +
+        ".epub-book:hover .eb-cover,.epub-book:focus-visible .eb-cover,.epub-book[aria-expanded=true] .eb-cover{stroke:var(--ink)}" +
+        ".epub-book:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}" +
+        ".epub-n{position:absolute;right:0;top:0;min-width:16px;padding:0 4px;border-radius:8px;background:var(--paper);border:1px solid var(--rule);font-size:11px;line-height:15px;color:var(--soft);z-index:1}" +
+        ".epub-sheet{position:fixed;z-index:40;box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:14px;padding:12px 14px 14px;box-shadow:0 8px 28px rgba(var(--shadow-rgb),.16);font-family:var(--font-ui)}" +
+        ".epub-sheet h2{margin:0 0 6px;font-size:17px}.epub-sheet p{margin:6px 0}.epub-sheet .epub-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}" +
+        ".epub-sheet label{display:flex;align-items:center;gap:6px;min-height:36px}.epub-sheet .epub-ded input{flex:1;min-width:0;min-height:36px}" +
+        ".epub-sheet .epub-x{position:absolute;top:6px;right:8px;min-width:36px;min-height:36px;border:0;background:none;color:var(--soft);font-size:20px;cursor:pointer}" +
+        ".epub-back{display:none}" +
+        "@media (max-width:699px){.epub-book{width:44px}.epub-back{display:block;position:fixed;inset:0;z-index:39;background:rgba(var(--shadow-rgb),.28)}" +
+        ".epub-sheet{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;border-radius:16px}}" +
+        ".settings-menu .epub-first{margin-top:4px}";
+      d.head.appendChild(s);
+    }
+    var ICON = '<svg viewBox="0 0 32 42" aria-hidden="true" focusable="false"><path class="eb-cover" d="M4 2h25v38H6a3 3 0 0 1-3-3V2Z"/><path class="eb-spine" d="M7 2v38M3.5 35.5h25"/><path class="eb-line" d="M12 11h12M12 16h12M12 21h8"/><path class="eb-mark" d="M21 2h4v9l-2-1.6L21 11Z"/></svg>';
+    function paintBtn(b) {
+      var n = count(), badge = b.querySelector(".epub-n");
+      if (n && !badge) { badge = mk("span", "epub-n"); badge.setAttribute("aria-hidden", "true"); b.appendChild(badge); }
+      if (!n && badge) badge.remove();
+      if (n && badge.textContent !== String(n)) badge.textContent = String(n);
+      var lab = n ? "Your book, " + n + (n === 1 ? " lesson" : " lessons") + ". Make your EPUB" : "Your book (no lessons yet). Make your EPUB";
+      if (b.getAttribute("aria-label") !== lab) { b.setAttribute("aria-label", lab); b.title = n ? "Your book \u00b7 " + n : "Your book"; }
+    }
+    function mount() {
+      var cloud = d.getElementById("cloud"), thumb = d.getElementById("thumb");
+      var spots = [];
+      var cd = d.getElementById("cloud-deck"); if (cd) spots.push([cd.parentNode, cd]);
+      var md = thumb && thumb.parentNode.querySelector(":scope > .minideck"); if (thumb) spots.push([thumb.parentNode, md || thumb.nextSibling]);
+      var on = cloud && !cloud.hidden;
+      spots.forEach(function (sp) {
+        var host = sp[0]; if (!host) return;
+        var b = host.querySelector(":scope > .epub-book");
+        if (b && b.nextSibling !== sp[1] && sp[1]) host.insertBefore(b, sp[1]);
+        if (!b) {
+          b = mk("button", "epub-book"); b.type = "button"; b.innerHTML = ICON;
+          b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", "false");
+          b.addEventListener("click", function (e) { e.stopPropagation(); if (sheet && opener === b) close(); else open(b); });
+          host.insertBefore(b, sp[1]);
+        }
+        var home = host.classList.contains("top-r");
+        b.hidden = on ? !home : home;
+        paintBtn(b);
+      });
+    }
+    function syncControls() {
+      if (!sheet) return;
+      sheet.querySelector(".epub-sum").textContent = summary();
+      sheet.querySelector(".epub-k").checked = kindleOn();
+      sheet.querySelector(".epub-kh").hidden = !kindleOn();
+      var di = sheet.querySelector(".epub-d"); if (d.activeElement !== di) di.value = dedication();
+    }
+    function place() {
+      if (!sheet || !opener) return;
+      var r = opener.getBoundingClientRect();
+      sheet.style.top = Math.round(r.bottom + 8) + "px";
+      sheet.style.left = Math.round(Math.max(8, Math.min(root.innerWidth - sheet.offsetWidth - 8, r.right - sheet.offsetWidth))) + "px";
+    }
+    function close() {
+      if (!sheet) return;
+      sheet.remove(); var bk = d.querySelector(".epub-back"); if (bk) bk.remove();
+      if (opener) { opener.setAttribute("aria-expanded", "false"); if (opener.isConnected && !opener.hidden) opener.focus(); }
+      sheet = null; opener = null;
+    }
+    function open(b) {
+      close(); style(); opener = b;
+      var back = mk("div", "epub-back"); back.addEventListener("click", close); d.body.appendChild(back);
+      sheet = mk("div", "epub-sheet"); sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-label", "Read on your e-reader");
+      var x = mk("button", "epub-x", "\u00d7"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
+      sheet.appendChild(x);
+      sheet.appendChild(mk("h2", null, "Read on your e-reader"));
+      sheet.appendChild(mk("p", "fine epub-sum"));
+      var row = mk("p", "epub-row"), dl = mk("button", "btn sm primary", "Download EPUB"); dl.type = "button";
+      var st = mk("p", "fine ct-status"); st.setAttribute("role", "status"); st.setAttribute("aria-live", "polite");
+      var busy = false;
+      dl.addEventListener("click", function () {
+        if (busy) return; busy = true; st.textContent = "Making your book\u2026";
+        build().then(function (res) {
+          if (!res) { st.textContent = "No lessons yet. Open a topic to start one, then come back."; return; }
+          var blob = new Blob([res.bytes], { type: "application/epub+zip" }), name = res.kindle ? "ikolearn-kindle.epub" : "ikolearn.epub", size = (res.bytes.length / 1048576).toFixed(1) + " MB";
+          var url = URL.createObjectURL(blob), a = mk("a");
+          a.setAttribute("href", url); a.download = name; a.hidden = true; a.className = "epub-dl";
+          d.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+          st.textContent = "Saved " + name + ": " + res.count + (res.count === 1 ? " lesson" : " lessons") + ", " + size + ".";
+        }).catch(function () { st.textContent = "Couldn't make the EPUB just now."; }).then(function () { busy = false; syncControls(); badges(); });
+      });
+      row.appendChild(dl);
+      var see = mk("a", "btn sm quiet epub-reader", "See how it reads"); see.href = "/ikolearn/reader"; row.appendChild(see);
+      sheet.appendChild(row);
+      var kl = mk("label", "fine"), kc = mk("input", "epub-k"), kh = mk("p", "hc-hint fine epub-kh", "For Kindle, send this file via Send to Kindle.");
+      kc.type = "checkbox";
+      kc.addEventListener("change", function () { try { if (kc.checked) localStorage.setItem(KINDLE_KEY, "1"); else localStorage.removeItem(KINDLE_KEY); } catch { /* holds for this visit */ } kh.hidden = !kc.checked; var sc = d.getElementById("epub-kindle"); if (sc && sc.checked !== kc.checked) { sc.checked = kc.checked; sc.dispatchEvent(new Event("change")); } });
+      kl.appendChild(kc); kl.appendChild(d.createTextNode("Kindle-friendly (images as PNG)"));
+      sheet.appendChild(kl); sheet.appendChild(kh);
+      var dl2 = mk("label", "fine epub-ded"), di = mk("input", "epub-d");
+      dl2.appendChild(d.createTextNode("Made for (optional) "));
+      di.type = "text"; di.maxLength = 60; di.placeholder = "a name"; di.autocomplete = "off";
+      di.addEventListener("change", function () { try { var v = di.value.replace(/\s+/g, " ").trim().slice(0, 60); if (v) localStorage.setItem(DED_KEY, v); else localStorage.removeItem(DED_KEY); } catch { /* holds for this visit */ } var sd = d.getElementById("epub-ded"); if (sd) sd.value = dedication(); });
+      dl2.appendChild(di); sheet.appendChild(dl2);
+      sheet.appendChild(st);
+      d.body.appendChild(sheet);
+      b.setAttribute("aria-expanded", "true");
+      syncControls(); place();
+      dl.focus();
+    }
+    d.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet) { e.stopPropagation(); close(); } }, true);
+    d.addEventListener("click", function (e) { if (sheet && !sheet.contains(e.target) && !(opener && opener.contains(e.target)) && !(e.target.closest && e.target.closest(".epub-back, a.epub-dl"))) close(); /* the download's own link click is not an outside click */ }, true);
+    root.addEventListener("resize", function () { place(); mount(); });
+    /* Settings: the EPUB section moves right under the "Settings" title (nodes are moved, never rebuilt, so the other panels keep their listeners) */
+    function forefront() {
+      var s = d.getElementById("settings-menu"); if (!s) return;
+      var hs = s.querySelectorAll("p.hc-ph"), h = null;
+      for (var i = 0; i < hs.length; i++) if (hs[i].textContent === "Read on your e-reader") { h = hs[i]; break; }
+      var title = s.querySelector("h2");
+      if (!h || !title || title.nextSibling === h) return;
+      var nodes = [h], n = h.nextSibling;
+      while (n && !(n.nodeType === 1 && n.classList.contains("hc-ph"))) { nodes.push(n); n = n.nextSibling; }
+      h.classList.add("epub-first");
+      var ref = title.nextSibling;
+      nodes.forEach(function (x) { s.insertBefore(x, ref); }); /* in order: each goes right before the old first section */
+    }
+    function badges() { d.querySelectorAll(".epub-book").forEach(paintBtn); if (sheet) sheet.querySelector(".epub-sum").textContent = summary(); }
+    function tick() { moT = 0; try { style(); mount(); forefront(); } catch (e) { /* never break the page */ } }
+    d.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn")) setTimeout(forefront, 0); }, true); /* move it before the menu paints */
+    function start() {
+      if (root.MutationObserver && d.body) new MutationObserver(function () { forefront(); if (!moT) moT = setTimeout(tick, 80); } /* the move runs at once, before the menu is painted */).observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+      tick();
+    }
+    if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start); else start();
+  })();
+
+
   var api = { fromState: fromState, pngs: pngs, kindleOn: kindleOn, kindleBox: kindleBox, eligible: eligible, zip: zip, crc32: crc32 };
   if (node_) module.exports = api;
   else root.IkoEpub = api;
