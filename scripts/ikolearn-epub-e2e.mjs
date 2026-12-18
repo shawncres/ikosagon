@@ -60,11 +60,11 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
   try {
     await p.goto(BASE + "/ikolearn"); await p.evaluate(SEED, { now: Date.now() });
     await p.goto(BASE + "/ikolearn", { waitUntil: "networkidle" }); await p.waitForTimeout(900);
-    await p.click("#settings-btn");
+    await p.click("#settings-btn"); await p.waitForTimeout(250); /* the EPUB section is moved to the top */
     const sec = async () => p.evaluate(() => { const m = document.querySelector("#settings-menu"); const hs = [...m.querySelectorAll(".hc-ph")].map((e) => e.textContent); const i = hs.indexOf("Read on your e-reader"); const ph = [...m.querySelectorAll(".hc-ph")][i]; return { heads: hs, note: ph && ph.nextElementSibling ? ph.nextElementSibling.textContent : "", btns: [...m.querySelectorAll("button")].map((b) => b.textContent), hint: m.textContent.includes("open IkoLearn there and tap Download") }; });
     let s = await sec();
     ok(s.heads.includes("Read on your e-reader"), tag + " section present", s.heads.join("|"));
-    ok(s.heads.indexOf("Read on your e-reader") === s.heads.indexOf("Your file") + 1 && s.heads.includes("About"), tag + " section sits after Your file, before About");
+    ok(s.heads.indexOf("Read on your e-reader") === 0 && s.heads.includes("About"), tag + " EPUB section is first in Settings, before Your name", s.heads.join("|"));
     ok(s.btns.includes("Download EPUB"), tag + " Download EPUB button", s.btns.join("|"));
     ok(["Lesson level", "Theme", "Font", "Size", "Sounds", "Iko"].every((h) => s.heads.includes(h)), tag + " other Settings groups untouched");
     ok(/^9 lessons ready for your first EPUB\./.test(s.note), tag + " first-export note", s.note);
@@ -186,6 +186,78 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
   } catch (e) { fails.push(tag + " threw: " + e.message.split("\n")[0]); }
   await ctx.close();
 }
+
+    /* the book widget in the header: cloud view and inside a lesson, desktop and phone (390x844 touch) */
+    for (const [vw, vh, vt] of [[1280, 860, false], [390, 844, true]]) {
+      const wt = "widget " + vw;
+      const wc = await browser.newContext({ viewport: { width: vw, height: vh }, hasTouch: vt, isMobile: vt, timezoneId: "America/Toronto", acceptDownloads: true });
+      const q = await wc.newPage(); q.setDefaultTimeout(8000);
+      const werr = [];
+      q.on("pageerror", (e) => werr.push("pageerror " + e.message));
+      q.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) werr.push(m.text()); });
+      await q.route("**/api/ikolearn/**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"off"}' }));
+      const tap = (sel) => (vt ? q.tap(sel) : q.click(sel));
+      const vis = () => q.evaluate(() => { const b = [...document.querySelectorAll(".epub-book")].filter((x) => x.getClientRects().length); if (b.length !== 1) return { n: b.length }; const e = b[0], r = e.getBoundingClientRect(), nx = e.nextElementSibling, pv = e.previousElementSibling; const near = [nx, pv].some((x) => x && (x.classList.contains("minideck") || x.id === "thumb")); return { n: 1, host: e.parentNode.className, near, badge: (e.querySelector(".epub-n") || {}).textContent || "", w: r.width, h: r.height, sw: document.documentElement.scrollWidth, iw: innerWidth, label: e.getAttribute("aria-label") }; });
+      const sel = () => q.evaluate(() => { const b = [...document.querySelectorAll(".epub-book")].filter((x) => x.getClientRects().length)[0]; return b && b.parentNode.classList.contains("top-r") ? ".top-r > .epub-book" : ".bar-r > .epub-book"; });
+      try {
+        await q.goto(BASE + "/ikolearn"); await q.evaluate(SEED, { now: Date.now() });
+        await q.goto(BASE + "/ikolearn", { waitUntil: "networkidle" }); await q.waitForTimeout(900);
+        let v = await vis();
+        ok(v.n === 1 && v.host === "top-r" && v.near, wt + " cloud view: one book widget, next to the deck widget", JSON.stringify(v));
+        ok(v.badge === "9", wt + " cloud view: badge shows the 9 eligible lessons", JSON.stringify(v));
+        ok(v.sw <= v.iw, wt + " cloud view: no horizontal overflow", v.sw + "/" + v.iw);
+        ok(!vt || (v.w >= 36 && v.h >= 44), wt + " touch target", v.w + "x" + v.h);
+        await tap(await sel()); await q.waitForTimeout(250);
+        let sh = await q.evaluate(() => { const s = document.querySelector(".epub-sheet"); if (!s) return null; const r = s.getBoundingClientRect(); return { text: s.textContent, btns: [...s.querySelectorAll("button, a")].map((b) => b.textContent), href: (s.querySelector("a.epub-reader") || {}).href, x: r.left, right: r.right, bottom: r.bottom, iw: innerWidth, ih: innerHeight, expanded: [...document.querySelectorAll(".epub-book")].some((b) => b.getAttribute("aria-expanded") === "true") }; });
+        ok(sh && /9 lessons ready for your first EPUB\./.test(sh.text) && sh.btns.includes("Download EPUB") && sh.href && sh.href.endsWith("/ikolearn/reader") && sh.expanded, wt + " tapping the book opens the quick EPUB sheet", JSON.stringify(sh));
+        ok(sh && sh.x >= 0 && sh.right <= sh.iw && sh.bottom <= sh.ih, wt + " sheet stays inside the viewport", JSON.stringify(sh));
+        await q.keyboard.press("Escape"); await q.waitForTimeout(150);
+        ok(await q.evaluate(() => !document.querySelector(".epub-sheet")), wt + " Escape closes the sheet");
+        await tap(await sel()); await q.waitForTimeout(200);
+        await q.fill(".epub-sheet .epub-d", "Noor"); await q.locator(".epub-sheet .epub-d").press("Tab");
+        ok(await q.evaluate(() => localStorage.getItem("ikolearn.epub.dedication.v1") === "Noor"), wt + " sheet dedication saved in the same key as Settings");
+        if (vt) await q.tap(".epub-sheet .epub-k"); else await q.check(".epub-sheet .epub-k");
+        ok(await q.evaluate(() => localStorage.getItem("ikolearn.epub.kindle.v1") === "1"), wt + " sheet Kindle toggle saved in the same key as Settings");
+        let [wd] = await Promise.all([q.waitForEvent("download"), tap(".epub-sheet button.primary")]);
+        ok(wd.suggestedFilename() === "ikolearn-kindle.epub", wt + " sheet Download EPUB (Kindle on) saves the Kindle book", wd.suggestedFilename());
+        const wf = path.join(OUT || "/tmp", "ikolearn-widget-" + vw + ".epub"); await wd.saveAs(wf);
+        ok(/Made for Noor/.test(new TextDecoder().decode(zipEntries(readBytes(wf))["OEBPS/intro.xhtml"] || new Uint8Array())), wt + " sheet dedication is in the book");
+        await q.waitForTimeout(300);
+        ok(/Saved ikolearn-kindle\.epub: 9 lessons/.test(await q.evaluate(() => (document.querySelector(".epub-sheet .ct-status") || {}).textContent || "")), wt + " sheet status line", await q.evaluate(() => (document.querySelector(".epub-sheet .ct-status") || {}).textContent));
+        if (vt) await q.tap(".epub-sheet .epub-k"); else await q.uncheck(".epub-sheet .epub-k");
+        [wd] = await Promise.all([q.waitForEvent("download"), tap(".epub-sheet button.primary")]);
+        ok(wd.suggestedFilename() === "ikolearn.epub", wt + " sheet Download EPUB (Kindle off) saves ikolearn.epub", wd.suggestedFilename());
+        await q.mouse.click(5, vh - 5); await q.waitForTimeout(150);
+        ok(await q.evaluate(() => !document.querySelector(".epub-sheet")), wt + " outside click closes the sheet");
+        /* Settings: EPUB first, the sheet's choices carried over, the other panels still render */
+        await q.click("#settings-btn"); await q.waitForTimeout(600);
+        const ss = await q.evaluate(() => { const m = document.querySelector("#settings-menu"); return { heads: [...m.querySelectorAll(".hc-ph")].map((e) => e.textContent), ded: (m.querySelector("#epub-ded") || {}).value, books: !!m.querySelector(".bk-toggle"), amb: !!m.querySelector(".amb-panel"), byok: !!m.querySelector(".byok-panel") }; });
+        ok(ss.heads[0] === "Read on your e-reader", wt + " Settings: EPUB section is first", ss.heads.join("|"));
+        ok(ss.ded === "Noor", wt + " Settings: dedication from the sheet is shown", ss.ded);
+        ok(ss.books && ss.amb && ss.byok, wt + " Settings: Book suggestions, Background sound and AI Provider still render", JSON.stringify(ss));
+        await q.keyboard.press("Escape");
+        /* inside a lesson */
+        await q.click("#topic-jump"); await q.waitForTimeout(500);
+        await q.locator(".topic-jump-item", { hasText: "Whales" }).first().click(); await q.waitForTimeout(700);
+        const pb = q.locator("#panel:not([hidden]) button", { hasText: /lesson/i }).first(); if (await pb.count()) await pb.click();
+        await q.waitForTimeout(900);
+        ok(await q.evaluate(() => !document.querySelector("#lesson").hidden), wt + " lesson opened");
+        v = await vis();
+        ok(v.n === 1 && v.host === "bar-r" && v.near && v.badge === "9", wt + " lesson view: book widget next to the cloud and deck widgets, badge 9", JSON.stringify(v));
+        ok(v.sw <= v.iw, wt + " lesson view: no horizontal overflow", v.sw + "/" + v.iw);
+        await tap(await sel()); await q.waitForTimeout(250);
+        [wd] = await Promise.all([q.waitForEvent("download"), tap(".epub-sheet button.primary")]);
+        ok(wd.suggestedFilename() === "ikolearn.epub", wt + " lesson view: Download EPUB from the sheet works", wd.suggestedFilename());
+        await q.keyboard.press("Escape");
+        /* a lesson added: the badge follows */
+        await q.evaluate(() => { const L = JSON.parse(localStorage.getItem("ikolearn.v1.lessons")), c = window.IkoCloud.deserialize(localStorage.getItem("ikolearn.v1.cloud")); const id = c.order.filter((x) => c.nodes[x].parent).find((x) => !L[x]); L[id] = Object.assign({}, Object.values(L)[0], { at: Date.now() }); localStorage.setItem("ikolearn.v1.lessons", JSON.stringify(L)); document.body.appendChild(document.createComment("saved")); });
+        await q.waitForTimeout(400);
+        v = await vis();
+        ok(v.badge === "10", wt + " badge updates to 10 after a lesson is added", JSON.stringify(v));
+        ok(werr.length === 0, wt + " no console errors", werr.join(" | "));
+      } catch (e) { fails.push(wt + " threw: " + e.message.split("\n")[0]); }
+      await wc.close();
+    }
 await browser.close(); server.close();
 console.log("ikolearn epub e2e: " + pass + " checks passed" + (fails.length ? ", " + fails.length + " FAILED:\n  " + fails.join("\n  ") : ""));
 process.exit(fails.length ? 1 : 0);
