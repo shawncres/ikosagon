@@ -258,6 +258,100 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
       } catch (e) { fails.push(wt + " threw: " + e.message.split("\n")[0]); }
       await wc.close();
     }
+
+    /* header labels and the Settings burger: EPUB lettered in the book widget, IkoCloud / YourDeck captions, burger at the far right on every screen,
+       desktop and phone (390x844 touch), cloud, lesson, deck and card views */
+    for (const [vw, vh, vt] of [[1280, 860, false], [390, 844, true]]) {
+      const ht = "header " + vw;
+      const hc = await browser.newContext({ viewport: { width: vw, height: vh }, hasTouch: vt, isMobile: vt, timezoneId: "America/Toronto" });
+      const q = await hc.newPage(); q.setDefaultTimeout(8000);
+      const herr = [];
+      q.on("pageerror", (e) => herr.push("pageerror " + e.message));
+      q.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) herr.push(m.text()); });
+      await q.route("**/api/ikolearn/**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"off"}' }));
+      const tap = (sel) => (vt ? q.tap(sel) : q.click(sel));
+      const snap = () => q.evaluate(() => {
+        const vis = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+        const R = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+        const cloud = !document.getElementById("cloud").hidden;
+        const host = cloud ? document.querySelector("#cloud .top-r") : document.querySelector("#chat > .bar > .bar-r");
+        const ctrls = [...host.children].filter((e) => !e.classList.contains("hdr-cap") && vis(e)).map((e) => ({ name: e.id || e.className, box: R(e) }));
+        const burgers = [...document.querySelectorAll("#settings-btn, .hdr-burger")].filter(vis);
+        const burger = burgers[0];
+        const book = [...document.querySelectorAll(".epub-book")].filter(vis)[0];
+        const txt = book && book.querySelector("svg text.eb-txt");
+        let epub = null;
+        if (txt) {
+          const svg = txt.ownerSVGElement, tb = R(txt), sb = R(svg), badge = book.querySelector(".epub-n");
+          const spine = svg.querySelector(".eb-spine").getBoundingClientRect();
+          const cover = svg.querySelector(".eb-cover").getBoundingClientRect();
+          const bb = badge ? R(badge) : null;
+          epub = { text: txt.textContent, hidden: svg.getAttribute("aria-hidden"), inside: tb.l >= cover.left + 1 && tb.r <= cover.right - 1 && tb.t >= cover.top && tb.b <= cover.bottom - 1,
+            spine: tb.l >= cover.left + (cover.width * 3) / 25 + 0.5, /* the spine line sits 3 units right of the cover edge (the spine path also draws the bottom edge, so its box is not used) */ badge: !bb || tb.t >= bb.b || tb.r <= bb.l || tb.l >= bb.r, inSvg: tb.l >= sb.l && tb.r <= sb.r, px: tb.h };
+        }
+        const caps = [...host.querySelectorAll(":scope > .hdr-cap")].filter(vis).map((c) => ({ text: c.textContent, box: R(c), hidden: c.getAttribute("aria-hidden"), px: parseFloat(getComputedStyle(c).fontSize) }));
+        const hr = R(host);
+        const hit = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+        const overlaps = [];
+        for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) if (hit(ctrls[i].box, ctrls[j].box)) overlaps.push(ctrls[i].name + "/" + ctrls[j].name);
+        for (const c of caps) for (const o of ctrls) if (hit(c.box, o.box)) overlaps.push(c.text + "/" + o.name);
+        for (let i = 0; i < caps.length; i++) for (let j = i + 1; j < caps.length; j++) if (hit(caps[i].box, caps[j].box)) overlaps.push(caps[i].text + "/" + caps[j].text);
+        const under = [...document.querySelectorAll(".bubble, .msg, #thread > *")].filter(vis).map(R).filter((b) => b.t < hr.b + 40);
+        for (const c of caps) for (const u of under) if (hit(c.box, u)) overlaps.push(c.text + "/content below");
+        const last = ctrls[ctrls.length - 1];
+        return { cloud, ctrls: ctrls.map((c) => c.name + "@" + Math.round(c.box.l)), burgers: burgers.length, burgerLast: !!(burger && last && (last.name === burger.id || /burger/.test(last.name))),
+          burgerBox: burger ? R(burger) : null, burgerRight: burger ? innerWidth - R(burger).r : null, epub, caps: caps.map((c) => ({ text: c.text, hidden: c.hidden, px: c.px, l: Math.round(c.box.l), r: Math.round(c.box.r) })),
+          capsIn: caps.every((c) => c.box.l >= 0 && c.box.r <= innerWidth), overlaps, sw: document.documentElement.scrollWidth, iw: innerWidth,
+          view: ["cloud", "lesson", "deck", "hub"].filter((id) => !document.getElementById(id).hidden).join(",") };
+      });
+      const menu = () => q.evaluate(() => { const m = document.getElementById("settings-menu"); if (!m || m.hidden || !m.getClientRects().length) return null; const r = m.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, iw: innerWidth }; });
+      const check = async (view, want) => {
+        await q.waitForTimeout(350);
+        const s = await snap();
+        ok(s.view.split(",").includes(view), ht + " " + view + ": view shown", s.view);
+        ok(s.burgers === 1 && s.burgerLast, ht + " " + view + ": one Settings burger, at the far right", JSON.stringify(s.ctrls) + " burgers " + s.burgers);
+        ok(s.burgerBox && s.burgerBox.w >= 44 && s.burgerBox.h >= 44 && s.burgerRight >= 0, ht + " " + view + ": burger is a 44x44 target inside the edge", JSON.stringify(s.burgerBox));
+        ok(s.epub && s.epub.text === "EPUB" && s.epub.hidden === "true" && s.epub.inside && s.epub.spine && s.epub.badge && s.epub.inSvg, ht + " " + view + ": book widget SVG letters EPUB inside the cover, clear of the spine and badge, aria-hidden", JSON.stringify(s.epub));
+        const got = s.caps.map((c) => c.text).sort().join(",");
+        ok(got === want, ht + " " + view + ": captions " + (want || "(none)"), got);
+        ok(s.caps.every((c) => c.hidden === "true" && c.px <= 10) && s.capsIn, ht + " " + view + ": captions are tiny and aria-hidden, inside the viewport", JSON.stringify(s.caps));
+        ok(s.overlaps.length === 0, ht + " " + view + ": no overlap between header controls, captions and the content below", s.overlaps.join(", "));
+        ok(s.sw <= s.iw, ht + " " + view + ": no horizontal overflow", s.sw + "/" + s.iw);
+        const sel = s.cloud ? "#settings-btn" : ".hdr-burger";
+        await tap(sel); await q.waitForTimeout(350);
+        const m = await menu();
+        ok(m && m.l >= 0 && m.r <= m.iw, ht + " " + view + ": the burger opens Settings", JSON.stringify(m));
+        await tap(sel); await q.waitForTimeout(350);
+        ok(!(await menu()), ht + " " + view + ": the burger closes Settings again");
+      };
+      try {
+        await q.goto(BASE + "/ikolearn"); await q.evaluate(SEED, { now: Date.now() });
+        await q.evaluate(() => { const C = window.IkoCloud, o = JSON.parse(localStorage.getItem("ikolearn.v1.cloud")), c = C.deserialize(JSON.stringify(o)); o.k = c.order.filter((x) => c.nodes[x].parent).slice(0, 3).map((id) => [id, c.nodes[id].label, "", 30, 1, 1, [], " ", 1]); localStorage.setItem("ikolearn.v1.cloud", JSON.stringify(o)); });
+        await q.goto(BASE + "/ikolearn", { waitUntil: "networkidle" }); await q.waitForTimeout(900);
+        await check("cloud", "YourDeck");
+        await q.click("#topic-jump"); await q.waitForTimeout(500);
+        await q.locator(".topic-jump-item", { hasText: "Whales" }).first().click(); await q.waitForTimeout(700);
+        const pb = q.locator("#panel:not([hidden]) button", { hasText: /lesson/i }).first(); if (await pb.count()) await pb.click();
+        await q.waitForTimeout(900);
+        await check("lesson", "IkoCloud,YourDeck");
+        await tap(".bar-r > .minideck"); await q.waitForTimeout(800);
+        await check("deck", "IkoCloud");
+        /* back to the lesson, then the deck again: the deck view with the "Return to" pill beside the burger */
+        await tap(".bar-r > #thumb"); await q.waitForTimeout(700);
+        await q.click("#topic-jump"); await q.waitForTimeout(500);
+        await q.locator(".topic-jump-item", { hasText: "Whales" }).first().click(); await q.waitForTimeout(700);
+        const pb2 = q.locator("#panel:not([hidden]) button", { hasText: /lesson/i }).first(); if (await pb2.count()) await pb2.click();
+        await q.waitForTimeout(900);
+        await tap(".bar-r > .minideck"); await q.waitForTimeout(800);
+        ok(await q.evaluate(() => [...document.querySelectorAll(".bar-r > .ret")].some((e) => e.getClientRects().length)), ht + " deck with the Return pill: pill shown");
+        await check("deck", "IkoCloud");
+        const card = q.locator("#d-album button, #d-album .gcard").first(); if (await card.count()) await card.click();
+        await q.waitForTimeout(800);
+        await check("hub", "IkoCloud,YourDeck");
+        ok(herr.length === 0, ht + " no console errors", herr.join(" | "));
+      } catch (e) { fails.push(ht + " threw: " + e.message.split("\n")[0]); }
+      await hc.close();
+    }
 await browser.close(); server.close();
 console.log("ikolearn epub e2e: " + pass + " checks passed" + (fails.length ? ", " + fails.length + " FAILED:\n  " + fails.join("\n  ") : ""));
 process.exit(fails.length ? 1 : 0);
