@@ -893,13 +893,38 @@
       return !/\b(re-?parent\w*|restructur\w*|filled in the steps|added a missing step)\b/i.test(s);
     }).join(" ");
   }
+  /* A sentence that says where a new topic went: "now under X", "under X", "in the X branch", "its own subject". */
+  function placementClaim(sentence, fact) {
+    var s = String(sentence || ""), low = s.toLowerCase(), name = String(fact.label || "").toLowerCase();
+    if (name && low.indexOf(name) < 0 && !/\b(it|that|this)\b/.test(low)) return null;
+    if (/\b(its own (?:new )?(?:subject|branch)|new (?:subject|branch)|top[- ]level)\b/i.test(s)) return { own: true };
+    var m = /\b(?:under|inside|within|in(?:to)? the)\s+(?:the\s+)?([^.,!?;:]+?)(?:\s+(?:subject|branch|part|section))?(?=[.,!?;:]|$|\s+(?:on|in) your cloud)/i.exec(s);
+    if (!m) return null;
+    return { parent: m[1].trim().replace(/^(?:your|the)\s+/i, "") };
+  }
+  function wrongPlace(sentence, fact) {
+    if (fact.status !== "new") return false;
+    var c = placementClaim(sentence, fact);
+    if (!c) return false;
+    var parent = String(fact.parent || "").trim().toLowerCase();
+    if (c.own) return Boolean(parent);
+    var said = c.parent.toLowerCase();
+    if (!parent) return true;
+    return said !== parent && said.indexOf(parent) < 0 && parent.indexOf(said) < 0;
+  }
   function honestReply(text, facts) {
     facts = (facts || []).filter(function (f) { return f && f.label; });
-    var parts = sentenceSplit(hideInternal(text)).filter(function (s) { return !facts.some(function (f) { return contradicts(s, f); }); });
+    var parts = sentenceSplit(hideInternal(text)).filter(function (s) { return !facts.some(function (f) { return contradicts(s, f) || wrongPlace(s, f); }); });
     facts.forEach(function (f) {
       var line = addLine(f.label, f.status, f.parent);
-      var key = line.replace(/\.$/, "").toLowerCase();
-      if (!parts.some(function (s) { return s.toLowerCase().indexOf(key) >= 0; })) parts.push(line);
+      var key = line.replace(/\.$/, "").toLowerCase(), name = f.label.toLowerCase();
+      /* the line is already said, in these words or as "... a new branch on your cloud" about the same new subject */
+      var said = parts.some(function (s) {
+        var low = s.toLowerCase();
+        if (low.indexOf(key) >= 0) return true;
+        return f.status === "new" && !f.parent && /new branch on your cloud/.test(low) && (low.indexOf(name) >= 0 || !facts.some(function (g) { return g !== f && low.indexOf(String(g.label).toLowerCase()) >= 0; }));
+      });
+      if (!said) parts.push(line);
     });
     return parts.join(" ").replace(/\s+/g, " ").trim();
   }
