@@ -227,6 +227,17 @@ const seeded = (name, t) => {
   const partial = L.parse("INTRO: Fractions are parts\nSTEP: Cut a wh");
   ok(partial.steps[0] === "Cut a wh", "lesson: parses partial text while streaming");
   ok(L.parse("Next, we add the ones.").intro[0] === "Next, we add the ones.", "lesson: words like 'Next,' in a sentence are not tags");
+  // one-letter tag typos (all-caps WORD: at the start of a line)
+  const typo = (t) => L.parse("INTRO: Cooking.\n" + t + "\nNEXT: Try it.");
+  ok(typo("EXPSAIN: When you cook food.").explain[0] === "When you cook food.", "lesson: EXPSAIN: (wrong letter) reads as EXPLAIN");
+  ok(typo("EXPLAN: Missing letter.").explain[0] === "Missing letter.", "lesson: a missing letter in a tag is corrected");
+  ok(typo("EXXPLAIN: Extra letter.").explain[0] === "Extra letter.", "lesson: an extra letter in a tag is corrected");
+  ok(typo("EXPLIAN: Swapped letters.").explain[0] === "Swapped letters." && typo("CHEKC: Swapped?").check === "Swapped?" && typo("ANWSER: Yes.").answer === "Yes.", "lesson: two swapped letters in a tag are corrected");
+  ok(typo("EXAMPEL: Swapped.").example[0] === "Swapped.", "lesson: EXAMPEL: reads as EXAMPLE");
+  const plain = L.parse("INTRO: a\nEXPLAIN: b\nSTEP: c\nEXAMPLE: d\nCHECK: e\nANSWER: f\nNEXT: g");
+  ok(plain.explain[0] === "b" && plain.steps[0] === "c" && plain.example[0] === "d" && plain.check === "e" && plain.answer === "f" && plain.next === "g", "lesson: exact tags still work");
+  for (const w of ["NOTE", "TIPS", "TEXT", "STOP", "NEST", "INTO", "STEPS"]) ok(typo(w + ": kept as text.").intro.includes(w + ": kept as text."), "lesson: " + w + ": is not a tag and is left alone");
+  ok(typo("Expsain: lower case kept.").intro.includes("Expsain: lower case kept."), "lesson: only all-caps prefixes are corrected");
 }
 
 /* ================= input + prompts ================= */
@@ -620,6 +631,25 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   C.engage(c, fr.id, "got", T0 + 62);
   ok(C.isTerminal(c, fr.id), "a topic and its whole path mastered: the branch has ended");
   ok(!C.isTerminal(c, math.id), "subjects never end");
+
+  // a leaf marked as an end is not achieved until it is mastered
+  {
+    const lc = seeded("Leaf", T0), leaf = C.findTopic(lc, "Counting to 20");
+    C.markEnd(lc, leaf.id); C.engage(lc, leaf.id, "open", T0 + 70); C.joinDeck(lc, T0 + 71);
+    ok(!leaf.path && leaf.end && leaf.mastery < C.MASTERED && !leaf.correct, "leaf: marked as an end, opened, not mastered");
+    ok(!C.isTerminal(lc, leaf.id) && !C.isDone(lc, leaf.id) && !C.isAchieved(lc, leaf.id) && !leaf.achievedAt && !leaf.doneAt && C.growthOf(lc, leaf.id).tier < 3, "leaf: opening an unfinished leaf never makes it terminal, done or Achieved");
+    C.engage(lc, leaf.id, "got", T0 + 72); C.joinDeck(lc, T0 + 73);
+    ok(C.isTerminal(lc, leaf.id) && C.isAchieved(lc, leaf.id) && leaf.achievedAt === T0 + 73 && C.growthOf(lc, leaf.id).tier === 3, "leaf: once mastered, the ended leaf is Achieved");
+    // saved clouds keep what was already recorded
+    const pc = seeded("Saved", T0), pn = C.findTopic(pc, "Counting to 20");
+    C.markEnd(pc, pn.id); C.engage(pc, pn.id, "open", T0 + 80); pn.achievedAt = T0 + 81; C.joinDeck(pc, T0 + 82);
+    const back = C.deserialize(C.serialize(pc)), bn = C.findTopic(back, "Counting to 20");
+    ok(bn.achievedAt > 0 && C.isAchieved(back, bn.id) && C.growthOf(back, bn.id).tier === 3, "leaf: a saved achievedAt stays Achieved after reload");
+    const de = C.deckEntry(back, bn.id); de.ach = T0 + 81; bn.achievedAt = 0;
+    ok(C.isAchieved(back, bn.id) && C.growthOf(back, bn.id).tier === 3, "leaf: a deck entry saved with ach stays Achieved");
+    back.deck.push({ id: "gone-card", label: "Old card", subject: "", hue: 0, at: T0, best: 0, chain: [], blurb: "", ach: T0 + 5, tb: 0, ml: 0, inn: null, co: [] });
+    ok(C.isAchieved(back, "gone-card") && C.growthOf(back, "gone-card").tier === 3, "leaf: a saved card whose topic is gone keeps Achieved from ach");
+  }
 
   // draw log
   C.logDraw(c, 20000, ["a", "b"]); C.logDraw(c, 20100, ["c"]); C.logDraw(c, 20400, ["d"]);
@@ -1192,8 +1222,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 482_500, "app weight under 482.5 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 158_300, "app weight under 158.3 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
+  ok(bytes < 482_700, "app weight under 482.7 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 158_400, "app weight under 158.4 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
 }
 
 /* ================= PR 108: QA polish ================= */

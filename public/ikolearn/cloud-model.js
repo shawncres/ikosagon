@@ -1194,7 +1194,7 @@
       if (isDone(cloud, id)) r = 2;
       if (r === 2 && ((n.correct || 0) >= ACHIEVE_RIGHT || branchEnded)) r = 3;
     }
-    if (branchEnded) r = Math.max(r, 3);
+    if (branchEnded && (r === 2 || (n && n.achievedAt) || (e && e.ach))) r = Math.max(r, 3);
     return Math.max(r, e ? Math.min(3, e.tb || 0) : 0);
   }
   function growthOf(cloud, id) {
@@ -1354,7 +1354,7 @@
   function isTerminal(cloud, id) {
     var n = node(cloud, id);
     if (!n || !n.parent) return false;
-    if (n.end) return n.mastery >= MASTERED || !n.path;
+    if (n.end) return n.mastery >= MASTERED; /* a leaf marked as an end still has to be mastered first */
     if (n.mastery < MASTERED || !n.path || !n.path.ids.length) return false;
     return n.path.ids.every(function (x) { return !cloud.nodes[x] || cloud.nodes[x].mastery >= MASTERED; });
   }
