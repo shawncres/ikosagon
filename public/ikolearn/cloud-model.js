@@ -585,6 +585,55 @@
     return applyPath(cloud, id, clean, clean[0], t).added || [];
   }
 
+  /* Near-duplicate path topics (a model's typo, "Sharing What Your Tried" beside "Sharing What You Tried"): the same name
+     ignoring case, spacing and punctuation, or a typo of 1 edit (names of 10+ letters) or 2 edits (18+ letters). Short
+     names never match by distance, and names that differ only in their numbers ("Step 1", "Step 2") are never alike. */
+  function dupKey(s) { return norm(s).replace(/[^a-z0-9]+/g, ""); }
+  function editDist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function nearDup(a, b) {
+    var x = dupKey(a), y = dupKey(b);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    if (x.replace(/[0-9]/g, "") === y.replace(/[0-9]/g, "")) return false;
+    var len = Math.min(x.length, y.length), max = len >= 18 ? 2 : len >= 10 ? 1 : 0;
+    return max > 0 && editDist(x, y, max) <= max;
+  }
+  /* Loaded clouds: near-duplicate siblings are folded into the one further along (mastery, right answers, opened, in the
+     deck); children, paths, deck entries and progress move onto it. Returns { droppedId: keptId } so the caller can move
+     saved lessons. */
+  function dedupeNear(cloud) {
+    var map = {}, parents = [null].concat(cloud.order);
+    var score = function (n) { return (n.mastery || 0) * 10 + (n.correct || 0) + (n.opened ? 1 : 0) + (deckEntry(cloud, n.id) ? 2 : 0) + (n.achievedAt ? 2 : 0); };
+    parents.forEach(function (pid) {
+      if (pid && !cloud.nodes[pid]) return;
+      var kids = childrenOf(cloud, pid);
+      for (var i = 0; i < kids.length; i++) {
+        var a = kids[i];
+        if (!cloud.nodes[a.id]) continue;
+        for (var j = i + 1; j < kids.length; j++) {
+          var b = kids[j];
+          if (!cloud.nodes[b.id] || !cloud.nodes[a.id] || !nearDup(a.label, b.label)) continue;
+          var keep = score(b) > score(a) ? b : a, drop = keep === a ? b : a;
+          if (!mergeNodes(cloud, keep.id, drop.id, true)) continue;
+          Object.keys(map).forEach(function (k) { if (map[k] === drop.id) map[k] = keep.id; });
+          map[drop.id] = keep.id;
+          if (keep === b) { a = b; }
+        }
+      }
+    });
+    return map;
+  }
+
   function applyPath(cloud, id, steps, nextLabel, t) {
     t = now_(t);
     var n = node(cloud, id);
@@ -597,6 +646,7 @@
       var k = norm(label);
       if (!k || k === norm(cloud.name) || anc.indexOf(k) >= 0) return;
       var hit = childrenOf(cloud, id).filter(function (c) { return c.key === k; })[0];
+      if (!hit) hit = childrenOf(cloud, id).filter(function (c) { return nearDup(c.label, label); })[0]; /* a near-duplicate sibling is that step */
       if (!hit) {
         /* already somewhere else on the map: reuse it only if it sits inside this branch, otherwise leave it where it is */
         var other = findTopic(cloud, label, id) || findClose(cloud, label);
@@ -2145,6 +2195,7 @@
       if (c.v < 6) { pruneSeeds(out); joinDeck(out, nowS); } /* v5 and older: untouched starter seeds go; everything learned stays */
       if (c.v < 7) markCore(out); /* v6 and older: the steps of each path become its core sequence */
       tidyRefs(out);
+      Object.defineProperty(out, "nearMap", { value: dedupeNear(out), enumerable: false, configurable: true });
       return out;
     }
     if (c.v === 1 && c.nodes && Array.isArray(c.order)) return migrateV1(c, base);
@@ -2263,12 +2314,12 @@
   }
   /* The name a learner would read. "Music" and "music" are the same; "Basic Car Maintenance" is not "Car Maintenance". */
   function shownName(n) { return cleanLabel(n && n.label).toLowerCase(); }
-  function mergeNodes(cloud, keepId, dropId) {
+  function mergeNodes(cloud, keepId, dropId, twin) { /* twin: near-duplicate siblings being folded on load */
     var keep = node(cloud, keepId), drop = node(cloud, dropId);
     /* a subject or topic is never merged into itself, or into another node that has the same name */
     if (!keep || !drop || keepId === dropId || keep === drop) return false;
     if (isAncestor(cloud, keepId, dropId) || isAncestor(cloud, dropId, keepId)) return false;
-    if (shownName(keep) && shownName(keep) === shownName(drop)) return false;
+    if (!twin && shownName(keep) && shownName(keep) === shownName(drop)) return false;
     childrenOf(cloud, dropId).slice().forEach(function (c) { if (c.id !== keepId) moveUnder(cloud, c.id, keepId); });
     if (childrenOf(cloud, dropId).length) return false;
     retarget(cloud, dropId, keepId);
@@ -2294,7 +2345,7 @@
     RESTRUCTURE: RESTRUCTURE, restructureDue: restructureDue, noteRestructure: noteRestructure, restructureTree: restructureTree, checkRestructure: checkRestructure, applyRestructure: applyRestructure, undoRestructure: undoRestructure,
     checkChain: checkChain, applyRepair: applyRepair, moveUnder: moveUnder, EVENTS_MAX: EVENTS_MAX,
     applyCreate: applyCreate, addStarters: addStarters, pruneSeeds: pruneSeeds, deepenChain: deepenChain, applyBridge: applyBridge, coreChildren: coreChildren, doneCore: doneCore, sidePaths: sidePaths, absorbable: absorbable, markCore: markCore,
-    create: create, applyTopics: applyTopics, addGhosts: addGhosts, applyPath: applyPath, nextFor: nextFor, engage: engage,
+    create: create, applyTopics: applyTopics, addGhosts: addGhosts, applyPath: applyPath, dedupeNear: dedupeNear, nearDup: nearDup, nextFor: nextFor, engage: engage,
     track: track, markEnd: markEnd, activity: activity, hueOf: hueOf,
     GROWTH: GROWTH, growthOf: growthOf, joinDeck: joinDeck, chainOf: chainOf, confirm: confirm, markInk: markInk, setBlurb: setBlurb, cleanBlurb: cleanBlurb,
     isAchieved: isAchieved, placeChain: placeChain, HEAT: HEAT, heatNow: heatNow, inDeck: inDeck, deckEntry: deckEntry, logDraw: logDraw,
