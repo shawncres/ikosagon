@@ -15,6 +15,17 @@
    * section it follows (a string section's code goes with the worked example); while streaming, an open block shows
    * what has arrived. Single backticks stay in the text and render as inline code. Nothing is ever parsed as HTML.
    */
+  /* An all-caps WORD: (5+ letters) that is one typo away from a tag of 5+ letters (a wrong, missing or extra letter, or
+     two adjacent letters swapped) reads as that tag: "EXPSAIN:" is EXPLAIN. NEXT and STEP are left out, because real
+     words sit one edit from them (TEXT:, NEST:, STOP:), and a 4-letter prefix is never corrected (INTO:). */
+  function typoTag(line) {
+    var t = /^([A-Z]{5,9}):\s*/.exec(line), hit;
+    t && "intro explain example check answer".replace(/[a-z]+/g, function (k) {
+      for (var w = t[1], g = k.toUpperCase(), i = 0, j = 0, s = 0; (w[i] || g[j]) && s < 2;) w[i] === g[j] ? (i++, j++) : (s++, w.length > g.length ? i++ : g.length > w.length ? j++ : w[i] === g[j + 1] && w[i + 1] === g[j] ? (i += 2, j += 2) : (i++, j++));
+      if (s === 1) hit = k;
+    });
+    return hit ? [t[0], hit] : null;
+  }
   var FENCE = /^\s*```\s*([A-Za-z0-9+#._-]{0,24})\s*$/;
   /* -> { intro: [], explain: [], steps: [], example: [], check: "", answer: "", next: "" }; untagged lines join the section above. */
   function parse(text) {
@@ -30,7 +41,7 @@
       if (fm) { code = { lang: fm[1].toLowerCase(), lines: [] }; return; }
       var line = raw.replace(/\*\*|__/g, "").replace(/^#+\s*/, "").trim();
       if (!line) return;
-      var m = TAG_RE.exec(line);
+      var m = TAG_RE.exec(line) || typoTag(line);
       if (m) {
         cur = TAGS[m[1].toLowerCase()];
         line = line.slice(m[0].length).trim();
