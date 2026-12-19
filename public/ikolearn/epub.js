@@ -742,7 +742,7 @@
       s.textContent = ".epub-book{position:relative;width:46px;height:56px;padding:0;border:0;background:none;cursor:pointer;flex:none;color:var(--ink)}" +
         ".epub-book svg{position:absolute;left:50%;bottom:5px;width:32px;height:42px;margin-left:-16px;overflow:visible}" +
         ".epub-book .eb-cover{fill:var(--sheet);stroke:var(--rule);stroke-width:1.2}.epub-book .eb-spine{fill:none;stroke:var(--soft);stroke-width:1.2}" +
-        ".epub-book .eb-line{stroke:var(--soft);stroke-width:1.3;stroke-linecap:round}.epub-book .eb-mark{fill:var(--accent,var(--ink))}" +
+        ".epub-book .eb-line{stroke:var(--soft);stroke-width:1.3;stroke-linecap:round}.epub-book .eb-mark{fill:var(--accent,var(--ink))}.epub-book .eb-txt{fill:var(--ink);font:700 7px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}" +
         ".epub-book:hover .eb-cover,.epub-book:focus-visible .eb-cover,.epub-book[aria-expanded=true] .eb-cover{stroke:var(--ink)}" +
         ".epub-book:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}" +
         ".epub-n{position:absolute;right:0;top:0;min-width:16px;padding:0 4px;border-radius:8px;background:var(--paper);border:1px solid var(--rule);font-size:11px;line-height:15px;color:var(--soft);z-index:1}" +
@@ -756,7 +756,7 @@
         ".settings-menu .epub-first{margin-top:4px}";
       d.head.appendChild(s);
     }
-    var ICON = '<svg viewBox="0 0 32 42" aria-hidden="true" focusable="false"><path class="eb-cover" d="M4 2h25v38H6a3 3 0 0 1-3-3V2Z"/><path class="eb-spine" d="M7 2v38M3.5 35.5h25"/><path class="eb-line" d="M12 11h12M12 16h12M12 21h8"/><path class="eb-mark" d="M21 2h4v9l-2-1.6L21 11Z"/></svg>';
+    var ICON = '<svg viewBox="0 0 32 42" aria-hidden="true" focusable="false"><path class="eb-cover" d="M4 2h25v38H6a3 3 0 0 1-3-3V2Z"/><path class="eb-spine" d="M7 2v38M3.5 35.5h25"/><path class="eb-mark" d="M21 2h4v9l-2-1.6L21 11Z"/><text class="eb-txt" x="18" y="27.5" text-anchor="middle" textLength="17" lengthAdjust="spacingAndGlyphs">EPUB</text></svg>';
     function paintBtn(b) {
       var n = count(), badge = b.querySelector(".epub-n");
       if (n && !badge) { badge = mk("span", "epub-n"); badge.setAttribute("aria-hidden", "true"); b.appendChild(badge); }
@@ -864,7 +864,68 @@
       nodes.forEach(function (x) { s.insertBefore(x, ref); }); /* in order: each goes right before the old first section */
     }
     function badges() { d.querySelectorAll(".epub-book").forEach(paintBtn); if (sheet) sheet.querySelector(".epub-sum").textContent = summary(); }
-    function tick() { moT = 0; try { style(); mount(); forefront(); } catch (e) { /* never break the page */ } }
+    /* header polish: tiny captions under the cloud and deck widgets, and the Settings burger kept at the far right of every screen */
+    function hstyle() {
+      if (d.getElementById("epub-hdr-css")) return;
+      var s = mk("style"); s.id = "epub-hdr-css";
+      s.textContent = ".hdr-cap{position:absolute;font:600 9px/10px var(--font-ui,system-ui,sans-serif);letter-spacing:.02em;color:var(--soft);text-align:center;white-space:nowrap;pointer-events:none}" +
+        ".top-r,.bar-r{position:relative}" +
+        ".top-r{padding-bottom:13px}#chat > .bar > .bar-r{padding-bottom:12px}#chat > .bar:has(> .bar-r > .hdr-cap){padding-bottom:13px}" +
+        ".top-r > .burger,.bar-r > .hdr-burger{margin-left:2px}" +
+        ".hdr-burger[hidden]{display:none}" +
+        "#settings-menu.hdr-float{position:fixed;z-index:30;top:calc(62px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}" +
+        "@media (max-width:699px){.bar-r{gap:8px}.hdr-cap{font-size:8.5px}.top-r > .burger,.bar-r > .hdr-burger{margin-left:0}}";
+      d.head.appendChild(s);
+    }
+    function cap(host, target, key, text) {
+      var c = host.querySelector(':scope > .hdr-cap[data-for="' + key + '"]');
+      var show = target && target.getClientRects().length && (cloudShown() ? !!target.closest("#cloud") : !target.closest("#cloud"));
+      if (!show) { if (c) c.remove(); return; }
+      if (!c) { c = mk("span", "hdr-cap", text); c.setAttribute("data-for", key); c.setAttribute("aria-hidden", "true"); host.appendChild(c); }
+      var hr = host.getBoundingClientRect(), tr = target.getBoundingClientRect();
+      var left = Math.round(tr.left - hr.left + tr.width / 2 - c.offsetWidth / 2) + "px", top = Math.round(tr.bottom - hr.top + 1) + "px";
+      if (c.style.left !== left) c.style.left = left;
+      if (c.style.top !== top) c.style.top = top;
+    }
+    var burger = null;
+    function settingsMenu() { return d.getElementById("settings-menu"); }
+    function cloudShown() { var c = d.getElementById("cloud"); return !!(c && !c.hidden); }
+    function floatMenu() {
+      var m = settingsMenu(), c = d.getElementById("cloud"); if (!m || !c) return;
+      if (!cloudShown() && !m.hidden) { if (m.parentNode !== d.body) d.body.appendChild(m); m.classList.add("hdr-float"); }
+      else if (m.parentNode !== c || m.classList.contains("hdr-float")) { m.classList.remove("hdr-float"); if (m.parentNode !== c) c.appendChild(m); }
+    }
+    function syncBurger() {
+      var sb = d.getElementById("settings-btn"), bar = d.querySelector("#chat > .bar > .bar-r");
+      if (!sb || !bar) return;
+      if (sb.nextSibling) sb.parentNode.appendChild(sb); /* far right of the cloud header */
+      if (!burger) {
+        burger = sb.cloneNode(true); burger.removeAttribute("id"); burger.classList.add("hdr-burger");
+        burger.addEventListener("pointerdown", function (e) { e.stopPropagation(); }); /* else the outside-close on pointerdown shuts the menu before the click toggles it */
+        burger.addEventListener("click", function (e) {
+          e.stopPropagation();
+          sb.click();
+          floatMenu();
+          burger.setAttribute("aria-expanded", sb.getAttribute("aria-expanded") || "false");
+        });
+      }
+      if (bar.lastElementChild !== burger) bar.appendChild(burger);
+      var hide = cloudShown();
+      if (burger.hidden !== hide) burger.hidden = hide;
+      var ex = sb.getAttribute("aria-expanded") || "false";
+      if (burger.getAttribute("aria-expanded") !== ex) burger.setAttribute("aria-expanded", ex);
+      floatMenu();
+    }
+    function header() {
+      hstyle();
+      var tr = d.querySelector("#cloud .top-r"), br = d.querySelector("#chat > .bar > .bar-r");
+      if (tr) cap(tr, d.getElementById("cloud-deck"), "deck", "YourDeck");
+      if (br) { cap(br, d.getElementById("thumb"), "cloud", "IkoCloud"); cap(br, br.querySelector(":scope > .minideck"), "deck", "YourDeck"); }
+      syncBurger();
+    }
+    d.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn, .hdr-burger")) setTimeout(function () { try { syncBurger(); } catch (x) { /* never break the page */ } }, 0); }, true);
+    d.addEventListener("keydown", function (e) { if (e.key === "Escape") setTimeout(function () { try { syncBurger(); if (burger && !burger.hidden && d.activeElement === d.getElementById("settings-btn")) burger.focus(); } catch (x) { /* never break the page */ } }, 0); }, true);
+    function tick() { moT = 0; try { style(); mount(); forefront(); header(); } catch (e) { /* never break the page */ } }
     d.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest("#settings-btn")) setTimeout(forefront, 0); }, true); /* move it before the menu paints */
     function start() {
       if (root.MutationObserver && d.body) new MutationObserver(function () { forefront(); if (!moT) moT = setTimeout(tick, 80); } /* the move runs at once, before the menu is painted */).observe(d.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
