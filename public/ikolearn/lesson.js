@@ -164,7 +164,7 @@
       el.appendChild(ck);
     }
     if (p.next) {
-      el.appendChild(mk("p", "l-head", "Try next"));
+      el.appendChild(mk("p", "l-head", "What next"));
       el.appendChild(mk("p", "l-next", p.next));
     }
     if (opts.streaming) {

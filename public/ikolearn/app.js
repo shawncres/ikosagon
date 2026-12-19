@@ -1612,6 +1612,7 @@
     renderRet();
     if (!on) { state.lessonNode = null; state.mode = "lesson"; state.test = null; renderThread(); renderDraw(); }
     else { el.draw.hidden = true; el.lBack.textContent = state.lessonFrom && nodeOf(state.lessonFrom) ? "Back to its card" : "Back to your cloud"; cloudBack(el.lBack); viewIn(el.lesson); }
+    if (fmMeta) { if (on) fmAutoDock(); syncFocus(); }
   }
 
   /* "Further reading & viewing" under the lesson: collapsed, allowlisted search links only (lesson.js) */
@@ -1624,6 +1625,7 @@
   function renderLessonBody(text, streaming) {
     var p = L.parse(text);
     L.render(el.lBody, p, { streaming: streaming, revealed: state.revealed, onReveal: function () { state.revealed = true; renderLessonBody(text, false); } });
+    if (fmMeta && !streaming) syncFocus();
     return p;
   }
   function renderLessonPath() {
@@ -1843,6 +1845,7 @@
     el.lMain.setAttribute("data-done", dn ? "1" : "");
     if (!dn) el.lMain.classList.remove("reread");
     renderConf(id);
+    if (fmMeta) syncFocus();
     ikoActs();
   }
   /* Continue: the reading is done, the questions open in their own pane (their first question focused) */
@@ -2928,6 +2931,7 @@
     var t = state.test;
     el.lQuiz.textContent = "";
     if (!t) return;
+    if (focusWide()) { renderTestFocus(t); if (fmMeta) syncFocus(); return; }
     var wrap = mk("section", "quiz test");
     wrap.appendChild(mk("h3", "phase-head", t.qs.length + " questions"));
     t.qs.forEach(function (item, qi) {
@@ -2950,6 +2954,71 @@
     });
     el.lQuiz.appendChild(wrap);
   }
+  /* Desktop test: one question at a time; pick (click or A-D), then Next. t.at = question shown, t.fin = results shown. */
+  function renderTestFocus(t) {
+    var wrap = mk("section", "quiz test tf");
+    var n = t.qs.length, answered = t.ans.filter(Number.isInteger).length;
+    if (!Number.isInteger(t.at)) { t.at = 0; while (t.at < n - 1 && Number.isInteger(t.ans[t.at])) t.at += 1; }
+    if (answered >= n && t.fin == null) t.fin = true; /* a test finished before this view: show its answers' end as results */
+    if (t.fin) { t.fin = true; wrap.classList.add("tf-results"); wrap.appendChild(mk("h3", "phase-head", "Results")); el.lQuiz.appendChild(wrap); return; }
+    var qi = Math.min(t.at, n - 1), item = t.qs[qi], done = Number.isInteger(t.ans[qi]);
+    wrap.appendChild(mk("p", "tf-count", "Question " + (qi + 1) + " of " + n));
+    var set = mk("fieldset", "q"), lg = L.inline(document, mk("legend"), item.q);
+    lg.appendChild(mk("span", "q-topic", "On " + item.topic));
+    set.appendChild(lg);
+    if (typeof item.code === "string" && item.code) set.appendChild(L.codeBlock(document, item.code.slice(0, 600)));
+    item.options.forEach(function (o, oi) {
+      var lab = mk("label", "opt" + (done && oi === item.answer ? " right" : "") + (done && oi === t.ans[qi] && oi !== item.answer ? " wrong" : "") + (!done && t.pick === oi ? " tf-pick" : ""));
+      var inp = mk("input");
+      inp.type = "radio"; inp.name = "t" + qi + "-" + t.pid; inp.value = String(oi); inp.disabled = done;
+      inp.checked = done ? t.ans[qi] === oi : t.pick === oi;
+      inp.addEventListener("change", function () { t.pick = oi; renderTest(); });
+      lab.appendChild(inp);
+      lab.appendChild(L.inline(document, mk("span", "opt-t"), String.fromCharCode(65 + oi) + ". " + String(o)));
+      set.appendChild(lab);
+    });
+    if (done) {
+      var right = t.ans[qi] === item.answer, why = item.why && item.why[item.answer];
+      set.appendChild(mk("p", "q-fb", (right ? "That's it: " : "Not quite. The right answer is ") + String.fromCharCode(65 + item.answer) + ", " + item.options[item.answer] + "." + (why ? " " + why : "")));
+    }
+    wrap.appendChild(set);
+    var acts = mk("div", "actions tf-acts");
+    var b = mk("button", "btn sm draw-btn", done ? (qi >= n - 1 && answered >= n ? "See results" : "Next") : "Check answer");
+    b.type = "button";
+    b.disabled = !done && !Number.isInteger(t.pick);
+    b.addEventListener("click", function () {
+      if (!done) { if (Number.isInteger(t.pick)) { var pk = t.pick; t.pick = null; answerTest(qi, pk); } return; }
+      if (qi < n - 1) t.at = qi + 1; else t.fin = true;
+      renderTest();
+      if (t.fin) testResults(t);
+    });
+    acts.appendChild(b);
+    wrap.appendChild(acts);
+    el.lQuiz.appendChild(wrap);
+  }
+  function testKeys(e) {
+    var t = state.test;
+    if (!t || t.fin) return;
+    var qi = t.at || 0;
+    if (Number.isInteger(t.ans[qi])) { if (e.key === "Enter") { var nb = el.lQuiz.querySelector(".tf-acts .btn"); if (nb) { e.preventDefault(); nb.click(); } } return; }
+    var k = String(e.key || "").toUpperCase();
+    if (/^[A-D]$/.test(k) && k.charCodeAt(0) - 65 < t.qs[qi].options.length) { e.preventDefault(); t.pick = k.charCodeAt(0) - 65; renderTest(); return; }
+    if (e.key === "Enter" && Number.isInteger(t.pick)) { e.preventDefault(); var cb = el.lQuiz.querySelector(".tf-acts .btn"); if (cb) cb.click(); }
+  }
+  /* Results: the score, the cards that gained colour, and one next step. */
+  var testBright = {};
+  function testResults(t) {
+    if (state.mode !== "test" || !t.res) return;
+    var p = nodeOf(t.pid);
+    el.lStatus.textContent = "";
+    el.lStatus.appendChild(mk("p", "tf-score", "You got " + t.res.right + " of " + t.res.n + " right."));
+    if (t.bright && t.bright.length) el.lStatus.appendChild(mk("p", "tf-bright", "Picked up colour: " + t.bright.join(", ") + "."));
+    var first = el.lNext.querySelector(".wn-opts .btn");
+    if (first) { var nb = mk("button", "btn sm draw-btn", "Next: " + first.textContent.replace(/^(Continue|Open) /, "")); nb.type = "button"; nb.addEventListener("click", function () { first.click(); }); el.lStatus.appendChild(nb); }
+    el.lStatus.appendChild(linkBtn("Back to your cloud", function () { home(t.pid); }));
+    el.lNext.classList.add("tf-hide");
+    if (p) renderLessonCard(true);
+  }
   function answerTest(qi, oi) {
     var t = state.test;
     if (!t || state.mode !== "test" || Number.isInteger(t.ans[qi]) || !t.qs[qi]) return;
@@ -2966,6 +3035,8 @@
     delete state.tests[t.pid];
     var merged = settleMerges().filter(function (m) { return m.id === t.pid; })[0]; /* a passed test can form or upgrade the parent card */
     var p = nodeOf(t.pid), brighter = Object.keys(before).filter(function (x) { var a = C.growthOf(state.cloud, x), b = before[x]; return a && b && a.stage > b.stage; });
+    t.res = res ? { right: res.right, n: res.n } : null;
+    t.bright = brighter.map(function (x) { return nodeOf(x).label; });
     save();
     el.lStatus.textContent = "";
     if (res) {
@@ -2979,6 +3050,7 @@
     renderLessonCard(true);
     refreshViews([t.pid].concat(res ? res.touched : []));
     if (res && res.passed) { ensureAhead(t.pid); renderTestNext(t.pid); }
+    if (focusWide() && state.test === t) { t.fin = true; renderTest(); }
   }
   /* After a passed test: the next path and related branches, each one opening its lesson. Not a dead end. */
   function renderTestNext(id) {
@@ -4665,7 +4737,8 @@
     fitIko();
     /* opens the text field on a mouse and keyboard; on touch the keyboard waits for a tap in the field (so it doesn't
        cover the sheet as it opens). Still tricky focuses the clarification instead. */
-    if (!o.tricky && !coarse()) { try { el.ikoIn.focus({ preventScroll: true }); } catch { el.ikoIn.focus(); } }
+    if (!o.tricky && !coarse()) { try { if (!o.quiet) el.ikoIn.focus({ preventScroll: true }); } catch { if (!o.quiet) el.ikoIn.focus(); } }
+    if (fmMeta && focusOn() && !o.quiet) dockRemember("open");
   }
   /*
    * The chat's frame (PR 104): on a phone a sheet rising from below; on a wide screen a panel hanging from Iko at the top
@@ -4673,7 +4746,9 @@
    */
   var SIDE_MIN = 1100;
   function sideIko() {
-    var side = iko.open && window.innerWidth >= SIDE_MIN && !el.ikoWrap.hidden && !intakeOn;
+    var dock = focusOn();
+    document.body.classList.toggle("fm-dock", dock && iko.open);
+    var side = iko.open && !dock && window.innerWidth >= SIDE_MIN && !el.ikoWrap.hidden && !intakeOn;
     var was = document.body.classList.contains("iko-side");
     document.body.classList.toggle("iko-side", side);
     if (was !== side && !el.panel.hidden) { cardSig = ""; requestAnimationFrame(placeCard); }
@@ -4702,6 +4777,7 @@
   function closeIko() {
     if (!iko.open) return;
     iko.open = false;
+    if (fmMeta && focusOn()) dockRemember("closed");
     iko.readyTopics = false;
     if (el.ikoIn) el.ikoIn.placeholder = "Ask Iko anything";
     el.ikoSheet.hidden = true;
@@ -5866,6 +5942,15 @@
       if (les && les.text && !lessonBodyOk(les)) { delete les.text; delete les.qs; delete les.cur; les.ans = []; } /* a cut-off lesson, or one with a short question, is written again when opened */
     });
     try { state.tests = JSON.parse(load(LS.tests) || "{}") || {}; } catch { state.tests = {}; }
+    /* near-duplicate siblings (a typo twin) folded on load: their saved lessons and tests move to the topic that stayed */
+    var nearMap = state.cloud.nearMap || {};
+    Object.keys(nearMap).forEach(function (from) {
+      var to = nearMap[from];
+      if (state.lessons[from] && !state.lessons[to]) state.lessons[to] = state.lessons[from];
+      delete state.lessons[from];
+      if (state.tests[from] && !state.tests[to]) state.tests[to] = state.tests[from];
+      delete state.tests[from];
+    });
     Object.keys(state.tests).forEach(function (id) { var t = state.tests[id]; if (t && shortSet(t.qs)) delete state.tests[id]; }); /* a saved test with a 2-option question is written again */
     try { var v = JSON.parse(load(LS.view) || "null"); state.view = v && Number.isFinite(v.z) ? v : null; } catch { state.view = null; }
     try { var sn = JSON.parse(load(LS.seen) || "null"); if (sn && sn.c && typeof sn.c === "object") state.seen = { c: sn.c, ev: Number(sn.ev) || 0, h: sn.h && typeof sn.h === "object" ? { cloud: sn.h.cloud ? 1 : 0, card: sn.h.card ? 1 : 0, deck: sn.h.deck ? 1 : 0, iko: sn.h.iko ? 1 : 0, grow: sn.h.grow ? 1 : 0, aboutCloud: sn.h.aboutCloud ? 1 : 0, aboutLesson: sn.h.aboutLesson ? 1 : 0, aboutDeck: sn.h.aboutDeck ? 1 : 0, askAge: sn.h.askAge ? 1 : 0, ageAsked: sn.h.ageAsked ? 1 : 0 } : {} }; } catch { /* keep the empty default */ }
@@ -5873,4 +5958,114 @@
     startChat();
     /* a parent card forms after a lesson or a check, not because the cloud was opened */
   })();
+
+  /* ---------- Focus Mode (desktop, 1024px and wider): one centred reading column on the lesson and test pages ----------
+     Below 1024px nothing here changes the layout: the classes are only set, and every rule sits in a min-width query. */
+  var FOCUS_MIN = 1024, DOCK_KEY = "ikolearn.iko.dock.v1";
+  function focusWide() { return window.innerWidth >= FOCUS_MIN; }
+  function focusOn() { return focusWide() && !el.lesson.hidden; }
+  var fmMeta = null, fmKey = null, fmEnd = null, fmTab = null, fmLabel = null, fmProg = null, fmHome = null;
+  function fmInit() {
+    if (fmMeta) return;
+    fmMeta = mk("p", "fm-meta"); fmMeta.id = "fm-meta";
+    el.lTitle.parentNode.insertBefore(fmMeta, el.lTitle.nextSibling);
+    fmProg = mk("span", "fm-prog"); fmProg.setAttribute("aria-hidden", "true"); el.lPhase.appendChild(fmProg);
+    fmKey = mk("div", "fm-key"); fmKey.id = "fm-key"; fmKey.hidden = true;
+    el.lBody.parentNode.insertBefore(fmKey, el.lBody.nextSibling);
+    fmEnd = mk("p", "fm-next fine"); fmEnd.id = "fm-next";
+    el.lDone.insertBefore(fmEnd, el.lDone.firstChild);
+    fmLabel = mk("span", "fm-label", "Focus mode"); fmLabel.setAttribute("aria-hidden", "true");
+    var brand = el.chat.querySelector(".bar > .brand"); if (brand) brand.appendChild(fmLabel);
+    fmTab = mk("button", "fm-tab", "Ask Iko"); fmTab.type = "button"; fmTab.id = "fm-tab";
+    fmTab.setAttribute("aria-controls", "iko-sheet"); fmTab.setAttribute("aria-expanded", "false");
+    fmTab.addEventListener("click", function () { if (iko.open) closeIko(); else openIko({}); });
+    document.body.appendChild(fmTab);
+    fmHome = document.getElementById("holder").nextSibling;
+    window.addEventListener("scroll", fmScroll, { passive: true });
+    window.addEventListener("resize", function () { syncFocus(); });
+  }
+  function fmScroll() {
+    if (!fmProg) return;
+    var bar0 = el.chat.querySelector(".bar");
+    if (bar0 && !el.lesson.hidden) document.documentElement.style.setProperty("--fm-top", Math.round(bar0.getBoundingClientRect().bottom) + "px");
+    var h = document.documentElement, max = h.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.max(0, Math.min(1, window.scrollY / max)) : 1;
+    fmProg.style.setProperty("--p", p.toFixed(3));
+  }
+  /* the holder sits beside the title while reading and checking, and back in its column (full card) at Earn and on phones */
+  function fmPlaceHolder(thumb) {
+    if (thumb) {
+      if (document.getElementById("holder").nextElementSibling !== el.lTitle) el.lTitle.parentNode.insertBefore(document.getElementById("holder"), el.lTitle);
+    } else if (document.getElementById("holder").parentNode !== el.lesson) {
+      el.lesson.insertBefore(document.getElementById("holder"), fmHome && fmHome.parentNode === el.lesson ? fmHome : el.lesson.firstChild);
+    }
+  }
+  function syncFocus() {
+    fmInit();
+    var on = focusOn(), lesson = on && state.mode === "lesson", id = state.lessonNode;
+    var ph = el.lMain.getAttribute("data-phase") || "", dn = el.lMain.getAttribute("data-done") === "1";
+    var earn = lesson && (dn || ph === "passed");
+    document.body.classList.toggle("fm", on);
+    document.body.classList.toggle("fm-earn", Boolean(on && earn));
+    var quiet = on && !earn && !(state.mode === "test" && state.test && state.test.qs.length && state.test.ans.filter(Number.isInteger).length >= state.test.qs.length && tShown());
+    document.body.classList.toggle("fm-quiet", Boolean(quiet));
+    var tres = state.mode === "test" && Boolean(state.test && state.test.fin) && focusWide();
+    document.body.classList.toggle("fm-tres", Boolean(tres));
+    if (tres && state.test.res && !el.lStatus.querySelector(".tf-score")) testResults(state.test);
+    if (!tres) el.lNext.classList.remove("tf-hide");
+    fmPlaceHolder(lesson && !earn && focusWide());
+    el.lesson.classList.toggle("fm-thumb", lesson && !earn && focusWide());
+    /* meta under the title */
+    var sp = id && nodeOf(id) ? D.cardSpec(state.cloud, id) : null;
+    var words = (el.lBody.textContent || "").split(/\s+/).filter(Boolean).length;
+    var mins = Math.max(1, Math.round(words / 180));
+    var meta = "";
+    if (lesson && sp) {
+      meta = (sp.level ? "Merged " + C.roman(sp.level) : sp.tierName) + " \u00b7 about " + mins + " min";
+      meta += dn ? (sp.achieved ? " \u00b7 Achieved" : " \u00b7 in your deck") : " \u00b7 your card waits at step 3";
+    }
+    if (fmMeta.textContent !== meta) fmMeta.textContent = meta;
+    /* key idea at the end of the reading */
+    var take = lesson && id ? takeawayOf(id) : "";
+    var showKey = Boolean(lesson && take && !dn && ph === "learn" && el.lBody.textContent.trim());
+    fmKey.hidden = !showKey;
+    if (showKey && fmKey.getAttribute("data-t") !== take) {
+      fmKey.textContent = ""; fmKey.appendChild(mk("p", "fm-key-h", "Key idea")); fmKey.appendChild(mk("p", "fm-key-t", take));
+      fmKey.setAttribute("data-t", take);
+    }
+    /* the end of the reading: one "Check yourself" with the question count */
+    var les0 = id && state.lessons[id];
+    var nq = state.quiz && state.quiz.id === id && state.quiz.qs.length ? state.quiz.qs.length : les0 ? (validQs(les0.cur).length || validQs(les0.qs).length) : 0;
+    fmEnd.textContent = nq ? "Next: " + nq + (nq === 1 ? " question" : " questions") + ", no timer" : "";
+    fmEnd.hidden = !nq || el.lCont.hidden;
+    var want = focusWide() && lesson && nq ? "Check yourself" : "Continue to Check yourself";
+    if (el.lCont.textContent !== want) el.lCont.textContent = want;
+    fmTab.hidden = !on;
+    fmTab.setAttribute("aria-expanded", iko.open ? "true" : "false");
+    fmScroll();
+    var bar = el.chat.querySelector(".bar");
+    if (bar) document.documentElement.style.setProperty("--fm-top", Math.round(bar.getBoundingClientRect().bottom) + "px");
+    sideIko();
+  }
+  function tShown() { return Boolean(state.test && state.test.fin); }
+
+  
+  function dockRemember(v) { try { localStorage.setItem(DOCK_KEY, v); } catch (e) { /* private mode */ } }
+  /* Open by default only the first time a lesson opens on a desktop; after that, as the learner last left it. */
+  var dockAuto = false;
+  function fmAutoDock() {
+    if (!focusWide() || iko.open || el.ikoWrap.hidden) return;
+    var v = null; try { v = localStorage.getItem(DOCK_KEY); } catch (e) { v = null; }
+    if (v === "closed" || (v === null && dockAuto)) return;
+    dockAuto = true;
+    openIko({ quiet: true });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!focusOn() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable) || (tag === "INPUT" && !/^(radio|checkbox|button)$/.test(t.type))) return;
+    if (e.key === "/") { e.preventDefault(); if (!iko.open) openIko({}); else try { el.ikoIn.focus({ preventScroll: true }); } catch (x) { /* no focus */ } return; }
+    if (state.mode === "test") testKeys(e);
+  });
+syncFocus();
 })();

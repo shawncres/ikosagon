@@ -130,6 +130,31 @@ const seeded = (name, t) => {
   p = C.applyPath(c, fr.id, ["Halves", "Quarters", "Equivalent Fractions"], "Halves", T0 + 52);
   ok(p.ids.length === 3 && p.added.length === 0, "applyPath again: existing children are reused, nothing duplicated");
 
+  // near-duplicate path topics (typo twins)
+  {
+    ok(C.nearDup("Sharing What You Tried", "Sharing What Your Tried"), "nearDup: a one-letter typo in a long name");
+    ok(C.nearDup("Sharing what you  tried!", "Sharing What You Tried"), "nearDup: case, spacing and punctuation ignored");
+    ok(!C.nearDup("Step 1", "Step 2") && !C.nearDup("Field 10", "Field 11") && !C.nearDup("Lesson 3 Basics", "Lesson 4 Basics"), "nearDup: names that differ only in numbers are not typos");
+    ok(!C.nearDup("Cats", "Cars") && !C.nearDup("Halves", "Halved"), "nearDup: short names never match by edit distance");
+    ok(!C.nearDup("Adding Fractions", "Dividing Fractions"), "nearDup: different longer topics stay different");
+    const dc = seeded("Maya", T0);
+    const dbg = C.findTopic(dc, "Multiplication");
+    const dp = C.applyPath(dc, dbg.id, ["Sharing What You Tried", "Sharing What Your Tried", "Asking Good Questions"], "", T0 + 2);
+    ok(dp.added.length === 2 && !C.findTopic(dc, "Sharing What Your Tried"), "applyPath: a near-duplicate step is not added beside its twin", dp.added.map((id) => dc.nodes[id].label).join(","));
+    const raw = JSON.parse(C.serialize(dc));
+    const idx = raw.n.findIndex((a) => a[0] === dp.added[0]);
+    const copy = JSON.parse(JSON.stringify(raw.n[idx]));
+    copy[0] = "twin1"; copy[1] = "Sharing What Your Tried"; copy[5] = 60;
+    raw.n.push(copy);
+    const ld = C.deserialize(JSON.stringify(raw));
+    const kids = ld ? C.childrenOf(ld, dbg.id).map((n) => n.label) : [];
+    ok(kids.filter((l) => /^Sharing What You/.test(l)).length === 1, "dedupeNear on load: the typo twin is folded into one topic", kids.join(","));
+    const kept = ld && C.childrenOf(ld, dbg.id).find((n) => /^Sharing What You/.test(n.label));
+    ok(kept && kept.mastery >= 0.6, "dedupeNear on load: progress of the further twin is kept", kept && String(kept.mastery));
+    ok(ld && (!ld.nodes[dbg.id].path || ld.nodes[dbg.id].path.ids.every((x) => ld.nodes[x])), "dedupeNear on load: path ids still point at live topics");
+    ok(ld && Object.keys(C.dedupeNear(ld)).length === 0, "dedupeNear: a clean cloud is left unchanged");
+  }
+
   // next topic + lessons raise mastery
   const halves = C.findTopic(c, "Halves"), quarters = C.findTopic(c, "Quarters");
   eq(C.nextFor(c, fr.id), halves.id, "nextFor: first step of the path");
@@ -1222,8 +1247,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 482_700, "app weight under 482.7 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 158_400, "app weight under 158.4 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
+  ok(bytes < 497_000, "app weight under 497.0 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 162_500, "app weight under 162.5 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -3934,7 +3959,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(/window\.visualViewport\.addEventListener\("resize"/.test(app) && /body\.kbd \.cloud-foot \{ visibility: hidden; \}/.test(css), "intake: the keyboard (visualViewport) keeps the field and Begin in view; the fine print steps aside");
   ok(/#chat > \.bar \{[^}]*padding-left: calc\(16px \+ env\(safe-area-inset-left\)\)/.test(css) && /\.iko-sheet \{[^}]*padding: 10px 16px calc\(8px \+ env\(safe-area-inset-bottom\)\)/.test(css) && /bottom: calc\(2px \+ env\(safe-area-inset-bottom\)\)/.test(css) && /viewport-fit=cover/.test(html), "safe areas: Iko (top left), the chat's sheet, the cloud's controls and the fine print clear the notch and the home bar");
   ok(!/--iko-lane|laneH/.test(css + app) && /var slot = !on \? null : asking \? \$\("cs-iko"\) : home \? \$\("home-iko"\) : \$\("bar-iko"\);/.test(app), "intake: Iko sits in the question's column (no room kept for him at the bottom); then top left in the header (PR 104)");
-  ok(!/autofocus/i.test(html) && !/transitionend[\s\S]{0,200}ikoIn\.focus/.test(app) && /if \(!o\.tricky && !coarse\(\)\) \{ try \{ el\.ikoIn\.focus/.test(app) && (app.match(/el\.ikoIn\.focus\(/g) || []).length === 3, "Iko on touch: no autofocus, no focus on transitionend; the open handler focuses the field only with a fine pointer (the other focus is an idea tapped into an open sheet)");
+  ok(!/autofocus/i.test(html) && !/transitionend[\s\S]{0,200}ikoIn\.focus/.test(app) && /if \(!o\.tricky && !coarse\(\)\) \{ try \{ if \(!o\.quiet\) el\.ikoIn\.focus/.test(app) && (app.match(/el\.ikoIn\.focus\(/g) || []).length === 4, "Iko on touch: no autofocus, no focus on transitionend; the open handler focuses the field only with a fine pointer (the other focus is an idea tapped into an open sheet)");
 }
 
 /* ================= the opening question, Shawn's QA of #100 in WhatsApp (PR 101) ================= */

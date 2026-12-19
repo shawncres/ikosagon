@@ -1348,3 +1348,70 @@ button.gcard:active { transform: scale(.985); }
 .wn-branch .wn-opt { height: 68px; border-style: dashed; border-color: var(--rule); }
 .wn-branch .wn-label { font-size: .95em; }
 .wn-branch-head { opacity: .85; }
+
+/* ---------- Focus Mode: desktop lesson and test pages (1024px and wider). Below that, the layout is unchanged. ---------- */
+.fm-meta, .fm-key, .fm-next, .fm-label, .fm-tab, .fm-prog { display: none; }
+@media (min-width: 1024px) {
+  body.fm #lesson.game { display: block; max-width: 700px; margin-left: auto; margin-right: auto; padding: 8px 20px 48px; transition: margin .24s ease, max-width .24s ease; }
+  body.fm #lesson .l-main { display: flow-root; }
+  body.fm #lesson.fm-thumb .l-main { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 18px; align-items: start; }
+  body.fm #lesson.fm-thumb .l-main > * { grid-column: 1 / -1; min-width: 0; }
+  body.fm #lesson.fm-thumb .l-main > #l-trail { grid-column: 2; grid-row: 2; }
+  body.fm #lesson.fm-thumb .l-main > #l-title { grid-column: 2; grid-row: 3; }
+  body.fm #lesson.fm-thumb .l-main > .fm-meta { grid-column: 2; grid-row: 4; }
+  body.fm #lesson.fm-thumb .l-main > .holder { grid-column: 1; grid-row: 2 / span 3; }
+  body.fm #lesson.fm-thumb .holder { position: static; display: block; width: 64px; margin: 2px 0 0; padding: 0; border: 0; background: none; }
+  body.fm #lesson.fm-thumb .holder > .h-note, body.fm #lesson.fm-thumb .holder > .h-kids { display: none; }
+  body.fm #lesson.fm-thumb .tray { width: 64px; height: 90px; padding: 0; overflow: visible; }
+  body.fm #lesson.fm-thumb .tray::before, body.fm #lesson.fm-thumb .tray::after { display: none; }
+  body.fm #lesson.fm-thumb .holder .gcard.size-full { width: 146px; transform: scale(.4384); transform-origin: top left; }
+  body.fm #lesson .l-main > #l-trail { display: block; }
+  body.fm .fm-meta { display: block; margin: -8px 0 14px; font-size: 14px; color: var(--soft); }
+  body.fm #lesson.fm-thumb .fm-meta { margin-top: -8px; }
+  body.fm #l-title { font-size: 32px; line-height: 1.2; }
+  body.fm #l-body.lesson, body.fm #l-body { max-width: 65ch; font-size: calc(18px * var(--text-scale)); line-height: 1.65; }
+  /* sticky steps with a scroll progress line */
+  body.fm #l-phase { position: sticky; top: var(--fm-top, 64px); z-index: 3; margin: 0 0 18px; padding: 10px 0 12px; background: var(--paper); }
+  body.fm .fm-prog { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+  body.fm .fm-prog::after { content: ""; display: block; height: 100%; width: 100%; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left center; }
+  body.fm .phase li.on { text-decoration: none; box-shadow: inset 0 -2px 0 var(--accent); padding-bottom: 2px; }
+  /* section headings */
+  body.fm #l-body .l-head, body.fm #l-next .l-head, body.fm #l-path .l-head { font-size: 26px; letter-spacing: 0; text-transform: none; color: var(--ink); margin: 28px 0 8px !important; line-height: 1.25; }
+  body.fm #l-body .l-example { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: 6px 20px 10px; }
+  body.fm pre.code { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body.fm .fm-key { display: block; max-width: 65ch; margin: 26px 0 10px; padding: 12px 18px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--sheet); }
+  body.fm .fm-key[hidden] { display: none; }
+  body.fm .fm-key-h { margin: 0 0 4px; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  body.fm .fm-key-t { margin: 0; }
+  /* end of the reading: quiet line left, one pill button right */
+  body.fm #l-done { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--rule); }
+  body.fm #l-done[hidden] { display: none; }
+  body.fm #l-done .fm-next { display: block; margin: 0 auto 0 0; color: var(--soft); }
+  body.fm #l-done .fm-next[hidden] { display: none; }
+  body.fm #l-done .btn { min-height: 44px; border-radius: 999px; padding: 8px 22px; }
+  /* top bar */
+  body.fm .fm-label { display: inline-block; margin-left: 6px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+  body.fm-quiet #chat > .bar > .bar-r > :not(.hdr-burger):not(.burger) { opacity: .45; transition: opacity .2s ease; }
+  body.fm-quiet #chat > .bar > .bar-r > :hover, body.fm-quiet #chat > .bar > .bar-r:focus-within > *, body.fm-quiet #chat > .bar > .bar-r > [aria-expanded="true"] { opacity: 1; }
+  /* Iko docked on the right edge */
+  body.fm .fm-tab { display: block; position: fixed; z-index: 29; right: 0; top: 50%; transform: translateY(-50%); min-width: 44px; min-height: 96px; padding: 14px 8px; writing-mode: vertical-rl; font: inherit; font-size: 14px; letter-spacing: .06em; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-right: 0; border-radius: 12px 0 0 12px; cursor: pointer; }
+  body.fm .fm-tab[hidden] { display: none; }
+  body.fm .fm-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  body.fm-dock .fm-tab { display: none; }
+  body.fm-dock #iko-sheet { left: auto; right: 0; top: var(--iko-top, 76px); bottom: 0; width: 340px; margin-left: 0; max-height: none; border-radius: 14px 0 0 0; border-right: 0; border-bottom: 0; animation: none; }
+  body.fm-dock #chat > .game { margin-right: 364px; margin-left: auto; }
+  body.fm :is(button, a, summary, input):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* test: one question at a time, results */
+  body.fm .tf-count { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+  body.fm .tf .opt.tf-pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  body.fm .tf-acts .btn { min-height: 44px; border-radius: 999px; }
+  body.fm .tf-score { font-size: 24px; margin: 0 0 6px; }
+  body.fm .tf-hide { display: none; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { body.fm #lesson.game, body.fm-quiet #chat .bar-r > * { transition: none; } }
+@media (min-width: 1024px) {
+  /* Earn: the full card gets its spotlight, at its usual holder size, centred above the confirmation and Where next */
+  body.fm.fm-earn #lesson > .holder { width: 290px; margin: 0 auto 8px; }
+  body.fm #lesson.testing > .holder { width: 290px; margin: 0 auto 8px; }
+  body.fm:not(.fm-tres) #lesson .l-main[data-phase="test"] #l-status { display: none; }
+}
