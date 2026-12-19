@@ -165,12 +165,33 @@
       var n = nodes[id], p = pts[id], r = (have[id] ? o.big : o.small) * (1 + 0.22 * Math.max(-1, Math.min(1, p.z)));
       g += dot(cloud, n, at(p), r, have[id], lk);
     });
+    var labs = [];
     ids.forEach(function (id) {
       var n = nodes[id], xy = at(pts[id]);
       if (n.parent || n.ghost) return;
-      g += label(xy[0], ro(xy[1] + o.big + o.font), o.font, cut(n.label, 18), false, lk);
+      labs.push({ x: xy[0], y: ro(xy[1] + o.big + o.font), t: cut(titleCase(n.label), 18) });
     });
+    if (o.spread) labs = spreadLabels(labs, o.font, w, h);
+    labs.forEach(function (b) { g += label(b.x, b.y, o.font, b.t, false, lk); });
     return g;
+  }
+  /* Cover labels: greedy vertical nudging. Each label's box (about 0.56 em per character, 1 em tall) is moved down, then up,
+     in small steps until it overlaps no label already placed and stays inside the picture; a label with no free spot is left out. */
+  function spreadLabels(labs, size, w, h) {
+    var placed = [], out = [], step = size * 0.6;
+    function box(b) { var hw = b.t.length * size * 0.28 + 4; return { x0: b.x - hw, x1: b.x + hw, y0: b.y - size * 0.85, y1: b.y + size * 0.25 }; }
+    function hits(b) { var A = box(b); return placed.some(function (B) { return A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1; }); }
+    labs.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (b0) {
+      var b = { x: Math.max(b0.t.length * size * 0.28 + 6, Math.min(w - b0.t.length * size * 0.28 - 6, b0.x)), y: b0.y, t: b0.t }, ok = !hits(b);
+      for (var k = 1; !ok && k <= 14; k++) {
+        var dn = { x: b.x, y: ro(b0.y + k * step), t: b.t }, up = { x: b.x, y: ro(b0.y - k * step), t: b.t };
+        if (dn.y < h - 4 && !hits(dn)) { b = dn; ok = true; }
+        else if (up.y > size && !hits(up)) { b = up; ok = true; }
+      }
+      if (!ok) return;
+      placed.push(box(b)); out.push(b);
+    });
+    return out;
   }
   /* a frame: double rule; playful gets rounder corners and dots at the corners */
   function frame(W, H, lk) {
@@ -180,16 +201,26 @@
     return g;
   }
   /* the cover: the cloud inside the frame, the title above, Iko, the count and the date below */
-  function coverSvg(cloud, have, pts, count, dateText, lk) {
+  function coverSvg(cloud, have, pts, count, dateText, lk, title) {
     var W = 1200, H = 1600, t = lk.t;
     return svgOpen(W, H, ' width="' + W + '" height="' + H + '"') + '<rect width="' + W + '" height="' + H + '" fill="' + t.paper + '"/>' + frame(W, H, lk) +
-      '<g transform="translate(0,260)">' + cloudSvg(cloud, have, pts, W, 1000, { pad: 110, big: 15, small: 5, line: 1.4, font: 26 }, lk) + "</g>" +
-      '<text x="600" y="235" text-anchor="middle" font-family="Georgia,serif" font-size="150" font-weight="bold" fill="' + t.ink + '">IkoLearn</text>' +
+      '<g transform="translate(0,260)">' + cloudSvg(cloud, have, pts, W, 1000, { pad: 110, big: 15, small: 5, line: 1.4, font: 26, spread: true }, lk) + "</g>" +
+      coverTitleSvg(title || "IkoLearn", t) +
       '<path d="M330 1325c60-30 100-30 150 0s100 30 150 0 100-30 150 0" fill="none" stroke="' + t.soft + '" stroke-width="5" stroke-linecap="round"/>' +
       '<g transform="translate(110,1338) scale(2.2)">' + iko(64, lk, lk.tone === "playful" ? "happy" : "").replace(/^<svg[^>]*>/, "").replace(/<title>.*?<\/title>/, "").replace(/<\/svg>$/, "") + "</g>" +
       '<text x="600" y="1415" text-anchor="middle" font-family="Georgia,serif" font-size="64" fill="' + t.ink + '">' + plural(count, "lesson", "lessons") + "</text>" +
       '<text x="600" y="1485" text-anchor="middle" font-family="Georgia,serif" font-size="44" fill="' + t.soft + '">' + esc(dateText) + "</text>" +
       '<text x="600" y="1530" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="' + t.soft + '">your lessons, guided by Iko</text></svg>';
+  }
+  /* the cover title on one line, or two (the book name, then the month) when it is long; sized to fit the frame */
+  function coverTitleSvg(title, t) {
+    var parts = String(title).split(SEP), lines = title.length > 26 && parts.length > 1 ? parts : [String(title)];
+    var longest = Math.max.apply(null, lines.map(function (x) { return x.length; }));
+    var size = Math.max(44, Math.min(lines.length > 1 ? 104 : 150, Math.floor(1000 / (longest * 0.56))));
+    return lines.map(function (x, i) {
+      var y = lines.length > 1 ? 128 + i * Math.round(size * 1.08) : 235;
+      return '<text x="600" y="' + y + '" text-anchor="middle" font-family="Georgia,serif" font-size="' + size + '" font-weight="bold" fill="' + t.ink + '">' + esc(x) + "</text>";
+    }).join("");
   }
   function cloudPageSvg(cloud, have, pts, lk) {
     var W = 1200, H = 1400;
@@ -233,17 +264,21 @@
   /* ---------- stylesheet: IkoLearn's look, tinted by the learner's theme ---------- */
   function cssOf(lk, kindle) {
     var t = lk.t, rad = lk.tone === "playful" ? "1.3em" : lk.tone === "clean" ? ".3em" : ".7em";
-    return (lk.font ? "body{font-family:" + lk.font + "}" : "") +
+    var ink = "#1a1a1a"; /* rules and borders: dark, so they stay visible on e-ink */
+    return "body{font-family:Georgia,\"Times New Roman\",serif}" +
       "body{line-height:1.5;margin:0 .5em}h1{font-size:1.65em;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin:.3em 0}h2{font-size:1.15em;font-weight:600;line-height:1.2;margin:1.2em 0 .3em}" +
-      "p{margin:.55em 0}ol,ul{margin:.4em 0 .4em 1.3em;padding:0}li{margin:.3em 0}pre{white-space:pre-wrap;font-family:monospace;font-size:.9em;border:1px solid " + t.soft + ";border-radius:.6em;padding:.4em;margin:.6em 0}code{font-family:monospace}" +
+      "p{margin:.55em 0}ol,ul{margin:.4em 0 .4em 1.3em;padding:0}li{margin:.3em 0}pre{white-space:pre-wrap;font-family:monospace;font-size:.9em;border:1px solid " + ink + ";border-radius:.6em;padding:.4em;margin:.6em 0}code{font-family:monospace}" +
       ".num{font-size:3.2em;line-height:1;margin:.3em 0 0;font-weight:600}.lab{margin:.3em 0}.pill{display:inline-block;font-family:'Avenir Next',Avenir,Futura,sans-serif;font-variant:small-caps;letter-spacing:.1em;font-size:.8em;border:1px solid " + t.soft + ";border-radius:999px;padding:.05em .8em;margin:0 .25em .2em 0}.pill.lv{border-color:" + t.accent + ";border-width:2px}" +
       "body{hyphens:auto;-webkit-hyphens:auto}p,li{orphans:2;widows:2}h1,h2{page-break-after:avoid;break-after:avoid}pre,.check{page-break-inside:avoid;break-inside:avoid}h1,h2,p,li{color:" + t.ink + "}" +
-      "hr{border:0;border-top:1px solid " + t.rule + ";margin:1em 0}.orn{text-align:center;margin:.9em 0;border-top:1px solid " + t.rule + ";line-height:0}.orn svg{margin-top:-.55em;background:transparent}" +
+      "hr{border:0;border-top:1px solid " + ink + ";margin:1em 0}.orn{text-align:center;margin:.9em 0;border-top:1px solid " + ink + ";line-height:0}.orn svg{margin-top:-.55em;background:transparent}" +
       "figure{margin:.8em 0;padding:0;text-align:center}figure img,figure svg{max-width:100%;height:auto}figcaption{font-size:.85em;margin-top:.3em}" +
       ".check{border:2px solid " + t.ink + ";border-radius:" + rad + ";padding:.4em .9em .7em;margin:1.6em 0 .5em}.check h2{margin-top:.3em;font-variant:small-caps;letter-spacing:.08em}.check ul{list-style:none;margin-left:.3em}.check svg{vertical-align:middle;margin-right:.4em}" +
       ".part{text-align:center;margin-top:1.2em}.part .num{font-size:1em;letter-spacing:.2em;font-variant:small-caps}.part h1{font-size:2.1em}.part .about{font-style:italic;margin:1em 1.2em}" +
-      ".toc ol{list-style:none;margin-left:0}.toc li{margin:.35em 0}.toc .ph{font-weight:600;font-size:1.1em;margin:1em 0 .3em;border-bottom:1px solid " + t.rule + "}.toc .pill{font-size:.7em}" +
+      ".toc ol{list-style:none;margin-left:0}.toc li{margin:.35em 0}.toc .ph{font-weight:600;font-size:1.1em;margin:1em 0 .3em;border-bottom:1px solid " + ink + "}.toc .pill{font-size:.7em}" +
       ".cov{margin:0;text-align:center}.cov img{max-width:100%;max-height:100%}.mid{text-align:center}" +
+      "h1,h2,h3,.lab,.pill,.num,.near,.meta,.rt,.toc,.part .num,nav,figcaption,.orn{font-family:'Avenir Next',Avenir,Futura,'Segoe UI',Helvetica,Arial,sans-serif}" +
+      ".key{border-left:4px solid " + ink + ";background:#f1f1f1;padding:.3em .9em .4em;margin:1em 0}.key h2{margin-top:.3em}.key p{margin-bottom:.3em}" +
+      ".nx{margin-top:1.4em;text-align:right;font-family:'Avenir Next',Avenir,Futura,'Segoe UI',Helvetica,Arial,sans-serif}.nx a{color:inherit}" +
       ".near,.meta{font-size:.9em}.gl dt{font-weight:600;margin-top:.6em}.gl dd{margin:0 0 .2em 1.2em}.checks li{margin:.5em 0}.ded{font-style:italic;margin-top:1.2em}" +
       /* Kindle: plain rules, no negative margins or rounded corners it renders unevenly; pictures sized in em */
       (kindle ? ".orn{line-height:normal}.orn img{margin:0;vertical-align:middle}img.iko{vertical-align:middle}.check img.iko{margin-right:.4em}pre,.check{border-radius:0}" : "");
@@ -256,8 +291,67 @@
 
   /* ---------- pages ---------- */
   var SEP = " \u00B7 ";
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var SMALL = " a an the and but or nor for of in on at to by with from as vs via per ";
+  var ACRONYMS = " HTML CSS AI API EPUB JSON SQL HTTP HTTPS URL UI UX DOM XML SVG CSS3 JS PDF LLM CPU GPU RAM OSI TCP IP DNS AWS PHP IOS IDE CLI OOP REST YAML NPM ";
+  /* Title Case for part and lesson names: "flowers" -> "Flowers", "main ideas" -> "Main Ideas"; small words stay lower inside,
+     acronyms (HTML, AI) and words that already carry capitals (iPhone, JavaScript) are kept as they are */
+  function titleCase(t) {
+    var words = String(t || "").split(/(\s+)/), idx = -1, last = 0;
+    words.forEach(function (w) { if (w.trim()) last++; });
+    return words.map(function (w) {
+      if (!w.trim()) return w;
+      idx++;
+      var core = w.replace(/^[^\w]+|[^\w]+$/g, "");
+      if (ACRONYMS.indexOf(" " + core.toUpperCase() + " ") >= 0 && core.length > 1) return w.replace(core, core.toUpperCase());
+      if (/[A-Z]/.test(core.slice(1)) || (/^[A-Z0-9]+$/.test(core) && /[A-Z]/.test(core) && core.length > 1)) return w;
+      var low = w.toLowerCase();
+      if (idx > 0 && idx < last && SMALL.indexOf(" " + core.toLowerCase() + " ") >= 0) return low;
+      return low.replace(/[a-z\u00C0-\u024F]/, function (c) { return c.toUpperCase(); });
+    }).join("");
+  }
+  /* the learner's name for the title: the cloud's name, unless it is the placeholder "You" */
+  function bookName(cloud) {
+    var n = String((cloud && cloud.name) || "").replace(/\s+/g, " ").trim();
+    if (!n || /^you$/i.test(n)) { try { n = String(localStorage.getItem("ikolearn.v1.name") || "").trim(); } catch (e) { n = ""; } }
+    return !n || /^you$/i.test(n) ? "" : n.slice(0, 30);
+  }
+  function bookTitle(cloud, now) { var d = new Date(now || Date.now()), n = bookName(cloud); return (n ? n + "'s Learning Book" : "My Learning Book") + SEP + MONTHS[d.getMonth()] + " " + d.getFullYear(); }
+  function longDate(now) { var d = new Date(now || Date.now()); return MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
+  /* export-time cleanup of stored lessons (0 calls): safety notes the generator once added to lessons they are not about,
+     and "Welcome, You." */
+  var SAFETY = [
+    { note: /never open the cap on a hot engine/i, about: /\b(coolants?|radiators?|antifreeze)\b/i },
+    { note: /let the engine and the brakes cool/i, about: /\b(engines?|oil changes?|brake pads?|brakes?|cars?|automobiles?|vehicles?|spark plugs?|driving|mechanics?)\b/i },
+    { note: /keep hands clear of the blade or bit/i, about: /\b(power tools?|circular saws?|table saws?|drills?|angle grinders?|tools?|woodwork\w*|carpentry)\b/i },
+    { note: /do not mix chemicals or breathe them in/i, about: /\b(chemicals?|solvents?|bleach|caustic|reagents?|acids?)\b/i },
+    { note: /switch the power off before you touch a wire/i, about: /\b(electric\w*|wiring|mains|live wire|circuit breaker)\b/i },
+    { note: /keep raw meat away from food/i, about: /\b(food|meat|cooking|kitchen\w*|hygiene|baking)\b/i }
+  ];
+  function cleanStored(les, about, name) {
+    var out = Object.assign({}, les);
+    ["text", "key"].forEach(function (k) {
+      if (typeof out[k] !== "string") return;
+      var t = out[k];
+      SAFETY.forEach(function (r) {
+        if (!r.note.test(t) || r.about.test(about)) return;
+        t = t.split("\n").map(function (line) {
+          if (!r.note.test(line)) return line;
+          var kept = line.split(/(?<=[.!?])\s+/).filter(function (x) { return !r.note.test(x); }).join(" ");
+          return /^(?:[A-Z]+\s*\d*\s*:\s*)?$/.test(kept.trim()) ? "" : kept;
+        }).join("\n");
+      });
+      t = t.replace(/\bWelcome,\s*You\b/g, name ? "Welcome, " + name : "Welcome");
+      out[k] = t;
+    });
+    return out;
+  }
   function levelPill(e) { return '<span class="pill lv">Level ' + e.level + "</span>" + (e.side ? SEP + '<span class="pill">Side path</span>' : ""); }
-  function trailRest(e, partName) { var t = String(e.trail || ""); return t.indexOf(partName) === 0 ? t.slice(partName.length).replace(/^ > /, "") : t === partName ? "" : t; }
+  function trailRest(e, partName) {
+    var t = String(e.trail || ""), low = t.toLowerCase(), pn = String(partName || "").toLowerCase();
+    var r = low.indexOf(pn) === 0 ? t.slice(pn.length).replace(/^ > /, "") : low === pn ? "" : t;
+    return r.split(" > ").map(titleCase).join(" > ");
+  }
   /* "~4 min": the lesson's words at about 180 a minute, at least 1 */
   function readMin(les) { var w = (String(les.text || "") + " " + String(les.key || "")).replace(/\x60{3}[\s\S]*?\x60{3}/g, " ").split(/\s+/).filter(Boolean).length; return Math.max(1, Math.round(w / 180)); }
   /* a saved lesson that opens "You, flying drones is ...": the vocative "You, " is dropped and the next word capitalised. Only at the very start, only before a lowercase letter. */
@@ -268,15 +362,15 @@
     Object.keys(nodes).forEach(function (k) {
       var m = nodes[k];
       if (k === id || seen[m.label]) return;
-      if (m.parent === id || (n.parent && m.parent === n.parent && k !== id)) { if (m.label !== n.label && !(n.parent && nodes[n.parent] && m.label === nodes[n.parent].label)) { seen[m.label] = 1; out.push(m.label); } }
+      if (m.parent === id || (n.parent && m.parent === n.parent && k !== id)) { if (m.label !== n.label && !(n.parent && nodes[n.parent] && m.label === nodes[n.parent].label)) { seen[m.label] = 1; out.push(titleCase(m.label)); } }
     });
     return out.slice(0, 8);
   }
   /* one lesson as a chapter: opener (number, part and level pills, title, close-up), the teaching, then the "Check yourself" box */
-  function lessonBody(e, no, les, svg, partName, lk, cloudOf) {
+  function lessonBody(e, no, les, svg, partName, lk, cloudOf, partNo, next) {
     les = Object.assign({}, les, { text: tidyOpen(les.text) });
     var p = L.parse(les.text), rest = trailRest(e, partName), near = nearby(cloudOf, e.id);
-    var h = '<p class="num">' + two(no) + '</p><p class="lab"><span class="pill">' + esc(partName) + "</span>" + SEP + levelPill(e) + (rest ? SEP + '<span class="pill">' + esc(rest.replace(/ > /g, " \u203A ")) + "</span>" : "") + (e.isNew ? SEP + '<span class="pill nw">New</span>' : "") + SEP + '<span class="rt">~' + readMin(les) + " min</span></p><h1>" + esc(e.title) + "</h1>" + (svg ? "<figure>" + svg + "</figure>" : "") +
+    var h = '<p class="num">' + two(no) + '</p><p class="lab"><span class="pill">Part ' + partNo + "</span>" + SEP + '<span class="pill">' + esc(partName) + "</span>" + SEP + levelPill(e) + (rest ? SEP + '<span class="pill">' + esc(rest.replace(/ > /g, " \u203A ")) + "</span>" : "") + (e.isNew ? SEP + '<span class="pill nw">New</span>' : "") + SEP + '<span class="rt">~' + readMin(les) + " min</span></p><h1>" + esc(e.title) + "</h1>" + (svg ? "<figure>" + svg + "</figure>" : "") +
       (near.length ? '<p class="near mid">Nearby in your cloud: ' + near.map(esc).join(SEP) + "</p>" : "") + ornament(lk);
     p.intro.forEach(function (t) { h += item("p", t); });
     (p.explain || []).forEach(function (t) { h += item("p", t); });
@@ -286,10 +380,11 @@
       h += "</ol>";
     }
     if (p.example.length) { h += "<h2>Worked example</h2>"; p.example.forEach(function (t) { h += item("p", t); }); }
-    if (les.key) h += "<h2>Key idea</h2><p>" + inline(les.key) + "</p>";
+    if (les.key) h += '<div class="key"><h2>Key idea</h2><p>' + inline(les.key) + "</p></div>";
     if (p.next) h += "<h2>What next</h2>" + item("p", p.next);
     var qs = (Array.isArray(les.qs) ? les.qs : []).filter(function (q) { return q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 3);
-    if (!qs.length && !p.check) return h;
+    var tail = next ? '<p class="nx"><a href="' + next.f + '">Next: ' + esc(next.title) + " \u2192</a></p>" : "";
+    if (!qs.length && !p.check) return h + tail;
     h += '<div class="check"><hr/><h2>' + iko(30, lk, lk.tone === "playful" ? "happy" : "") + "Check yourself</h2>";
     if (qs.length) qs.forEach(function (q, i) {
       h += "<p><b>" + (i + 1) + ".</b> " + inline(q.q) + "</p>" + (q.code ? "<pre><code>" + esc(q.code) + "</code></pre>" : "") + "<ul>";
@@ -297,7 +392,7 @@
       h += "</ul>";
     });
     else h += item("p", p.check);
-    return h + "<hr/></div>";
+    return h + "<hr/></div>" + tail;
   }
 
   function introBody(count, parts, dateText, lk, ded) {
@@ -310,7 +405,7 @@
       '<p class="mid">made on your device \u00B7 nothing was sent anywhere</p>';
   }
   function colophonBody(count, dateText, lk) {
-    return '<p class="mid">' + iko(80, lk, lk.tone === "playful" ? "happy" : "") + '</p><h1 class="mid">Made with IkoLearn</h1>' + ornament(lk) + '<p class="mid">free \u00B7 no account needed \u00B7 guided by Iko</p>' +
+    return '<p class="mid">' + iko(80, lk, lk.tone === "playful" ? "happy" : "") + '</p><h1 class="mid">Made with IkoLearn</h1><p class="mid">ikolearn.com</p>' + ornament(lk) + '<p class="mid">free \u00B7 no account needed \u00B7 guided by Iko</p>' +
       '<p class="mid">' + plural(count, "lesson", "lessons") + ", " + esc(dateText) + ".</p><p class=\"mid\">Your learning cloud grows around your name, on your device.</p>";
   }
 
@@ -545,13 +640,13 @@
     opts = opts || {};
     var list = listOf(data, opts), have = haveOf(list), st = stamp(opts.now), pts = project(C.layout(data.cloud)), lk = lookOf(opts.look);
     if (typeof document === "undefined" || !list.length) return Promise.resolve({});
-    if (!opts.kindle) return Promise.all([rasterize(coverSvg(data.cloud, have, pts, list.length, st.date, lk), 1200, 1600), rasterize(cloudPageSvg(data.cloud, have, pts, lk), 1200, 1400)]).then(function (r) {
+    if (!opts.kindle) return Promise.all([rasterize(coverSvg(data.cloud, have, pts, list.length, longDate(opts.now), lk, bookTitle(data.cloud, opts.now)), 1200, 1600), rasterize(cloudPageSvg(data.cloud, have, pts, lk), 1200, 1400)]).then(function (r) {
       var out = {};
       if (r[0]) out.cover = r[0];
       if (r[1]) out.cloud = r[1];
       return out;
     });
-    var jobs = [["cover", sized(coverSvg(data.cloud, have, pts, list.length, st.date, lk), 600, 800)], ["cloud", sized(cloudPageSvg(data.cloud, have, pts, lk), 600, 700)],
+    var jobs = [["cover", sized(coverSvg(data.cloud, have, pts, list.length, longDate(opts.now), lk, bookTitle(data.cloud, opts.now)), 600, 800)], ["cloud", sized(cloudPageSvg(data.cloud, have, pts, lk), 600, 700)],
       ["k:iko", sized(iko(192, lk, lk.tone === "playful" ? "happy" : ""), 192, 168)]];
     if (lk.tone !== "clean") jobs.push(["k:orn", lk.tone === "playful" ? sized(ornamentSvg(lk).replace(/^<div class="orn">|<\/div>$/g, ""), 240, 40) : sized(ornamentSvg(lk).replace(/^<div class="orn">|<\/div>$/g, ""), 180, 48)]);
     partsOf(data.cloud, list).forEach(function (p) { jobs.push(["k:part:" + p.id, sized(partSvg(data.cloud, p.id, have, pts, lk), 600, 268)]); });
@@ -571,14 +666,22 @@
   function fromState(data, opts) {
     opts = opts || {};
     var now = opts.now || Date.now(), st = stamp(now), png = opts.png || {}, list = listOf(data, opts), cloud = data.cloud, lk = lookOf(opts.look);
-    var title = "IkoLearn \u2013 " + plural(list.length, "lesson", "lessons") + " \u2013 " + st.date;
+    var title = bookTitle(data.cloud, now), who = bookName(data.cloud), dateLong = longDate(now);
     if (!list.length) return { bytes: null, count: 0, title: title, modified: st.modified };
     var have = haveOf(list), pts = project(C.layout(cloud)), nodes = cloud.nodes || {}, topics = 0, subjects = 0, parts = partsOf(cloud, list);
+    parts.forEach(function (p) { p.name = titleCase(p.name); p.items.forEach(function (e) { e.title = titleCase(e.title); }); });
     var kd = Boolean(opts.kindle && png.kindle && png.cover && png.cloud);
     var prev = prevIds(cloud), was = {}, newN = 0, ded = dedication();
     if (prev) { prev.forEach(function (i) { was[i] = 1; }); list.forEach(function (e) { e.isNew = !was[e.id]; if (e.isNew) newN++; }); }
     activeFirst(parts, cloud, data.lessons, prev);
     var fresh = []; /* [{ no, f, title, part }] the new chapters, for the jump list at the top of Contents */
+    var lessons = {};
+    Object.keys(data.lessons || {}).forEach(function (id) {
+      var les = data.lessons[id], nd = nodes[id] || {};
+      if (!les || typeof les !== "object") { lessons[id] = les; return; }
+      var about = [nd.label, nd.blurb].concat(ancestors(cloud, id).map(function (x) { return x.label; })).join(" ");
+      lessons[id] = cleanStored(les, about, who);
+    });
     KD = kd ? png.k : null;
     try { return build(); } finally { KD = null; }
     function build() {
@@ -594,34 +697,34 @@
     if (png.cloud) man += '<item id="cloud-image" href="cloud.png" media-type="image/png"/>';
     var spine = '<itemref idref="cover"/><itemref idref="intro"/><itemref idref="cloud"/><itemref idref="toc"/>';
     var nav = '<li><a href="intro.xhtml">Welcome</a></li><li><a href="cloud.xhtml">Your cloud</a></li><li><a href="contents.xhtml">Contents</a></li>', toc = "";
-    var coverPic = png.cover ? '<img src="cover.png" alt="IkoLearn cover: your cloud, ' + plural(list.length, "lesson", "lessons") + ", " + st.date + '"/>' : coverSvg(cloud, have, pts, list.length, st.date, lk);
+    var coverPic = png.cover ? '<img src="cover.png" alt="' + esc(title + ", " + dateLong) + ': your cloud, ' + plural(list.length, "lesson", "lessons") + '"/>' : coverSvg(cloud, have, pts, list.length, dateLong, lk, title);
     var cap = "Your cloud on " + st.date + ": " + plural(list.length, "lesson", "lessons") + " in this book, " + plural(topics, "topic", "topics") + " across " + plural(subjects, "subject", "subjects") + ". Large dots have a chapter here.";
     var cloudPic = png.cloud ? '<img src="cloud.png" alt="' + esc("Your IkoLearn cloud: " + plural(topics, "topic", "topics")) + '"/>' : cloudPageSvg(cloud, have, pts, lk);
     files.push({ name: "OEBPS/cover.xhtml", data: page("Cover", '<div class="cov">' + coverPic + "</div>") });
     files.push({ name: "OEBPS/intro.xhtml", data: page("Welcome", introBody(list.length, parts.length, st.date, lk, ded)) });
     files.push({ name: "OEBPS/cloud.xhtml", data: page("Your cloud", '<h1 class="mid">Your cloud</h1>' + ornament(lk) + "<figure>" + cloudPic + "<figcaption>" + esc(cap) + "</figcaption></figure>") });
-    var no = 0;
+    var no = 0, seq = []; /* seq: lessons in reading order, for the "Next" links */
     parts.forEach(function (p) {
-      var pf = "p" + p.no + ".xhtml", about = aboutOf(cloud, p, data.lessons), head = "Part " + p.no + " \u00B7 " + p.name;
+      var pf = "p" + p.no + ".xhtml", about = aboutOf(cloud, p, lessons), head = "Part " + p.no + " \u00B7 " + p.name;
       files.push({ name: "OEBPS/" + pf, data: page(head, '<div class="part"><p class="num">Part ' + p.no + "</p><h1>" + esc(p.name) + "</h1>" + ornament(lk) + "<figure>" + kpic("part:" + p.id, "part-" + p.no + ".png", partSvg(cloud, p.id, have, pts, lk), "The " + p.name + " part of your cloud") + "</figure>" +
-        '<p class="meta">' + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(data.lessons[e.id]); }, 0) + ' min</p><p class="about">' + esc(about) + "</p>" + ornament(lk) + "</div>") });
+        '<p class="meta">' + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(lessons[e.id]); }, 0) + ' min</p><p class="about">' + esc(about) + "</p>" + ornament(lk) + "</div>") });
       man += '<item id="p' + p.no + '" href="' + pf + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
       spine += '<itemref idref="p' + p.no + '"/>';
       nav += '<li><a href="' + pf + '">' + esc(head) + "</a><ol>";
-      toc += '<p class="ph">' + esc(head) + SEP + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(data.lessons[e.id]); }, 0) + " min</p><ol>";
+      toc += '<p class="ph">' + esc(head) + SEP + plural(p.items.length, "lesson", "lessons") + SEP + "~" + p.items.reduce(function (t, e) { return t + readMin(lessons[e.id]); }, 0) + " min</p><ol>";
       p.items.forEach(function (e) {
         no += 1;
         var f = "l" + no + ".xhtml";
-        files.push({ name: "OEBPS/" + f, data: page(e.title, lessonBody(e, no, data.lessons[e.id], kpic("lesson:" + e.id, "node-" + no + ".png", closeUp(cloud, e.id, pts, lk), "Close-up of " + e.title + " in your cloud"), p.name, lk, cloud)) });
+        seq.push({ f: f, title: e.title, e: e, no: no, pno: p.no, pname: p.name, svg: kpic("lesson:" + e.id, "node-" + no + ".png", closeUp(cloud, e.id, pts, lk), "Close-up of " + e.title + " in your cloud") });
         man += '<item id="l' + no + '" href="' + f + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
         spine += '<itemref idref="l' + no + '"/>';
         nav += '<li><a href="' + f + '">' + esc(e.title) + "</a></li>";
         if (e.isNew) fresh.push({ no: no, f: f, title: e.title, part: p.name });
-        toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a>" + SEP + "Level " + e.level + (e.side ? SEP + "Side path" : "") + (e.isNew ? SEP + "<b>New</b>" : "") + SEP + "~" + readMin(data.lessons[e.id]) + " min</li>";
+        toc += '<li><span class="n">' + two(no) + '</span> <a href="' + f + '">' + esc(e.title) + "</a>" + SEP + "Level " + e.level + (e.side ? SEP + "Side path" : "") + (e.isNew ? SEP + "<b>New</b>" : "") + SEP + "~" + readMin(lessons[e.id]) + " min</li>";
       });
       var qf = "q" + p.no + ".xhtml", qh = "", qn = 0;
       p.items.forEach(function (e) {
-        var qs = qsOf(data.lessons[e.id]);
+        var qs = qsOf(lessons[e.id]);
         if (!qs.length) return;
         qh += "<h2>" + esc(e.title) + "</h2><ul>";
         qs.forEach(function (q) { qn++; qh += "<li>\u2610 " + inline(q.q) + "</li>"; });
@@ -636,7 +739,12 @@
       nav += "</ol></li>";
       toc += "</ol>";
     });
-    var gl = glossary(parts, data.lessons);
+    /* each lesson ends with "Next: <next lesson>"; the last one points to the Glossary, or to the end page */
+    var gl = glossary(parts, lessons), endF = gl.length ? "glossary.xhtml" : "colophon.xhtml", endT = gl.length ? "Glossary" : "Made with IkoLearn";
+    seq.forEach(function (x, i) {
+      var nx = seq[i + 1] ? { f: seq[i + 1].f, title: seq[i + 1].title } : { f: endF, title: endT };
+      files.push({ name: "OEBPS/" + x.f, data: page(x.title, lessonBody(x.e, x.no, lessons[x.e.id], x.svg, x.pname, lk, cloud, x.pno, nx)) });
+    });
     if (gl.length) {
       files.push({ name: "OEBPS/glossary.xhtml", data: page("Glossary", '<div class="gl"><h1 class="mid">Glossary</h1>' + ornament(lk) + "<dl>" + gl.map(function (g) { return "<dt>" + esc(g.term) + "</dt><dd>" + inline(g.def) + (g.from !== g.term ? " <i>(from " + esc(g.from) + ")</i>" : " <i>(from the lesson " + esc(g.from) + ")</i>") + "</dd>"; }).join("") + "</dl></div>") });
       man += '<item id="glossary" href="glossary.xhtml" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";

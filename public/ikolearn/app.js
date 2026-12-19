@@ -2174,6 +2174,11 @@
     C.profileOf(state.cloud).lessonVisit = C.profileOf(state.cloud).visits || 0; /* not stuck: a lesson was opened this visit */
     startClock();
     state.revealed = false;
+    /* the last lesson's Earn state (its "Card earned" box, full card) must not stay up while this one opens */
+    el.lConf.hidden = true; el.lConf.textContent = "";
+    el.lMain.classList.remove("reread");
+    el.lMain.setAttribute("data-phase", "learn"); el.lMain.setAttribute("data-done", "");
+    if (fmMeta) syncFocus();
     showLesson(true);
     window.scrollTo(0, 0);
     el.lMain.classList.remove("testing");
@@ -2220,7 +2225,7 @@
     var prevCk = state.lessons[id] && state.lessons[id].ck; /* a fresh version keeps the lesson's check rounds (never a free pass) */
     if (opts.again) { ctx.again = true; ctx.pace = "gentle"; }
     el.lBody.textContent = "";
-    renderLessonBody("", true);
+    el.lBody.appendChild(mk("p", "l-intro wait", "Loading this lesson\u2026"));
     renderQuiz(true);
     var lessonBody = Object.assign(basePayload(id), ctx);
     var nst = neoGet(); if (P.neoTaken(nst, nodeOf(id).label)) neoPut(nst); /* PR 119: a suggestion opened is a suggestion taken */
@@ -3050,7 +3055,8 @@
     renderLessonCard(true);
     refreshViews([t.pid].concat(res ? res.touched : []));
     if (res && res.passed) { ensureAhead(t.pid); renderTestNext(t.pid); }
-    if (focusWide() && state.test === t) { t.fin = true; renderTest(); }
+    /* desktop: the last question keeps its feedback and a "See results" button; results come on that tap (or Enter) */
+    if (focusWide() && state.test === t) { t.fin = false; renderTest(); }
   }
   /* After a passed test: the next path and related branches, each one opening its lesson. Not a dead end. */
   function renderTestNext(id) {
@@ -4094,12 +4100,25 @@
     node.style.top = y + "px";
   }
   function cleanPerson(v) { return C.cleanLabel(v).replace(/[^\p{L}\p{M}' -]/gu, "").trim().slice(0, 30); }
+  /* A greeting saved while the learner was still "You" ("Hi You, welcome back", "Welcome, You.") takes the name once it is known. */
+  function fixYouGreeting() {
+    var name = state.name && state.name !== "You" ? state.name : "", changed = false;
+    (state.thread || []).forEach(function (m) {
+      if (!m || typeof m.text !== "string" || !/\bYou\b/.test(m.text)) return;
+      var t = name ? m.text.replace(/\bHi You\b/g, "Hi " + name).replace(/\bWelcome, You\b/g, "Welcome, " + name)
+        : m.text.replace(/\bHi You, /g, "").replace(/\bWelcome, You\./g, "Welcome.");
+      if (!name) t = t.replace(/^welcome back/, "Welcome back");
+      if (t !== m.text) { m.text = t; changed = true; }
+    });
+    return changed;
+  }
   function renameLearner(raw) {
     var n = cleanPerson(raw);
     if (!n || !state.cloud) return false;
     state.name = n;
     state.cloud.name = n;
     state.cloud.named = true;
+    fixYouGreeting();
     store(LS.name, n);
     if (PR) { try { var ix = PR.current(localStorage); if (ix && !ix.implicit && ix.active) PR.rename(localStorage, ix.active, n); } catch (e) { /* the cloud name is still kept */ } }
     save();
@@ -5935,6 +5954,7 @@
     showWho();
     state.cloud = C.deserialize(load(LS.cloud)) || C.create(state.name);
     try { state.thread = C.trimThread(JSON.parse(load(LS.thread) || "[]")); } catch { state.thread = []; }
+    fixYouGreeting();
     try { state.notes = JSON.parse(load(LS.notes) || "{}") || {}; } catch { state.notes = {}; }
     try { state.lessons = JSON.parse(load(LS.lessons) || "{}") || {}; } catch { state.lessons = {}; }
     Object.keys(state.lessons).forEach(function (id) {
@@ -6030,7 +6050,7 @@
     var showKey = Boolean(lesson && take && !dn && ph === "learn" && el.lBody.textContent.trim());
     fmKey.hidden = !showKey;
     if (showKey && fmKey.getAttribute("data-t") !== take) {
-      fmKey.textContent = ""; fmKey.appendChild(mk("p", "fm-key-h", "Key idea")); fmKey.appendChild(mk("p", "fm-key-t", take));
+      fmKey.textContent = ""; fmKey.appendChild(mk("h3", "fm-key-h", "Key idea")); fmKey.appendChild(mk("p", "fm-key-t", take));
       fmKey.setAttribute("data-t", take);
     }
     /* the end of the reading: one "Check yourself" with the question count */

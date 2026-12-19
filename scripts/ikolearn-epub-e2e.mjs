@@ -159,6 +159,32 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
       const toc = dec("OEBPS/contents.xhtml");
       ok(/Part 1 \u00B7 [^<]* \u00B7 \d+ lessons? \u00B7 ~\d+ min/.test(toc) && /<\/a> \u00B7 Level \d \u00B7 ~\d+ min/.test(toc), tag + " " + mode + ": contents shows reading time per lesson and per part");
       ok(z["OEBPS/glossary.xhtml"] && /<dl>/.test(dec("OEBPS/glossary.xhtml")), tag + " " + mode + ": glossary page");
+      /* QA polish: personal title, Title Case, Part N label, key idea box, Next links, serif body, dark rules, ikolearn.com, cover labels */
+      {
+        const opf = dec("OEBPS/content.opf"), bt = /<dc:title>([^<]*)<\/dc:title>/.exec(opf)[1];
+        ok(/^Maya's Learning Book \u00B7 [A-Z][a-z]+ \d{4}$/.test(bt), tag + " " + mode + ": dc:title is [Name]'s Learning Book \u00B7 [Month Year]", bt);
+        const tc = (x) => x.split(/\s+/).every((w) => !/^[a-z]/.test(w) || /^(a|an|the|and|or|of|in|on|to|for)$/.test(w));
+        const h1s = names.map((n) => /<h1>([^<]*)<\/h1>/.exec(dec(n))[1]);
+        const parts = Object.keys(z).filter((n) => /^OEBPS\/p\d+\.xhtml$/.test(n)).map((n) => /<h1>([^<]*)<\/h1>/.exec(dec(n))[1]);
+        ok(h1s.every(tc) && parts.every(tc), tag + " " + mode + ": lesson and part names are Title Case", h1s.join("|") + " / " + parts.join("|"));
+        ok(labs.every((l) => /^<span class="pill">Part \d<\/span> \u00B7 <span class="pill">[^<]+<\/span>/.test(l)), tag + " " + mode + ": label line starts with Part N \u00B7 part name", labs[0]);
+        ok(names.every((n) => /<div class="key"><h2>Key idea<\/h2>/.test(dec(n))), tag + " " + mode + ": Key idea sits in its box");
+        const nx = names.map((n) => /<p class="nx"><a href="([^"]+)">Next: ([^<]+) \u2192<\/a><\/p>/.exec(dec(n)));
+        const num = (n) => Number(/l(\d+)/.exec(n)[1]);
+        const ordered = names.slice().sort((a, b) => num(a) - num(b));
+        ok(nx.every(Boolean) && ordered.every((n, i) => { const m = /<p class="nx"><a href="([^"]+)">Next: ([^<]+) \u2192<\/a><\/p>/.exec(dec(n)); return i < ordered.length - 1 ? m[1] === "l" + (num(n) + 1) + ".xhtml" && m[2] === /<h1>([^<]*)<\/h1>/.exec(dec(ordered[i + 1]))[1] : /^(glossary|colophon)\.xhtml$/.test(m[1]); }), tag + " " + mode + ": each lesson ends with Next: <next lesson>, the last links on to the end", JSON.stringify(nx.map((m) => m && m[1])));
+        const css = dec("OEBPS/style.css");
+        ok(/^body\{font-family:Georgia,"Times New Roman",serif\}/.test(css) && /h1,h2,h3,\.lab[^{]*\{font-family:'Avenir Next'/.test(css), tag + " " + mode + ": serif body, sans headings and labels");
+        ok(/\.key\{border-left:4px solid #1a1a1a/.test(css) && !/#9fd3cc/.test(css) && /hr\{border:0;border-top:1px solid #1a1a1a/.test(css), tag + " " + mode + ": key idea left border and rules are dark");
+        ok(/ikolearn\.com/.test(dec("OEBPS/colophon.xhtml")), tag + " " + mode + ": end page names ikolearn.com");
+        if (mode === "normal") {
+          const cov = await p.evaluate(async () => { const C = window.IkoCloud, c = C.deserialize(localStorage.getItem("ikolearn.v1.cloud")), L = JSON.parse(localStorage.getItem("ikolearn.v1.lessons")); const r = window.IkoEpub.fromState({ cloud: c, lessons: L }, {}); const b = r.bytes, dv = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 0; while (o + 30 <= b.length && dv.getUint32(o, true) === 0x04034b50) { const n = dv.getUint32(o + 18, true), nl = dv.getUint16(o + 26, true), xl = dv.getUint16(o + 28, true); const name = new TextDecoder().decode(b.slice(o + 30, o + 30 + nl)); if (name === "OEBPS/cover.xhtml") return new TextDecoder().decode(b.slice(o + 30 + nl + xl, o + 30 + nl + xl + n)); o += 30 + nl + xl + n; } return ""; });
+          ok(cov.includes("Maya's Learning Book") && /(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}/.test(cov), tag + " cover: same title and a written-out date");
+          const tl = [...cov.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-family="Georgia,serif" font-size="26"[^>]*>([^<]*)<\/text>/g)].map((m) => { const size = 26, t = m[3].replace(/&amp;/g, "&"), hw = t.length * size * 0.28 + 4; return { x0: +m[1] - hw, x1: +m[1] + hw, y0: +m[2] + 260 - size * 0.85, y1: +m[2] + 260 + size * 0.25, t }; });
+          let overlaps = 0; for (let i = 0; i < tl.length; i++) for (let j = i + 1; j < tl.length; j++) { const A = tl[i], B = tl[j]; if (A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1) overlaps++; }
+          ok(tl.length >= 3 && overlaps === 0, tag + " cover: subject labels do not overlap", tl.length + " labels, " + overlaps + " overlaps: " + tl.map((x) => x.t).join("|"));
+        }
+      }
       ok(Object.keys(z).some((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)) && /Answer these in IkoLearn to earn your cards\./.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))) && !/https?:\/\/(?!www\.w3\.org|www\.idpf)/.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))), tag + " " + mode + ": Your checks page, no URL");
     }
     ok(/Made for Noor/.test(new TextDecoder().decode(books.normal["OEBPS/intro.xhtml"])), tag + " dedication shown on the welcome page");

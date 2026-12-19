@@ -1414,4 +1414,8 @@ button.gcard:active { transform: scale(.985); }
   body.fm.fm-earn #lesson > .holder { width: 290px; margin: 0 auto 8px; }
   body.fm #lesson.testing > .holder { width: 290px; margin: 0 auto 8px; }
   body.fm:not(.fm-tres) #lesson .l-main[data-phase="test"] #l-status { display: none; }
+  /* Earn: the full card sits in the column flow (not sticky), so it never floats over "You learned", the steps or Where next */
+  body.fm.fm-earn #lesson > .holder { position: static; top: auto; z-index: auto; }
+  /* scrolling to the check or a section heading stops below the sticky step bar */
+  body.fm #l-quiz, body.fm #l-quiz .quiz, body.fm #l-body .l-head, body.fm #l-body h3, body.fm #l-done, body.fm #l-status, body.fm #l-conf, body.fm .fm-key, body.fm #l-quiz :is(h2, h3, legend, .phase-head) { scroll-margin-top: calc(var(--fm-top, 86px) + 64px); }
 }

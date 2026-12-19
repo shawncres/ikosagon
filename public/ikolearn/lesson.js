@@ -137,14 +137,14 @@
     p.intro.forEach(function (t) { el.appendChild(item("p", "l-intro", t)); });
     (p.explain || []).forEach(function (t) { el.appendChild(item("p", "l-explain", t)); });
     if (p.steps.length) {
-      el.appendChild(mk("p", "l-head", p.explain && p.explain.length ? "How to do it" : "Step by step"));
+      el.appendChild(mk("h3", "l-head", p.explain && p.explain.length ? "How to do it" : "Step by step"));
       var ol = mk("ol", "l-steps");
       p.steps.forEach(function (t) { if (t && t.code != null) { var last = ol.lastElementChild || ol.appendChild(mk("li")); last.appendChild(codeBlock(doc, t.code, t.lang)); } else ol.appendChild(mk("li", null, t)); });
       el.appendChild(ol);
     }
     if (p.example.length) {
       var ex = mk("div", "l-example");
-      ex.appendChild(mk("p", "l-head", "Worked example"));
+      ex.appendChild(mk("h3", "l-head", "Worked example"));
       p.example.forEach(function (t) { ex.appendChild(item("p", null, t)); });
       el.appendChild(ex);
     }
@@ -164,7 +164,7 @@
       el.appendChild(ck);
     }
     if (p.next) {
-      el.appendChild(mk("p", "l-head", "What next"));
+      el.appendChild(mk("h3", "l-head", "What next"));
       el.appendChild(mk("p", "l-next", p.next));
     }
     if (opts.streaming) {
