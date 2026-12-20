@@ -185,7 +185,7 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
           ok(tl.length >= 3 && overlaps === 0, tag + " cover: subject labels do not overlap", tl.length + " labels, " + overlaps + " overlaps: " + tl.map((x) => x.t).join("|"));
         }
       }
-      ok(Object.keys(z).some((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)) && /Answer these in IkoLearn to earn your cards\./.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))) && !/https?:\/\/(?!www\.w3\.org|www\.idpf)/.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))), tag + " " + mode + ": Your checks page, no URL");
+      ok(Object.keys(z).some((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)) && /Answer these in IkoLearn to earn your cards and see why each answer is right\./.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))) && !/https?:\/\/(?!www\.w3\.org|www\.idpf)/.test(dec(Object.keys(z).find((n) => /^OEBPS\/q\d+\.xhtml$/.test(n)))), tag + " " + mode + ": Your checks page, no URL");
     }
     ok(/Made for Noor/.test(new TextDecoder().decode(books.normal["OEBPS/intro.xhtml"])), tag + " dedication shown on the welcome page");
     ok(/1 new lesson since your last book\./.test(new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"])) && (new TextDecoder().decode(books.kindle["OEBPS/contents.xhtml"]).match(/<b>New<\/b>/g) || []).length === 1 && !/New/.test(new TextDecoder().decode(books.normal["OEBPS/contents.xhtml"])), tag + " the lesson added since the last export is marked New, and the contents says 1 new lesson");
