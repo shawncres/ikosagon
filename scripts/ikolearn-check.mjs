@@ -1247,8 +1247,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 509_600, "app weight under 509.6 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 167_200, "app weight under 167.2 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
+  ok(bytes < 512_500, "app weight under 512.5 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 168_500, "app weight under 168.5 KB gzipped (served, minified)", String(gz)); /* combined PR #375 + PR #376 core budget */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -2394,7 +2394,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(pkg.scripts.prebuild === "node scripts/ikolearn-minify.mjs" && /^\^?0\.\d+/.test(pkg.devDependencies.esbuild || ""), "minify: runs before next build (prebuild), esbuild is a dev dependency");
   const mjs = fs.readFileSync("scripts/ikolearn-minify.mjs", "utf8");
   ok(/process\.env\.VERCEL === "1" \|\| process\.env\.IKOLEARN_MINIFY === "1"/.test(mjs) && !/mangleProps|keepNames: false|bundle: true/.test(mjs) && /sourcesContent: true/.test(mjs), "minify: in place only on Vercel's build (or when asked), no property mangling, no bundling, readable source in the maps");
-  eq(minTargets(), ["ambient.js", "app.js", "books.js", "byok.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "mastery.js", "orchestrator.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
+  eq(minTargets(), ["ambient.js", "app.js", "books.js", "byok.js", "camera.js", "cloud-model.js", "cloud-view.js", "deck.js", "enhance.js", "epub.js", "family.css", "family.js", "learners.js", "lesson.js", "mastery.js", "orchestrator.js", "overview.css", "overview.js", "profiles.js", "rank.js", "sound.js", "styles.css", "theme.js", "transfer.js", "usage.js"], "minify: every app script and stylesheet (the parents & teachers view and learners too)");
   const min = {}, src = {};
   minTargets().forEach((f) => { src[f] = fs.readFileSync("public/ikolearn/" + f, "utf8"); min[f] = minifyFile(f, src[f]); });
   ok(Object.keys(min).every((f) => min[f].code.length < src[f].length * 0.85 && min[f].code.endsWith(`sourceMappingURL=${f}.map${f.endsWith(".css") ? " */" : ""}\n`)), "minify: every file is smaller and links its source map");
@@ -3430,6 +3430,64 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   ok(/\{ source: "\/ikolearn\/learners", destination: "\/ikolearn\/learners\.html" \}/.test(fs.readFileSync("next.config.ts", "utf8")), "next.config: /ikolearn/learners");
   ok((fj.match(/readOf\(id, "([a-z]+)"\)/g) || []).every((x) => /"(name|cloud|lessons)"/.test(x)) && !/setItem|removeItem|switchTo|PR\.add|setMode|dropActive|reconcile/.test(fj.replace(/\/\*[\s\S]*?\*\//g, "")), "dashboard: reads each learner's name, cloud and lessons; never writes or switches");
   ok(C.VERSION === 9, "learners: the cloud stays v9 (no version bump)");
+
+  // Learners Overview ("All clouds"): strictly read-only summaries, zero bleed on A -> B -> A, rename/remove, single-learner untouched
+  {
+    const st = mem();
+    const ca = C.create("Alex", NOW);
+    C.applyCreate(ca, { items: [{ node: { name: "Orbits", chain: ["Astronomy"] }, card: {}, children: [{ name: "Kepler Laws", order: 1, score: 0.9 }] }] }, { t: NOW });
+    const aSub = C.subjects(ca)[0];
+    ca.deck.push({ id: aSub.id, at: NOW });
+    st.setItem("ikolearn.v1.name", "Alex");
+    st.setItem("ikolearn.v1.cloud", C.serialize(ca));
+    st.setItem("ikolearn.v1.lessons", JSON.stringify({ [aSub.id]: { body: "Alex lesson", at: NOW } }));
+    st.setItem("ikolearn.v1.tests", JSON.stringify({ [aSub.id]: { score: 1, at: NOW } }));
+    st.setItem("ikolearn.v1.thread", JSON.stringify([{ role: "user", text: "Alex question" }]));
+    st.setItem("ikolearn.v1.notes", JSON.stringify({ [aSub.id]: "Alex note" }));
+    PR.begin(st, "self", "Alex");
+
+    const addB = PR.add(st, "Blake");
+    ok(addB.ok, "overview: add second learner Blake");
+    const cb = C.create("Blake", NOW);
+    C.applyCreate(cb, { items: [{ node: { name: "Sourdough", chain: ["Baking"] }, card: {}, children: [{ name: "Levain", order: 1, score: 0.8 }] }] }, { t: NOW });
+    const bSub = C.subjects(cb)[0];
+    st.setItem("ikolearn.v1.cloud", C.serialize(cb));
+    st.setItem("ikolearn.v1.lessons", JSON.stringify({ [bSub.id]: { body: "Blake lesson", at: NOW } }));
+    st.setItem("ikolearn.v1.tests", JSON.stringify({ [bSub.id]: { score: 0.5, at: NOW } }));
+    st.setItem("ikolearn.v1.thread", JSON.stringify([{ role: "user", text: "Blake question" }]));
+    st.setItem("ikolearn.v1.notes", JSON.stringify({ [bSub.id]: "Blake note" }));
+    const addC = PR.addParked(st, "Casey");
+    ok(addC.ok, "overview: add third parked learner Casey");
+
+    // Strictly read-only readCloud + summaries
+    const snapBefore = st.snap();
+    const sums = PR.summaries(st, C);
+    ok(st.snap() === snapBefore, "overview: summaries() is strictly read-only (0 storage mutations)");
+    eq(sums.map((x) => [x.name, x.active, x.subjects, x.cards]), [["Alex", false, 1, 1], ["Blake", true, 1, 0], ["Casey", false, 0, 0]], "overview: summaries isolate each learner's cloud, subjects and cards");
+    const readA = PR.readCloud(st, sums[0].id, C), readB = PR.readCloud(st, sums[1].id, C), readC = PR.readCloud(st, sums[2].id, C);
+    ok(st.snap() === snapBefore && C.subjects(readA)[0].label === "Astronomy" && C.subjects(readB)[0].label === "Baking" && readC === null, "overview: readCloud() never mixes clouds or writes storage");
+
+    // Switch Blake -> Alex -> Blake: zero bleed across clouds, lessons, tests, thread, notes
+    PR.switchTo(st, sums[0].id);
+    ok(st.getItem("ikolearn.v1.name") === "Alex" && st.getItem("ikolearn.v1.lessons").includes("Alex lesson") && !st.getItem("ikolearn.v1.lessons").includes("Blake") && st.getItem("ikolearn.v1.tests").includes('"score":1') && st.getItem("ikolearn.v1.thread").includes("Alex question") && st.getItem("ikolearn.v1.notes").includes("Alex note"), "overview: switching to Alex restores all 5 state domains with 0 bleed");
+    PR.switchTo(st, sums[1].id);
+    ok(st.getItem("ikolearn.v1.name") === "Blake" && st.getItem("ikolearn.v1.lessons").includes("Blake lesson") && !st.getItem("ikolearn.v1.lessons").includes("Alex") && st.getItem("ikolearn.v1.tests").includes('"score":0.5') && st.getItem("ikolearn.v1.thread").includes("Blake question") && st.getItem("ikolearn.v1.notes").includes("Blake note"), "overview: switching back to Blake restores all 5 state domains with 0 bleed");
+
+    // Rename & Remove
+    ok(PR.rename(st, sums[0].id, "Blake") === null, "overview: rename refuses duplicate name");
+    ok(PR.rename(st, sums[0].id, "Avery") && PR.read(st, sums[0].id, "name") === "Avery", "overview: rename updates index and stored name key");
+    ok(PR.remove(st, sums[2].id) && PR.learners(st).length === 2, "overview: remove deletes parked learner cleanly");
+    ok(PR.remove(st, sums[1].id) && PR.learners(st).length === 1 && st.getItem("ikolearn.v1.name") === "Avery", "overview: removing active learner unparks next learner");
+    ok(PR.remove(st, sums[0].id) === null, "overview: remove refuses when only 1 learner remains");
+
+    // Wiring & single-learner gating invariants
+    const ovJs = fs.readFileSync("public/ikolearn/overview.js", "utf8");
+    const cvJs = fs.readFileSync("public/ikolearn/cloud-view.js", "utf8");
+    ok(!/fetch\(|XMLHttpRequest|innerHTML|\/api\//.test(ovJs.replace(/\/\*[\s\S]*?\*\//g, "")), "overview.js: 0 network calls, no innerHTML (pure DOM + SVG)");
+    ok(!((ovJs + lj).match(/"[^"]*"/g) || []).some((s) => /\b(parent|child|children|kid|kids|homeschool|family)\b/i.test(s)), "overview & learners: neutral wording (no parent/child/homeschool/family copy)");
+    ok(/function multiLearner\(\) \{ return Boolean\(PR && PR\.learners\(localStorage\)\.length >= 2\); \}/.test(app) && /el\.cloudAll\.hidden = !multiLearner\(\)/.test(app) && /onZoomOutFloor: function \(\) \{ if \(multiLearner\(\)/.test(app), "single-learner guard: All clouds button and zoom-out floor gated strictly behind 2+ learners");
+    ok(/opts\.onZoomOutFloor/.test(cvJs) && /id="cloud-all"/.test(html), "wiring: cloud-view zoom-out floor hook and #cloud-all trigger wired");
+  }
 }
 
 /* ================= node descriptions (the card line under the title) ================= */

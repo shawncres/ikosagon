@@ -17,7 +17,7 @@
   "use strict";
   var INDEX = "ikolearn.v1.profiles";
   var KEYS = ["name", "cloud", "thread", "notes", "lessons", "tests", "view", "seen"];
-  var MAX = 12; /* learners per device: plenty for a family or a small group, and well inside storage limits */
+  var MAX = 12; /* learners per device: plenty for a small group, and well inside storage limits */
   var live = function (k) { return "ikolearn.v1." + k; };
   var slot = function (id, k) { return "ikolearn.v1.p." + id + "." + k; };
 
@@ -153,22 +153,66 @@
     return write(s, ix);
   }
 
-  /* A learner's first name changes (a cloud opened from a file, learning for yourself): the list follows. An implicit
-     index (a save from before learners) has nothing to rename: the live name key is the truth there. */
+  /* Remove any learner by id when 2+ learners exist; if active, switch cleanly to the next remaining learner. */
+  function remove(s, id) {
+    var ix = index(s);
+    if (!ix || ix.list.length < 2 || !ix.list.some(function (p) { return p.id === id; })) return null;
+    ix.list = ix.list.filter(function (p) { return p.id !== id; });
+    if (ix.active === id) {
+      KEYS.forEach(function (k) { del(s, live(k)); });
+      ix.active = ix.list[0].id;
+      write(s, ix);
+      unpark(s, ix.active);
+    } else {
+      KEYS.forEach(function (k) { del(s, slot(id, k)); });
+      write(s, ix);
+    }
+    return index(s);
+  }
+
+  /* A learner's first name changes: the list and their stored name key follow. Refuses duplicates with another learner.
+     An implicit index (a save from before learners) has nothing to rename: the live name key is the truth there. */
   function rename(s, id, name) {
     var ix = index(s), n = cleanName(name);
     if (!ix || !n) return null;
     var p = ix.list.filter(function (x) { return x.id === id; })[0];
     if (!p) return null;
+    if (ix.list.some(function (x) { return x.id !== id && same(x.name, n); })) return null;
     p.name = n;
-    return write(s, ix);
+    write(s, ix);
+    if (ix.active === id) { if (get(s, live("name")) != null) set(s, live("name"), n); }
+    else if (get(s, slot(id, "name")) != null) set(s, slot(id, "name"), n);
+    return index(s);
   }
 
-  /* Read-only access for the parents & teachers view: a learner's stored value, wherever it lives. */
+  /* Read-only access: a learner's stored value, wherever it lives (never mutates storage). */
   function read(s, id, k) { var ix = current(s); return ix && ix.active === id ? get(s, live(k)) : get(s, slot(id, k)); }
   function learners(s) { var ix = current(s); return ix ? ix.list.map(function (p) { return { id: p.id, name: p.name, active: p.id === ix.active }; }) : []; }
 
-  var api = { INDEX: INDEX, KEYS: KEYS, MAX: MAX, slot: slot, live: live, cleanName: cleanName, index: index, current: current, mode: mode, reconcile: reconcile, begin: begin, switchTo: switchTo, add: add, addParked: addParked, splitNames: splitNames, setMode: setMode, dropActive: dropActive, rename: rename, read: read, learners: learners };
+  /* Read-only deserialized cloud for one learner (never writes or merges across profiles). */
+  function readCloud(s, id, Cloud) {
+    var raw = read(s, id, "cloud");
+    if (!raw) return null;
+    try { return Cloud && Cloud.deserialize ? Cloud.deserialize(raw) : JSON.parse(raw); } catch { return null; }
+  }
+
+  /* Read-only per-learner overview summaries for all profiles on this device. */
+  function summaries(s, Cloud) {
+    return learners(s).map(function (p) {
+      var c = readCloud(s, p.id, Cloud), nodes = c && c.nodes && typeof c.nodes === "object" ? c.nodes : null;
+      var order = c && Array.isArray(c.order) ? c.order : (nodes ? Object.keys(nodes) : []);
+      var all = order.map(function (id) { return nodes && nodes[id]; }).filter(function (n) { return n && !n.ghost; });
+      var subs = all.filter(function (n) { return !n.parent; });
+      var deck = c && Array.isArray(c.deck) ? c.deck.map(function (e) { return e && typeof e === "object" ? e.id : e; }).filter(function (id) { return id && nodes && nodes[id]; }) : [];
+      return {
+        id: p.id, name: p.name, active: p.active, cloud: c,
+        subjects: subs.length, topics: all.length, cards: deck.length,
+        subjectNames: subs.slice(0, 3).map(function (n) { return n.label; })
+      };
+    });
+  }
+
+  var api = { INDEX: INDEX, KEYS: KEYS, MAX: MAX, slot: slot, live: live, cleanName: cleanName, index: index, current: current, mode: mode, reconcile: reconcile, begin: begin, switchTo: switchTo, add: add, addParked: addParked, splitNames: splitNames, setMode: setMode, dropActive: dropActive, remove: remove, rename: rename, read: read, readCloud: readCloud, summaries: summaries, learners: learners };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.IkoProfiles = api;
 })(typeof window !== "undefined" ? window : this);
