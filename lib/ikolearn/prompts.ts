@@ -907,7 +907,7 @@ const lessonPace = (i: LearnInput) =>
 const lessonBlockRules = (i: LearnInput) =>
   `After the lesson, on a new line, write ${PATH_OPEN} then one JSON object then ${PATH_CLOSE}, and nothing after it. The learner never sees this block as text. ` +
   'The JSON is {"questions":[{"kind":"recall|apply|mistake","q":"...","options":["...","...","..."],"answer":0,"why":["","...","..."]}],"key_idea":"...","retry":[{"q":"...","options":["...","...","..."],"answer":0}],"blurb":"...","steps":["..."],"next":"...","choices":[{"name":"...","kind":"next|deeper|side","why":"...","blurb":"..."}],"reading":[{"title":"...","q":"...","kind":"read|watch"}],"tricky":"...","end":false}. ' +
-  `questions: exactly 3 multiple-choice questions that check real understanding of what this lesson explained, in this order: kind "recall" (the key idea, asked so it cannot be answered by spotting one repeated phrase), kind "apply" (use the idea in a new situation that does not appear anywhere in the lesson text; the right answer needs the idea), kind "mistake" (someone took one specific plausible wrong step with the idea; the question asks what went wrong). Each has 3 short options (each under 12 words): one clearly right; every wrong option is a plausible misconception for the chosen level. The mistake question always has exactly 3 options, never 2. ${DISTRACTOR_RULE} answer = the position of the right option counting from 0. why: one entry per option, in the same order: for each wrong option a short line (under 15 words) on why it is tempting; "" for the right one. Short and kind, at the learner's level. Do not ask anything the lesson never taught. ${QUESTION_CODE} ` +
+  `questions: exactly 3 multiple-choice questions that check real understanding of what this lesson explained, in this order: kind "recall" (the key idea, asked so it cannot be answered by spotting one repeated phrase), kind "apply" (use the idea in a new situation that does not appear anywhere in the lesson text; the right answer needs the idea), kind "mistake" (someone took one specific plausible wrong step with the idea; the question asks what went wrong). Each has 3 short options (each under 12 words): one clearly right; every wrong option is a plausible misconception for the chosen level. The mistake question always has exactly 3 options, never 2. ${DISTRACTOR_RULE} answer = the position of the right option counting from 0. why: one entry per option, in the same order: for each wrong option a short line (under 15 words) on why it is tempting; for the right option, one short sentence (under 20 words) on why it is right. Short and kind, at the learner's level. Do not ask anything the lesson never taught. ${QUESTION_CODE} ` +
   'key_idea: the one key idea of this lesson as one plain sentence (at most 25 words), a statement of the concept itself, never an example, analogy or story. ' +
   `retry: a second, different set of 3 questions (recall, apply, mistake, with why as above) on the same key ideas (asked another way, never the same wording or the same right option position), kept for a second try if the first check is missed. ` +
   `blurb: one line under 12 words that says what "${i.focus}" is, for its card, without the learner's name. ` +
@@ -992,6 +992,7 @@ export function testSystem(i: LearnInput, strict = false): string {
     `${SYSTEM_BASE}\n\nRole: test. The learner has finished these topics in "${i.focus}"${i.trail ? ` (${i.trail})` : ""} and chose to test themselves:\n${list}\n` +
     `Write ${Math.min(LEARN_LIMITS.testQuestions, Math.max(3, i.material.length))} multiple-choice questions that check understanding of these topics only. Never ask about anything not on that list, and spread the questions across the topics. ` +
     "Each question has q, 3 short options (one clearly right, the others plausible near-misses), answer = the position of the right option counting from 0, " +
+    "why = an array with one entry per option, in the same order: for the right option one short sentence (under 20 words) on why it is right, for each wrong option a short line on why it is tempting, " +
     "and topic = exactly one name from the list that the question checks. Short, kind and at the learner's level, like a friendly quiz, not an exam. " +
     DISTRACTOR_RULE + " " + HEALTH_RULE + " " +
     (strict ? "Second try: replace every silly, impossible, literal-physical, or off-topic wrong option with a plausible near-miss of similar length. The right option must not be the longest. " : "") +
@@ -1008,7 +1009,7 @@ export const TEST_SCHEMA = {
       type: "array",
       items: {
         type: "object",
-        properties: { q: { type: "string" }, options: { type: "array", items: { type: "string" } }, answer: { type: "integer" }, topic: { type: "string" }, code: { type: "string" } },
+        properties: { q: { type: "string" }, options: { type: "array", items: { type: "string" } }, answer: { type: "integer" }, topic: { type: "string" }, code: { type: "string" }, why: { type: "array", items: { type: "string" } } },
         required: ["q", "options", "answer", "topic"],
       },
     },
@@ -1674,7 +1675,10 @@ export function parseQuestions(raw: unknown, max: number = LEARN_LIMITS.question
     }
     if (options.length !== 3) continue;
     const kind = (QUESTION_KINDS as readonly string[]).includes(String(o.kind)) ? (o.kind as Question["kind"]) : undefined;
-    const why = options.map((x, xi) => (xi === answer ? "" : whyOf[x] || ""));
+    /* QA #5: the right option's slot holds the 1-line reason it is right (older sets leave it ""); wrong slots keep why tempting */
+    const why = options.map((x) => whyOf[x] || "");
+    const whyStr = typeof o.why === "string" ? o.why : typeof o.why_right === "string" ? o.why_right : "";
+    if (whyStr && !why[answer]) why[answer] = cleanText(plainReply(whyStr), LEARN_LIMITS.whyChars + 60).replace(/[<>{}[\]`*_#|\\]/g, " ").trim();
     out.push({ q, options, answer, ...(code ? { code } : {}), ...(kind ? { kind } : {}), ...(why.some(Boolean) ? { why } : {}) });
     if (out.length >= max) break;
   }
@@ -1874,7 +1878,7 @@ export function checkSystem(i: LearnInput, strict = false): string {
     "questions: exactly 3, in this order: recall (the key idea, not a hunt for one repeated phrase), apply (a new situation that is not in the lesson text, where the right answer needs the idea), mistake (one specific plausible wrong step; the question asks what went wrong). " +
     "3 options each, under 12 words; one clearly right, every wrong option a plausible near-miss for the chosen level. The mistake question always has exactly 3 options, never 2. " + DISTRACTOR_RULE + " answer = position of the right option from 0. " +
     "Only ask what the lesson taught. " +
-    'why: per option, a short line on why a wrong one is tempting, "" for the right one. retry: a different set of 3 of the same kinds. ' +
+    'why: per option, a short line on why a wrong one is tempting; for the right option, one short sentence (under 20 words) on why it is right. retry: a different set of 3 of the same kinds. ' +
     (strict ? "Second try: every wrong option must be a plausible near-miss a learner might actually choose, similar in length and detail to the right one. No jokes, no literal-physical gags, no nonsense, no obviously impossible claims, no filler. The right option must not be the longest. Keep exactly 3 questions, one recall, one apply, one mistake, 3 options each. " : "") +
     HEALTH_RULE + " " +
     "key_idea: one plain sentence, at most 25 words, the concept itself, never an example.\n\n" +

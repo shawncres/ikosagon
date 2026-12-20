@@ -88,6 +88,26 @@ async function openFreshPage(vp) {
   return { ctx, page };
 }
 
+async function answerQuiz(page) {
+  if (await page.locator("#l-quiz .qf").count()) {
+    for (let step = 0; step < 12; step++) {
+      if (!(await page.locator("#l-quiz .qf").isVisible().catch(() => false))) break;
+      const radio = page.locator('#l-quiz .qf input[type="radio"][value="0"]').first();
+      if (await radio.isEnabled().catch(() => false)) {
+        await radio.click();
+        await page.locator("#l-quiz .qf .tf-acts .btn").click();
+      }
+      if (await page.locator("#l-quiz .qf .tf-acts .btn").isVisible().catch(() => false)) {
+        await page.locator("#l-quiz .qf .tf-acts .btn").click();
+      }
+    }
+    return;
+  }
+  const radios = page.locator('#l-quiz input[type="radio"][value="0"]');
+  const rc = await radios.count();
+  for (let i = 0; i < rc; i++) await radios.nth(i).click();
+}
+
 try {
   // === 1. Skip-everything flow: skipping Guess First, Explain It Back, Curiosity Trails still earns card ===
   {
@@ -114,9 +134,7 @@ try {
     ok((await page.locator("#explain-box").count()) === 0, "skip flow: 'Skip' dismisses Explain It Back without blocking quiz");
 
     // Answer MCQ correctly -> earn card
-    const radios = page.locator('#l-quiz input[type="radio"][value="0"]');
-    const rc = await radios.count();
-    for (let i = 0; i < rc; i++) await radios.nth(i).click();
+    await answerQuiz(page);
     await page.waitForSelector("#l-conf:not([hidden])");
     const confText = await page.locator("#l-conf").textContent();
     ok(/Card earned|Passed/.test(confText || ""), "skip flow: lesson finishes and earns card after skipping all prompts");
@@ -163,9 +181,7 @@ try {
     ok(lesAfterExplain.explain === "Mass pulls on other mass so things fall toward Earth." && /One gap/.test(lesAfterExplain.explainReply || ""), "active flow: Explain It Back saved with the right lesson");
 
     // Answer quiz -> earn card -> Curiosity Trails
-    const radios = page.locator('#l-quiz input[type="radio"][value="0"]');
-    const rc = await radios.count();
-    for (let i = 0; i < rc; i++) await radios.nth(i).click();
+    await answerQuiz(page);
     await page.waitForSelector("#trail-box input");
     await page.fill("#trail-box input", "why do stars twinkle at night?");
     await page.click('#trail-box button[type="submit"]');

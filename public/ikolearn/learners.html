@@ -6,21 +6,23 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#f3ead8">
   <meta name="color-scheme" content="light dark">
-  <!-- light or dark before the first paint (no flash): the learner's choice on this device, else the device's (theme.js) -->
   <script>(function(){var m,f,d=document.documentElement;try{m=localStorage.getItem("ikolearn-theme")}catch(e){}if(m!=="dark"&&m!=="light"&&m!=="ikosagon"&&m!=="forest-dusk"&&m!=="ocean-deep"&&m!=="ember-glow"&&m!=="aurora"&&m!=="sakura-garden"&&m!=="quiet-library")m=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.setAttribute("data-theme",m);var t=document.querySelector('meta[name="theme-color"]');if(t)var B={"forest-dusk":"#16201a","ocean-deep":"#0d1b28","ember-glow":"#211410",aurora:"#101524","sakura-garden":"#fbeef1","quiet-library":"#ece6d6"};t.setAttribute("content",B[m]||(m==="ikosagon"?"#000000":m==="dark"?"#1e1712":"#f3ead8"));try{f=localStorage.getItem("ikolearn-font")}catch(e){}var F={futura:"Futura,'Century Gothic','Avenir Next',Avenir,'Trebuchet MS',sans-serif",sans:"system-ui,'Segoe UI',Roboto,'Helvetica Neue',sans-serif",inter:"Inter,system-ui,'Segoe UI',sans-serif",georgia:"Georgia,'Iowan Old Style','Palatino Linotype',serif",serif:"'Source Serif 4','Source Serif Pro','Iowan Old Style',Georgia,serif",palatino:"'Palatino Linotype',Palatino,'Iowan Old Style',Georgia,serif"};if(F[f])d.style.setProperty("--font-ui",F[f])})()</script>
   <title>IkoLearn learners</title>
   <link rel="icon" href="/ikolearn/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/ikolearn/styles.css">
   <link rel="stylesheet" href="/ikolearn/family.css">
+  <link rel="stylesheet" href="/ikolearn/overview.css">
 </head>
 <body>
-  <main class="col fam">
+  <main class="col fam fam-wide">
     <p class="fam-back"><a href="/ikolearn/">Back to IkoLearn</a></p>
     <div id="lrn" aria-live="polite"></div>
     <p class="fine fam-foot" data-theme-slot>Learners are kept on this device by first name only. No accounts. <a href="/ikolearn/privacy">Privacy</a></p>
   </main>
   <script src="/ikolearn/theme.js"></script>
+  <script src="/ikolearn/cloud-model.js"></script>
   <script src="/ikolearn/profiles.js"></script>
+  <script src="/ikolearn/overview.js"></script>
   <script src="/ikolearn/learners.js"></script>
 </body>
 </html>

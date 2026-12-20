@@ -7,8 +7,8 @@
 (function (root) {
   "use strict";
 
-  var TAGS = { intro: "intro", explain: "explain", step: "steps", example: "example", check: "check", answer: "answer", next: "next" };
-  var TAG_RE = /^\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(intro|explain|step|example|check|answer|next)\s*(?:\d+)?\s*[:.-]\s*/i;
+  var TAGS = { intro: "intro", explain: "explain", step: "steps", example: "example", check: "check", answer: "answer", next: "next", why: "why" };
+  var TAG_RE = /^\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(intro|explain|step|example|check|answer|next|why)\s*(?:\d+)?\s*[:.-]\s*/i;
 
   /*
    * Code (PR 107): a fenced block (```lang ... ```) is kept exactly, indentation and line breaks, as { code, lang } in the
@@ -29,7 +29,7 @@
   var FENCE = /^\s*```\s*([A-Za-z0-9+#._-]{0,24})\s*$/;
   /* -> { intro: [], explain: [], steps: [], example: [], check: "", answer: "", next: "" }; untagged lines join the section above. */
   function parse(text) {
-    var out = { intro: [], explain: [], steps: [], example: [], check: "", answer: "", next: "" };
+    var out = { intro: [], explain: [], steps: [], example: [], check: "", answer: "", next: "", why: "" };
     var cur = "intro", code = null;
     var put = function () {
       if (code && code.lines.length) (Array.isArray(out[cur]) ? out[cur] : out.example).push({ code: code.lines.join("\n").replace(/^\n+|\s+$/g, ""), lang: code.lang });
@@ -243,7 +243,100 @@
     return d;
   }
 
-  var api = { parse: parse, usable: usable, complete: complete, render: render, segments: segments, inline: inline, codeBlock: codeBlock, richText: richText, FENCE: FENCE, SEARCH: SEARCH, SEARCH_HOSTS: SEARCH_HOSTS, cleanReading: cleanReading, searchLinks: searchLinks, allowedHref: allowedHref, renderReading: renderReading };
+  /*
+   * QA #9: safety notes the generator once added to lessons they are not about. One table, shared with the EPUB export
+   * (epub.js reads IkoLesson.SAFETY), so the export cleanup and the old-lesson check agree.
+   */
+  var SAFETY = [
+    { note: /never open the cap on a hot engine/i, about: /\b(coolants?|radiators?|antifreeze)\b/i, what: "engine coolant" },
+    { note: /let the engine and the brakes cool/i, about: /\b(engines?|oil changes?|brake pads?|brakes?|cars?|automobiles?|vehicles?|spark plugs?|driving|mechanics?)\b/i, what: "cars and engines" },
+    { note: /keep hands clear of the blade or bit/i, about: /\b(power tools?|circular saws?|table saws?|drills?|angle grinders?|tools?|woodwork\w*|carpentry)\b/i, what: "power tools" },
+    { note: /do not mix chemicals or breathe them in/i, about: /\b(chemicals?|solvents?|bleach|caustic|reagents?|acids?)\b/i, what: "chemicals" },
+    { note: /switch the power off before you touch a wire/i, about: /\b(electric\w*|wiring|mains|live wire|circuit breaker)\b/i, what: "electricity" },
+    { note: /keep raw meat away from food/i, about: /\b(food|meat|cooking|kitchen\w*|hygiene|baking)\b/i, what: "food handling" }
+  ];
+  function ancestorsOf(cloud, id) {
+    var nodes = (cloud && cloud.nodes) || {}, out = [], n = nodes[id], guard = 0;
+    while (n && n.parent && nodes[n.parent] && guard++ < 20) { n = nodes[n.parent]; out.push(n); }
+    return out;
+  }
+  function num(t) { return Number(String(t).replace(/,/g, "")); }
+  var EQ = /(^|[^\w.,])(-?\d[\d,]*(?:\.\d+)?)\s*([+\-\u2212\u00d7x*\u00f7/])\s*(-?\d[\d,]*(?:\.\d+)?)\s*=\s*(-?\d[\d,]*(?:\.\d+)?)(?![\d.,]*\d)\s*(%|percent|[a-z]+)?/gi;
+  /* worked-example arithmetic: only an explicit "a op b = c" on plain numbers, and only when c is clearly wrong.
+     A trailing unit word, or a chained equation (a + b = c + d), is skipped: no false alarms on prose. */
+  function badMath(example) {
+    var bad = [], text = (Array.isArray(example) ? example : []).filter(function (t) { return typeof t === "string"; }).join("\n");
+    text.replace(EQ, function (m, pre, a, op, b, c, unit, at, src) {
+      var after = src.slice(at + m.length);
+      if (unit && /^(?:in|mod|modulo|base|to|is|plus|minus|times)$/i.test(unit)) return m; /* "1 + 1 = 10 in binary", "7 + 5 = 0 mod 12" */
+      if (/(?:binary|modulo|mod|clock|base|remainder|roman)/i.test(text)) return m;
+      if (/^\s*[+\-\u2212\u00d7x*\u00f7/=]/.test(after)) return m;
+      var x = num(a), y = num(b), z = num(c), r;
+      if (op === "+") r = x + y; else if (op === "-" || op === "\u2212") r = x - y; else if (op === "\u00d7" || op === "x" || op === "*") r = x * y; else { if (y === 0) return m; r = x / y; }
+      if (Math.abs(r - z) > 1e-9 * Math.max(1, Math.abs(r))) bad.push(m.replace(/^[^\-\d]*/, "").trim());
+      return m;
+    });
+    return bad;
+  }
+  function normOpt(t) { return String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+  function editNear(a, b) {
+    if (a === b) return true;
+    if ((a.match(/\d+/g) || []).join() !== (b.match(/\d+/g) || []).join()) return false; /* different numbers are different answers */
+    if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 2) return false;
+    var lim = 1, sing = function (t) { return t.split(" ").map(function (w) { return w.replace(/ves$/, "f").replace(/(es|s)$/, ""); }).join(" "); };
+    if (sing(a) === sing(b)) return true; /* plurals: one half / one halves */
+    var i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > lim) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; } else { i++; j++; }
+    }
+    return d + (a.length - i) + (b.length - j) <= lim;
+  }
+  var KNOWN = /^\s*(?:[-*\u2022]\s*)?(?:\d+[.)]\s*)?(intro|explain|step|example|check|answer|next|why)\s*\d*\s*[:.-]/i;
+  /*
+   * QA #9: on-device check of stored lessons (0 calls). lessons: state.lessons; cloud: the cloud; learnerName: the name.
+   * -> { flagged: [{ id, topic, reasons: [...] }], count }
+   */
+  function auditStoredLessons(lessons, cloud, learnerName) {
+    var flagged = [], nodes = (cloud && cloud.nodes) || {};
+    var name = String(learnerName || (cloud && cloud.name) || "").replace(/\s+/g, " ").trim();
+    Object.keys(lessons || {}).forEach(function (id) {
+      var les = lessons[id], reasons = [];
+      if (!les || typeof les !== "object" || typeof les.text !== "string" || !les.text.trim()) return;
+      var nd = nodes[id] || {}, topic = nd.label || id;
+      var about = [nd.label, nd.blurb].concat(ancestorsOf(cloud, id).map(function (x) { return x.label; })).join(" ");
+      var body = les.text + "\n" + (typeof les.key === "string" ? les.key : "");
+      SAFETY.forEach(function (r) { if (r.note.test(body) && !r.about.test(about)) reasons.push("A safety line about " + r.what + " doesn't belong in this topic."); });
+      if (name && !/^you$/i.test(name) && /\bWelcome,\s*You\b/.test(body)) reasons.push("Still says \u201cWelcome, You.\u201d instead of your name.");
+      var p = parse(les.text), fence = false;
+      les.text.replace(/\r/g, "").split("\n").forEach(function (line) {
+        if (/^\s*\x60\x60\x60/.test(line)) { fence = !fence; return; }
+        if (fence) return;
+        var clean = line.replace(/\*\*/g, ""), m = /^\s*([A-Z]{4,10}):\s/.exec(clean);
+        if (m && !KNOWN.test(clean) && !typoTag(clean.trim())) reasons.push("A section tag looks broken (" + m[1] + ":).");
+      });
+      var sets = [les.qs, les.cur, les.rq].filter(function (x) { return Array.isArray(x) && x.length; });
+      sets.forEach(function (qs) {
+        qs.forEach(function (q) {
+          if (!q || typeof q.q !== "string" || !Array.isArray(q.options)) { reasons.push("A check question is malformed."); return; }
+          if (!(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length)) reasons.push("A check question has no right answer marked.");
+          if (q.options.length < 2) reasons.push("A check question has too few options.");
+          for (var i = 0; i < q.options.length; i++) for (var j = i + 1; j < q.options.length; j++) {
+            var a = normOpt(q.options[i]), b = normOpt(q.options[j]);
+            if (a && b && editNear(a, b)) { reasons.push("Two options in a check question are the same or nearly the same."); i = j = 99; }
+          }
+        });
+      });
+      if (!sets.length && !p.check && !sectionTag(les.text, "check")) reasons.push("This lesson has no check questions.");
+      badMath(p.example).forEach(function (e) { reasons.push("The worked example's arithmetic looks wrong (" + e + ")."); });
+      reasons = reasons.filter(function (r, i) { return reasons.indexOf(r) === i; });
+      if (reasons.length) flagged.push({ id: id, topic: topic, reasons: reasons });
+    });
+    return { flagged: flagged, count: flagged.length };
+  }
+
+  var api = { SAFETY: SAFETY, auditStoredLessons: auditStoredLessons, parse: parse, usable: usable, complete: complete, render: render, segments: segments, inline: inline, codeBlock: codeBlock, richText: richText, FENCE: FENCE, SEARCH: SEARCH, SEARCH_HOSTS: SEARCH_HOSTS, cleanReading: cleanReading, searchLinks: searchLinks, allowedHref: allowedHref, renderReading: renderReading };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.IkoLesson = api;
 })(typeof window !== "undefined" ? window : this);
