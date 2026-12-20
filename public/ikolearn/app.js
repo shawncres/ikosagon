@@ -1625,6 +1625,7 @@
   function renderLessonBody(text, streaming) {
     var p = L.parse(text);
     L.render(el.lBody, p, { streaming: streaming, revealed: state.revealed, onReveal: function () { state.revealed = true; renderLessonBody(text, false); } });
+    if (!streaming && state.mode === "lesson" && state.lessonNode) renderGuessBox(state.lessonNode);
     if (fmMeta && !streaming) syncFocus();
     return p;
   }
@@ -1885,6 +1886,7 @@
     }
     if (!q || q.id !== state.lessonNode || !q.qs.length) {
       wrap.appendChild(mk("p", "fine", streaming ? "A few quick questions come once the lesson is written." : "No questions this time. Tell me how it went with the buttons below."));
+      if (!streaming && state.lessonNode) { var ex0 = buildExplainBox(state.lessonNode); if (ex0) wrap.appendChild(ex0); }
       el.lQuiz.appendChild(wrap);
       return;
     }
@@ -1913,6 +1915,7 @@
       wrap.appendChild(set);
     });
     if (q.missed) wrap.appendChild(missBox(q.id));
+    if (!streaming) { var exb = buildExplainBox(q.id); if (exb) wrap.appendChild(exb); }
     el.lQuiz.appendChild(wrap);
     if (quizSaidIt()) { var dup = el.lStatus.querySelector("strong.yes"); if (dup) dup.parentNode.removeChild(dup); }
   }
@@ -1959,6 +1962,7 @@
     });
     acts.appendChild(b);
     wrap.appendChild(acts);
+    var exb = buildExplainBox(q.id); if (exb) wrap.appendChild(exb);
     el.lQuiz.appendChild(wrap);
   }
   function refocusPick(oi) { var r = el.lQuiz.querySelectorAll(".q .opt input")[oi]; if (r) try { r.focus({ preventScroll: true }); } catch (e) { /* no focus */ } }
@@ -2057,7 +2061,7 @@
     if (dn && confWas[id] === false) { if (window.IkoUsage) { window.IkoUsage.bump("lessons_completed"); if (IkoUsage.noteDone) IkoUsage.noteDone(); } } /* counted once, as it turns done */
     confWas[id] = dn;
     el.lConf.hidden = !dn;
-    if (!dn) { el.lConf.textContent = ""; return; }
+    if (!dn) { el.lConf.textContent = ""; var tb = document.getElementById("trail-box"); if (tb && tb.parentNode) tb.parentNode.removeChild(tb); return; }
     var n = nodeOf(id), tk = takeawayOf(id), inDeck = C.inDeck(state.cloud, id);
     el.lConf.textContent = "";
     el.lConf.appendChild(mk("p", "l-head", inDeck ? "Card earned \u00b7 in your deck" : "Passed"));
@@ -2068,6 +2072,7 @@
       p.appendChild(linkBtn(re ? "Hide the lesson" : "Reread the lesson", function () { el.lMain.classList.toggle("reread"); renderConf(id); }, "link conf-reread"));
       el.lConf.appendChild(p);
     }
+    renderTrailBox(id);
     dedupeStatus();
   }
   /* PR 113: each sentence once per earn: the status line drops repeats and anything the confirmation already says */
@@ -3290,6 +3295,7 @@
     renderCloudFlow();
     ensureTopicList();
     ensureSettings();
+    renderRecallBox();
     renderHomeNav();
     renderRet();
     renderIko();
@@ -6130,6 +6136,234 @@
     startChat();
     /* a parent card forms after a lesson or a check, not because the cloud was opened */
   })();
+
+  /* ---------- Active learning: Guess First, Explain It Back, Curiosity Trails, Cards That Come Back ---------- */
+  function askActiveReply(id, style, learnerText, onDelta, onDone) {
+    var les = state.lessons[id], fallback = style === "guess"
+      ? "Good instinct putting your own guess down first. As you read below, notice what matched your guess and which detail fills in the missing piece."
+      : "You captured the core idea in your own words. One gap to tighten: check the worked example above for the exact step that links the parts together.";
+    var text = "", body = P.withBand(state.cloud, Object.assign(basePayload(id), {
+      mode: style,
+      lesson: les ? String(les.text || "").slice(0, LESSON_EXCERPT) : "",
+      messages: [{ role: "user", text: learnerText }]
+    }));
+    stream("/chat", body, {
+      delta: function (t) { text += t; if (onDelta) onDelta(text); }
+    }).then(function () {
+      var out = text.trim() || fallback;
+      if (onDone) onDone(out);
+    }, function () {
+      if (onDone) onDone(fallback);
+    });
+  }
+
+  function renderGuessBox(id) {
+    var les = state.lessons[id];
+    if (!les || !el.lBody) return;
+    var old = document.getElementById("guess-box");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (les.guessSkipped && !les.guess) return;
+    var box = mk("div", "act-box act-guess"); box.id = "guess-box";
+    if (les.guess) {
+      box.appendChild(mk("p", "act-kicker", "Your first guess"));
+      box.appendChild(mk("p", "act-quote", les.guess));
+      var rep = mk("div", "act-reply");
+      if (les.guessReply) paragraphs(rep, les.guessReply);
+      else rep.appendChild(mk("p", "fine", "Thinking from your guess…"));
+      box.appendChild(rep);
+    } else {
+      box.appendChild(mk("p", "act-kicker", "What’s your guess?"));
+      var form = mk("form", "act-col");
+      var inp = mk("input", "act-in"); inp.type = "text"; inp.maxLength = 240; inp.placeholder = "Take a quick guess before reading…"; inp.setAttribute("aria-label", "What's your guess?");
+      var row = mk("div", "act-row");
+      var sub = mk("button", "btn sm", "Share guess"); sub.type = "submit";
+      var skip = mk("button", "link act-skip", "No idea yet"); skip.type = "button";
+      skip.addEventListener("click", function () {
+        les.guessSkipped = true; delete les.guess; delete les.guessReply; save();
+        if (box.parentNode) box.parentNode.removeChild(box);
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = inp.value.trim().slice(0, 240);
+        if (!v) { les.guessSkipped = true; save(); if (box.parentNode) box.parentNode.removeChild(box); return; }
+        les.guess = v; delete les.guessSkipped; delete les.guessReply; save();
+        renderGuessBox(id);
+        askActiveReply(id, "guess", v, function (t) {
+          var r = document.querySelector("#guess-box .act-reply");
+          if (r && state.lessonNode === id) paragraphs(r, t);
+        }, function (out) {
+          if (state.lessons[id]) { state.lessons[id].guessReply = out; save(); }
+          var r = document.querySelector("#guess-box .act-reply");
+          if (r && state.lessonNode === id) paragraphs(r, out);
+        });
+      });
+      row.appendChild(sub); row.appendChild(skip);
+      form.appendChild(inp); form.appendChild(row);
+      box.appendChild(form);
+    }
+    var after = el.lBody.querySelector(".l-explain, h3, .l-steps, .l-example");
+    if (after) el.lBody.insertBefore(box, after);
+    else el.lBody.appendChild(box);
+  }
+
+  function buildExplainBox(id) {
+    var les = state.lessons[id];
+    if (!les || (les.explainSkipped && !les.explain)) return null;
+    var box = mk("div", "act-box act-explain"); box.id = "explain-box";
+    if (les.explain) {
+      box.appendChild(mk("p", "act-kicker", "In your own words"));
+      box.appendChild(mk("p", "act-quote", les.explain));
+      var rep = mk("div", "act-reply");
+      if (les.explainReply) paragraphs(rep, les.explainReply);
+      else rep.appendChild(mk("p", "fine", "Reading your explanation…"));
+      box.appendChild(rep);
+      return box;
+    }
+    var head = mk("p", "act-kicker", "Explain this to Iko in your own words. ");
+    head.appendChild(mk("span", "act-opt", "Optional"));
+    box.appendChild(head);
+    var form = mk("form", "act-col");
+    var ta = mk("textarea", "act-ta"); ta.rows = 2; ta.maxLength = 500; ta.placeholder = "A sentence or two in your own words…"; ta.setAttribute("aria-label", "Explain this to Iko in your own words");
+    var row = mk("div", "act-row");
+    var sub = mk("button", "btn sm", "Tell Iko"); sub.type = "submit";
+    var skip = mk("button", "link act-skip", "Skip"); skip.type = "button";
+    skip.addEventListener("click", function () {
+      les.explainSkipped = true; delete les.explain; delete les.explainReply; save();
+      if (box.parentNode) box.parentNode.removeChild(box);
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = ta.value.trim().slice(0, 500);
+      if (!v) return;
+      les.explain = v; delete les.explainSkipped; delete les.explainReply; save();
+      var cur = document.getElementById("explain-box");
+      if (cur && cur.parentNode) cur.parentNode.replaceChild(buildExplainBox(id), cur);
+      askActiveReply(id, "explain", v, function (t) {
+        var r = document.querySelector("#explain-box .act-reply");
+        if (r && state.lessonNode === id) paragraphs(r, t);
+      }, function (out) {
+        if (state.lessons[id]) { state.lessons[id].explainReply = out; save(); }
+        var r = document.querySelector("#explain-box .act-reply");
+        if (r && state.lessonNode === id) paragraphs(r, out);
+      });
+    });
+    row.appendChild(sub); row.appendChild(skip);
+    form.appendChild(ta); form.appendChild(row);
+    box.appendChild(form);
+    return box;
+  }
+
+  function renderTrailBox(id) {
+    var les = state.lessons[id];
+    var old = document.getElementById("trail-box");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!les || les.trailSkipped || !el.lConf || !el.lConf.parentNode) return;
+    var box = mk("div", "act-box act-trail"); box.id = "trail-box";
+    box.appendChild(mk("p", "act-kicker", "What did this make you wonder?"));
+    var msg = mk("p", "fine act-trail-msg");
+    if (les.trails && les.trails.length) {
+      var names = les.trails.map(function (tid) { return nodeOf(tid) ? nodeOf(tid).label : ""; }).filter(Boolean);
+      if (names.length) msg.textContent = "Added to your cloud: " + names.join(", ");
+    }
+    var form = mk("form", "act-row");
+    var inp = mk("input", "act-in"); inp.type = "text"; inp.maxLength = 80; inp.placeholder = "A question or next topic to explore…"; inp.setAttribute("aria-label", "What did this make you wonder?");
+    var sub = mk("button", "btn sm", "Add to cloud"); sub.type = "submit";
+    var skip = mk("button", "link act-skip", "Skip"); skip.type = "button";
+    skip.addEventListener("click", function () {
+      les.trailSkipped = true; save();
+      if (box.parentNode) box.parentNode.removeChild(box);
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = inp.value.trim();
+      if (!v) return;
+      var added = C.addCuriosityTrail(state.cloud, id, v, Date.now());
+      if (!added) return;
+      les.trails = Array.isArray(les.trails) ? les.trails : [];
+      if (les.trails.indexOf(added.id) < 0) les.trails.push(added.id);
+      inp.value = "";
+      save();
+      if (big) big.setCloud(state.cloud);
+      if (mini) mini.setCloud(state.cloud);
+      msg.textContent = "Added “" + added.label + "” to your cloud.";
+    });
+    form.appendChild(inp); form.appendChild(sub); form.appendChild(skip);
+    box.appendChild(form);
+    box.appendChild(msg);
+    el.lConf.parentNode.insertBefore(box, el.lConf.nextSibling);
+  }
+
+  var recallSession;
+  function recallDaysText(d) { return d === 7 ? "a week" : d === 30 ? "a month" : d + " days"; }
+  function renderRecallBox() {
+    if (!recallSession) recallSession = { dismissed: false, queue: null, index: 0, answered: false };
+    var old = document.getElementById("recall-box");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (recallSession.dismissed || !state.cloud || el.cloud.hidden) return;
+    if (!recallSession.queue) {
+      var due = C.recallDue(state.cloud, Date.now(), C.RECALL_MAX);
+      if (!due.length) return;
+      recallSession.queue = due.map(function (e) { return e.id; });
+      recallSession.index = 0; recallSession.answered = false;
+    }
+    if (recallSession.index >= recallSession.queue.length) return;
+    var cid = recallSession.queue[recallSession.index], n = nodeOf(cid);
+    if (!n) { recallSession.index += 1; renderRecallBox(); return; }
+    var total = recallSession.queue.length, les = state.lessons[cid] || {};
+    var q = (Array.isArray(les.qs) && les.qs[0]) || (Array.isArray(les.cur) && les.cur[0]) || null;
+    var box = mk("aside", "act-recall"); box.id = "recall-box"; box.setAttribute("aria-label", "Returning card");
+    var top = mk("div", "act-recall-top");
+    top.appendChild(mk("span", "act-kicker", "Card coming back · " + (recallSession.index + 1) + " of " + total));
+    var skip = mk("button", "link act-skip", "Skip for now"); skip.type = "button";
+    skip.addEventListener("click", function () { recallSession.dismissed = true; renderRecallBox(); });
+    top.appendChild(skip);
+    box.appendChild(top);
+    box.appendChild(mk("p", "act-recall-title", n.label));
+    var fb = mk("p", "fine act-recall-fb");
+    var finish = function (correct, rightText) {
+      if (recallSession.answered) return;
+      recallSession.answered = true;
+      var res = C.recordRecall(state.cloud, cid, correct, Date.now());
+      save();
+      if (big) big.setCloud(state.cloud);
+      if (mini) mini.setCloud(state.cloud);
+      fb.textContent = correct
+        ? "Still sharp. It’ll come back in " + recallDaysText(res ? res.days : 7) + "."
+        : (rightText ? "It’s " + rightText + ". " : "") + "No rush — it’ll come back gently in 3 days.";
+      var nxt = mk("button", "btn sm act-recall-next", recallSession.index + 1 < total ? "Next card" : "Done");
+      nxt.type = "button";
+      nxt.addEventListener("click", function () { recallSession.index += 1; recallSession.answered = false; renderRecallBox(); });
+      box.appendChild(nxt);
+    };
+    if (q && Array.isArray(q.options) && q.options.length >= 2) {
+      box.appendChild(mk("p", "act-recall-q", q.q));
+      var opts = mk("div", "act-recall-opts");
+      q.options.forEach(function (o, oi) {
+        var b = mk("button", "btn sm quiet act-opt-btn", String.fromCharCode(65 + oi) + ". " + String(o));
+        b.type = "button";
+        b.addEventListener("click", function () {
+          if (recallSession.answered) return;
+          [].forEach.call(opts.querySelectorAll("button"), function (x) { x.disabled = true; });
+          b.classList.add(oi === q.answer ? "right" : "wrong");
+          finish(oi === q.answer, String.fromCharCode(65 + q.answer) + ". " + String(q.options[q.answer]));
+        });
+        opts.appendChild(b);
+      });
+      box.appendChild(opts);
+    } else {
+      box.appendChild(mk("p", "act-recall-q", "Can you recall the key idea of " + n.label + "?"));
+      var row = mk("div", "act-row");
+      var yes = mk("button", "btn sm", "I remembered it"); yes.type = "button";
+      var no = mk("button", "btn sm quiet", "Still fuzzy"); no.type = "button";
+      yes.addEventListener("click", function () { yes.disabled = no.disabled = true; finish(true); });
+      no.addEventListener("click", function () { yes.disabled = no.disabled = true; finish(false); });
+      row.appendChild(yes); row.appendChild(no);
+      box.appendChild(row);
+    }
+    box.appendChild(fb);
+    el.cloud.appendChild(box);
+  }
+
 
   /* ---------- Focus Mode (desktop, 1024px and wider): one centred reading column on the lesson and test pages ----------
      Below 1024px nothing here changes the layout: the classes are only set, and every rule sits in a min-width query. */

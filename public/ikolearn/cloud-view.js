@@ -287,7 +287,7 @@
       });
 
       /* nodes */
-      var labels = [];
+      var labels = [], overdueN = 0, wallNow = Date.now();
       items.forEach(function (it) {
         var n = it.n, p = it.p, d = depth[n.id] || 1;
         /* a clear hierarchy: the name (its plate), then subjects, then branches, then their leaves, a little smaller each step */
@@ -298,6 +298,8 @@
         if (!mini && (zoom > 1.15 || nearIds[n.id])) leg = Math.max(leg, nearIds[n.id] ? 0.95 : 0.55); /* zoomed in, neighbours stay a readable size */
         var r = mini ? base * 0.6 : base * Math.max(0.55, Math.min(1.6, leg * 0.9 + (d > 1 ? 0.25 : 0))) * p.f;
         var col = colorOf(n), ms = !mini && n.parent && !n.ghost && root.IkoMastery ? root.IkoMastery.look(n.id) : null; /* mastery.js: dim, lit, gold, fading gold */
+        var overdue = !mini && n.parent && !n.ghost && C.isOverdue && C.isOverdue(cloud, n.id, wallNow);
+        if (overdue) overdueN += 1;
         var sel = !mini && n.id === focusId, sk = sel ? selEase(now) : 0;
         if (sel) { r *= 1 + 0.28 * sk; if (sk < 1) pulsing = true; }
         /* quiet: with a node selected, everything off its branch steps back */
@@ -322,7 +324,7 @@
           ctx.globalAlpha = 0.6 * sk; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + 3 * (1 - sk), 0, Math.PI * 2); ctx.stroke();
         }
-        ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * p.f) * (absorbed ? 0.85 : 1) * (n.ghost ? (n.leaving ? 0.16 : 0.4) : 1) * quiet * (ms ? ms.a : 1);
+        ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * p.f) * (absorbed ? 0.85 : 1) * (n.ghost ? (n.leaving ? 0.16 : 0.4) : 1) * quiet * (ms ? ms.a : 1) * (overdue ? 0.45 : 1);
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         if (n.ghost) { ctx.setLineDash([1.5, 2]); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
         else { ctx.fillStyle = col; ctx.fill(); }
@@ -356,7 +358,7 @@
         if (age < 6000 || n.id === cloud.next || n.id === focusId || nearIds[n.id]) la = Math.max(la, 0.92);
         if (!mini && zoom > 1.15 && reads(n.id) >= 0.22) la = Math.max(la, 0.85); /* a zoomed-in label stays readable */
         if (focusId && !focusSet[n.id]) la *= 0.6;
-        la *= Math.min(1, 0.35 + 0.65 * p.f) * (fadeK[n.id] == null ? 1 : Math.max(0.7, fadeK[n.id]));
+        la *= Math.min(1, 0.35 + 0.65 * p.f) * (fadeK[n.id] == null ? 1 : Math.max(0.7, fadeK[n.id])) * (overdue ? 0.58 : 1);
         if (la < 0.03) return;
         var size = !n.parent ? 14 + Math.min(3, n.weight * 0.2) : 12.5;
         var text = (pathRank[n.id] && reads(n.id) >= 0.8 ? pathRank[n.id] + ". " : "") + n.label + (ml ? " " + C.roman(n.ml) : "");
@@ -370,6 +372,7 @@
           font: (n.ghost ? "italic " : "") + (n.parent && n.id !== focusId ? "" : "600 ") + Math.round(size * Math.max(0.85, Math.min(1.35, p.f))) + "px " + FONT });
       });
 
+      if (!mini && canvas.getAttribute("data-overdue") !== String(overdueN)) canvas.setAttribute("data-overdue", String(overdueN));
       /* test nodes: a dotted diamond while offered, inked once taken, on a short dotted link from their parent */
       testMarks = [];
       items.forEach(function (it) {

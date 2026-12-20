@@ -1247,8 +1247,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 512_500, "app weight under 512.5 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 168_500, "app weight under 168.5 KB gzipped (served, minified)", String(gz)); /* combined PR #375 + PR #376 core budget */
+  ok(bytes < 524_800, "app weight under 524.8 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 172_000, "app weight under 172.0 KB gzipped (served, minified)", String(gz)); /* combined PR #375 + PR #376 + PR #377 core budget */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -4849,6 +4849,90 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   eq(run("Shawn", [{ text: "Hi Shawn, welcome back." }])[0].text, "Hi Shawn, welcome back.", "greeting: a greeting with the name is left alone");
 }
 
+/* ================= Active learning: Guess First, Explain It Back, Curiosity Trails, Cards That Come Back ================= */
+{
+  const EP = require("../public/ikolearn/epub.js");
+  const PR = require("../public/ikolearn/profiles.js");
+  const NOW = Date.UTC(2026, 11, 20, 12), DAY = 864e5;
+
+  // 1. Title Case & Curiosity Trails
+  eq(C.titleCase("why do stars twinkle at night?"), "Why Do Stars Twinkle at Night", "curiosity trail: Title Case keeps small words lowercase inside and strips trailing ?");
+  eq(C.titleCase("how does html use css and ai"), "How Does HTML Use CSS and AI", "curiosity trail: Title Case preserves acronyms");
+  const tc = C.create("Alex", NOW);
+  C.applyCreate(tc, { items: [{ node: { name: "Light", chain: ["Physics"] }, card: { title: "Light", blurb: "Light waves." }, children: [{ name: "Refraction", order: 1, score: 0.7 }] }] }, { t: NOW });
+  const refId = tc.order.find((id) => tc.nodes[id].label === "Refraction");
+  const n0 = tc.order.length;
+  eq(C.addCuriosityTrail(tc, refId, "   ", NOW), null, "curiosity trail: empty/skipped input adds nothing");
+  eq(tc.order.length, n0, "curiosity trail: cloud node count unchanged on skip");
+  const added = C.addCuriosityTrail(tc, refId, "why are rainbows curved?", NOW);
+  ok(Boolean(added) && added.label === "Why Are Rainbows Curved" && added.parent === refId && added.ghost === true, "curiosity trail: creates Title Case ghost node linked to the lesson");
+  const dup = C.addCuriosityTrail(tc, refId, "why are rainbows curved", NOW);
+  ok(dup && dup.id === added.id && tc.order.length === n0 + 1, "curiosity trail: duplicate question under same parent does not duplicate node");
+
+  // 2. Cards That Come Back: 3d -> 7d -> 30d intervals, max 3/session, overdue detection, serialization
+  eq([...C.RECALL_DAYS.slice(0, 3)], [3, 7, 30], "recall: spaced intervals start 3d -> 7d -> 30d");
+  eq(C.RECALL_MAX, 3, "recall: capped at 3 per session");
+  const rc = C.create("Alex", NOW);
+  C.applyCreate(rc, { items: [{ node: { name: "Astronomy", chain: ["Science"] }, card: { title: "Astronomy", blurb: "Stars." }, children: [
+    { name: "Stars", order: 1, score: 0.8 }, { name: "Planets", order: 2, score: 0.8 }, { name: "Moons", order: 3, score: 0.8 }, { name: "Comets", order: 4, score: 0.8 }, { name: "Nebulae", order: 5, score: 0.8 }
+  ] }] }, { t: NOW });
+  const childIds = rc.order.filter((id) => rc.nodes[id].parent && rc.nodes[rc.nodes[id].parent].label === "Astronomy");
+  childIds.forEach((id, i) => {
+    const n = rc.nodes[id]; n.ghost = false; n.opened = true; n.correct = 2; n.mastery = 0.8; n.inked = true;
+    C.joinDeck(rc, NOW - (10 - i) * DAY);
+  });
+  ok(rc.deck.length === 5 && rc.deck.every((e) => e.rc && e.rc.stage === 0), "recall: newly earned deck cards get initial 3-day recall schedule");
+  const due = C.recallDue(rc, NOW, 10);
+  eq(due.length, 3, "recall: at most 3 overdue cards returned per session even when 5 are overdue");
+  ok(C.isOverdue(rc, childIds[0], NOW) === true, "recall: overdue card detected for cloud dimming");
+  const r1 = C.recordRecall(rc, childIds[0], true, NOW);
+  eq([r1.stage, r1.days], [1, 7], "recall: first correct recall advances to 7 days");
+  ok(C.isOverdue(rc, childIds[0], NOW) === false && C.isOverdue(rc, childIds[0], NOW + 6 * DAY) === false && C.isOverdue(rc, childIds[0], NOW + 7 * DAY) === true, "recall: not overdue until 7 days later");
+  const r2 = C.recordRecall(rc, childIds[0], true, NOW + 7 * DAY);
+  eq([r2.stage, r2.days], [2, 30], "recall: second correct recall advances to 30 days");
+  const rWrong = C.recordRecall(rc, childIds[1], false, NOW);
+  eq([rWrong.stage, rWrong.days], [0, 3], "recall: missed recall stays gentle (3 days, no penalty)");
+  const rt = C.deserialize(C.serialize(rc));
+  eq(C.deckEntry(rt, childIds[0]).rc.stage, 2, "recall: schedule round-trips through v9 serialize/deserialize");
+
+  // 3. EPUB export: "Your first guess" beside Key idea when present, omitted when skipped/empty
+  const epCloud = C.create("Alex", NOW);
+  C.applyCreate(epCloud, { items: [{ node: { name: "Physics", chain: [] }, card: { title: "Physics", blurb: "How things move." }, children: [{ name: "Gravity", order: 1, score: 0.8 }, { name: "Friction", order: 2, score: 0.8 }] }] }, { t: NOW });
+  const gId = epCloud.order.find((id) => epCloud.nodes[id].label === "Gravity");
+  const fId = epCloud.order.find((id) => epCloud.nodes[id].label === "Friction");
+  [gId, fId].forEach((id) => { epCloud.nodes[id].ghost = false; epCloud.nodes[id].opened = true; });
+  const epLessons = {};
+  epLessons[gId] = { text: "INTRO: Things fall.\nEXPLAIN: Mass pulls mass.\nEXAMPLE: An apple drops.\nCHECK: What pulls an apple?\nNEXT: Orbits.", key: "Mass attracts mass across space.", guess: "Earth pulls things like a magnet.", at: NOW };
+  epLessons[fId] = { text: "INTRO: Things slow down.\nEXPLAIN: Surfaces rub.\nEXAMPLE: Brakes stop a bike.\nCHECK: What slows a bike?\nNEXT: Drag.", key: "Rubbing surfaces resist motion.", guessSkipped: true, at: NOW };
+  const book = EP.fromState({ name: "Alex", cloud: epCloud, lessons: epLessons }, { now: NOW });
+  const decoded = new TextDecoder().decode(book.bytes);
+  ok(decoded.includes("Your first guess") && decoded.includes("Earth pulls things like a magnet.") && decoded.includes("Key idea"), "epub: shows 'Your first guess' beside Key idea when lesson has a saved guess");
+  const frictionCh = decoded.slice(decoded.indexOf("Rubbing surfaces resist motion.") - 400, decoded.indexOf("Rubbing surfaces resist motion.") + 200);
+  ok(!frictionCh.includes("Your first guess"), "epub: omits 'Your first guess' when guess was skipped");
+
+  // 4. Per-profile isolation via IkoProfiles.switchTo
+  const mem = new Map();
+  const st = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  PR.begin(st, "guide", "Alex");
+  st.setItem("ikolearn.v1.cloud", C.serialize(rc));
+  st.setItem("ikolearn.v1.lessons", JSON.stringify(epLessons));
+  const p2 = PR.add(st, "Sam");
+  ok(st.getItem("ikolearn.v1.lessons") === null && st.getItem("ikolearn.v1.cloud") === null, "isolation: switching to a new learner starts with clean lessons and cloud (no bleed)");
+  st.setItem("ikolearn.v1.lessons", JSON.stringify({ n99: { guess: "Sam's own guess", explain: "Sam's own words" } }));
+  PR.switchTo(st, "p1");
+  const alexLes = JSON.parse(st.getItem("ikolearn.v1.lessons"));
+  ok(alexLes[gId] && alexLes[gId].guess === "Earth pulls things like a magnet." && !alexLes.n99, "isolation: switching back restores Alex's guesses and recall cloud untouched");
+  PR.switchTo(st, p2.id);
+  const samLes = JSON.parse(st.getItem("ikolearn.v1.lessons"));
+  ok(samLes.n99 && samLes.n99.guess === "Sam's own guess" && !samLes[gId], "isolation: Sam's guesses and explanations stay isolated from Alex");
+
+  // 5. Prompt & API wiring checks for mode: "guess" and mode: "explain"
+  const gi = parseLearnInput({ name: "Alex", mode: "guess", focus: "Gravity", lesson: "INTRO: Gravity pulls.", messages: [{ role: "user", text: "Earth is a magnet" }] });
+  const ei = parseLearnInput({ name: "Alex", mode: "explain", focus: "Gravity", lesson: "INTRO: Gravity pulls.", messages: [{ role: "user", text: "Mass attracts other mass" }] });
+  ok(!("error" in gi) && gi.mode === "guess" && !("error" in ei) && ei.mode === "explain", "active API: parseLearnInput accepts mode 'guess' and 'explain'");
+  const promptsFile = fs.readFileSync("lib/ikolearn/prompts.ts", "utf8");
+  ok(/Never rewrite their answer for them/.test(promptsFile) && /what was right/.test(promptsFile) && /what was missing/.test(promptsFile), "active prompts: guess starts from right/missing; explain never rewrites the learner's answer");
+}
 
 /* ---------- QA #5 WHY: lines, QA #9 old-lesson check, item 11 cover labels, "Your checks" copy ---------- */
 {
@@ -4895,6 +4979,7 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) { const A = labs[i], B = labs[j], wa = A.t.length * 26 * 0.62, wb = B.t.length * 26 * 0.62; if (Math.abs(A.x - B.x) < (wa + wb) / 2 && Math.abs(A.y - B.y) < 26 * 1.3) ov++; }
   ok(labs.length >= 7 && ov === 0, "cover: dense 8-subject cloud, 0 label overlaps", labs.length + " labels, " + ov + " overlaps: " + labs.map((x) => x.t).join("|"));
   ok(/Answer these in IkoLearn to earn your cards and see why each answer is right\./.test(checks), "EPUB Your checks: new copy");
+
 }
 
 if (fails.length) {
