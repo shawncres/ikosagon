@@ -55,6 +55,7 @@ import {
   createBlockSplitter,
   noticeSystem,
   clarifySystem,
+  activeSystem,
   parseAdjacent,
   parseCard,
   parseCloudBlock,
@@ -267,14 +268,14 @@ async function* replyEvents(spec: StreamSpec, pieces: AsyncGenerator<string>): A
 export function chatEvents(input: LearnInput, env: Env, fetchImpl: typeof fetch = fetch, run: StreamRun = {}): AsyncGenerator<ChatEvent> {
   return streamEvents(
     {
-      system: input.mode === "notice" ? noticeSystem(input) : input.mode === "clarify" ? clarifySystem(input) : companionSystem(input),
+      system: input.mode === "notice" ? noticeSystem(input) : input.mode === "clarify" ? clarifySystem(input) : (input.mode === "guess" || input.mode === "explain") ? activeSystem(input) : companionSystem(input),
       contents: buildContents(input),
       route: input.mode,
       maxChars: LEARN_LIMITS.replyChars,
       maxTokens: MODEL_LIMITS.chatMaxTokens,
       keepCode: input.mode === "clarify",
       tail: (block) => {
-        if (input.mode === "clarify") return null; /* inline help only: nothing lands on the cloud */
+        if (input.mode === "clarify" || input.mode === "guess" || input.mode === "explain") return null; /* inline help only: nothing lands on the cloud */
         const b = parseCloudBlock(block, input.name, input.mode === "chat" ? { focusId: input.focusId, cloud: input.cloud, parents: input.parents } : undefined);
         return { t: "cloud", topics: b.topics, ghosts: b.ghosts };
       },

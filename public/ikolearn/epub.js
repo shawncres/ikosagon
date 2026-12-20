@@ -278,6 +278,8 @@
       ".cov{margin:0;text-align:center}.cov img{max-width:100%;max-height:100%}.mid{text-align:center}" +
       "h1,h2,h3,.lab,.pill,.num,.near,.meta,.rt,.toc,.part .num,nav,figcaption,.orn{font-family:'Avenir Next',Avenir,Futura,'Segoe UI',Helvetica,Arial,sans-serif}" +
       ".key{border-left:4px solid " + ink + ";background:#f1f1f1;padding:.3em .9em .4em;margin:1em 0}.key h2{margin-top:.3em}.key p{margin-bottom:.3em}" +
+      ".guess{border-left:4px dashed " + ink + ";background:#f8f8f8;padding:.3em .9em .4em;margin:1em 0}.guess h2{margin-top:.3em}.guess p{margin-bottom:.3em}" +
+      ".key-pair{margin:1em 0}.key-pair .guess{margin:0 0 .7em}.key-pair .key{margin:0}" +
       ".nx{margin-top:1.4em;text-align:right;font-family:'Avenir Next',Avenir,Futura,'Segoe UI',Helvetica,Arial,sans-serif}.nx a{color:inherit}" +
       ".near,.meta{font-size:.9em}.gl dt{font-weight:600;margin-top:.6em}.gl dd{margin:0 0 .2em 1.2em}.checks li{margin:.5em 0}.ded{font-style:italic;margin-top:1.2em}" +
       /* Kindle: plain rules, no negative margins or rounded corners it renders unevenly; pictures sized in em */
@@ -380,7 +382,10 @@
       h += "</ol>";
     }
     if (p.example.length) { h += "<h2>Worked example</h2>"; p.example.forEach(function (t) { h += item("p", t); }); }
-    if (les.key) h += '<div class="key"><h2>Key idea</h2><p>' + inline(les.key) + "</p></div>";
+    var gText = typeof les.guess === "string" ? les.guess.trim() : "";
+    if (gText && les.key) h += '<div class="key-pair"><div class="guess"><h2>Your first guess</h2><p>' + inline(gText) + '</p></div><div class="key"><h2>Key idea</h2><p>' + inline(les.key) + "</p></div></div>";
+    else if (les.key) h += '<div class="key"><h2>Key idea</h2><p>' + inline(les.key) + "</p></div>";
+    else if (gText) h += '<div class="guess"><h2>Your first guess</h2><p>' + inline(gText) + "</p></div>";
     if (p.next) h += "<h2>What next</h2>" + item("p", p.next);
     var qs = (Array.isArray(les.qs) ? les.qs : []).filter(function (q) { return q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 3);
     var tail = next ? '<p class="nx"><a href="' + next.f + '">Next: ' + esc(next.title) + " \u2192</a></p>" : "";

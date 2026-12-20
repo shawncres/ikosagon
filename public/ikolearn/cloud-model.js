@@ -1283,7 +1283,7 @@
       if (!n.achievedAt && isTerminal(cloud, n.id) && completable(cloud, n.id)) n.achievedAt = t;
       if (!n.doneAt && isDone(cloud, n.id)) n.doneAt = t; /* completion is kept for good, even if mastery later dips */
       if (inDeck(cloud, n.id) || (scoreOf(n) < GROWTH.join && !n.achievedAt && !n.ml)) return; /* a merged parent is always in the deck */
-      cloud.deck.push({ id: n.id, label: n.label, subject: "", hue: SEPIA, at: t, best: 0, chain: [], blurb: "", ach: 0, tb: 0, ml: 0, inn: null, co: [] });
+      cloud.deck.push({ id: n.id, label: n.label, subject: "", hue: SEPIA, at: t, best: 0, chain: [], blurb: "", ach: 0, tb: 0, ml: 0, inn: null, co: [], rc: { stage: 0, nextDue: t + RECALL_DAYS[0] * 864e5, lastAt: t } });
       joined.push(n.id);
     });
     cloud.deck.forEach(function (e) {
@@ -1982,7 +1982,7 @@
     Object.keys(cloud.tests || {}).forEach(function (id) { var x = cloud.tests[id]; if (cloud.nodes[id]) tests[id] = [s(x.at), x.n || 0, Math.round((x.best || 0) * 100), x.attempts || 0, s(x.offeredAt), s(x.passAt)]; });
     var sg = cloud.suggest && Array.isArray(cloud.suggest.items) ? [s(cloud.suggest.at), cloud.suggest.items.map(function (i) { return [i.id, i.kind, i.why || ""]; })] : 0;
     return JSON.stringify({ v: VERSION, name: cloud.name, seq: cloud.seq, rev: cloud.rev, created: cloud.created, next: cloud.next || 0, n: n, p: paths, f: forks, cards: cloud.cards,
-      k: (cloud.deck || []).map(function (e) { var r = [e.id, e.label, e.subject, e.hue, s(e.at), e.best || 0, e.chain || [], e.blurb || "", s(e.ach)]; if (e.tb || e.ml || e.inn || (e.co && e.co.length)) r.push(e.tb || 0, e.ml || 0, e.inn || 0, e.co && e.co.length ? e.co : 0); return r; }), g: cloud.draws || [], ss: cloud.sessions || 0,
+      k: (cloud.deck || []).map(function (e) { var r = [e.id, e.label, e.subject, e.hue, s(e.at), e.best || 0, e.chain || [], e.blurb || "", s(e.ach)]; if (e.tb || e.ml || e.inn || (e.co && e.co.length) || e.rc) { r.push(e.tb || 0, e.ml || 0, e.inn || 0, e.co && e.co.length ? e.co : 0); if (e.rc) r.push([e.rc.stage || 0, s(e.rc.nextDue), s(e.rc.lastAt)]); } return r; }), g: cloud.draws || [], ss: cloud.sessions || 0,
       t: tests, sg: sg, fl: cloud.active || 0, pr: profileRow(cloud.profile),
       ev: (cloud.events || []).map(function (e) { return [s(e.t), e.k, e.id, e.lv || 0, e.ids || [], e.why || ""]; }), mo: motifMap(cloud), ez: easeMap(cloud), rs: rsRow(cloud), nm: cloud.named ? 1 : undefined,
       lk: linkMap(cloud), sk: cloud.skill || undefined, qf: cloud.qfAt ? Math.round(cloud.qfAt / 1000) : undefined, qs: skipList(cloud) });
@@ -2126,7 +2126,8 @@
         id: e[0], label: cleanLabel(e[1]) || "Card", subject: cleanLabel(e[2]), hue: Number.isFinite(e[3]) ? e[3] : SEPIA, at: (Number(e[4]) || 0) * 1000, best: Math.max(0, Math.min(4, Number(e[5]) || 0)),
         chain: (Array.isArray(e[6]) ? e[6] : []).map(cleanLabel).filter(Boolean).slice(-8), blurb: cleanBlurb(e[7] || ""), ach: (Number(e[8]) || 0) * 1000,
         tb: Math.max(0, Math.min(4, Math.floor(Number(e[9]) || 0))), ml: Math.max(0, Math.min(99, Math.floor(Number(e[10]) || 0))), inn: typeof e[11] === "string" ? e[11] : null,
-        co: (Array.isArray(e[12]) ? e[12] : []).filter(function (x) { return Array.isArray(x) && typeof x[0] === "string"; }).map(function (x) { return [x[0], cleanLabel(x[1]) || "Card"]; }).slice(0, 60)
+        co: (Array.isArray(e[12]) ? e[12] : []).filter(function (x) { return Array.isArray(x) && typeof x[0] === "string"; }).map(function (x) { return [x[0], cleanLabel(x[1]) || "Card"]; }).slice(0, 60),
+        rc: Array.isArray(e[13]) ? { stage: Math.max(0, Math.floor(Number(e[13][0]) || 0)), nextDue: (Number(e[13][1]) || 0) * 1000, lastAt: (Number(e[13][2]) || 0) * 1000 } : null
       });
     });
     out.draws = (Array.isArray(extra.draws) ? extra.draws : []).filter(function (d) { return Array.isArray(d) && Number.isFinite(d[0]) && typeof d[1] === "string"; }).slice(-LIMITS.draws);
@@ -2337,6 +2338,67 @@
   function quietFix() { return { changed: false, why: "off" }; }
   function undoQuiet() { return false; }
 
+  /* Active learning: Title Case for curiosity trails, and calm spaced recall (3d -> 7d -> 30d, max 3/session, no streaks). */
+  var RECALL_DAYS = [3, 7, 30, 60, 120], RECALL_MAX = 3;
+  var TC_SMALL = " a an the and but or nor for of in on at to by with from as vs via per ";
+  var TC_ACR = " HTML CSS AI API EPUB JSON SQL HTTP HTTPS URL UI UX DOM XML SVG JS PDF LLM CPU GPU RAM DNA RNA TCP IP DNS AWS ";
+  function titleCase(t) {
+    var words = String(t || "").trim().replace(/[?!.]+$/g, "").replace(/\s+/g, " ").split(/(\s+)/), idx = -1, last = 0;
+    words.forEach(function (w) { if (w.trim()) last++; });
+    return words.map(function (w) {
+      if (!w.trim()) return w;
+      idx++;
+      var m = /^([^A-Za-z0-9]*)([A-Za-z0-9']+)([^A-Za-z0-9]*)$/.exec(w);
+      if (!m) return w;
+      var core = m[2], up = core.toUpperCase(), low = core.toLowerCase();
+      if (TC_ACR.indexOf(" " + up + " ") >= 0) return m[1] + up + m[3];
+      if (/[a-z][A-Z]/.test(core)) return w;
+      if (idx > 0 && idx < last - 1 && TC_SMALL.indexOf(" " + low + " ") >= 0) return m[1] + low + m[3];
+      return m[1] + low.charAt(0).toUpperCase() + low.slice(1) + m[3];
+    }).join("").trim();
+  }
+  function addCuriosityTrail(cloud, parentId, raw, t) {
+    var p = node(cloud, parentId);
+    if (!p) return null;
+    var tc = cleanLabel(titleCase(raw));
+    if (!tc) return null;
+    var k = norm(tc);
+    var dup = childrenOf(cloud, parentId).filter(function (c) { return c.key === k; })[0];
+    if (dup) return dup;
+    t = now_(t);
+    var n = addNode(cloud, { label: tc, parent: parentId, ghost: true, born: t });
+    if (n) { n.trail = 1; cloud.rev += 1; }
+    return n;
+  }
+  function scheduleRecall(cloud, id, t) {
+    var e = deckEntry(cloud, id);
+    if (!e) return null;
+    t = now_(t);
+    if (!e.rc) e.rc = { stage: 0, nextDue: t + RECALL_DAYS[0] * 864e5, lastAt: t };
+    return e.rc;
+  }
+  function isOverdue(cloud, id, now) {
+    var e = deckEntry(cloud, id);
+    return Boolean(e && e.rc && e.rc.nextDue && now_(now) >= e.rc.nextDue);
+  }
+  function recallDue(cloud, now, max) {
+    var t = now_(now), cap = Math.min(RECALL_MAX, max == null ? RECALL_MAX : Math.max(0, Number(max) || 0));
+    return (cloud.deck || []).filter(function (e) {
+      return e && e.rc && e.rc.nextDue && t >= e.rc.nextDue && cloud.nodes[e.id] && !cloud.nodes[e.id].ghost;
+    }).sort(function (a, b) { return a.rc.nextDue - b.rc.nextDue; }).slice(0, cap);
+  }
+  function recordRecall(cloud, id, correct, t) {
+    var e = deckEntry(cloud, id);
+    if (!e) return null;
+    t = now_(t);
+    var cur = e.rc ? e.rc.stage || 0 : 0;
+    var stage = correct ? Math.min(cur + 1, RECALL_DAYS.length - 1) : cur;
+    var days = correct ? RECALL_DAYS[stage] : RECALL_DAYS[0];
+    e.rc = { stage: stage, nextDue: t + days * 864e5, lastAt: t };
+    cloud.rev += 1;
+    return { stage: stage, days: days, nextDue: e.rc.nextDue };
+  }
+
   var api = {
     VERSION: VERSION, LIMITS: LIMITS, STORE: STORE, subjectSlot: subjectSlot, promptSubjects: promptSubjects, promptView: promptView, prune: prune, removeBranch: removeBranch, MASTERED: MASTERED, OLD_SEEDS: OLD_SEEDS, HUES: HUES, subjectHue: subjectHue, plant: plant,
     newProfile: newProfile, profileOf: profileOf, BANDS: BANDS, LEVELS: LEVELS, bandOf: bandOf, levelOf: levelOf, setLast: setLast, lastOf: lastOf, dirOf: dirOf, setLater: setLater, setProfile: setProfile, topicCount: topicCount,
@@ -2357,6 +2419,7 @@
     findSubject: findSubject, findTopic: findTopic, findAny: findAny, findClose: findClose, nearName: nearName, nameScore: nameScore, familyClash: familyClash, familiesOf: familiesOf, closestParent: closestParent, norm: norm, cleanLabel: cleanLabel,
     mergeNodes: mergeNodes, quietFix: quietFix, undoQuiet: undoQuiet,
     EASE: EASE, easeOf: easeOf, noteEase: noteEase, FADE: FADE, fadeOf: fadeOf, fadeAfter: fadeAfter, lastActive: lastActive,
+    RECALL_DAYS: RECALL_DAYS, RECALL_MAX: RECALL_MAX, titleCase: titleCase, addCuriosityTrail: addCuriosityTrail, scheduleRecall: scheduleRecall, isOverdue: isOverdue, recallDue: recallDue, recordRecall: recordRecall,
     colorOf: colorOf, levelScale: levelScale, layout: layout, serialize: serialize, deserialize: deserialize, trimThread: trimThread
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
