@@ -32,7 +32,7 @@ const fails = [];
 const ok = (c, name, d = "") => (c ? (pass += 1) : fails.push(`${name}${d ? ` -> ${d}` : ""}`));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const LESSON = "INTRO: Magma is melted rock under the ground.\nEXPLAIN: Deep down it is hot enough for rock to melt.\nSTEP: Heat builds up.\nSTEP: Rock melts into magma.\nEXAMPLE: Like butter melting in a warm pan.";
+const LESSON = "INTRO: Magma is melted rock under the ground.\nEXPLAIN: Deep down it is hot enough for rock to melt.\nSTEP: Heat builds up.\nSTEP: Rock melts into magma.\nEXAMPLE: Like butter melting in a warm pan.\nNEXT: Look at eruptions next.";
 const CLAR = {
   simpler: "Think of the ground like a thick blanket. Under it, it is so hot that rock goes soft and runny. That runny rock is magma.",
   example: "First, picture a pot of thick soup on the stove. Then, the bottom gets hottest and starts to bubble. Magma works the same way, deep under the ground.",
@@ -43,9 +43,36 @@ const TRICKY = "Picture the ground as a thick warm quilt over a stove. Deep down
 const FORK = [{ name: "Ash Clouds", why: "What rises into the sky", kind: "deeper" }, { name: "Lava Types", why: "Where the lava goes", kind: "wider" }, { name: "Constellations", why: "Something different", kind: "wider" }];
 /* Shawn's case (Oct 22): the model's fork offers an unrelated top-10 topic (with a claim about the learner) and the path's own next step */
 const DM_FORK = [{ name: "Python Basics", why: "Review your strong coding skills", kind: "side" }, { name: "Tables", why: "Learn how rows and columns store data", kind: "deeper" }];
-const DM_LESSON = "INTRO: Data management is keeping information organised so you can find it again.\nEXPLAIN: Most data lives in tables.\nSTEP: Each row is one thing.\nSTEP: Each column is one detail about it.\nEXAMPLE: A class list with names and birthdays.";
+const DM_LESSON = "INTRO: Data management is keeping information organised so you can find it again.\nEXPLAIN: Most data lives in tables.\nSTEP: Each row is one thing.\nSTEP: Each column is one detail about it.\nEXAMPLE: A class list with names and birthdays.\nNEXT: Look at tables next.";
 const ndjson = (evs) => evs.map((e) => JSON.stringify(e)).join("\n") + "\n";
 
+
+/* PR 109: a check earns the card (no "I've got it"). Options are shuffled and desktop shows one question at a time,
+   so answer every question right by option text, moving on with the one-at-a-time buttons. */
+async function passAll(p) {
+  if (await p.isVisible("#l-cont")) { await p.click("#l-cont"); await p.waitForTimeout(200); }
+  for (let k = 0; k < 10; k++) {
+    const r = await p.evaluate(() => {
+      const L = JSON.parse(localStorage.getItem("ikolearn.v1.lessons") || "{}"), one = Boolean(document.querySelector("#l-quiz .qf"));
+      const sets = [...document.querySelectorAll("#l-quiz .q")];
+      const fs = one ? sets[0] : sets.find((f) => !f.querySelector("input:checked") && !f.querySelector("input:disabled"));
+      if (!fs) return "done";
+      if (fs.querySelector("input:disabled") || fs.querySelector("input:checked")) { const b = document.querySelector("#l-quiz .qf .tf-acts .btn"); if (one && b) { b.click(); return "next"; } return one ? "done" : "skip"; }
+      const legend = fs.querySelector("legend").textContent.trim(), all = Object.values(L).flatMap((l) => [].concat(l.cur || [], l.qs || [], l.rq || []));
+      const q = all.find((x) => x && x.q.trim() === legend); if (!q) return "done";
+      const opts = [...fs.querySelectorAll(".opt-t")].map((o) => o.textContent.replace(/^[A-D]\.\s*/, "").trim());
+      return { oi: opts.indexOf(String(q.options[q.answer]).trim()), one };
+    });
+    await p.waitForTimeout(150);
+    if (r === "done") break;
+    if (typeof r === "object" && r.oi >= 0) {
+      const fs = r.one ? p.locator("#l-quiz .qf .q").first() : p.locator("#l-quiz .q").filter({ has: p.locator("input:not(:disabled)") }).first();
+      await fs.locator("input").nth(r.oi).evaluate((el) => el.click()); await p.waitForTimeout(200);
+      if (r.one) { const b = p.locator("#l-quiz .qf .tf-acts .btn"); for (let j = 0; j < 2; j++) { if (await b.count() && await b.isVisible() && /^(Next|Finish check|See results|Earn card|Earn your card)$/.test((await b.textContent()).trim())) { await b.click(); await p.waitForTimeout(200); } } }
+    }
+  }
+  await p.waitForTimeout(300);
+}
 const browser = await (process.env.IKOLEARN_BROWSER ? PW[process.env.IKOLEARN_BROWSER].launch() : chromium.launch({ executablePath: process.env.IKOLEARN_CHROME || "/usr/bin/google-chrome" }));
 
 async function run(width) {
@@ -63,10 +90,16 @@ async function run(width) {
     try { body = JSON.parse(route.request().postData() || "{}"); } catch { body = {}; }
     calls.push(at + (at === "/chat" ? ":" + body.mode + (body.clarify ? ":" + body.clarify : "") : ""));
     const done = (status, text, type = "application/x-ndjson") => route.fulfill({ status, contentType: type, body: text }).catch(() => {});
+    const qs = [
+        { q: "What is magma?", options: ["Melted rock underground", "A kind of cloud", "Cold ice"], answer: 0, kind: "recall" },
+        { q: "What do we call magma above ground?", options: ["Sand", "Lava", "Steam"], answer: 1, kind: "apply" },
+        { q: "Someone says magma is cold ice. What went wrong?", options: ["Magma is hot melted rock", "Ice melts into magma", "Magma is a kind of cloud"], answer: 0, kind: "mistake" },
+      ];
+    if (at === "/check") return done(200, JSON.stringify({ ok: true, questions: qs, retry: qs }), "application/json");
     if (at === "/lesson") {
       await sleep(mock.lessonMs);
       /* the Eruptions lesson offers a fork (one choice is already in progress elsewhere: it must not show twice) */
-      return done(200, ndjson([{ t: "start", model: "m" }, { t: "delta", text: LESSON }, { t: "path", steps: [], next: "", choices: body.focus === "Eruptions" ? FORK : [], questions: [], tricky: body.focus === "Magma" ? TRICKY : undefined }, { t: "done" }]));
+      return done(200, ndjson([{ t: "start", model: "m" }, { t: "delta", text: LESSON }, { t: "path", steps: [], next: "", choices: body.focus === "Eruptions" ? FORK : [], questions: qs, retry: qs, tricky: body.focus === "Magma" ? TRICKY : undefined }, { t: "done" }]));
     }
     if (at === "/chat" && body.mode === "clarify") {
       await sleep(mock.clarifyMs);
@@ -112,7 +145,7 @@ async function run(width) {
     });
     await p.reload({ waitUntil: "networkidle" });
     await p.waitForTimeout(400);
-    ok(calls.length === 0, `${width}: loading a saved cloud makes no calls`, calls.join());
+    ok(calls.every((c) => c === "/examples"), `${width}: loading a saved cloud makes no calls (the ideas are the shared cached list)`, calls.join());
   });
 
   await step("lesson + I've got it", async () => {
@@ -122,31 +155,38 @@ async function run(width) {
     const wn0 = await p.evaluate(() => [...document.querySelectorAll("#l-next .wn-opt")].map((b) => b.classList.contains("on") && b.classList.contains("path")));
     if (!SOFT) ok(wn0[0] === true, `${width}: Where Next is in the lesson from the start, the next step pre-selected`);
     const n0 = calls.length, title0 = await p.textContent("#l-title");
-    await p.click("#l-got");
+    await passAll(p); /* PR 109: the passed check earns the card */
     await p.waitForTimeout(400);
     const after = await p.evaluate(() => ({ title: document.querySelector("#l-title").textContent, status: document.querySelector("#l-status").innerText, lessonShown: !document.querySelector("#lesson").hidden, retry: /Try again/.test(document.querySelector("#lesson").innerText),
-      wn: [...document.querySelectorAll("#l-next .wn-opt")].map((b) => ({ l: b.querySelector(".wn-label")?.textContent, on: b.classList.contains("on"), kind: b.getAttribute("data-kind"), why: b.querySelector(".why")?.textContent, id: b.getAttribute("data-id") })) }));
-    ok(calls.length === n0, `${width}: "I've got it" makes 0 calls`, calls.slice(n0).join());
+      wn: [...document.querySelectorAll("#l-next .wn-opt:not(.wn-grow)")].map((b) => ({ l: b.querySelector(".wn-label")?.textContent, on: b.classList.contains("on"), kind: b.getAttribute("data-kind"), why: b.querySelector(".why")?.textContent, id: b.getAttribute("data-id") })) }));
+    const learnerCalls = () => calls.slice(n0).filter((c) => c !== "/usage" && c !== "/lesson");
+    ok(!learnerCalls().length, `${width}: passing the check makes no calls of its own (only the next lesson written ahead, PR 113)`, calls.slice(n0).join());
     ok(after.lessonShown && after.title === title0, `${width}: "I've got it" stays on the lesson (no auto-advance)`);
     ok(!after.retry, `${width}: no Try again after a confirmation`);
     await shot("got-where-next", "#l-status");
     await p.waitForTimeout(1500);
-    ok((await p.textContent("#l-title")) === title0 && !(await p.locator("#lesson").isHidden()) && calls.length === n0, `${width}: still on the same lesson 2 s later (no auto-advance, still 0 calls)`);
+    ok((await p.textContent("#l-title")) === title0 && !(await p.locator("#lesson").isHidden()) && !learnerCalls().length, `${width}: still on the same lesson 2 s later (no auto-advance, still 0 calls)`);
     const prog = await p.evaluate(() => { const C = window.IkoCloud, c = C.deserialize(localStorage.getItem("ikolearn.v1.cloud")); const m = c.order.find((x) => c.nodes[x].label === "Magma"); return { opened: Boolean(c.nodes[m].opened), mastery: c.nodes[m].mastery }; });
     ok(prog.opened && prog.mastery > 0, `${width}: "I've got it" marks progress on the device`, JSON.stringify(prog));
     if (SOFT) return;
     ok(/^That's it\./.test(after.status), `${width}: a short "That's it." note`, after.status);
     const main = after.wn.filter((x) => x.kind !== "progress"), alt = after.wn.filter((x) => x.kind === "progress");
-    eq(main.map((x) => x.kind), ["path", "branch"], `${width}: Where Next: continue, then a related step (no "different path" slot)`);
+    eq(main.map((x) => x.kind), ["path", "path"], `${width}: Where Next: the next steps on this path (no "different path" slot)`);
     const subj = await p.evaluate((ids) => { const C = window.IkoCloud, c = C.deserialize(localStorage.getItem("ikolearn.v1.cloud")); const up = (id) => { const out = []; let n = c.nodes[id]; while (n) { out.push(n.label); n = c.nodes[n.parent]; } return out; }; return ids.map((id) => up(id).includes("Volcanoes") ? "Volcanoes" : up(id).join(">")); }, main.map((x) => x.id));
     ok(subj.every((x) => x === "Volcanoes"), `${width}: Where Next holds only steps in the current subject (Volcanoes)`, JSON.stringify(subj));
     ok(main[0].on && after.wn.filter((x) => x.on).length === 1 && /^Next on this path/.test(main[0].why) && !after.wn.some((x) => /different path/i.test(x.why || "")), `${width}: Where Next: the path's next step pre-selected, with honest reasons`, JSON.stringify(after.wn));
     eq(main.map((x) => x.l), ["Eruptions", "Lava Types"], `${width}: Where Next order: the path's next step, then its sibling`);
-    eq(alt.map((x) => x.l), ["Starter Basics", "Constellations", "Kneading"], `${width}: other subjects go under "Also in progress" (most recent first, up to 3)`);
+    /* "Also in progress" shows the 2 most recent, the rest behind "more" (PR 97) */
+    const altShown = alt.map((x) => x.l);
+    if (await p.isVisible("#l-next .wn-more")) { await p.click("#l-next .wn-more"); await p.waitForTimeout(200); }
+    const altAll = await p.evaluate(() => [...document.querySelectorAll("#l-next .wn-opt[data-kind=progress] .wn-label")].map((e) => e.textContent));
+    if (await p.isVisible("#l-next .wn-more")) { await p.click("#l-next .wn-more"); await p.waitForTimeout(200); }
+    eq(altShown, ["Starter Basics", "Constellations"], `${width}: other subjects go under "Also in progress" (2 most recent shown)`, altShown.join());
+    ok(altAll.slice(0, 3).join() === "Starter Basics,Constellations,Kneading", `${width}: "more" reveals the rest, most recent first`, altAll.join());
     ok(/^Also in progress$/i.test((await text("#l-next .wn-sub")).trim()) && alt.every((x) => /In progress/.test(x.why)), `${width}: "Also in progress" is labelled as such`);
     /* equal boxes, no overflow, the action inside the picked box */
     const geo = () => p.evaluate(() => {
-      const opts = [...document.querySelectorAll("#l-next .wn-opt")], r = (e) => e.getBoundingClientRect();
+      const opts = [...document.querySelectorAll("#l-next .wn-opt:not(.wn-grow)")], r = (e) => e.getBoundingClientRect();
       const on = document.querySelector("#l-next .wn-opt.on"), act = on && on.querySelector(".wn-act");
       const ar = act && r(act), orr = on && r(on);
       return { w: opts.map((o) => Math.round(r(o).width)), h: opts.map((o) => Math.round(r(o).height)), weight: opts.map((o) => getComputedStyle(o.querySelector(".wn-label")).fontWeight),
@@ -156,14 +196,14 @@ async function run(width) {
         inside: Boolean(ar && ar.left >= orr.left && ar.right <= orr.right + 0.5 && ar.top >= orr.top && ar.bottom <= orr.bottom + 0.5), outside: document.querySelectorAll("#l-next .wn-go").length };
     });
     const g = await geo();
-    ok(new Set(g.h).size === 1 && new Set(g.w).size === 1 && new Set(g.weight).size === 1, `${width}: every Where Next box is the same size and weight`, JSON.stringify(g));
+    ok(new Set(g.h).size === 1 && g.w.slice(0, 2).every((x) => x === g.w[0]) && g.w.slice(2).every((x) => x === g.w[2]) && new Set(g.weight).size === 1, `${width}: the Where Next boxes are the same size within each group, and the same weight`, JSON.stringify(g));
     ok(g.over === 0 && g.page <= 0, `${width}: no box overflows, no sideways scroll`, JSON.stringify(g));
     ok(g.rows, `${width}: boxes side by side line up on the same row`, JSON.stringify(g));
     ok(g.inside && g.outside === 0 && g.actText === "Continue" && g.actLabel === "Continue with Eruptions" && g.acts.filter((v) => v === "visible").length === 1, `${width}: the picked box holds its own "Continue" (nothing below the list)`, JSON.stringify(g));
     await p.locator("#l-next .wn-opt .wn-pick").nth(1).click();
     const picked = await p.evaluate(() => ({ on: [...document.querySelectorAll("#l-next .wn-pick")].map((b) => b.getAttribute("aria-checked")), focus: document.activeElement && document.activeElement.getAttribute("aria-label") }));
     const g2 = await geo();
-    ok(picked.on.join() === "false,true,false,false,false" && g2.inside && g2.actText === "Open" && g2.actLabel === "Open Lava Types" && picked.focus === "Open Lava Types" && calls.length === n0, `${width}: tapping a box selects it (0 calls); its own "Open" shows inside it and takes focus`, JSON.stringify(picked) + JSON.stringify(g2));
+    ok(picked.on.join() === "false,true,false,false" && g2.inside && g2.actText === "Continue" && g2.actLabel === "Continue with Lava Types" && picked.focus === "Continue with Lava Types" && !learnerCalls().length, `${width}: tapping a box selects it (0 calls); its own "Open" shows inside it and takes focus`, JSON.stringify(picked) + JSON.stringify(g2));
     ok(JSON.stringify(g2.h) === JSON.stringify(g.h) && g2.rows, `${width}: selecting does not change any box size or row`, JSON.stringify(g2));
     await shot("where-next-picked", "#l-next");
     /* a very long title is clamped to two lines; the box keeps its size */
@@ -187,19 +227,19 @@ async function run(width) {
     const l0 = count(/^\/lesson$/);
     await p.click("#l-next .wn-opt.on .wn-act");
     await p.waitForSelector("#l-done:not([hidden])");
-    ok((await p.textContent("#l-title")) === "Eruptions" && count(/^\/lesson$/) === l0 + 1, `${width}: the box's Continue goes to the picked step (one lesson call)`);
+    ok((await p.textContent("#l-title")) === "Eruptions" && count(/^\/lesson$/) <= l0 + 1, `${width}: the box's Continue goes to the picked step (at most one lesson call; none if it was written ahead)`);
     // a lesson WITH fork choices: one Where Next, the choices first (top one pre-selected), then in progress, deduped
     await p.waitForTimeout(300);
     const wf = await p.evaluate(() => ({
-      heads: [...document.querySelectorAll("#lesson .l-head")].filter((h) => /^Where next/i.test(h.textContent)).length,
+      heads: [...document.querySelectorAll("#lesson .l-head")].filter((h) => /^(Where next|Continue in)/i.test(h.textContent)).length,
       forkBlock: document.querySelectorAll("#l-fork .fork, #l-fork .fork-opt").length,
       sections: document.querySelectorAll("#lesson .where-next .wn-opts").length,
-      items: [...document.querySelectorAll("#l-next .wn-opt")].map((b) => ({ l: b.querySelector(".wn-label").textContent, kind: b.getAttribute("data-kind"), on: (b.querySelector(".wn-pick") || b).getAttribute("aria-checked") === "true", why: b.querySelector(".why").textContent })),
+      items: [...document.querySelectorAll("#l-next .wn-opt:not(.wn-grow)")].map((b) => ({ l: b.querySelector(".wn-label").textContent, kind: b.getAttribute("data-kind"), on: (b.querySelector(".wn-pick") || b).getAttribute("aria-checked") === "true", why: b.querySelector(".why").textContent })),
     }));
     const labels = wf.items.map((x) => x.l);
     ok(wf.heads === 1 && wf.sections === 2 && wf.forkBlock === 0, `${width}: a lesson with a fork shows exactly one Where Next (its list + "Also in progress"; no separate fork block)`, JSON.stringify(wf));
     const fmain = wf.items.filter((x) => x.kind !== "progress"), rest = wf.items.filter((x) => x.kind === "progress");
-    ok(fmain.length >= 2 && fmain.length <= 3 && fmain[0].kind === "path" && fmain.slice(1).every((x) => x.kind === "branch"), `${width}: a fork lesson: continue, then related steps only (no "different path")`, JSON.stringify(fmain));
+    ok(fmain.length >= 2 && fmain.length <= 3 && fmain[0].kind === "path" && fmain.slice(1).every((x) => x.kind === "path" || x.kind === "branch"), `${width}: a fork lesson: continue, then related steps only (no "different path")`, JSON.stringify(fmain));
     ok(wf.items[0].on && wf.items.filter((x) => x.on).length === 1 && labels[0] === "Ash Clouds" && labels[1] === "Lava Types" && !fmain.some((x) => x.l === "Constellations"), `${width}: the continuation (the new deeper step) is pre-selected; the nearby fork choice is related; the far one (Constellations) is not offered here`, JSON.stringify(labels));
     ok(rest.length <= 3 && rest.every((x) => /In progress/.test(x.why)) && new Set(labels).size === labels.length && rest.filter((x) => x.l === "Constellations").length === 1 && !labels.includes("Eruptions"), `${width}: Constellations (another subject) sits once under "Also in progress", never the lesson itself`, JSON.stringify(labels));
     await shot("fork-where-next", "#l-next");
@@ -279,7 +319,11 @@ async function runShawn(width) {
     calls.push(at);
     if (at === "/lesson" && body.focus === "Data Management") {
       await sleep(60);
-      const questions = [{ q: "How does a table store data?", options: ["As one long sentence", "In a single number", "In rows and columns", "As a picture"], answer: 2 }];
+      const questions = [
+        { q: "How does a table store data?", options: ["As one long sentence", "In a single number", "In rows and columns"], answer: 2, kind: "recall" },
+        { q: "A list of class birthdays is kept as a table. What is one row?", options: ["One student", "One whole column", "The table's title"], answer: 0, kind: "apply" },
+        { q: "Someone says a table is one long sentence. What went wrong?", options: ["A table keeps rows and columns", "Sentences are columns", "Tables have no rows"], answer: 0, kind: "mistake" },
+      ];
       return route.fulfill({ status: 200, contentType: "application/x-ndjson", body: ndjson([{ t: "start", model: "m" }, { t: "delta", text: DM_LESSON }, { t: "path", steps: [], next: "", choices: DM_FORK, questions }, { t: "done" }]) });
     }
     return route.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"off"}' });
@@ -313,11 +357,11 @@ async function runShawn(width) {
     await p.getByRole("button", { name: /Continue Data Management/ }).first().click();
     await p.waitForSelector("#l-done:not([hidden])");
     await p.waitForTimeout(200);
-    await passCheck(p); /* PR 103: Continue, then a passed check, before the card and Where next */
+    await passAll(p); /* PR 103: Continue, then a passed check, before the card and Where next */
     const n0 = calls.length;
     await p.waitForSelector("#l-conf:not([hidden])"); await p.waitForTimeout(400); /* PR 109: the pass earns it */
     const r = await p.evaluate(() => ({
-      items: [...document.querySelectorAll("#l-next .wn-opt")].map((b) => ({ l: b.querySelector(".wn-label").textContent, kind: b.getAttribute("data-kind"), on: (b.querySelector(".wn-pick") || b).getAttribute("aria-checked") === "true", why: b.querySelector(".why").textContent })),
+      items: [...document.querySelectorAll("#l-next .wn-opt:not(.wn-grow)")].map((b) => ({ l: b.querySelector(".wn-label").textContent, kind: b.getAttribute("data-kind"), on: (b.querySelector(".wn-pick") || b).getAttribute("aria-checked") === "true", why: b.querySelector(".why").textContent })),
       open: (document.querySelector("#l-next .wn-opt.on .wn-act") || {}).getAttribute?.("aria-label"),
       pathNext: ((document.querySelector("#l-path li.next") || {}).textContent || "").replace(/ · .*$/, ""),
       finished: (() => { const C = window.IkoCloud, P = window.IkoPlan, c = C.deserialize(localStorage.getItem("ikolearn.v1.cloud")); return [...document.querySelectorAll("#l-next .wn-opt")].filter((b) => P.finished(c, b.getAttribute("data-id"))).map((b) => b.querySelector(".wn-label").textContent); })(),
@@ -327,7 +371,7 @@ async function runShawn(width) {
     await p.evaluate(() => document.querySelector("#l-quiz").scrollIntoView({ block: "start" })); await p.waitForTimeout(200);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `flow-${TAG}-${width}-shawn-where-next.png`) });
     if (!SOFT) {
-      ok(calls.length === n0, `${tag}: answering (and the earn) make 0 calls`);
+      ok(calls.slice(n0).every((c) => c === "/usage" || c === "/lesson"), `${tag}: answering (and the earn) make no calls of their own`, calls.slice(n0).join());
       ok(r.items[0] && r.items[0].l === "Tables" && r.items[0].on && r.items[0].kind === "path" && /^Next on this path/.test(r.items[0].why) && r.open === "Continue with Tables", `${tag}: Tables, the path's next step, is first and pre-selected ("Next on this path")`, JSON.stringify(r.items[0]) + " " + r.open);
       ok(r.pathNext === "Tables", `${tag}: it matches Your Path's "next"`, r.pathNext);
       ok(!r.items.some((x) => x.l.startsWith("Python Basics")) && !/Python Basics|top 10|strong coding skills/i.test(r.next), `${tag}: the completed Python Basics appears nowhere in Where Next (no claims about the learner either)`, JSON.stringify(r.items));

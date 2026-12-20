@@ -1867,6 +1867,9 @@
     var f = el.lQuiz.querySelector(".quiz");
     if (f) { f.tabIndex = -1; showNear(f); try { f.focus({ preventScroll: true }); } catch { f.focus(); } }
   }
+  /* QA #5: the 1-line reason the right answer is right, kept in the right option's slot of why (older lessons leave it empty) */
+  function whyRightOf(item) { var w = item && Array.isArray(item.why) ? item.why[item.answer] : typeof (item && item.why) === "string" ? item.why : ""; return typeof w === "string" ? w.trim() : ""; }
+  function whyRightLine(set, item) { var w = whyRightOf(item); if (w) set.appendChild(mk("p", "q-why q-whyr", "Why: " + w)); }
   function renderQuiz(streaming) {
     var q = state.quiz;
     el.lQuiz.textContent = "";
@@ -1885,6 +1888,7 @@
       el.lQuiz.appendChild(wrap);
       return;
     }
+    if (focusWide() && lessonPhase(q.id) === "check" && !q.missed) { renderQuizFocus(q); return; }
     var answered = q.ans.filter(Number.isInteger).length, ok = passed(q.id), ck = ckOf(q.id) || {};
     wrap.appendChild(mk("p", "q-lede", ok && answered >= q.qs.length ? "All done. Nice work checking yourself."
       : q.missed ? "Not quite yet. That's how learning goes."
@@ -1903,6 +1907,7 @@
         set.appendChild(lab);
       });
       if (done) set.appendChild(mk("p", "q-fb", q.ans[qi] === item.answer ? "That's it." : "Not quite. It's " + String.fromCharCode(65 + item.answer) + ": " + item.options[item.answer] + "."));
+      if (done) whyRightLine(set, item);
       /* PR 113: after a wrong pick, why that option was tempting (one short line) */
       if (done && q.ans[qi] !== item.answer && item.why && item.why[q.ans[qi]]) set.appendChild(mk("p", "q-why", "Why it's tempting: " + item.why[q.ans[qi]]));
       wrap.appendChild(set);
@@ -1910,6 +1915,63 @@
     if (q.missed) wrap.appendChild(missBox(q.id));
     el.lQuiz.appendChild(wrap);
     if (quizSaidIt()) { var dup = el.lStatus.querySelector("strong.yes"); if (dup) dup.parentNode.removeChild(dup); }
+  }
+  /* QA #5: desktop Check yourself, one question at a time like the desktop test: pick (click or A-D), Check answer (or Enter),
+     read the feedback and the why line, then Next. The last question keeps its feedback until Finish check / Earn card.
+     q.at = question shown, q.pick = chosen option, q.end = the finished round held back until that last tap. */
+  function renderQuizFocus(q) {
+    var wrap = mk("section", "quiz qf"), n = q.qs.length;
+    var answered = q.qs.filter(function (_, i) { return Number.isInteger(q.ans[i]); }).length;
+    if (!Number.isInteger(q.at) || q.at >= n) { q.at = 0; while (q.at < n - 1 && Number.isInteger(q.ans[q.at])) q.at += 1; }
+    var qi = q.at, item = q.qs[qi], done = Number.isInteger(q.ans[qi]), ck = ckOf(q.id) || {};
+    wrap.appendChild(mk("h3", "phase-head", "Check yourself"));
+    wrap.appendChild(mk("p", "tf-count", "Question " + (qi + 1) + " of " + n));
+    if (ck.r && !answered) wrap.appendChild(mk("p", "q-lede", "A fresh set of questions about what you just learned."));
+    var set = mk("fieldset", "q");
+    set.appendChild(L.inline(document, mk("legend"), item.q));
+    if (item.code) set.appendChild(L.codeBlock(document, item.code));
+    item.options.forEach(function (o, oi) {
+      var lab = mk("label", "opt" + (done && oi === item.answer ? " right" : "") + (done && oi === q.ans[qi] && oi !== item.answer ? " wrong" : "") + (!done && q.pick === oi ? " tf-pick" : ""));
+      var inp = mk("input");
+      inp.type = "radio"; inp.name = "q" + qi + "-" + q.id + "-" + (ck.r || 0); inp.value = String(oi); inp.disabled = done;
+      inp.checked = done ? q.ans[qi] === oi : q.pick === oi;
+      inp.addEventListener("change", function () { q.pick = oi; renderQuiz(); refocusPick(oi); });
+      lab.appendChild(inp);
+      lab.appendChild(L.inline(document, mk("span", "opt-t"), String.fromCharCode(65 + oi) + ". " + String(o)));
+      set.appendChild(lab);
+    });
+    if (done) {
+      set.appendChild(mk("p", "q-fb", q.ans[qi] === item.answer ? "That's it." : "Not quite. It's " + String.fromCharCode(65 + item.answer) + ": " + item.options[item.answer] + "."));
+      whyRightLine(set, item);
+      if (q.ans[qi] !== item.answer && item.why && item.why[q.ans[qi]]) set.appendChild(mk("p", "q-why", "Why it's tempting: " + item.why[q.ans[qi]]));
+    }
+    wrap.appendChild(set);
+    var last = answered >= n, allRight = last && q.qs.every(function (it, i) { return q.ans[i] === it.answer; });
+    var acts = mk("div", "actions tf-acts");
+    var b = mk("button", "btn sm draw-btn", !done ? "Check answer" : !last ? "Next" : allRight ? "Earn card" : "Finish check");
+    b.type = "button";
+    b.disabled = !done && !Number.isInteger(q.pick);
+    b.addEventListener("click", function () {
+      if (!done) { if (Number.isInteger(q.pick)) { var pk = q.pick; q.pick = null; answerQ(qi, pk); } return; }
+      if (!last) { var nx = qi + 1; while (nx < n - 1 && Number.isInteger(q.ans[nx])) nx += 1; q.at = Math.min(nx, n - 1); renderQuiz(); return; }
+      var end = q.end; q.end = null; q.at = null;
+      if (end) endRound(q.id, true);
+    });
+    acts.appendChild(b);
+    wrap.appendChild(acts);
+    el.lQuiz.appendChild(wrap);
+  }
+  function refocusPick(oi) { var r = el.lQuiz.querySelectorAll(".q .opt input")[oi]; if (r) try { r.focus({ preventScroll: true }); } catch (e) { /* no focus */ } }
+  function quizKeys(e) {
+    var q = state.quiz;
+    if (!q || state.mode !== "lesson" || q.id !== state.lessonNode || !q.qs.length || lessonPhase(q.id) !== "check" || q.missed || el.lQuiz.hidden) return;
+    if (!el.lQuiz.querySelector(".qf")) return;
+    var qi = Number.isInteger(q.at) ? q.at : 0, item = q.qs[qi];
+    if (!item) return;
+    if (Number.isInteger(q.ans[qi])) { if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON" && !e.target.closest(".opt"))) { var nb = el.lQuiz.querySelector(".qf .tf-acts .btn"); if (nb) { e.preventDefault(); nb.click(); } } return; }
+    var k = String(e.key || "").toUpperCase();
+    if (/^[A-D]$/.test(k) && k.charCodeAt(0) - 65 < item.options.length) { e.preventDefault(); q.pick = k.charCodeAt(0) - 65; renderQuiz(); refocusPick(q.pick); return; }
+    if (e.key === "Enter" && Number.isInteger(q.pick) && !(e.target && e.target.tagName === "BUTTON")) { e.preventDefault(); var cb = el.lQuiz.querySelector(".qf .tf-acts .btn"); if (cb) cb.click(); }
   }
   /* a missed round: a clearer telling first, then a fresh set of questions (never the card) */
   function missBox(id) {
@@ -1944,7 +2006,7 @@
     var again = base.length === 3 ? shuffled(base, id + ":" + ck.r + ":" + ck.set) : [];
     q.qs = ck.set === 1 && spare.length === 3 ? spare : again.length === 3 ? again : spare;
     les.cur = q.qs; /* the set on screen, kept so a return shows the same questions */
-    q.ans = []; les.ans = []; q.missed = false; ck.c = 1;
+    q.ans = []; les.ans = []; q.missed = false; ck.c = 1; q.at = null; q.pick = null; q.end = null;
     save();
     renderQuiz(); applyPhase(); renderLessonPath(); renderIko();
     var f = el.lQuiz.querySelector(".quiz");
@@ -2025,20 +2087,27 @@
   function answerQ(qi, oi) {
     var q = state.quiz, id = q && q.id;
     if (!q || id !== state.lessonNode || Number.isInteger(q.ans[qi]) || !q.qs[qi] || lessonPhase(id) !== "check") return;
+    var fz = focusWide() && !q.missed;
     q.ans[qi] = oi;
     if (oi === q.qs[qi].answer) { C.markInk(state.cloud, id); renderLessonCard(true); } /* the first right answer inks it, even if the round is later missed */
-    if (state.lessons[id]) state.lessons[id].ans = q.ans.slice();
     var all = q.qs.every(function (_, i) { return Number.isInteger(q.ans[i]); });
+    /* desktop one-at-a-time: the last answer stays out of the saved answers until Finish check / Earn card, so the
+       "answered in full and all right" rule does not count the lesson as passed before the learner has read the feedback */
+    if (state.lessons[id]) state.lessons[id].ans = fz && all ? q.ans.map(function (v, i) { return i === qi ? null : v; }) : q.ans.slice();
+    if (all && fz) { q.end = true; save(); renderQuiz(); return; }
+    if (state.lessons[id] && fz && all) state.lessons[id].ans = q.ans.slice();
     if (all) { endRound(id); return; }
+    if (fz) { save(); renderQuiz(); return; }
     save();
     renderQuiz();
     var fb = el.lQuiz.querySelectorAll(".q")[qi];
     if (fb) { fb.tabIndex = -1; fb.focus({ preventScroll: true }); }
   }
   /* every question answered: a pass confirms the right answers (colour, children, the deck); a miss earns nothing */
-  function endRound(id) {
+  function endRound(id, held) {
     var q = state.quiz, ck = ckOf(id), right = q.qs.filter(function (it, i) { return q.ans[i] === it.answer; }).length, all = right === q.qs.length;
     if (all) { setTimeout(function () { prefetchNext(id); }, 4000); setTimeout(function () { maybeNeo(id); }, 2500); } /* PR 113: the next lesson on the path, written ahead once this one is passed */
+    if (held && state.lessons[id]) state.lessons[id].ans = q.ans.slice();
     var before = C.growthOf(state.cloud, id), kids = [];
     ck.r = (ck.r || 0) + 1; ck.c = 0;
     /* how easily it went: a first-time pass is easy, a pass after misses less so, a miss by how many were right */
@@ -2955,6 +3024,7 @@
         set.appendChild(lab);
       });
       if (done) set.appendChild(mk("p", "q-fb", t.ans[qi] === item.answer ? "That's it." : "Not quite. It's " + String.fromCharCode(65 + item.answer) + ": " + item.options[item.answer] + "."));
+      if (done) whyRightLine(set, item);
       wrap.appendChild(set);
     });
     el.lQuiz.appendChild(wrap);
@@ -2985,6 +3055,7 @@
     if (done) {
       var right = t.ans[qi] === item.answer, why = item.why && item.why[item.answer];
       set.appendChild(mk("p", "q-fb", (right ? "That's it: " : "Not quite. The right answer is ") + String.fromCharCode(65 + item.answer) + ", " + item.options[item.answer] + "." + (why ? " " + why : "")));
+      if (!why) whyRightLine(set, item);
     }
     wrap.appendChild(set);
     var acts = mk("div", "actions tf-acts");
@@ -3962,6 +4033,7 @@
 
   function closeSettings() {
     if (!el.settings) return;
+    if (oldRun) oldRun.stop = true; /* QA #9: closing Settings stops a refresh of old lessons after the lesson being written */
     el.settings.hidden = true;
     if (el.settingsBtn) el.settingsBtn.setAttribute("aria-expanded", "false");
   }
@@ -4002,6 +4074,77 @@
     paint();
     return g;
   }
+  /*
+   * QA #9: "Refresh old lessons". The on-device check (lesson.js auditStoredLessons, 0 calls) looks at every stored lesson;
+   * the button shows only when some fail. A click writes only those lessons again, one at a time, through the lesson call.
+   * Only the lesson's text and its questions change: check rounds, earned cards, answers already given, mastery and the
+   * cloud stay as they are. Never runs by itself.
+   */
+  var oldRun = null, oldNote = "";
+  function oldAudit() { try { return L.auditStoredLessons ? L.auditStoredLessons(state.lessons, state.cloud, state.name || (state.cloud && state.cloud.name)) : { flagged: [], count: 0 }; } catch (e) { return { flagged: [], count: 0 }; } }
+  function refreshSection(box) {
+    var au = oldAudit();
+    if (!au.count && !oldRun && !oldNote) return;
+    box.appendChild(mk("p", "hc-ph", "Old lessons"));
+    var st = mk("p", "fine old-status"); st.setAttribute("role", "status"); st.setAttribute("aria-live", "polite");
+    if (oldRun) {
+      var sb = linkBtn("Stop", function () { oldRun.stop = true; oldSay("Stopping after this lesson\u2026"); }, "btn sm old-stop");
+      box.appendChild(sb);
+      box.appendChild(st);
+      oldRun.st = st;
+      oldSay(oldRun.say || "");
+      return;
+    }
+    if (au.count) {
+      var why = {};
+      au.flagged.forEach(function (f) { f.reasons.forEach(function (r) { why[r.replace(/ \(.*\)$/, "")] = 1; }); });
+      box.appendChild(linkBtn("Refresh old lessons (" + au.count + ")", function () { refreshOldLessons(); }, "btn sm old-refresh"));
+      st.textContent = (au.count === 1 ? "1 lesson looks out of date or broken: " : au.count + " lessons look out of date or broken: ") + Object.keys(why).slice(0, 3).join(" ").slice(0, 220);
+      box.appendChild(st);
+    }
+    if (oldNote) { var nt = mk("p", "fine old-note", oldNote); box.appendChild(nt); }
+  }
+  function oldSay(t) { if (oldRun) oldRun.say = t; var st = oldRun && oldRun.st && oldRun.st.isConnected ? oldRun.st : el.settings && el.settings.querySelector(".old-status"); if (st) st.textContent = t; }
+  function refreshOldLessons() {
+    if (oldRun || state.busy) { if (state.busy) { oldNote = "Something else is being written. Try again in a moment."; fillSettings(); } return; }
+    var ids = oldAudit().flagged.map(function (f) { return f.id; }).filter(function (id) { return nodeOf(id); });
+    if (!ids.length) return;
+    var run = oldRun = { stop: false, ok: 0, fail: 0, n: ids.length, i: 0 };
+    oldNote = "";
+    fillSettings();
+    var step = function () {
+      if (run.stop || run.i >= ids.length) return Promise.resolve();
+      var id = ids[run.i], text = "", ev = null;
+      oldSay("Refreshing " + (run.i + 1) + " of " + ids.length + "\u2026");
+      return stream("/lesson", Object.assign(basePayload(id), P.lessonContext(state.cloud, id), { refresh: true }), {
+        delta: function (t) { text += t; },
+        path: function (e) { ev = e; },
+        reset: function () { text = ""; ev = null; }
+      }).then(function (r) {
+        var les = state.lessons[id], qs = ev ? validQs(ev.questions) : [];
+        if (r && r.ok && les && L.complete(text, { check: qs.length > 0 || /\n?\s*CHECK\s*[:.-]/i.test(text) })) {
+          les.text = withHealthNote(nodeOf(id) ? nodeOf(id).label : "", text.trim());
+          if (qs.length) { les.qs = qs; delete les.cur; if (!les.earned && !passed(id)) les.ans = []; }
+          var rq = ev ? fullCheck(ev.retry) : []; if (rq.length === 3) les.rq = rq;
+          if (ev && typeof ev.key === "string" && ev.key.trim()) les.key = ev.key.trim().slice(0, 220);
+          if (ev && L.cleanReading(ev.reading).length) les.rd = L.cleanReading(ev.reading);
+          les.at = Date.now();
+          run.ok += 1;
+          save();
+        } else run.fail += 1;
+        run.i += 1;
+        if (r && ["budget", "offline", "busy", "ip_rate"].indexOf(String(r.reason)) >= 0) run.stop = true;
+        return step();
+      }, function () { run.fail += 1; run.i += 1; run.stop = true; });
+    };
+    step().then(function () {
+      var left = oldAudit().count;
+      oldNote = "Refreshed " + run.ok + " of " + run.n + (run.fail ? ", " + run.fail + " couldn't be refreshed" : "") + (run.stop && run.i < run.n ? ", stopped" : "") + "." + (left ? " " + left + " still flagged." : "");
+      oldRun = null;
+      if (el.settings && !el.settings.hidden) fillSettings();
+      if (state.mode === "lesson" && state.lessonNode && ids.indexOf(state.lessonNode) >= 0 && state.lessons[state.lessonNode]) { renderLessonBody(state.lessons[state.lessonNode].text, false); }
+    });
+  }
   function fillSettings() {
     var box = el.settings;
     if (!box) return;
@@ -4037,6 +4180,7 @@
     file.appendChild(linkBtn("Enhance", function () { enhanceNow(st); }, "btn sm"));
     box.appendChild(file); box.appendChild(st);
     if (EP) epubSection(box);
+    refreshSection(box);
     box.appendChild(mk("p", "hc-ph", "About"));
     var links = mk("p"), priv = document.querySelector('.cloud-foot a[href="/ikolearn/privacy"]'), fb = document.querySelector("a.fb-link");
     if (priv) links.appendChild(priv.cloneNode(true));
@@ -6094,6 +6238,7 @@
     if (tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable) || (tag === "INPUT" && !/^(radio|checkbox|button)$/.test(t.type))) return;
     if (e.key === "/") { e.preventDefault(); if (!iko.open) openIko({}); else try { el.ikoIn.focus({ preventScroll: true }); } catch (x) { /* no focus */ } return; }
     if (state.mode === "test") testKeys(e);
+    else if (state.mode === "lesson") quizKeys(e);
   });
 syncFocus();
 })();

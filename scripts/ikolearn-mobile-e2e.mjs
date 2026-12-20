@@ -42,7 +42,7 @@ const HOOK = () => {
 const nd = (rows) => rows.map((r) => JSON.stringify(r)).join("\n") + "\n";
 const kids = (n) => n.map((x, i) => ({ name: x, order: i + 1, score: 0.9 - i * 0.1, why: "A good first step", role: "core", blurb: x + " in plain words, one step at a time, for anyone." }));
 const QS = [{ q: "What is a tide?", options: ["The sea rising and falling", "A fish", "A boat"], answer: 0 }];
-const LESSON = nd([{ t: "start", model: "m" }, { t: "delta", text: "INTRO: A short look at this topic.\nEXPLAIN: One idea at a time." }, { t: "path", steps: [], next: "", choices: [], questions: QS, tricky: "Like a blanket pulled by a friend." }, { t: "done" }]);
+const LESSON = nd([{ t: "start", model: "m" }, { t: "delta", text: "INTRO: A short look at this topic.\nEXPLAIN: One idea at a time.\nEXAMPLE: Like a wave that comes and goes.\nCHECK: What is a tide?\nANSWER: The sea rising and falling.\nNEXT: Look at waves next." }, { t: "path", steps: [], next: "", choices: [], questions: QS, tricky: "Like a blanket pulled by a friend." }, { t: "done" }]);
 const CHAT = nd([{ t: "start", model: "m" }, { t: "delta", text: "Happy to help with that. " }, { t: "delta", text: "Let's take it one small step at a time." }, { t: "cloud", topics: [], ghosts: [] }, { t: "done" }]);
 const SUBS = [["Nature", "Ocean Life", ["Coral Reefs", "Whales", "Tides", "Kelp"]], ["Art", "Drawing", ["Shapes", "Shading", "Lines"]]];
 /* a seeded cloud: activity { label: { ago (days), done } }; the deck holds every opened card (finished ones too) */
@@ -225,21 +225,24 @@ const MIXED = { act: { "Coral Reefs": { ago: 3, done: true }, Shapes: { ago: 2, 
   try {
     await p.goto(BASE + "/ikolearn", { waitUntil: "networkidle" });
     ok(!(await p.$("[autofocus]")), "WhatsApp iOS: nothing on the page has autofocus");
-    await p.tap('.who-opt[data-who="self"]'); await p.fill("#name-in", "Shawn"); await p.press("#name-in", "Enter"); await skipAge(p);
-    await p.waitForSelector("#cloud-start:not([hidden])"); await p.waitForTimeout(1800);
+    /* since #147 a first visit starts on the cloud as "You"; the name is set with Rename, as a learner does */
+    await p.evaluate(() => localStorage.setItem("ikolearn.v1.name", "Shawn"));
+    await p.goto(BASE + "/ikolearn", { waitUntil: "networkidle" });
+    await p.waitForSelector("#start-layer:not([hidden]) #sl-hi"); await p.waitForTimeout(1800);
     const geo = () => p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); if (!e || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") return null; const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; };
       /* what shows of the name: the column scrolls on a short screen (the keyboard up), and clips what's scrolled past */
-      const cs = r("#cloud-start"), n0 = r("#cs-name"), nc = n0 && cs ? { x: Math.max(n0.x, cs.x), y: Math.max(n0.y, cs.y), r: Math.min(n0.r, cs.r), b: Math.min(n0.b, cs.b) } : null;
-      const name = nc && nc.r > nc.x && nc.b > nc.y ? nc : null, parts = ["#cs-hi", "#cs-q", "#cs-in", "#cs-go", "#iko", "#iko-line", "#iko-cue"].map((s) => [s, r(s)]).concat([...document.querySelectorAll("#cs-ex .ex-chip, #cs-ex .ex-more")].map((e, i) => ["chip" + i, (() => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; })()])).filter((x) => x[1]);
+      /* the start is the cloud with Iko's start card on top (#147); the chat thread sits behind the cloud */
+      const cs = r("#start-layer .sl-card"), n0 = r("#sl-hi"), nc = n0 && cs ? { x: Math.max(n0.x, cs.x), y: Math.max(n0.y, cs.y), r: Math.min(n0.r, cs.r), b: Math.min(n0.b, cs.b) } : null;
+      const name = nc && nc.r > nc.x && nc.b > nc.y ? nc : null, parts = ["#iko", "#iko-line", "#iko-cue", "#start-layer .iko-still", "#sl-in", "#sl-begin", "#sl-skip"].map((s) => [s, r(s)]).concat([...document.querySelectorAll("#sl-ex .ex-chip, #sl-ex .ex-more")].map((e, i) => ["chip" + i, (() => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom }; })()])).filter((x) => x[1]);
       const hit = (a, b) => a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
       const vv = window.visualViewport, top = vv.offsetTop, bot = vv.offsetTop + vv.height;
       return { name, q: r("#cs-q"), over: name ? parts.filter((x) => hit(name, x[1])).map((x) => x[0]) : [], shows: Boolean(name), clipped: Boolean(n0) && !name, inView: name ? name.y >= top && name.b <= bot : false, cx: name ? (name.x + name.r) / 2 : 0, iw: innerWidth };
     });
     const g1 = await geo();
-    ok(g1.shows && g1.name && g1.q && g1.name.b <= g1.q.y && !g1.over.length && Math.abs(g1.cx - g1.iw / 2) < 4, "WhatsApp iOS: the name sits centred above the question, over nothing (Iko, the text, the field, Begin, the chips)", JSON.stringify(g1));
+    ok(g1.shows && g1.name && !g1.over.length && g1.name.x >= 0 && g1.name.r <= g1.iw, "WhatsApp iOS: Iko's greeting on the start card shows, over nothing (Iko, the field, Begin, Skip, the chips)", JSON.stringify(g1));
     if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, "pr100-after-whatsapp-ios-intake.png") }); }
     /* the iOS keyboard: the name is never ghosted over the chips */
-    await p.tap("#cs-in"); await p.evaluate(() => window.__keyboard(340)); await p.waitForTimeout(450);
+    await p.tap("#sl-in"); await p.evaluate(() => window.__keyboard(340)); await p.waitForTimeout(450);
     const g2 = await geo();
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, "pr100-after-whatsapp-ios-keyboard.png") });
     ok(!g2.over.length, "WhatsApp iOS + keyboard (340px): the name never shows over Iko, the text or the chips (scrolled out of the short column, or clear)", JSON.stringify(g2));
@@ -293,6 +296,7 @@ const MIXED = { act: { "Coral Reefs": { ago: 3, done: true }, Shapes: { ago: 2, 
     ok(rc2.open && rc2.title === "Maya", "touch: a wobbly tap on the learner's name opens its card", JSON.stringify(rc2));
     await shut();
     for (const l of ["Ocean Life", "Woodworking"]) {
+      await shut(); await p.tap("#zreset"); await p.waitForTimeout(900); /* opening a card brings that node close: ease back to the whole cloud first */
       const a = await at(l);
       await p.touchscreen.tap(a.x, a.y); await p.waitForTimeout(500);
       const c = await card();
@@ -301,6 +305,7 @@ const MIXED = { act: { "Coral Reefs": { ago: 3, done: true }, Shapes: { ago: 2, 
     }
     /* 2. a finger's real tap: it wobbles 2-3 px between down and up (summed, well over 6 px: read as a drag before) */
     for (const l of ["Ocean Life", "Woodworking"]) {
+      await shut(); await p.tap("#zreset"); await p.waitForTimeout(900); /* opening a card brings that node close: ease back to the whole cloud first */
       const a = await at(l);
       await fingers([{ x: a.x, y: a.y, steps: [[2, 1], [3, -1], [1, 2], [-1, 1], [2, 2], [3, 1]] }]); await p.waitForTimeout(500);
       const c = await card();
