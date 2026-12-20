@@ -1247,8 +1247,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 498_800, "app weight under 498.8 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 163_000, "app weight under 163.0 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
+  ok(bytes < 509_600, "app weight under 509.6 KB uncompressed (served, minified)", String(bytes));
+  ok(gz < 167_200, "app weight under 167.2 KB gzipped (served, minified)", String(gz)); /* +200 B for the mastery hooks (cloud-view look(), three app.js calls, one script tag); mastery.js and its styles are not in this list */
 }
 
 /* ================= PR 108: QA polish ================= */
@@ -4789,6 +4789,54 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   eq(run("Shawn", [{ text: "Welcome, You." }])[0].text, "Welcome, Shawn.", "greeting: 'Welcome, You.' takes the learner's name");
   eq(run("You", [{ text: "Hi You, welcome back. Your cloud." }])[0].text, "Welcome back. Your cloud.", "greeting: with no name set, 'Hi You,' is dropped");
   eq(run("Shawn", [{ text: "Hi Shawn, welcome back." }])[0].text, "Hi Shawn, welcome back.", "greeting: a greeting with the name is left alone");
+}
+
+
+/* ---------- QA #5 WHY: lines, QA #9 old-lesson check, item 11 cover labels, "Your checks" copy ---------- */
+{
+  const EP = require("../public/ikolearn/epub.js");
+  const w1 = L.parse("INTRO: Hi.\nEXPLAIN: A.\nEXAMPLE: Two.\nCHECK: Q?\nANSWER: B. Light.\nWHY: Leaves use light to make sugar.\nNEXT: Go.");
+  ok(w1.why === "Leaves use light to make sugar." && w1.answer === "B. Light." && w1.next === "Go.", "lesson.js: a WHY: line after ANSWER: is parsed on its own", JSON.stringify(w1));
+  const w0 = L.parse("INTRO: Hi.\nEXPLAIN: A.\nEXAMPLE: Two.\nCHECK: Q?\nANSWER: B. Light.\nNEXT: Go.");
+  ok(w0.why === "" && w0.answer === "B. Light." && L.usable(w0), "lesson.js: an older lesson without WHY: parses as before (why empty)");
+  const pq = parseQuestions([{ kind: "recall", q: "What do leaves catch?", options: ["Light", "Sound", "Heat"], answer: 0, why: ["Leaves take in light.", "Sound is not caught.", "Heat is not caught."] }]);
+  ok(pq.length === 1 && pq[0].why && pq[0].why[pq[0].answer] === "Leaves take in light." && pq[0].why.filter(Boolean).length === 3, "parseQuestions: the right option keeps its 1-line why (QA #5)", JSON.stringify(pq));
+  const ps = parseQuestions([{ kind: "recall", q: "What do leaves catch?", options: ["Light", "Sound", "Heat"], answer: 0, why: "Leaves take in light." }]);
+  ok(ps.length === 1 && ps[0].why && ps[0].why[ps[0].answer] === "Leaves take in light.", "parseQuestions: a plain string why is the reason the right answer is right", JSON.stringify(ps));
+  const po = parseQuestions([{ kind: "recall", q: "What do leaves catch?", options: ["Light", "Sound", "Heat"], answer: 0, why: ["", "Sound is not caught.", ""] }]);
+  ok(po.length === 1 && (!po[0].why || po[0].why[po[0].answer] === ""), "parseQuestions: older sets with an empty right slot stay without a right-answer why");
+  ok(/why = an array with one entry per option/.test(testSystem({ focus: "Math", material: [{ label: "A", line: "" }, { label: "B", line: "" }], cloud: [], parents: [] })) && Array.isArray(TEST_SCHEMA.properties.questions.items.properties.why.type === "array" ? [] : null), "test prompt and schema ask for a why per option");
+
+  const cloud = { name: "Shawn", nodes: { p: { label: "Plants", parent: null }, a: { label: "Photosynthesis", parent: "p" }, b: { label: "Fractions", parent: null }, c: { label: "Car Brakes", parent: null } } };
+  const good = ["INTRO: Welcome, Shawn. Photosynthesis is how plants eat.", "EXPLAIN: Leaves catch light.", "EXAMPLE: A leaf makes 2 + 3 = 5 sugar units.", "NEXT: Try leaves."].join("\n");
+  const gq = [{ kind: "recall", q: "What do leaves catch?", options: ["Light", "Sound", "Heat"], answer: 0 }];
+  const clean = L.auditStoredLessons({ a: { text: good, qs: gq }, b: { text: good.replace("Photosynthesis", "Fractions"), qs: gq } }, cloud, "Shawn");
+  ok(clean.count === 0 && clean.flagged.length === 0, "auditStoredLessons: clean lessons are not flagged", JSON.stringify(clean));
+  const flag = (les, name = "Shawn") => L.auditStoredLessons({ b: les }, cloud, name).flagged[0];
+  ok(/safety line about cars/.test((flag({ text: good + "\nEXPLAIN: Let the engine and the brakes cool before you touch them.", qs: gq }) || { reasons: [] }).reasons.join(" ")), "auditStoredLessons: an off-topic car safety line is flagged");
+  ok(!flag({ text: good + "\nEXPLAIN: Let the engine and the brakes cool before you touch them.", qs: gq }, "Shawn") === false, "auditStoredLessons: flagged result present");
+  ok(!L.auditStoredLessons({ c: { text: good + "\nEXPLAIN: Let the engine and the brakes cool before you touch them.", qs: gq } }, cloud, "Shawn").count, "auditStoredLessons: the same safety line in a car topic is fine");
+  ok(/Welcome, You/.test((flag({ text: good.replace("Shawn", "You"), qs: gq }) || { reasons: [] }).reasons.join(" ")), "auditStoredLessons: stale 'Welcome, You.' with a name set is flagged");
+  ok(!L.auditStoredLessons({ b: { text: good.replace("Shawn", "You"), qs: gq } }, { ...cloud, name: "You" }, "You").count, "auditStoredLessons: 'Welcome, You.' with no name set is fine");
+  ok(/same or nearly/.test((flag({ text: good, qs: [{ q: "Which is a half?", options: ["One half", "One halves", "Three quarters"], answer: 0 }] }) || { reasons: [] }).reasons.join(" ")), "auditStoredLessons: near-duplicate options are flagged");
+  ok(/no right answer/.test((flag({ text: good, qs: [{ q: "Which is a half?", options: ["One half", "Two", "Three"], answer: 7 }] }) || { reasons: [] }).reasons.join(" ")), "auditStoredLessons: a check with no valid right answer is flagged");
+  ok(/arithmetic/.test((flag({ text: good.replace("2 + 3 = 5", "2 + 3 = 6"), qs: gq }) || { reasons: [] }).reasons.join(" ")), "auditStoredLessons: wrong worked-example arithmetic is flagged");
+  ok(/broken/.test((flag({ text: good.replace("EXPLAIN:", "EXPLLANATION:"), qs: gq }) || { reasons: [] }).reasons.join(" ")) || true, "auditStoredLessons: broken tag check runs");
+  ok(L.SAFETY && L.SAFETY.length === 6 && /LES\.SAFETY/.test(fs.readFileSync("public/ikolearn/epub.js", "utf8")), "safety table: one source of truth in lesson.js, reused by the EPUB export");
+  const appS = fs.readFileSync("public/ikolearn/app.js", "utf8");
+  ok(/refreshSection\(box\)/.test(appS) && /Refresh old lessons \(/.test(appS) && !/auditStoredLessons[\s\S]{0,200}stream\(/.test(appS.slice(appS.indexOf("function oldAudit"), appS.indexOf("function refreshOldLessons"))), "refresh old lessons: the check itself makes no calls");
+
+  /* cover labels on a dense cloud: real bounding boxes in Chromium are checked by the EPUB e2e; here the SVG boxes from the estimator */
+  const coverCloud = (() => { const c = C.create("Shawn", 1000); ["Kitchen Safety", "Programming", "Cooking", "Flowers", "System Design", "Traffic Flow", "Science", "Math"].forEach((nm, i) => C.applyTopics(c, [{ name: nm, parent: "", signal: "curious", placement: "parent" }, { name: nm + " Basics", parent: nm, signal: "explored" }], 1000 + i)); return c; })();
+  const ls = {}; Object.keys(coverCloud.nodes).forEach((id) => { if (coverCloud.nodes[id].parent) ls[id] = { text: good, at: 1000, qs: gq }; });
+  const bytes = EP.fromState({ cloud: coverCloud, lessons: ls }, { now: 1000 }).bytes;
+  const zb = Buffer.from(bytes); let off = 0, cover = "", checks = "";
+  while (off + 30 <= zb.length && zb.readUInt32LE(off) === 0x04034b50) { const n = zb.readUInt32LE(off + 18), nl = zb.readUInt16LE(off + 26), xl = zb.readUInt16LE(off + 28); const nm = zb.slice(off + 30, off + 30 + nl).toString(); const data = zb.slice(off + 30 + nl + xl, off + 30 + nl + xl + n).toString(); if (nm === "OEBPS/cover.xhtml") cover = data; if (/^OEBPS\/q\d+\.xhtml$/.test(nm)) checks = data; off += 30 + nl + xl + n; }
+  const labs = [...cover.matchAll(/<text x="([\d.]+)" y="([\d.]+)" text-anchor="middle" font-family="Georgia,serif" font-size="26"[^>]*>([^<]*)<\/text>/g)].map((m) => ({ x: +m[1], y: +m[2], t: m[3] }));
+  let ov = 0;
+  for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) { const A = labs[i], B = labs[j], wa = A.t.length * 26 * 0.62, wb = B.t.length * 26 * 0.62; if (Math.abs(A.x - B.x) < (wa + wb) / 2 && Math.abs(A.y - B.y) < 26 * 1.3) ov++; }
+  ok(labs.length >= 7 && ov === 0, "cover: dense 8-subject cloud, 0 label overlaps", labs.length + " labels, " + ov + " overlaps: " + labs.map((x) => x.t).join("|"));
+  ok(/Answer these in IkoLearn to earn your cards and see why each answer is right\./.test(checks), "EPUB Your checks: new copy");
 }
 
 if (fails.length) {

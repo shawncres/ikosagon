@@ -171,26 +171,52 @@
       if (n.parent || n.ghost) return;
       labs.push({ x: xy[0], y: ro(xy[1] + o.big + o.font), t: cut(titleCase(n.label), 18) });
     });
-    if (o.spread) labs = spreadLabels(labs, o.font, w, h);
+    if (o.spread) labs = spreadLabels(labs, o.font, w, h, o.top);
     labs.forEach(function (b) { g += label(b.x, b.y, o.font, b.t, false, lk); });
     return g;
   }
-  /* Cover labels: greedy vertical nudging. Each label's box (about 0.56 em per character, 1 em tall) is moved down, then up,
-     in small steps until it overlaps no label already placed and stays inside the picture; a label with no free spot is left out. */
-  function spreadLabels(labs, size, w, h) {
-    var placed = [], out = [], step = size * 0.6;
-    function box(b) { var hw = b.t.length * size * 0.28 + 4; return { x0: b.x - hw, x1: b.x + hw, y0: b.y - size * 0.85, y1: b.y + size * 0.25 }; }
-    function hits(b) { var A = box(b); return placed.some(function (B) { return A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1; }); }
-    labs.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (b0) {
-      var b = { x: Math.max(b0.t.length * size * 0.28 + 6, Math.min(w - b0.t.length * size * 0.28 - 6, b0.x)), y: b0.y, t: b0.t }, ok = !hits(b);
-      for (var k = 1; !ok && k <= 14; k++) {
-        var dn = { x: b.x, y: ro(b0.y + k * step), t: b.t }, up = { x: b.x, y: ro(b0.y - k * step), t: b.t };
-        if (dn.y < h - 4 && !hits(dn)) { b = dn; ok = true; }
-        else if (up.y > size && !hits(up)) { b = up; ok = true; }
+  /* Cover labels (item 11): each label gets a generous box (up to 0.62 em per character plus the halo stroke, from
+     0.95 em above the baseline to 0.32 em below), so wider fallback fonts still fit inside it. Labels are placed in
+     order; one that hits a placed label or the title band looks for a free spot on a spiral (down, up, then sideways),
+     and a label with no free spot is left out, then tried again shorter. A last check drops any label still touching
+     another, so no two label boxes overlap. */
+  function labelWidth(t, size) {
+    var w = 0;
+    String(t).split("").forEach(function (c) { w += /[MW@%]/.test(c) ? 0.95 : /[A-Z]/.test(c) ? 0.74 : /[mw]/.test(c) ? 0.8 : /[iljtfrI.,:;'!| ]/.test(c) ? 0.34 : /[0-9]/.test(c) ? 0.52 : 0.56; });
+    return Math.max(w, t.length * 0.5) * size;
+  }
+  function spreadLabels(labs, size, w, h, top) {
+    var placed = [], out = [], step = size * 0.45, pad = size * 0.16;
+    top = top || size;
+    function box(b) { var hw = labelWidth(b.t, size) / 2 + pad; return { x0: b.x - hw, x1: b.x + hw, y0: b.y - size * 0.95 - pad / 2, y1: b.y + size * 0.32 + pad / 2 }; }
+    function fits(b) { var A = box(b); return A.x0 >= 4 && A.x1 <= w - 4 && A.y0 >= top && A.y1 <= h - 4 && !placed.some(function (B) { return A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1; }); }
+    function place(b0) {
+      var hw = labelWidth(b0.t, size) / 2 + pad, cx = Math.max(hw + 6, Math.min(w - hw - 6, b0.x));
+      var b = { x: cx, y: b0.y, t: b0.t };
+      if (fits(b)) return b;
+      for (var k = 1; k <= 40; k++) {
+        var cands = [{ x: cx, y: ro(b0.y + k * step) }, { x: cx, y: ro(b0.y - k * step) }];
+        for (var m = 1; m <= k; m++) { cands.push({ x: ro(cx + m * step * 2), y: ro(b0.y + k * step) }, { x: ro(cx - m * step * 2), y: ro(b0.y + k * step) }, { x: ro(cx + m * step * 2), y: ro(b0.y - k * step) }, { x: ro(cx - m * step * 2), y: ro(b0.y - k * step) }); }
+        for (var m2 = 1; m2 <= k; m2++) cands.push({ x: ro(cx + m2 * step * 2), y: b0.y }, { x: ro(cx - m2 * step * 2), y: b0.y });
+        for (var c = 0; c < cands.length; c++) { var t = { x: cands[c].x, y: cands[c].y, t: b0.t }; if (fits(t)) return t; }
       }
-      if (!ok) return;
+      return null;
+    }
+    var missed = [];
+    labs.slice().sort(function (a, b) { return a.y - b.y; }).forEach(function (b0) {
+      var b = place(b0);
+      if (!b) { missed.push(b0); return; }
       placed.push(box(b)); out.push(b);
     });
+    missed.forEach(function (b0) {
+      if (b0.t.length < 9) return;
+      var b = place({ x: b0.x, y: b0.y, t: cut(b0.t, Math.max(6, Math.ceil(b0.t.length * 0.6))) });
+      if (b) { placed.push(box(b)); out.push(b); }
+    });
+    for (var i = out.length - 1; i >= 0; i--) {
+      var A = box(out[i]);
+      for (var j = 0; j < i; j++) { var B = box(out[j]); if (A.x0 < B.x1 && B.x0 < A.x1 && A.y0 < B.y1 && B.y0 < A.y1) { out.splice(i, 1); break; } }
+    }
     return out;
   }
   /* a frame: double rule; playful gets rounder corners and dots at the corners */
@@ -204,7 +230,7 @@
   function coverSvg(cloud, have, pts, count, dateText, lk, title) {
     var W = 1200, H = 1600, t = lk.t;
     return svgOpen(W, H, ' width="' + W + '" height="' + H + '"') + '<rect width="' + W + '" height="' + H + '" fill="' + t.paper + '"/>' + frame(W, H, lk) +
-      '<g transform="translate(0,260)">' + cloudSvg(cloud, have, pts, W, 1000, { pad: 110, big: 15, small: 5, line: 1.4, font: 26, spread: true }, lk) + "</g>" +
+      '<g transform="translate(0,260)">' + cloudSvg(cloud, have, pts, W, 1000, { pad: 110, big: 15, small: 5, line: 1.4, font: 26, spread: true, top: 24 }, lk) + "</g>" +
       coverTitleSvg(title || "IkoLearn", t) +
       '<path d="M330 1325c60-30 100-30 150 0s100 30 150 0 100-30 150 0" fill="none" stroke="' + t.soft + '" stroke-width="5" stroke-linecap="round"/>' +
       '<g transform="translate(110,1338) scale(2.2)">' + iko(64, lk, lk.tone === "playful" ? "happy" : "").replace(/^<svg[^>]*>/, "").replace(/<title>.*?<\/title>/, "").replace(/<\/svg>$/, "") + "</g>" +
@@ -320,7 +346,8 @@
   function longDate(now) { var d = new Date(now || Date.now()); return MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
   /* export-time cleanup of stored lessons (0 calls): safety notes the generator once added to lessons they are not about,
      and "Welcome, You." */
-  var SAFETY = [
+  var LES = node_ ? require("./lesson.js") : root.IkoLesson; /* QA #9: the safety table lives in lesson.js (one source of truth) */
+  var SAFETY = LES && LES.SAFETY || [
     { note: /never open the cap on a hot engine/i, about: /\b(coolants?|radiators?|antifreeze)\b/i },
     { note: /let the engine and the brakes cool/i, about: /\b(engines?|oil changes?|brake pads?|brakes?|cars?|automobiles?|vehicles?|spark plugs?|driving|mechanics?)\b/i },
     { note: /keep hands clear of the blade or bit/i, about: /\b(power tools?|circular saws?|table saws?|drills?|angle grinders?|tools?|woodwork\w*|carpentry)\b/i },
@@ -731,7 +758,7 @@
         qh += "</ul>";
       });
       if (qn) {
-        files.push({ name: "OEBPS/" + qf, data: page("Your checks: " + p.name, '<div class="checks"><h1>Your checks' + SEP + esc(p.name) + "</h1>" + ornament(lk) + "<p>Answer these in IkoLearn to earn your cards.</p>" + qh + "</div>") });
+        files.push({ name: "OEBPS/" + qf, data: page("Your checks: " + p.name, '<div class="checks"><h1>Your checks' + SEP + esc(p.name) + "</h1>" + ornament(lk) + "<p>Answer these in IkoLearn to earn your cards and see why each answer is right.</p>" + qh + "</div>") });
         man += '<item id="q' + p.no + '" href="' + qf + '" media-type="application/xhtml+xml"' + (kd ? "" : ' properties="svg"') + "/>";
         spine += '<itemref idref="q' + p.no + '"/>';
         nav += '<li><a href="' + qf + '">Your checks</a></li>';
