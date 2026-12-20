@@ -1430,6 +1430,7 @@ button.gcard:active { transform: scale(.985); }
 .act-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .act-col { display: flex; flex-direction: column; gap: 8px; }
 .act-in, .act-ta { flex: 1 1 180px; min-width: 0; padding: 8px 10px; border: var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: var(--t-sm); }
+.act-in::-webkit-search-decoration, .act-in::-webkit-search-cancel-button { display: none; }
 .act-col .act-in, .act-ta { flex: 0 0 auto; width: 100%; box-sizing: border-box; }
 .act-ta { resize: vertical; }
 .act-row .btn, .act-skip { flex-shrink: 0; }

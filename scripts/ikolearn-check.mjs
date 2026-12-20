@@ -4982,6 +4982,22 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
 
 }
 
+
+{
+  /* UX polish: autofill suppression, Focus Mode top-left Iko goes home, EPUB low in Settings */
+  const A = fs.readFileSync("public/ikolearn/app.js", "utf8"), H = fs.readFileSync("public/ikolearn/index.html", "utf8"), E = fs.readFileSync("public/ikolearn/epub.js", "utf8"), CSS = fs.readFileSync("public/ikolearn/styles.css", "utf8");
+  const g = A.slice(A.indexOf("function renderGuessBox"), A.indexOf("function buildExplainBox")), t = A.slice(A.indexOf("function renderTrailBox"), A.indexOf("function renderTrailBox") + 2500);
+  ok(/noAutofill\(mk\("input", "act-in"\), "iko-guess", true\)/.test(g) && /form\.setAttribute\("autocomplete", "off"\)/.test(g), "autofill: Guess First input is type=search with name iko-guess, form autocomplete off");
+  ok(/noAutofill\(mk\("input", "act-in"\), "iko-trail", true\)/.test(t) && /form\.setAttribute\("autocomplete", "off"\)/.test(t), "autofill: Curiosity Trails input is type=search with name iko-trail, form autocomplete off");
+  ok(/if \(search\) inp\.type = "search";/.test(A) && /inp\.setAttribute\("data-1p-ignore", "true"\)/.test(A) && /inp\.setAttribute\("data-lpignore", "true"\)/.test(A) && /inp\.setAttribute\("data-form-type", "other"\)/.test(A), "autofill: noAutofill helper sets search type and ignore hints");
+  ok(/\.act-in::-webkit-search-cancel-button/.test(CSS), "autofill: search cancel button hidden on .act-in");
+  ok(/id="cs-in" name="iko-interests" autocomplete="off"/.test(H) && /id="sl-in" name="iko-topics" autocomplete="off"/.test(H), "autofill: intake fields carry autocomplete off and neutral names");
+  ok(/if \(focusOn\(\)\) \{ if \(iko\.open\) closeIko\(\); home\(\); return; \}/.test(A), "Focus Mode: top-left #iko returns to the cloud in desktop Focus Mode");
+  ok(/on \? "Back to your learning cloud" : "Talk to Iko"/.test(A), "Focus Mode: top-left #iko labelled Back to your learning cloud");
+  ok(/fmTab\.addEventListener\("click", function \(\) \{ if \(iko\.open\) closeIko\(\); else openIko\(\{\}\); \}\)/.test(A), "Focus Mode: #fm-tab still opens the Iko drawer");
+  ok(/s\.insertBefore\(x, about\)/.test(E) && !/title\.nextSibling === h/.test(E), "Settings: EPUB section moved low, before About, not to the top");
+}
+
 if (fails.length) {
   console.error(`ikolearn checks: ${pass} passed, ${fails.length} FAILED`);
   for (const f of fails) console.error("  x " + f);

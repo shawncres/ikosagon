@@ -302,6 +302,71 @@ try {
     await ctx.close();
   }
 
+  // === 5. UX polish: autofill suppression, desktop Focus Mode top-left Iko goes home, EPUB low in Settings ===
+  {
+    const { ctx, page } = await openFreshPage({ width: 1280, height: 800 });
+    await page.goto(BASE + "/ikolearn/");
+    const ids = await page.evaluate(SEED_LESSONS, Date.now());
+    await page.reload();
+    await page.waitForSelector("#cloud-canvas");
+    await page.evaluate((id) => window.IkoMasteryHost.open(id), ids.gId);
+    await page.waitForSelector("#guess-box input");
+    const attrs = (sel) => page.evaluate((sel) => { const i = document.querySelector(sel), f = i && i.closest("form"); return i ? { type: i.type, ac: i.getAttribute("autocomplete"), name: i.name, lp: i.getAttribute("data-lpignore"), p1: i.getAttribute("data-1p-ignore"), ft: i.getAttribute("data-form-type"), fac: f && f.getAttribute("autocomplete") } : null; }, sel);
+    const good = (a, n) => a && a.type === "search" && a.ac === "off" && a.name === n && a.lp === "true" && a.p1 === "true" && a.ft === "other" && a.fac === "off";
+    const g = await attrs("#guess-box input");
+    ok(good(g, "iko-guess"), "autofill: Guess First input is type=search, autocomplete=off, name=iko-guess, ignore hints", JSON.stringify(g));
+    ok(await page.evaluate(() => document.body.classList.contains("fm")), "focus: desktop lesson is in Focus Mode");
+    const lab = await page.getAttribute("#iko", "aria-label");
+    ok(lab === "Back to your learning cloud", "focus: top-left #iko labelled Back to your learning cloud", String(lab));
+    if (!(await page.evaluate(() => document.querySelector("#iko-sheet").hidden))) { await page.click("#fm-tab").catch(() => {}); await page.keyboard.press("Escape"); await page.waitForTimeout(200); }
+    await page.evaluate(() => { const s = document.querySelector("#iko-sheet"); if (!s.hidden) document.querySelector("#iko-x").click(); });
+    await page.waitForTimeout(200);
+    ok(await page.evaluate(() => document.querySelector("#iko-sheet").hidden), "focus: Iko drawer closed before the tab test");
+    await page.click("#fm-tab"); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !document.querySelector("#iko-sheet").hidden && !document.querySelector("#lesson").hidden), "focus: right-edge #fm-tab opens the Iko drawer");
+    await page.click("#iko"); await page.waitForTimeout(400);
+    const after = await page.evaluate(() => ({ cloud: !document.querySelector("#cloud").hidden, sheet: !document.querySelector("#iko-sheet").hidden, label: document.querySelector("#iko").getAttribute("aria-label") }));
+    ok(after.cloud && !after.sheet, "focus: clicking top-left #iko returns to the cloud and does not open #iko-sheet", JSON.stringify(after));
+    ok(after.label === "Talk to Iko", "focus: back on the cloud, #iko is Talk to Iko again", String(after.label));
+    await page.click("#iko"); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !document.querySelector("#iko-sheet").hidden), "cloud: #iko still opens Iko outside Focus Mode");
+    await page.keyboard.press("Escape");
+
+    await page.evaluate((id) => window.IkoMasteryHost.open(id), ids.gId);
+    await page.waitForSelector("#l-cont", { state: "attached" });
+    await page.evaluate(() => { const s = document.querySelector("#iko-sheet"); if (!s.hidden) document.querySelector("#iko-x").click(); });
+    await page.click("#guess-box .act-skip").catch(() => {});
+    await page.click("#l-cont");
+    await page.waitForSelector("#explain-box");
+    await page.click("#explain-box .act-skip").catch(() => {});
+    await answerQuiz(page);
+    await page.waitForSelector("#trail-box input");
+    const t = await attrs("#trail-box input");
+    ok(good(t, "iko-trail"), "autofill: Curiosity Trails input is type=search, autocomplete=off, name=iko-trail, ignore hints", JSON.stringify(t));
+
+    await page.click("#thumb"); await page.waitForSelector("#cloud:not([hidden])");
+    await page.click("#settings-btn"); await page.waitForSelector("#settings-menu:not([hidden])"); await page.waitForTimeout(500);
+    const heads = await page.evaluate(() => [...document.querySelectorAll("#settings-menu .hc-ph")].map((x) => x.textContent));
+    const ie = heads.indexOf("Read on your e-reader"), ib = heads.indexOf("Book suggestions");
+    ok(ie > 0 && ie > heads.indexOf("Your name") && ie > heads.indexOf("Your file") && ie < heads.indexOf("About") && (ib < 0 || (ib > ie && ib < heads.indexOf("About"))), "settings: EPUB section deprioritized below primary settings, before About", heads.join("|"));
+    await ctx.close();
+  }
+
+  // === 6. Narrow lesson: top-left Iko still opens the chat ===
+  {
+    const { ctx, page } = await openFreshPage({ width: 390, height: 844 });
+    await page.goto(BASE + "/ikolearn/");
+    const ids = await page.evaluate(SEED_LESSONS, Date.now());
+    await page.reload();
+    await page.waitForSelector("#cloud-canvas");
+    await page.evaluate((id) => window.IkoMasteryHost.open(id), ids.gId);
+    await page.waitForSelector("#guess-box");
+    await page.evaluate(() => { const s = document.querySelector("#iko-sheet"); if (!s.hidden) document.querySelector("#iko-x").click(); });
+    await page.click("#iko"); await page.waitForTimeout(300);
+    ok(await page.evaluate(() => !document.querySelector("#iko-sheet").hidden && !document.querySelector("#lesson").hidden), "mobile lesson: top-left #iko still opens the Iko sheet");
+    await ctx.close();
+  }
+
   ok(consoleErrors.length === 0, "0 console/page errors across all E2E scenarios", consoleErrors.join(" | "));
 } finally {
   await browser.close();
