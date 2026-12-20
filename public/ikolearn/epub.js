@@ -833,7 +833,7 @@
     dl.appendChild(di); box.appendChild(dl);
   }
 
-  /* ---------- the book widget in the header, its quick EPUB sheet, and EPUB first in Settings (all added here: app.js untouched) ---------- */
+  /* ---------- the book widget in the header, its quick EPUB sheet, and EPUB low in Settings (all added here: app.js untouched) ---------- */
   if (!node_ && typeof document !== "undefined" && root.location && /\/ikolearn\/?$/.test(root.location.pathname)) (function () {
     var d = document, EPUB_KEY = "ikolearn.epub.v1", sheet = null, opener = null, moT = 0;
     function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
@@ -893,7 +893,7 @@
         ".epub-back{display:none}" +
         "@media (max-width:699px){.epub-book{width:44px}.epub-back{display:block;position:fixed;inset:0;z-index:39;background:rgba(var(--shadow-rgb),.28)}" +
         ".epub-sheet{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;border-radius:16px}}" +
-        ".settings-menu .epub-first{margin-top:4px}";
+        ".settings-menu .epub-late{margin-top:4px}";
       d.head.appendChild(s);
     }
     var ICON = '<svg viewBox="0 0 32 42" aria-hidden="true" focusable="false"><path class="eb-cover" d="M4 2h25v38H6a3 3 0 0 1-3-3V2Z"/><path class="eb-spine" d="M7 2v38M3.5 35.5h25"/><path class="eb-mark" d="M21 2h4v9l-2-1.6L21 11Z"/><text class="eb-txt" x="18" y="27.5" text-anchor="middle" textLength="17" lengthAdjust="spacingAndGlyphs">EPUB</text></svg>';
@@ -990,18 +990,18 @@
     d.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheet) { e.stopPropagation(); close(); } }, true);
     d.addEventListener("click", function (e) { if (sheet && !sheet.contains(e.target) && !(opener && opener.contains(e.target)) && !(e.target.closest && e.target.closest(".epub-back, a.epub-dl"))) close(); /* the download's own link click is not an outside click */ }, true);
     root.addEventListener("resize", function () { place(); mount(); });
-    /* Settings: the EPUB section moves right under the "Settings" title (nodes are moved, never rebuilt, so the other panels keep their listeners) */
+    /* Settings: the EPUB section sits low, right before "About" (the header book widget is the main way in); Book suggestions follows it. Nodes are moved, never rebuilt, so the other panels keep their listeners. */
     function forefront() {
       var s = d.getElementById("settings-menu"); if (!s) return;
-      var hs = s.querySelectorAll("p.hc-ph"), h = null;
-      for (var i = 0; i < hs.length; i++) if (hs[i].textContent === "Read on your e-reader") { h = hs[i]; break; }
-      var title = s.querySelector("h2");
-      if (!h || !title || title.nextSibling === h) return;
+      var hs = s.querySelectorAll("p.hc-ph"), h = null, about = null;
+      for (var i = 0; i < hs.length; i++) { if (hs[i].textContent === "Read on your e-reader") h = hs[i]; if (!about && hs[i].textContent === "About") about = hs[i]; }
+      if (!h || !about || h === about) return;
       var nodes = [h], n = h.nextSibling;
       while (n && !(n.nodeType === 1 && n.classList.contains("hc-ph"))) { nodes.push(n); n = n.nextSibling; }
-      h.classList.add("epub-first");
-      var ref = title.nextSibling;
-      nodes.forEach(function (x) { s.insertBefore(x, ref); }); /* in order: each goes right before the old first section */
+      if (n && n !== about && n.classList.contains("bk-toggle")) { nodes.push(n); n = n.nextSibling; while (n && !(n.nodeType === 1 && n.classList.contains("hc-ph"))) { nodes.push(n); n = n.nextSibling; } }
+      h.classList.remove("epub-first"); h.classList.add("epub-late");
+      if (n === about) return; /* already right before About */
+      nodes.forEach(function (x) { s.insertBefore(x, about); });
     }
     function badges() { d.querySelectorAll(".epub-book").forEach(paintBtn); if (sheet) sheet.querySelector(".epub-sum").textContent = summary(); }
     /* header polish: tiny captions under the cloud and deck widgets, and the Settings burger kept at the far right of every screen */

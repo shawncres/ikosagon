@@ -275,7 +275,7 @@
     if (m.ex) d.appendChild(exRow(function (t) { go(m.open ? cleanAbout(t) : C.cleanLabel(t), t); }, function () { return !m.done; }, m.ex === "growth" ? "growth" : ""));
     var row = mk("div", "ask-row" + (m.open ? " ask-open" : "")), inp = null;
     if (m.open) inp = openField(m.text, m.ph, function () { ok.click(); });
-    else if (m.input) { inp = mk("input", "ask-in"); inp.maxLength = 40; inp.placeholder = "Type here"; inp.setAttribute("aria-label", m.text); }
+    else if (m.input) { inp = noAutofill(mk("input", "ask-in")); inp.maxLength = 40; inp.placeholder = "Type here"; inp.setAttribute("aria-label", m.text); }
     if (inp) row.appendChild(inp);
     var ok = null;
     if (m.input) {
@@ -3957,7 +3957,7 @@
     var d = C.dirOf(state.cloud), now = Date.now(), dr = P.directions(state.cloud, now);
     var box = mk("div", "cf-note");
     if (state.dirForm) {
-      var f = mk("form", "dir-form"), inp = mk("input", "dir-in");
+      var f = mk("form", "dir-form"), inp = noAutofill(mk("input", "dir-in"));
       f.setAttribute("autocomplete", "off");
       inp.maxLength = 300; inp.value = state.dirText || ""; inp.placeholder = "Something else you enjoy";
       inp.addEventListener("input", function () { state.dirText = inp.value; }); inp.setAttribute("aria-label", "Another direction, in your own words");
@@ -5000,7 +5000,11 @@
     send(t);
   }
   el.ikoForm.addEventListener("submit", ikoSubmit);
-  el.iko.addEventListener("click", function () { if (iko.open) closeIko(); else openIko(); });
+  /* Desktop Focus Mode: top-left Iko goes back to the cloud (the right-edge "Ask Iko" tab opens the drawer); elsewhere he opens the chat. */
+  el.iko.addEventListener("click", function () {
+    if (focusOn()) { if (iko.open) closeIko(); home(); return; }
+    if (iko.open) closeIko(); else openIko();
+  });
   el.ikoX.addEventListener("click", function () { closeIko(); if (!el.ikoWrap.hidden) el.iko.focus(); });
   /* the whole conversation: the chat view, with its composer */
   el.ikoAll.addEventListener("click", function () {
@@ -6157,6 +6161,14 @@
     });
   }
 
+  /* Browser autofill off on free-text fields: Chromium's card parser skips type="search"; the ignore hints quiet password managers. */
+  function noAutofill(inp, name, search) {
+    if (search) inp.type = "search";
+    inp.setAttribute("autocomplete", "off");
+    if (name) inp.name = name;
+    inp.setAttribute("data-lpignore", "true"); inp.setAttribute("data-1p-ignore", "true"); inp.setAttribute("data-form-type", "other");
+    return inp;
+  }
   function renderGuessBox(id) {
     var les = state.lessons[id];
     if (!les || !el.lBody) return;
@@ -6173,8 +6185,8 @@
       box.appendChild(rep);
     } else {
       box.appendChild(mk("p", "act-kicker", "What’s your guess?"));
-      var form = mk("form", "act-col");
-      var inp = mk("input", "act-in"); inp.type = "text"; inp.maxLength = 240; inp.placeholder = "Take a quick guess before reading…"; inp.setAttribute("aria-label", "What's your guess?");
+      var form = mk("form", "act-col"); form.setAttribute("autocomplete", "off");
+      var inp = noAutofill(mk("input", "act-in"), "iko-guess", true); inp.maxLength = 240; inp.placeholder = "Take a quick guess before reading…"; inp.setAttribute("aria-label", "What's your guess?");
       var row = mk("div", "act-row");
       var sub = mk("button", "btn sm", "Share guess"); sub.type = "submit";
       var skip = mk("button", "link act-skip", "No idea yet"); skip.type = "button";
@@ -6222,8 +6234,8 @@
     var head = mk("p", "act-kicker", "Explain this to Iko in your own words. ");
     head.appendChild(mk("span", "act-opt", "Optional"));
     box.appendChild(head);
-    var form = mk("form", "act-col");
-    var ta = mk("textarea", "act-ta"); ta.rows = 2; ta.maxLength = 500; ta.placeholder = "A sentence or two in your own words…"; ta.setAttribute("aria-label", "Explain this to Iko in your own words");
+    var form = mk("form", "act-col"); form.setAttribute("autocomplete", "off");
+    var ta = noAutofill(mk("textarea", "act-ta")); ta.rows = 2; ta.maxLength = 500; ta.placeholder = "A sentence or two in your own words…"; ta.setAttribute("aria-label", "Explain this to Iko in your own words");
     var row = mk("div", "act-row");
     var sub = mk("button", "btn sm", "Tell Iko"); sub.type = "submit";
     var skip = mk("button", "link act-skip", "Skip"); skip.type = "button";
@@ -6265,8 +6277,8 @@
       var names = les.trails.map(function (tid) { return nodeOf(tid) ? nodeOf(tid).label : ""; }).filter(Boolean);
       if (names.length) msg.textContent = "Added to your cloud: " + names.join(", ");
     }
-    var form = mk("form", "act-row");
-    var inp = mk("input", "act-in"); inp.type = "text"; inp.maxLength = 80; inp.placeholder = "A question or next topic to explore…"; inp.setAttribute("aria-label", "What did this make you wonder?");
+    var form = mk("form", "act-row"); form.setAttribute("autocomplete", "off");
+    var inp = noAutofill(mk("input", "act-in"), "iko-trail", true); inp.maxLength = 80; inp.placeholder = "A question or next topic to explore…"; inp.setAttribute("aria-label", "What did this make you wonder?");
     var sub = mk("button", "btn sm", "Add to cloud"); sub.type = "submit";
     var skip = mk("button", "link act-skip", "Skip"); skip.type = "button";
     skip.addEventListener("click", function () {
@@ -6447,6 +6459,8 @@
     var want = focusWide() && lesson && nq ? "Check yourself" : "Continue to Check yourself";
     if (el.lCont.textContent !== want) el.lCont.textContent = want;
     fmTab.hidden = !on;
+    var homeLab = on ? "Back to your learning cloud" : "Talk to Iko";
+    if (el.iko.getAttribute("aria-label") !== homeLab) { el.iko.setAttribute("aria-label", homeLab); el.iko.title = on ? homeLab : ""; }
     fmTab.setAttribute("aria-expanded", iko.open ? "true" : "false");
     fmScroll();
     var bar = el.chat.querySelector(".bar");

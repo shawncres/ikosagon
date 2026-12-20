@@ -64,7 +64,7 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
     const sec = async () => p.evaluate(() => { const m = document.querySelector("#settings-menu"); const hs = [...m.querySelectorAll(".hc-ph")].map((e) => e.textContent); const i = hs.indexOf("Read on your e-reader"); const ph = [...m.querySelectorAll(".hc-ph")][i]; return { heads: hs, note: ph && ph.nextElementSibling ? ph.nextElementSibling.textContent : "", btns: [...m.querySelectorAll("button")].map((b) => b.textContent), hint: m.textContent.includes("open IkoLearn there and tap Download") }; });
     let s = await sec();
     ok(s.heads.includes("Read on your e-reader"), tag + " section present", s.heads.join("|"));
-    ok(s.heads.indexOf("Read on your e-reader") === 0 && s.heads.includes("About"), tag + " EPUB section is first in Settings, before Your name", s.heads.join("|"));
+    ok(s.heads.indexOf("Read on your e-reader") > s.heads.indexOf("Your file") && s.heads.indexOf("Read on your e-reader") < s.heads.indexOf("About") && s.heads.indexOf("Read on your e-reader") > s.heads.indexOf("Iko"), tag + " EPUB section is deprioritized in Settings: after the main settings, before About", s.heads.join("|"));
     ok(s.btns.includes("Download EPUB"), tag + " Download EPUB button", s.btns.join("|"));
     ok(["Lesson level", "Theme", "Font", "Size", "Sounds", "Iko"].every((h) => s.heads.includes(h)), tag + " other Settings groups untouched");
     ok(/^9 lessons ready for your first EPUB\./.test(s.note), tag + " first-export note", s.note);
@@ -255,10 +255,10 @@ for (const [width, height, touch] of [[1280, 860, false], [390, 700, true]]) {
         ok(wd.suggestedFilename() === "ikolearn.epub", wt + " sheet Download EPUB (Kindle off) saves ikolearn.epub", wd.suggestedFilename());
         await q.mouse.click(5, vh - 5); await q.waitForTimeout(150);
         ok(await q.evaluate(() => !document.querySelector(".epub-sheet")), wt + " outside click closes the sheet");
-        /* Settings: EPUB first, the sheet's choices carried over, the other panels still render */
+        /* Settings: EPUB lower, the sheet's choices carried over, the other panels still render */
         await q.click("#settings-btn"); await q.waitForTimeout(600);
         const ss = await q.evaluate(() => { const m = document.querySelector("#settings-menu"); return { heads: [...m.querySelectorAll(".hc-ph")].map((e) => e.textContent), ded: (m.querySelector("#epub-ded") || {}).value, books: !!m.querySelector(".bk-toggle"), amb: !!m.querySelector(".amb-panel"), byok: !!m.querySelector(".byok-panel") }; });
-        ok(ss.heads[0] === "Read on your e-reader", wt + " Settings: EPUB section is first", ss.heads.join("|"));
+        ok(ss.heads[0] !== "Read on your e-reader" && ss.heads.indexOf("Read on your e-reader") > ss.heads.indexOf("Your name") && ss.heads.indexOf("Read on your e-reader") < ss.heads.indexOf("About"), wt + " Settings: EPUB section is lower, not first, before About", ss.heads.join("|"));
         ok(ss.ded === "Noor", wt + " Settings: dedication from the sheet is shown", ss.ded);
         ok(ss.books && ss.amb && ss.byok, wt + " Settings: Book suggestions, Background sound and AI Provider still render", JSON.stringify(ss));
         await q.keyboard.press("Escape");
