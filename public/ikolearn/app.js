@@ -38,7 +38,7 @@
     focusChip: $("focus-chip"), focusText: $("focus-text"), focusClear: $("focus-clear"),
     lesson: $("lesson"), lBack: $("l-back"), lTrail: $("l-trail"), lTitle: $("l-title"), lBody: $("l-body"), lDone: $("l-done"),
     lGot: $("l-got"), lConf: $("l-conf"), lCont: $("l-cont"), phEarn: $("ph-earn"), lStatus: $("l-status"), lPath: $("l-path"), lClar: $("l-clar"), lNext: $("l-next"), lChat: $("l-chat"), lRedo: $("l-redo"),
-    cloud: $("cloud"), cloudCanvas: $("cloud-canvas"), cloudDeck: $("cloud-deck"), cloudRet: $("cloud-ret"), barRet: $("bar-ret"), cloudWho: $("cloud-who"), chatBack: $("chat-back"),
+    cloud: $("cloud"), cloudCanvas: $("cloud-canvas"), cloudDeck: $("cloud-deck"), cloudRet: $("cloud-ret"), barRet: $("bar-ret"), cloudWho: $("cloud-who"), cloudAll: $("cloud-all"), chatBack: $("chat-back"),
     ageLink: $("age-link"),
     cs: $("cloud-start"), csName: $("cs-name"), csAges: $("cs-ages"), csHi: $("cs-hi"), csQ: $("cs-q"), csFew: $("cs-few"), csForm: $("cs-form"), csIn: $("cs-in"), csEx: $("cs-ex"), csStatus: $("cs-status"),
     youHint: $("you-hint"), nameEdit: $("name-edit"), nameEditIn: $("name-edit-in"), addSub: $("add-sub"), addIn: $("add-sub-in"), addStatus: $("add-status"),
@@ -3206,7 +3206,7 @@
   function openCloud(landing) {
     el.cloud.hidden = false; if (window.IkoSound) IkoSound.ambient(true);
     var fresh = !big;
-    if (!big) big = V.create(el.cloudCanvas, { onPick: pick, onLong: function () { if (!startLayerOpen()) openIko({ ready: "topics" }); }, onView: saveView, onDraw: placeCard, onEmpty: closeCard, onGesture: moved });
+    if (!big) big = V.create(el.cloudCanvas, { onPick: pick, onLong: function () { if (!startLayerOpen()) openIko({ ready: "topics" }); }, onView: saveView, onDraw: placeCard, onEmpty: closeCard, onGesture: moved, onZoomOutFloor: function () { if (multiLearner() && el.panel.hidden && !startLayerOpen()) openAllClouds(); } });
     big.resize();
     big.setCloud(state.cloud);
     /* every load (a visit, a learner switched in, a cloud opened from a file, after Start over) begins at home: the name in
@@ -3240,6 +3240,12 @@
     var ix = PR && PR.current(localStorage);
     el.cloudWho.hidden = !(ix && ix.mode === "guide");
     if (!el.cloudWho.hidden) { el.cloudWho.textContent = state.name + " · switch"; el.cloudWho.setAttribute("aria-label", state.name + " is learning now. Switch learner"); }
+    if (el.cloudAll) el.cloudAll.hidden = !multiLearner();
+  }
+  function multiLearner() { return Boolean(PR && PR.learners(localStorage).length >= 2); }
+  function openAllClouds() {
+    if (!multiLearner() || !window.IkoOverview || el.cloud.hidden) return;
+    window.IkoOverview.openOverlay({ Profiles: PR, Cloud: C, storage: localStorage, onSwitch: function () { location.reload(); } });
   }
   /*
    * A brand-new cloud (no subjects yet): the name in the centre and, under it, one quiet way to begin: a line in the
@@ -4645,12 +4651,14 @@
   /* a click on any control over the cloud (zoom, Recentre, the card's actions, the suggestions) pauses the spin a moment */
   el.cloud.addEventListener("click", function (e) { if (big && e.target.closest && e.target.closest("button, a")) big.pause(); });
   el.zin.addEventListener("click", function () { moved("zoom"); big.zoomBy(1.35); });
-  el.zout.addEventListener("click", function () { moved("zoom"); big.zoomBy(1 / 1.35); });
+  el.zout.addEventListener("click", function () { moved("zoom"); if (multiLearner() && big.state().zoom <= CAM.CAM.zmin + 0.02 && el.panel.hidden && !startLayerOpen()) { openAllClouds(); return; } big.zoomBy(1 / 1.35); });
+  if (el.cloudAll) el.cloudAll.addEventListener("click", openAllClouds);
     el.zreset.addEventListener("click", function () { closeTopicList(); big.recentre(); });
   /* one faint line documents the input map, for touch or for a mouse */
   renderCloudHint();
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (window.IkoOverview && window.IkoOverview.isOpen()) return;
     if (el.settings && !el.settings.hidden) { closeSettings(); return; }
     if (el.nameEdit && !el.nameEdit.hidden) { el.nameEdit.hidden = true; renderYouHint(); return; }
     var naming = el.panel && el.panel.querySelector(".name-inline");

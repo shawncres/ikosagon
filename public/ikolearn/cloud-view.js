@@ -729,7 +729,11 @@
         if (gesture.type === "pinch" && ids.length >= 2) {
           var a = pointers[ids[0]], b = pointers[ids[1]];
           var d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-          if (gesture.mode !== "twist") zoomAt((gesture.zoom * d / Math.max(1, gesture.dist)) / zoom, mid);
+          if (gesture.mode !== "twist") {
+            var pAtFloor = zoom <= CAM.CAM.zmin + 0.02, pRatio = d / Math.max(1, gesture.dist);
+            zoomAt((gesture.zoom * pRatio) / zoom, mid);
+            if (opts.onZoomOutFloor && pAtFloor && zoom <= CAM.CAM.zmin + 0.02 && pRatio < 0.86 && !gesture.floorFired) { gesture.floorFired = true; opts.onZoomOutFloor(); }
+          }
           panX += mid.x - gesture.mid.x; panY += mid.y - gesture.mid.y; gesture.mid = mid;
           var tw = CAM.twist(gesture.a, gesture.b, a, b);
           /* PR 110: a pinch zooms; it only turns the cloud once it is clearly a twist (fingers circling, not spreading).
@@ -784,7 +788,20 @@
       };
       canvas.addEventListener("pointerup", end);
       canvas.addEventListener("pointercancel", end);
-      canvas.addEventListener("wheel", function (e) { e.preventDefault(); tween = null; glideV = null; zoomAt(CAM.wheelFactor(e.deltaY, e.ctrlKey), local(e)); changed(); if (opts.onGesture) opts.onGesture("zoom"); }, { passive: false });
+      var floorAcc = 0, floorAt = 0;
+      canvas.addEventListener("wheel", function (e) {
+        e.preventDefault(); tween = null; glideV = null;
+        var atFloor = zoom <= CAM.CAM.zmin + 0.02;
+        zoomAt(CAM.wheelFactor(e.deltaY, e.ctrlKey), local(e));
+        changed();
+        if (opts.onGesture) opts.onGesture("zoom");
+        if (opts.onZoomOutFloor && e.deltaY > 0 && atFloor && zoom <= CAM.CAM.zmin + 0.02) {
+          var t = performance.now();
+          if (t - floorAt > 650) floorAcc = 0;
+          floorAt = t; floorAcc += Math.min(180, Math.abs(e.deltaY));
+          if (floorAcc >= 180) { floorAcc = 0; opts.onZoomOutFloor(); }
+        } else if (e.deltaY < 0 || zoom > CAM.CAM.zmin + 0.03) floorAcc = 0;
+      }, { passive: false });
     }
 
     if (!mini) {
