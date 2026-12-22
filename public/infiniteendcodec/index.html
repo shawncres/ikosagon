@@ -624,6 +624,7 @@ const fM = (x, y, z) => {
     const ring = .5 + .5 * Math.cos(r / g.rw + noise(X / 3000, 0, Z / 3000, 14) * 4); v = .3 + 1.15 * band * (.35 + .65 * ring) + (noise(X / 700, Y / 700, Z / 700, 12) - .5) * .4; }
   else if (g.m === 3) v = .6 + (noise(X / 900, Y / 900, Z / 900, 15) - .5) * .7 + (noise(X / 260, Y / 260, Z / 260, 16) - .5) * .25;
   else v = 1 - Math.abs(2 * noise(X / (2600 * s), Y / (1500 * s * g.sy), Z / (2600 * s), 11) - 1) + (noise(X / 800, Y / 560, Z / 800, 12) - .5) * .55;
+  v += (noise((X + 7777) / 2100, (Y - 3131) / 1500, (Z + 999) / 2100, 17) - .5) * .62;   /* v1.95.98: rock gathers into drifts with clear water between them */
   return v - .8 * fC(x, y, z);
 };
 const fL = (x, y, z) => { const g = fgg(); return noise((x - g.o[2]) / 2800, (y + g.o[0]) / 2800, (z + g.o[1]) / 2800, 21); };   // life: where swarms gather
@@ -899,7 +900,7 @@ function fillWorld(s, id, R) {
     // v1.26: the star anchors the system. Planets sit along one arc (the ecliptic) on one side of the star, 40°–115° from it, so they show
     // real phases, never crowd each other, and the biggest-looking one (the nearest) has presence; the rest are small discs, not dots.
     const raw = w ? w.rad / Math.max(48, w.au * 155) : 0;
-    let ang = mo ? 0 : !w ? 0 : i === feat ? .11 + .14 * Rp() : i < 3 ? Math.max(.026, Math.min(.075, raw * 9 + .01 * Rp())) : Math.max(.011, Math.min(.032, raw * 5 + .008 * Rp()));   // v1.70: the outer worlds sit 2-6x farther out
+    let ang = mo ? 0 : !w ? 0 : i === feat ? .11 + .14 * Rp() : i < 3 ? (Rp0 => Math.max(.03, Math.min(.135, raw * (11 + 9 * Rp0) + .018 * Rp0)))(Rp()) : Math.max(.008, Math.min(.03, raw * 5 + .006 * Rp()));   // v1.70: the outer worlds sit 2-6x farther out
     let d = [0, 1, 0], guard = 0, ok = false;
     if (mo) { const P = s.pg[w.moonOf], pw = slot[w.moonOf], ca = Math.cos(w.mu), sa = Math.sin(w.mu), u0 = [SUN0[0] * ca + EC[0] * sa + EN[0] * w.me, SUN0[1] * ca + EC[1] * sa + EN[1] * w.me, SUN0[2] * ca + EC[2] * sa + EN[2] * w.me], ul = Math.hypot(...u0), u = u0.map((v) => v / ul), rr = gRg(pw.rad, pw.kind) * w.mf;
       const G = [P[0] + u[0] * rr, P[1] + u[1] * rr, P[2] + u[2] * rr], gl = Math.hypot(...G); d = G.map((v) => v / gl); ang = gRg(w.rad, w.kind, 1) * TUNE.spread / gl; (s.moonU || (s.moonU = []))[i] = [u[0], u[1], u[2], w.mf, w.moonOf]; }
@@ -985,6 +986,12 @@ function setLoc(s, i) {
     s.sty = [.6 + G() * 1.1, (G() - .45) * .3, G() * 1.6, G()];                                             // nebula: scale, coverage, filaments, dust
     s.bri = .7 + G() * .6; s.sat = 1.1 + G() * .8;                                                          // a dim place or a bright one, washed or vivid
     if (G() < .35) s.sky[2] = G() * 1.2; if (G() < .3) s.sky[3] = G() < .5 ? 0 : .3 + G() * .7;
+    { const u = G() * 2 - 1, q = G() * 6.283, c = Math.sqrt(1 - u * u), r = G(), T = L.t === 6 ? [.45, .8, .9, 1] : L.t === 3 ? [.15, .4, .6, .75] : [.27, .48, .68, .88]; const ty = r < T[0] ? 0 : r < T[1] ? 1 : r < T[2] ? 2 : r < T[3] ? 3 : 4; let v = [Math.cos(q) * c, u, Math.sin(q) * c], bi = -1, bs = -1;
+      for (let k = 0; k < NPL; k++) { if (!(s.pr[k] > 0) || !s.pd || !s.pd[k]) continue; const z = s.pr[k] + (s.locs.some((l) => l.atm === k + 1) ? 1 : 0); if (z > bs) { bs = z; bi = k; } }
+      if (bi >= 0) { const P = s.pd[bi], dp = v[0] * P[0] + v[1] * P[1] + v[2] * P[2]; v = ty === 3 ? v.map((x, i) => x - P[i] * dp * .86) : P.map((x, i) => x + v[i] * .42); const l = Math.hypot(...v) || 1; v = v.map((x) => x / l); }
+      s.sk = [v[0], v[1], v[2], ty]; }   /* v1.95.98: 0 banks, 1 veils, 2 one lone cloud, 3 a galactic band, 4 the empty deep */
+    if (!L.atm) { const a = s.a, B = ARC[L.t], grp = [['life', B.life[0] + B.life[1] + B.life[2] * .5 + B.life[3] * .4 + B.life[4] + B.life[5]], ['build', B.st + B.mega], ['ships', .35], ['rock', .3 + Math.max(0, .1 - B.rock) * 2 + B.ti], ['quiet', .3]]; let z = G() * grp.reduce((p, q) => p + q[1], 0), h = 0; while (h < 4 && z > grp[h][1]) z -= grp[h++][1]; s.head = grp[h][0];   /* one thing leads in each place; the rest step back */
+      const k = (n, up, dn) => (s.head === n ? up : dn); a.life = a.life.map((v, i) => v * k('life', i ? 1.5 : 1.15, .4)); a.st *= k('build', 1.3, .7); a.mega *= k('build', 1.4, .5); a.fl *= k('ships', 1.7, .6); a.fr *= k('ships', 1.8, .5); a.ti *= k('rock', 1.5, .6); a.rock += k('rock', -.07, s.head === 'quiet' ? .1 : .035); a.geo *= k('rock', 1.4, .8); a.fog = Math.min(1.35, a.fog * .62); }
   }
   // the place's own look: its kind's colours (turned by the system's hue) laid over the system's, and its own clouds.
   // The star keeps its colour. Places in one system are relatives, not twins.
@@ -1075,7 +1082,8 @@ uniform samplerCube uNeb;uniform sampler3D uNz;
 float gNF=0.;
 vec3 neb(vec3 d,float l){vec4 t=textureLod(uNeb,d,l);
  vec3 c=uCA.rgb*t.r*t.r*t.r*.13+uCB.rgb*t.g*t.g*t.g*.13+mix(uCB.rgb,uCE.rgb,.6)*t.a*.022;
- c=c*(1.-.6*t.b)+(uCA.rgb+uCB.rgb)*.002;
+ c=c*(1.-.6*t.b);{float x=max(c.r,max(c.g,c.b))+1e-5,y=.21*(1.-exp(-x*x*70.))+x*.05;c=c*(y/x);c+=mix(uCE.rgb,vec3(1.,.93,.85),.45)*pow(t.r*t.g,3.)*.075*(1.-.8*t.b);c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.9);}   /* v1.95.98: gas has a black floor and a soft ceiling, so space stays dark and clouds have form */
+ c+=(uCA.rgb+uCB.rgb)*.0012;
  if(uCE.w>.5&&gNF<.5){vec3 hb=vec3(0.,2.094,4.189);float lu=dot(c,vec3(.3,.5,.2)),W=uCE.w-1.,ra=floor(W)/15.,ia=fract(W)*16./15.;   // v1.48: rainbow and iridescence as amounts, together or apart
   if(ra>0.)c=mix(c,(.5+.5*cos(6.2832*(d.x*.33+d.y*.5+d.z*.21+t.r*.5)+hb))*lu*3.2,ra);
   if(ia>0.){vec3 ph=uCA.rgb*2.7+uCB.rgb*1.3;float fq=1.6+uCB.g*3.+uCA.b*2.;c=mix(c,(.5+.5*cos(6.2832*(fq*(t.g*1.4+t.r*.9+t.a*.6)+d.y*.4)+ph+hb*(.6+uCE.r*.5)))*lu*2.6,ia);}}   // holographic bands: spacing and colour phase from the system's own palette
@@ -1096,7 +1104,7 @@ layout(location=3)in vec4 iA;layout(location=4)in vec4 iB;layout(location=5)in v
 uniform vec3 uCell,uCam,uCN;uniform float uVd;
 vec3 ctr(){if(uCN.y<.5)return iA.xyz-uCam;vec3 r=mod(iA.xyz-uCell+uCN.y*.5,uCN.y)-uCN.y*.5;return(r+iB.xyz)*uCN.x-uCam;}
 vec4 rockQ(float s,float sp){return quat(normalize(h3(s*91.7)-.5+1e-3),s*40.+TIME*sp*(h1(s*3.)-.5)*2.);}
-vec3 rockS(float s){return .6+.4*h3(s*33.3+5.);}
+vec3 rockS(float s){vec3 r=h3(s*33.3+5.);float k=h1(s*17.9+2.);r=k<.22?vec3(1.,.3+.25*r.y,.32+.25*r.z):k<.4?vec3(.95,.34+.16*r.y,.9):.56+.44*r;return k<.4&&r.x>.9&&h1(s*5.3)>.5?r.yxz:r;}   /* v1.95.98: splinters and slabs among the boulders */
 `;
 
 const ROCK_V = VI + `
@@ -1372,9 +1380,11 @@ void main(){
   float d=length(c),r=iC.z*6.283;vec2 q=vec2(aP.x*cos(r)-aP.y*sin(r),aP.x*sin(r)+aP.y*cos(r));
   p=c+(uRt.xyz*q.x+uUp.xyz*q.y)*sz;
   a=iC.x*smoothstep(.25*sz,sz,d)*(1.-smoothstep(.65*R,R,d));
-  float s=max(dot(normalize(c),uSun.xyz),0.);
-  vK=vec4((mix(uCA.rgb,uCB.rgb,iC.y)+uCE.rgb*.12+uSunC.rgb*s*s*s*.9)*a*.03,2.);
-  if(uDark>.5)vK.rgb=vec3(a*.8);
+  float s=max(dot(normalize(c),uSun.xyz),0.);vec4 nt=textureLod(uNeb,normalize(c),4.);float den=max(nt.r,nt.g);   /* v1.95.98: the sheets live inside the clouds you can see: depth where there is gas, clear space where there is none */
+  vec3 wc=mix(uCA.rgb,uCB.rgb,nt.g/(nt.r+nt.g+.02))+uCE.rgb*.08;wc*=1./max(1.,max(wc.r,max(wc.g,wc.b))*.9);
+  if(uDark<.5)a*=smoothstep(.12,.6,den);
+  vK=vec4((wc+uSunC.rgb*s*s*s*.5)*a*.02,2.);
+  if(uDark>.5)vK.rgb=vec3(a*.8);else if(a<.012)p=c;
  }else if(uMode==3){
   vec3 ax=iB.xyz;p=c+normalize(cross(ax,c))*sz*aP.x+ax*(aP.y*.5+.5);vK=vec4(iC.rgb,3.);
  }else{
@@ -1577,7 +1587,7 @@ out vec2 vU;void main(){vec2 p=vec2(gl_VertexID<<1&2,gl_VertexID&2);vU=p;gl_Posi
 
 // the sky: nebula, stars, the sun, and a ringed giant with a moon
 const SKY_F = HD + `
-in vec2 vU;uniform vec4 uBS[8],uBC[8],uCS;uniform vec3 uCC;uniform vec4 uSky,uPl[8],uPa[8],uOrb,uPh,uPk;uniform vec3 uPb[8],uPLd[8],uSd,uOa,uOb,uPq,uAir,uPD;uniform float uPoA[8],uPkd[8];uniform ivec3 uLoop;uniform vec4 uSkT;uniform mat3 uPM;uniform vec4 uPG;uniform vec4 uFq,uFp,uFt;uniform vec3 uFa,uFb;uniform sampler2D uFv;out vec4 o;
+in vec2 vU;uniform vec4 uBS[8],uBC[8],uCS;uniform vec3 uCC;uniform vec4 uSky,uPl[8],uPa[8],uOrb,uPh,uPk;uniform vec3 uPb[8],uPLd[8],uSd,uOa,uOb,uPq,uAir,uPD;uniform float uPoA[8],uPkd[8];uniform ivec3 uLoop;uniform vec4 uSkT,uSk;uniform mat3 uPM;uniform vec4 uPG;uniform vec4 uFq,uFp,uFt;uniform vec3 uFa,uFb;uniform sampler2D uFv;out vec4 o;
 float hsh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(hsh(i),hsh(i+vec3(1,0,0)),f.x),mix(hsh(i+vec3(0,1,0)),hsh(i+vec3(1,1,0)),f.x),f.y),
@@ -1849,9 +1859,9 @@ void main(){
    float gb=(exp(-r*3.2)*(.45+.55*arm)*(.4+1.2*tn(vec3(g*.9,.3)))+exp(-r*16.)*1.1)*smoothstep(1.5,.7,r);
    c+=mix(vec3(1.,.85,.6),vec3(.5,.68,1.),smoothstep(0.,.5,r))*gb*(.025+.45*uSky.z)*(1.-.7*dens);}}
 #endif
- float st=stars(d,110.,.93)*3.+stars(d,230.,.9)*1.6+stars(d,60.,.985)*9.,fine=stars(d,470.,.62),hc=hsh(floor(d*230.));
+ float st1=stars(d,110.,.93),st2=stars(d,230.,.9),st3=stars(d,60.,.985),gq=dot(d,normalize(uSk.xyz)),gbn=exp(-gq*gq*26.)*step(2.5,uSk.w)*step(uSk.w,3.5),st=st1*st1*5.+st2*st2*2.6+st3*(.3+st3)*13.,fine=stars(d,470.,.62)*(.62+2.1*gbn),hc=hsh(floor(d*230.));
  float Tk=mix(2800.,18000.,pow(hc,1.15));vec3 scol=mix(vec3(1.,.42,.16),mix(vec3(1.,.9,.7),vec3(.55,.7,1.),smoothstep(5200.,11000.,Tk)),smoothstep(3000.,5600.,Tk));
- c+=(st*1.5+fine*.9)*scol*(1.-.9*t.b);
+ c+=(st*2.4+fine*fine*2.6+fine*.7)*scol*(1.-.9*t.b)*(1.-.55*smoothstep(.02,.16,dot(c,vec3(.3,.5,.2))));c+=mix(vec3(1.,.82,.6),vec3(.7,.8,1.),t.g)*gbn*.022*(1.-.85*t.b)*(.5+t.r);   /* bright gas hides the stars behind it; the band glows with unresolved ones */
 #ifndef NOBS
  for(int i=0;i<uLoop.x;i++)c+=bigStar(d,uBS[i],uBC[i])*(1.-.7*t.b);
 #endif
@@ -1966,7 +1976,7 @@ void main(){
 
 // baked once into a cubemap: R, G two cloud layers, B dark dust lanes, A bright filaments
 const BAKE_F = `#version 300 es
-precision highp float;in vec2 vU;uniform vec3 uFa,uRa,uUa,uSeed;uniform vec4 uSty;out vec4 o;
+precision highp float;in vec2 vU;uniform vec3 uFa,uRa,uUa,uSeed;uniform vec4 uSty,uSk;out vec4 o;
 float hsh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(hsh(i),hsh(i+vec3(1,0,0)),f.x),mix(hsh(i+vec3(0,1,0)),hsh(i+vec3(1,1,0)),f.x),f.y),
@@ -1982,6 +1992,15 @@ void main(){vec2 n=vU*2.-1.;vec3 d=normalize(uFa+uRa*n.x+uUa*n.y)+uSeed;
  vec3 q1=d*.9+vec3(n3(d*.7+3.),n3(d*.7+13.),n3(d*.7+23.))*1.5;
  float phi=n3(q1+50.)*.7+n3(q1*2.+9.)*.3,den=smoothstep(.45,.8,n3(d*1.2+w*.6+7.)*.7+n3(q1*1.7+31.)*.4),core=exp(-(phi-.5)*(phi-.5)*1400.);
  float br=smoothstep(.35,.65,n3(d*4.+w*2.+70.));                                         // filaments come and go along their length
+ /* v1.95.98 */ {vec3 dd=normalize(uFa+uRa*n.x+uUa*n.y),pd=normalize(uSk.xyz);float ty=uSk.w,rg=1.-abs(2.*fbm(d*2.6*sc+w*1.3+61.)-1.),dt=fbm(d*7.+w*3.+90.),vd=smoothstep(.33,.6,fbm(d*1.15+w*.35+44.)),wl=dot(dd,pd),M;
+  float fb=fbm(d*2.*sc+w*1.5+130.),fb2=fbm(d*2.6*sc+w.zxy*1.7+150.),lb=ty<2.5?smoothstep(.62,.99,wl+(fbm(d*2.2+w+12.)-.5)*.5):ty<3.5?exp(-wl*wl*17.):.35*smoothstep(.8,1.,wl);   /* the headline: gas is guaranteed there, whatever the noise says */
+  r=max(r,lb*smoothstep(.34,.66,fb));g=max(g,lb*smoothstep(.36,.7,fb2));
+  if(ty<.5)M=max(mix(.1,1.1,vd),lb);
+  else if(ty<1.5){float k=smoothstep(.42,.98,rg);M=max(mix(.14,1.,vd),lb*.95)*(.34+1.1*k*k);}
+  else if(ty<2.5)M=mix(.03,1.35,lb);
+  else if(ty<3.5){float q=wl+(fbm(d*1.6+7.)-.5)*.34;M=.05+1.3*exp(-q*q*26.);b=max(b,1.25*exp(-q*q*420.*(.4+dt))*smoothstep(.35,.6,fbm(d*3.6+w+23.)));}
+  else M=.08+.3*vd*vd+lb;
+  float cr=.62+.76*smoothstep(.3,.7,dt);r*=M*cr;g*=mix(1.,M,.92)*mix(1.,cr,.7);den*=.35+.65*min(M,1.);b=clamp(b+smoothstep(.56,.74,dt)*.35*min(M,1.),0.,1.);}
  float a=clamp((exp(-(phi-.5)*(phi-.5)*260.)+.5*exp(-(phi-.36)*(phi-.36)*200.))*den*br,0.,1.);
  o=vec4(r,g,b,clamp(a*uSty.z,0.,1.));}`;
 
@@ -2006,12 +2025,13 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
  vec2 of=q*dot(q,q)*(.004+.05*bs)*uFx.x,hd=vec2(0);
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
+ if(uFz.y>0.){vec4 k=uPx.xyxy*vec4(-1.,-1.,1.,1.);vec3 n=texture(uH,vU+k.xy).rgb+texture(uH,vU+k.zy).rgb+texture(uH,vU+k.xw).rgb+texture(uH,vU+k.zw).rgb;n=min(n*.25,vec3(4.));vec3 e=c-n;c=max(c+clamp(e*uFz.y,-.25*c-.01,.5*c+.02),vec3(0));}   /* v1.95.98: a light sharpen, limited so edges never ring */
  vec2 mv=uFx.zw+q*dot(q,q)*uFs;                               // motion blur: the turn, plus speed streaming past the edges
  if(texture(uH,vU).a>-.5&&dot(mv,mv)>2e-7){float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 mb=c,c0=c;for(int i=1;i<7;i++){vec2 u=vU+mv*(float(i)-jt)/6.;vec4 sg=texture(uH,u);mb+=sg.a<-.5?c0:vec3(texture(uH,u+of).r,sg.g,texture(uH,u-of).b);}c=mb/7.;}   // the cabin is not moving relative to you: it stays sharp
  vec2 qj=vU-uJc;   // the jump is centred on the point dead ahead of the ship, projected for this eye: in a headset both eyes agree, so the tunnel has depth
  if(uJ.x>0.){vec3 ac=vec3(0);for(int i=0;i<12;i++){float t=float(i)/12.;ac+=texture(uH,uJc+qj*(1.-uJ.x*.6*t)).rgb*(1.-.5*t);}c=mix(c,ac/8.*(1.+uJ.x),uJ.x);}
- vec4 e=uPx.xyxy*vec4(-5,-5,5,5);
- c+=(texture(uB,vU).rgb*.03+.25*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y;   // glow and sun rays
+ vec4 e=vec4(-1,-1,1,1)/vec2(textureSize(uR,0)).xyxy;   /* v1.95.98: one ray texel apart, so the four taps cover the dither pattern and cancel it (it showed as a weave in the glare) */
+ c+=(texture(uB,vU).rgb*.03+.19*(texture(uR,vU+e.xy)+texture(uR,vU+e.zy)+texture(uR,vU+e.xw)+texture(uR,vU+e.zw)).rgb)*uFy.y;   // glow and sun rays
  if(uFl.z>0.){vec2 sv=vU-uFl.xy,g1=vU-mix(uFl.xy,1.-uFl.xy,.62),g2=vU-(1.-uFl.xy);float vis=uFl.z*max(texture(uH,clamp(uFl.xy,.002,.998)).a,0.);
   c+=vis*uSunC.rgb*(vec3(.45,.65,1.)*exp(-abs(sv.y)*110.)*exp(-abs(sv.x)*3.2)*.22+vec3(.6,.8,1.)*exp(-dot(g1,g1)*700.)*.035+vec3(1.,.7,.5)*smoothstep(.012,0.,abs(length(g2)-.11))*.02);}
  if(uJ.y>0.){vec2 qa=qj*vec2(uPx.y/uPx.x,1.);float r=length(qa),a=atan(qa.y,qa.x),z=.22/(r+.03)+uJ.z*5.;
@@ -2081,7 +2101,7 @@ function bakeNebula(seed) {
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
   const p = NEB.p;
-  gl.useProgram(p.p); gl.uniform3f(p.u.uSeed, seed[0], seed[1], seed[2]); { const st = (SYS && SYS.sty) || [1, 0, 1, .5]; gl.uniform4f(p.u.uSty, st[0], st[1], st[2], st[3]); }
+  gl.useProgram(p.p); gl.uniform3f(p.u.uSeed, seed[0], seed[1], seed[2]); { const st = (SYS && SYS.sty) || [1, 0, 1, .5]; gl.uniform4f(p.u.uSty, st[0], st[1], st[2], st[3]); const k = (SYS && !SYS.atm && SYS.sk) || [0, 1, 0, 0]; gl.uniform4f(p.u.uSk, k[0], k[1], k[2], k[3]); }
   gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, NEB.t);
   gl.bindFramebuffer(gl.FRAMEBUFFER, NEB.f); gl.viewport(0, 0, S, S); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
   const D = [[1, 0, 0, 0, 0, -1, 0, -1, 0], [-1, 0, 0, 0, 0, 1, 0, -1, 0], [0, 1, 0, 1, 0, 0, 0, 0, 1], [0, -1, 0, 1, 0, 0, 0, 0, -1], [0, 0, 1, 1, 0, 0, 0, -1, 0], [0, 0, -1, -1, 0, 0, 0, -1, 0]];
@@ -2639,7 +2659,7 @@ function bigAt(C, wx, wy, wz) {
   if (SYS.atm) return 0; cellRnd(wx, wy, wz, 1); if (dead.has(gh)) return 0;
   const a = fM((wx + gj0) * C, (wy + gj1) * C, (wz + gj2) * C) - .82 - SYS.a.rock - (hx(1) - .5) * .3;
   if (a <= 0) return 0;
-  const r = hx(5), s = (13 + 66 * r * r * r) * Math.min(1, a * 8) * ((SYS.fz && SYS.fz.kb) || 1);
+  const r = hx(5), r3 = r * r * r, s = (9 + 70 * r3 * r * (.45 + .55 * r3)) * Math.min(1, a * 8) * ((SYS.fz && SYS.fz.kb) || 1);
   return gateClear(C, wx, wy, wz, s, 420) ? 0 : s;
 }
 const grow = (L, n, v, sx, sy, sz, s, w) => { rs = gh; for (let k = 0; k < n; k++) { const d = nrm([rnd() - .5, rnd() - .5, rnd() - .5]), r = rockR(v, d[0], d[1], d[2]) * .97; put(L, sx, sy, sz, s, gj0, gj1, gj2, gsd, d[0] * r, d[1] * r, d[2] * r, w * .25 + rnd() * .75); } };
@@ -3578,6 +3598,7 @@ try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
 if (!CFG.ctlMig) { if (matchMedia('(pointer:fine)').matches) CFG.ctl = 2; CFG.ctlMig = 1; }
 if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxGrain', 'fxBloom', 'fxFlare', 'fxGlass', 'fxScan', 'fxVig']) CFG[k] = 1; CFG.fxBlur = .5; CFG.fxVisor = .5; CFG.fxMig = 3; }
 if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 0; CFG.fxMig = 4; }
+if (!CFG.fx98) { CFG.fxScan = 0; CFG.fxGrain = Math.min(CFG.fxGrain, .5); CFG.fx98 = 1; }   /* v1.95.98: a clean picture by default; both are still in Options */
 if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
 let wipeArm = 0;
 let hostLv = CFG.host, hudOp = CFG.op, cinOn = !!CFG.cin, rebind = null, mbx = 0, mby = 0, mbs = 0;
@@ -7891,7 +7912,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.95.97';
+const BUILD = 'v1.95.98';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9588,7 +9609,7 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.useProgram(SKP.p); bigStarsSet(); gl.uniform4fv(SKP.u.uSky, skyw); gl.uniform4fv(SKP.u['uPl[0]'], SYS.pl); { const dk = PLI.map((k) => { const w = SYS.pl[k * 4 + 3]; return w > 0 ? PR[k] / w : 1e18; }); PLO.forEach((_, j) => { PLO[j] = j; }); PLO.sort((a, b) => dk[b] - dk[a]); if (SKP.u['uPoA[0]']) gl.uniform1fv(SKP.u['uPoA[0]'], PLO); for (let k = 0; k < NPL; k++) PLK[k] = (SYS.pk || [])[k] == null ? 5 : SYS.pk[k]; if (SKP.u['uPkd[0]']) gl.uniform1fv(SKP.u['uPkd[0]'], PLK); } if (SKP.u.uLoop) gl.uniform3i(SKP.u.uLoop, 8, NPL, 0); if (SKP.u.uSkT) gl.uniform4f(SKP.u.uSkT, TUNE.skyPale, TUNE.skyBright, TUNE.skyTwi, TUNE.skyHaze);
   // v1.41: loop counts come in as uniforms, so the shader compiler can't copy the loop bodies out (compile time on Windows)
   // v1.52: the line below sat inside that comment from v1.41 to v1.51, so planets in space got no surface colour at all
-  gl.uniform4fv(SKP.u['uPa[0]'], SYS.pa); if (SKP.u['uGx[0]']) { if (!SYS.gxA) SYS.gxA = new Float32Array(PLI.flatMap((k) => Array.from(gxOf(k)))); gl.uniform4fv(SKP.u['uGx[0]'], SYS.gxA); } gl.uniform3fv(SKP.u['uPb[0]'], SYS.pb); gl.uniform3f(SKP.u.uSd, SYS.seed[0], SYS.seed[1], SYS.seed[2]); gl.uniform4f(SKP.u.uPh, SYS.atm || FEED ? 0 : SYS.ph, SYS.phs, SYS.atm ? v126bf : 0, v126ceil); feedUni(); if (SKP.u.uAir) gl.uniform3f(SKP.u.uAir, ...v126Air); gl.uniform3f(SKP.u.uPq, SYS.pq[0], SYS.pq[1], SYS.pq[2]);
+  gl.uniform4fv(SKP.u['uPa[0]'], SYS.pa); if (SKP.u['uGx[0]']) { if (!SYS.gxA) SYS.gxA = new Float32Array(PLI.flatMap((k) => Array.from(gxOf(k)))); gl.uniform4fv(SKP.u['uGx[0]'], SYS.gxA); } gl.uniform3fv(SKP.u['uPb[0]'], SYS.pb); gl.uniform3f(SKP.u.uSd, SYS.seed[0], SYS.seed[1], SYS.seed[2]); if (SKP.u.uSk) gl.uniform4f(SKP.u.uSk, ...(SYS.sk || [0, 1, 0, 0])); gl.uniform4f(SKP.u.uPh, SYS.atm || FEED ? 0 : SYS.ph, SYS.phs, SYS.atm ? v126bf : 0, v126ceil); feedUni(); if (SKP.u.uAir) gl.uniform3f(SKP.u.uAir, ...v126Air); gl.uniform3f(SKP.u.uPq, SYS.pq[0], SYS.pq[1], SYS.pq[2]);
   { const pk = SYS.pk || [0, 3, 5, 0]; if (SKP.u.uPk) gl.uniform4f(SKP.u.uPk, pk[0], pk[1], pk[2], SYS.atm ? SYS.atm - 1 : -1); if (SKP.u['uPLd[0]']) gl.uniform3fv(SKP.u['uPLd[0]'], v126PL); if (SKP.u.uPG) { gl.uniform4f(SKP.u.uPG, v126PG[0], v126PG[1], v126PG[2], v126PG[3]); gl.uniformMatrix3fv(SKP.u.uPM, false, v126PM); gl.uniform3f(SKP.u.uPD, v126PD[0], v126PD[1], v126PD[2]); }
     const k = SYS.atm ? SYS.atm - 1 : 0, skin = SYS.atm && SYS.locs[SYS.loc] ? SYS.locs[SYS.loc].skin : 0;
     const look = !SYS.atm ? 0 : skin === 0 || skin === 4 ? 1 : skin === 5 || skin === 7 ? 3 : 2;
@@ -9660,7 +9681,7 @@ function eye(fb, x, y, w, h, tw, th) {
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), 0, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * (WK.on ? .06 : .9), Math.max(tun, dbgT, hlFx * .26) * (WK.on ? .06 : 1), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+  gl.useProgram(P_COMP.p); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA'), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * 1.9 : 0, v('fxGrain') * .09, mbx * fb, mby * fb); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass'), xr || mob ? 0 : .55, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * (WK.on ? .06 : .9), Math.max(tun, dbgT, hlFx * .26) * (WK.on ? .06 : 1), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
     gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, v126Heat * v126Heat, heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
