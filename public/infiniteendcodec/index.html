@@ -7960,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.06';
+const BUILD = 'v1.96.07';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9450,9 +9450,10 @@ function wkTick(dt) { WK.lt += ((WK.on && WK.st !== 'down' ? 1 : 0) - WK.lt) * M
   /* trouble while you are up: the alarm, then the autopilot brakes */
   WK.nT -= dt; if (WK.nT <= 0) { WK.nT = .4; let why = '';
     if (ST.hull < WK.hull - .3) why = 'HULL HIT'; else if (CHO.cur) why = 'SOMEONE NEEDS AN ANSWER'; else { for (const S of SWRL) if (S.r && !dead.has(S.g) && Math.hypot(S.x - px, S.y - py, S.z - pz) < 1400) { why = 'ROGUE SWARM CLOSE'; break; } }
-    WK.hull = ST.hull; if (why && !WK.alarm) { WK.alT = 0; try { pop('⚠ ' + why + ' · ' + (mob ? 'TAP WALK' : 'PRESS O') + ' TO TAKE THE SEAT', '#ff6a5a'); } catch (e) {} try { buzz && buzz(); } catch (e) {} } if (why) WK.alarm = why; else if (WK.alarm && WK.alT > 3) WK.alarm = ''; }
+    WK.hull = ST.hull; if (why && !WK.alarm) { WK.alT = 0; try { pop(why + ' · ' + (mob ? 'TAP WALK' : 'PRESS O') + ' TO TAKE THE SEAT', '#ffc27a'); } catch (e) {} try { buzz && buzz(); } catch (e) {} } if (why) WK.alarm = why; else if (WK.alarm && WK.alT > 3) WK.alarm = ''; }
   const A = wkEl('wkal', 'position:absolute;inset:0;z-index:6;pointer-events:none;display:none;box-shadow:inset 0 0 120px 30px rgba(255,40,30,.55);animation:wkal 1s ease-in-out infinite');
-  if (WK.alarm && WK.st !== 'down') { A.style.display = 'block'; WK.alT += dt; if (WK.alT > 6 && thr > .02) { thr = 0; tip('Autopilot: braking until you are back in the seat', 3500); } } else A.style.display = 'none'; }
+  A.style.display = 'none'; if (WK.st !== 'down') flash = 0;
+  if (WK.alarm && WK.st !== 'down') { WK.alT += dt; if (WK.alT > 6 && thr > .02) { thr = 0; tip('Autopilot: braking until you are back in the seat', 3500); } } else A.style.display = 'none'; }
 /* v1.95.97: the ship as one living system. Four games' best ideas, joined up through what was already here (contacts, jobs, the cab):
    POWER (Elite): six pips between shields, engines and guns; two each is the old balance exactly.
    SYSTEMS (Star Citizen): hull hits knock a system out; left alone it burns. Walk back and fix it, or cut its power to starve the fire.
@@ -9575,7 +9576,7 @@ function dkWalk() { const R = [[-2.89, 2.89, .2, 4.99]]; if (DK.st === 2 && (dkO
   let bx = 0, bz = 0, bd = 1e9; for (const r of R) { const x = Math.max(r[0], Math.min(r[1], WK.x)), z = Math.max(r[2], Math.min(r[3], WK.z)), d = (x - WK.x) ** 2 + (z - WK.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } } WK.x = bx; WK.z = bz;
   if (WK.z > 8) for (const b of (DK.car ? (DK.cur && DK.cur.obs) || [] : DKB)) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } } }
 /* ---- the geometry ---- */
-/* v1.96.06: the cars behind the lounge. A seed per ship and car decides the theme and the arrangement. */
+/* v1.96.07: the cars behind the lounge. A seed per ship and car decides the theme and the arrangement. */
 function dkRoom(car, K, O) {
   const { B, R, lathe, F } = K; let a = (Math.imul((DK.seed || 1) ^ car, 2654435761) + car * 977) >>> 0;
   const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -9827,7 +9828,10 @@ function dkMesh(car = 0) {
   /* glass: the side windows and the stern window, added over the finished sky */
   const pane = (a, b, c, d, n) => { const s = V.length / 8; for (const p of [a, b, c, d]) V.push(p[0], p[1], p[2], n[0], n[1], n[2], 10, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); };
   for (const s of [-1, 1]) pane([s * 9.04, -1.9, 10.6], [s * 9.04, -1.9, 21.4], [s * 9.04, 2.9, 21.4], [s * 9.04, 2.9, 10.6], [-s, 0, 0]);
-  for (const [x0, x1, y0] of [[-7.9, -1.92, -2.2], [1.92, 7.9, -2.2], [-1.92, 1.92, 2.05]]) pane([x0, y0, 32], [x1, y0, 32], [x1, 3.3, 32], [x0, 3.3, 32], [0, 0, -1]); pane([-3.4, 4.75, 14.8], [3.4, 4.75, 14.8], [3.4, 4.75, 23.2], [-3.4, 4.75, 23.2], [0, -1, 0]);
+  span(-1.92, 1.92, 2.05, 3.3, 31.95, 32.15, 0);
+  for (const q of [-1, 1]) { span(q < 0 ? -9.1 : 1.92, q < 0 ? -1.92 : 9.1, -2.2, 3.3, 31.95, 32.15, 0);   /* solid bulkhead: ribbed armour plate */
+    for (const x of [2.5, 4.45, 6.4]) { B(q * (x + .72), .55, 31.9, .78, 2.45, .05, 4); for (const y of [-1.35, -.95, -.55]) B(q * (x + .72), y, 31.83, .55, .09, .03, 0); B(q * (x + .72), 2.45, 31.84, .5, .016, .012, 2); }
+    for (const x of [2.3, 4.25, 6.2, 8.15]) B(q * x, .55, 31.83, .09, 2.75, .12, 4); B(q * 5.1, 3.12, 31.8, 3.1, .07, .1, 4); } pane([-3.4, 4.75, 14.8], [3.4, 4.75, 14.8], [3.4, 4.75, 23.2], [-3.4, 4.75, 23.2], [0, -1, 0]);
   const jet = (x, y, z, dx, dy, w, len) => { for (const t of [-.35, .35]) { const s = V.length / 8, px = -dy, py = dx; for (const [i, j] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const ww = w * (.3 + j); V.push(x + dx * len * j + px * i * ww, y + dy * len * j + py * i * ww, z + t * w * i, 0, 0, -1, 16 + (i + 1) * .45, j); } I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); } };
   jet(-1.4, F + .42, 8.4, .75, .66, .45, 1.9); jet(8.6, -2.5, 23, -.8, .6, .55, 2.4); jet(-8.3, 3.8, 20.4, .5, -.87, .5, 2.6); jet(-7.4, F + .6, 28.4, .25, .97, .6, 2.8);
   const nG = I.length - nI;
@@ -10057,7 +10061,7 @@ function dkHead() { if (!DK.head) return; let a = Math.atan2(WK.z - DK.head[1], 
 function dkDraw() { const C = DK.P; dkHead(); if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][3], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); }
   gl.useProgram(C.p); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, DK.tex); gl.activeTexture(gl.TEXTURE0);
   const L = dkList(); DK.mirror = !mob && !xr;
-  const each = (fn) => { for (const [m, off] of L) { gl.bindVertexArray(m.va); dkUni(C, m, off); gl.uniform1f(C.u.uDoor, DK.door); gl.uniform1f(C.u.uRed, WK.alarm ? 1 : 0); gl.uniform3f(C.u.uRx, ...dkPips()); fn(m, off); frameDraws++; } };
+  const each = (fn) => { for (const [m, off] of L) { gl.bindVertexArray(m.va); dkUni(C, m, off); gl.uniform1f(C.u.uDoor, DK.door); gl.uniform1f(C.u.uRed, 0); gl.uniform3f(C.u.uRx, ...dkPips()); fn(m, off); frameDraws++; } };
   /* the reflection: everything but the floor, mirrored under it */
   if (DK.mirror) { gl.frontFace(gl.CW); each((m, off) => { gl.uniform1f(C.u.uMir, 1); gl.uniform3f(C.u.uCamL, WK.x, 2 * DKF - WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nI - m.nF, gl.UNSIGNED_SHORT, m.nF * 2); }); gl.frontFace(gl.CCW); }
   each((m, off) => { gl.uniform1f(C.u.uMir, 0); gl.uniform3f(C.u.uCamL, WK.x, WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nI - m.nF, gl.UNSIGNED_SHORT, m.nF * 2); });
@@ -10078,7 +10082,7 @@ const DKU = [
   { k: 'dk', t: 'CARGO HOLD', at: (x, z) => z > 9.3 && z < 15.5 && x < -2.8, do: () => invShow('hold') },
   { k: 'dk', t: 'MAKE A COFFEE', at: (x, z) => x > 4.4 && z > 9 && z < 12.6, do: () => tip(['Real grounds, from somewhere with soil. You savour it.', 'The machine hisses. Out the window, the stars drift.', 'You drink it at the bar, boots on the rail.'][Math.random() * 3 | 0], 4500) },
   { k: 'dk', t: 'SIT BY THE WINDOW', at: (x, z) => x > 2.4 && z > 12.8 && z < 19.4, do: () => dkSit([6.25, DKF + 2.75, 16], Math.PI / 2, .02, 'Feet up. Nothing to steer') },
-  { k: 'dk', t: 'WATCH THE WAKE', at: (x, z) => z > 28.4 && Math.abs(x) < 3.8, do: () => dkSit([3.2, DKF + 2.75, 30.6], Math.PI, .04, 'The way you came, falling away') },
+  { k: 'dk', t: 'SIT BACK', at: (x, z) => z > 28.4 && Math.abs(x) < 3.8, do: () => dkSit([3.2, DKF + 2.75, 30.6], Math.PI, .04, 'Your back to the bulkhead. The whole train hums') },
   { k: 'dk', t: 'RECORDS', at: (x, z) => x > 5.4 && z > 21.6 && z < 27.6, do: () => pipOpen('RECORD') },
   { k: 'dk', t: 'CONTACTS', at: (x, z) => x < -5.4 && z > 21.6 && z < 27.2, do: () => pipOpen('CONTACTS') },
   { k: 'dk', t: 'REACTOR STATUS', at: (x, z) => x < -3.2 && z > 27.2, do: () => { const p = dkPips(); tip(`Reactor steady · shields ${p[0]} · engines ${p[1]} · guns ${p[2]} · hull ${Math.round(ST.hull)}%`, 4500); } }];
