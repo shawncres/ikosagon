@@ -7933,7 +7933,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.02';
+const BUILD = 'v1.96.03';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9539,13 +9539,44 @@ addEventListener('keydown', (e) => { if (e.repeat || !flying() || PIP.big || jpO
    compiled in the background. Same cockpit units as the cab (2.5 per metre, +x right, +y up, +z aft), same frame as the cockpit, and
    it is drawn first at the front of the depth range, so the walls hide what is outside and the GPU skips that work. */
 const DK = { st: 0, P: null, PH: null, m: null, holo: null, sig: '', hid: -1, door: 0, tex: null, cv: null, texT: -99, nI: 0, nF: 0, nG: 0, seat: null, ms: 0, was: 0 };
-const DKF = -3.64, DKB = [[-2.5, 2.5, 17.4, 20.6], [-9, -4.3, 9.9, 13.9], [5.3, 8.1, 13.6, 18.4], [-3.2, 3.2, 30.3, 31.5], [5.0, 9, 9.3, 11.2], [-7.7, -4.7, 28.2, 31.1], [4.9, 7.5, 28.4, 31.1], [3.6, 4.6, 14.9, 17.1]];
+const DKF = -3.64, DKB = [[-2.5, 2.5, 17.4, 20.6], [-9, -4.3, 9.9, 13.9], [5.3, 8.1, 13.6, 18.4], [-3.2, 3.2, 30.3, 31.5], [5.0, 9, 9.3, 11.2], [-7.7, -4.7, 28.2, 31.1], [4.9, 7.5, 28.4, 31.1], [3.6, 4.6, 14.9, 17.1], [-9, -5.0, 15.4, 20.6]];
 const dkOpen = () => DK.door > .9, dkDeep = () => WK.on && WK.z > 10.6, dkVis = () => DK.st === 2 && (DK.door > .01 || WK.on && WK.z > 5.6);
 /* ---- where you can stand: the cab, the doorway (once open), the corridor, the hall ---- */
 function dkWalk() { const R = [[-2.89, 2.89, .2, 4.99]]; if (DK.st === 2 && (dkOpen() || WK.z > 5.2)) { if (dkOpen()) R.push([-.5, .5, 4.9, 6.3]); R.push([-1.05, 1.05, 6.2, 9.9], [-8.45, 8.45, 9.8, 31.4]); }
   let bx = 0, bz = 0, bd = 1e9; for (const r of R) { const x = Math.max(r[0], Math.min(r[1], WK.x)), z = Math.max(r[2], Math.min(r[3], WK.z)), d = (x - WK.x) ** 2 + (z - WK.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } } WK.x = bx; WK.z = bz;
   if (WK.z > 8) for (const b of DKB) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } } }
 /* ---- the geometry ---- */
+/* v1.96.03: who is aboard, and what they look like (the same name always looks the same) */
+function dkWho() { if (FARE && FARE.ch && FARE.ph !== 'offer') return { n: FARE.ch.n }; if (INTRO) return { n: 'Dr. ' + DUO.doc }; return null; }
+function dkPerson(V, I, name, ox, F, oz, fx, fz) {
+  let h = 2166136261; for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0; const pick = (n, k) => (h >>> k) % n;
+  const l = Math.hypot(fx, fz); fx /= l; fz /= l;
+  const P = (a, u, r) => [ox + fx * a - fz * r, F + u, oz + fz * a + fx * r];
+  const suit = 20 + pick(6, 0) / 10, skin = 21 + pick(6, 5) / 10, hair = 22 + pick(6, 11) / 10, trim = 2, long = pick(2, 17);
+  const vert = (p, n, m, part) => { V.push(p[0], p[1], p[2], n[0], n[1], n[2], m, part); return V.length / 8 - 1; };
+  const grid = (na, nb, fn) => { const s = V.length / 8; for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) fn(i / na * 6.28318, j / nb); for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const a = s + j * (na + 1) + i, b = a + na + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } };
+  /* ellipsoid: a centre, then radii forward, up, sideways */
+  const ell = (c, ra, ru, rr, m, part) => grid(20, 14, (t, v) => { const p = v * 3.14159 - 1.5708, a = Math.cos(p) * Math.cos(t), u = Math.sin(p), r = Math.cos(p) * Math.sin(t), n = nrm([fx * a / ra - fz * r / rr, u / ru, fz * a / ra + fx * r / rr]); vert([c[0] + fx * a * ra - fz * r * rr, c[1] + u * ru, c[2] + fz * a * ra + fx * r * rr], n, m, part); });
+  /* a tapered limb with rounded ends */
+  const limb = (a, b, r0, r1, m, part) => { const d = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), u = nrm(crs(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = crs(d, u);
+    grid(16, 1, (t, v) => { const n = [u[0] * Math.cos(t) + w[0] * Math.sin(t), u[1] * Math.cos(t) + w[1] * Math.sin(t), u[2] * Math.cos(t) + w[2] * Math.sin(t)], c = v ? b : a, r = v ? r1 : r0; vert([c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r], n, m, part); });
+    ell(a, r0, r0, r0, m, part); ell(b, r1, r1, r1, m, part); };
+  ell(P(0, 1.16, 0), .32, .25, .38, suit, 0);
+  limb(P(-.02, 1.22, 0), P(-.11, 1.85, 0), .28, .29, suit, 2); ell(P(-.11, 2.2, 0), .3, .52, .46, suit, 2);
+  limb(P(-.02, 1.34, 0), P(-.03, 1.4, 0), .31, .31, 17, 2);
+  for (const s of [-1, 1]) {
+    limb(P(-.12, 2.47, s * .42), P(-.04, 1.86, s * .6), .17, .12, suit, 2); limb(P(-.04, 1.86, s * .6), P(.45, 1.55, s * .42), .12, .085, suit, 2);
+    limb(P(.42, 1.57, s * .43), P(.47, 1.54, s * .41), .09, .09, trim, 2); ell(P(.6, 1.48, s * .37), .12, .055, .075, skin, 2);
+    limb(P(.02, 1.13, s * .2), P(1.02, 1.13, s * .24), .23, .15, suit, 0); limb(P(1.02, 1.13, s * .24), P(1.1, .25, s * .25), .15, .11, suit, 0); ell(P(1.24, .13, s * .25), .3, .12, .14, 23, 0);
+    limb(P(.17, 2.58, s * .1), P(.18, 2.02, s * .02), .014, .014, trim, 2);
+  }
+  limb(P(-.09, 2.6, 0), P(-.06, 2.88, 0), .12, .11, skin, 2);
+  ell(P(-.03, 3.11, 0), .26, .32, .235, skin, 3);
+  ell(P(-.1, 3.2, 0), .275, .285, .26, hair, 3); if (long) { ell(P(-.17, 2.98, 0), .17, .34, .27, hair, 3); } else ell(P(-.12, 3.3, 0), .22, .17, .22, hair, 3);
+  for (const s of [-1, 1]) { ell(P(.205, 3.13, s * .082), .03, .022, .04, 23, 3); ell(P(.2, 3.19, s * .085), .035, .012, .06, hair, 3); ell(P(-.05, 3.1, s * .235), .05, .08, .025, skin, 3); }
+  ell(P(.232, 3.06, 0), .042, .07, .033, skin, 3); ell(P(.205, 2.95, 0), .022, .014, .07, 21.9, 3);
+  DK.head = [ox + fx * -.05, oz + fz * -.05, Math.atan2(fz, fx)];
+}
 function dkMesh() {
   const V = [], I = [], F = DKF, B = (cx, cy, cz, hx, hy, hz, m) => box(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m), R = (cx, cy, cz, hx, hy, hz, m) => rbox(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m);
   const span = (x0, x1, y0, y1, z0, z1, m) => B((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, m);
@@ -9608,6 +9639,17 @@ function dkMesh() {
   /* a water tank and greenery in the other quarter */
   R(6.2, F + .5, 29.8, 1.25, .5, 1.25, 4); lathe(V, I, 6.2, 29.8, [[F + 1.0, .9], [1.6, .9], [1.9, .5]], 18, 13); lathe(V, I, 6.2, 29.8, [[1.9, .52], [2.02, .4]], 18, 4);
   for (const y of [F + 1.05, 1.62]) lathe(V, I, 6.2, 29.8, [[y, .93], [y + .06, .93]], 24, 2);
+  /* v1.96.03: the window booth, its table, brass trim, the bar's bottles */
+  R(-7.45, F + .65, 18, .75, .3, 2.2, 8); R(-8.12, F + 1.6, 18, .22, .8, 2.3, 8); for (const z of [15.65, 20.35]) R(-7.45, F + 1.0, z, .85, .58, .22, 8), R(-7.45, F + 1.6, z, .87, .035, .24, 17);
+  R(-7.45, F + .18, 18, .66, .18, 2.1, 17); R(-8.12, F + 2.43, 18, .24, .035, 2.32, 17); for (let z = 16.2; z < 20; z += .72) B(-7.89, F + 1.6, z, .012, .7, .016, 17);
+  lathe(V, I, -5.55, 19.1, [[F, .5], [F + .06, .42], [F + .12, .08], [F + 1.12, .07], [F + 1.2, .2]], 28, 17); lathe(V, I, -5.55, 19.1, [[F + 1.2, .8], [F + 1.25, .84], [F + 1.3, .8]], 40, 17); lathe(V, I, -5.55, 19.1, [[F + 1.305, .8], [F + 1.31, .02]], 40, 11);
+  for (const [x, z, t] of [[-5.75, 18.8, 18.1], [-5.3, 19.35, 18.6]]) lathe(V, I, x, z, [[F + 1.31, .1], [F + 1.33, .015], [F + 1.5, .015], [F + 1.56, .09], [F + 1.74, .11]], 16, t);
+  for (let k = 0; k < 11; k++) { const x = 5.3 + k * .33 + (k % 3) * .02, h = .42 + (k * 7 % 5) * .07, c = 18 + ((k * 3) % 6) / 10; lathe(V, I, x, 9.85, [[F + 2.57, .09], [F + 2.57 + h * .62, .095], [F + 2.57 + h * .78, .035], [F + 2.57 + h, .033]], 12, c); }
+  R(6.9, F + 2.4, 11.17, 2.02, .03, .02, 17); R(6.9, F + .1, 11.05, 1.82, .1, .03, 17); for (let x = 5.3; x < 8.6; x += .46) B(x, F + 1.25, 11.015, .014, 1.05, .012, 17);
+  R(5.75, F + .46, 16, .76, .03, 2.32, 17); R(5.15, F + 2.33, 16, .26, .035, 2.34, 17);
+  for (const s of [-1, 1]) for (const z of [10.42, 21.58]) lathe(V, I, s * 8.72, z, [[F, .09], [F + .2, .05], [2.8, .05], [2.9, .1]], 16, 17);
+  for (const [x, y, z] of [[-6.4, 2.2, 18], [6.3, 2.3, 16], [6.9, 1.2, 10.7]]) { lathe(V, I, x, z, [[y + .26, .02], [y + .22, .22], [y, .34]], 24, 17); lathe(V, I, x, z, [[y - .005, .3], [y - .01, .01]], 24, 19); B(x, (y + 4.6) / 2, z, .008, (4.6 - y - .26) / 2, .008, 17); }
+  DK.pax = dkWho(); if (DK.pax) dkPerson(V, I, DK.pax.n, -7.4, F, 17.35, 1, -.32);
   /* medals, on a shelf under the record screen */
   const M = svMed(); R(8.72, -1.75, 24.5, .2, .05, 2.3, 4); for (let k = 0; k < MEDALS.length && k < 14; k++) { const z = 22.55 + k * .3, on = k < M.length; R(8.76, -1.45, z, .03, .2, .11, on ? 12 : 4); B(8.7, -1.68, z, .08, .03, .06, 0); }
   /* pipes: eight-sided tubes between two points */
@@ -9681,11 +9723,13 @@ function dkHolo() { const V = [], I = [], cy = DKF + 2.72, cz = 19;
 /* ---- shaders, made only when first needed ---- */
 const DKV = () => HD + `
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;
-uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo;uniform float uMir;
+uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo,uHd;uniform float uMir;
 out vec3 vL,vN;out vec2 vU;
-void main(){vec3 l=aP;if(uMir>.5)l.y=${(2 * DKF).toFixed(2)}-l.y;
+void main(){vec3 l=aP,n0=aN;
+ if(aU.x<99.&&aU.y>1.5){float br=sin(TIME*1.5);if(aU.y>2.5){float a=uHd.z;mat2 h=mat2(cos(a),sin(a),-sin(a),cos(a));l.xz=uHd.xy+h*(l.xz-uHd.xy);n0.xz=h*n0.xz;l.y+=br*.012;}else l.y+=br*.012*smoothstep(-2.4,-1.2,l.y);}
+ vec3 p0=l;if(uMir>.5)l.y=${(2 * DKF).toFixed(2)}-l.y;
  mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;
- vL=aP;vN=aN;vU=aU;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
+ vL=p0;vN=n0;vU=aU;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
 const DKS = () => HD + `
 in vec3 vL,vN;in vec2 vU;uniform vec3 uCamL,uHk,uRx;uniform sampler2D uTx;uniform float uMir,uDoor,uRed;out vec4 o;
 const float FL=${DKF.toFixed(2)};
@@ -9717,6 +9761,27 @@ void main(){
    float vent=step(.8,id)*step(.2,f.x)*step(f.x,.8)*step(.2,f.y)*step(f.y,.8)*step(.5,fract(f.y*9.));
    alb=mix(vec3(.022,.026,.034),vec3(.048,.054,.066),step(.55,id))*(.75+.5*n)*(1.-.7*seam)*(1.-.85*vent)*(1.-.5*grime);
    alb+=vec3(.02)*riv;sp=.45*(.5+n2);gs=28.;}}
+ else if(m==1&&vL.z>9.2){                                       /* v1.96.03: black marble, brass inlay */
+  float warp=texture(uNz,vL*.33).r,vn=texture(uNz,vL*vec3(.21,1.,.21)+warp*.45).r,vn2=texture(uNz,vL*.62+warp).r;
+  alb=vec3(.0045,.005,.0075)+vec3(.075,.068,.06)*smoothstep(.028,0.,abs(vn-.5))+vec3(.022)*smoothstep(.015,0.,abs(vn2-.47));sp=1.3;gs=220.;
+  vec2 c=vL.xz-vec2(0.,19.);float r=length(c),a=atan(c.y,c.x),aw=fwidth(vL.x)+fwidth(vL.z)+.002;
+  #define LN(d,w) smoothstep((w)+aw,(w)-aw*.3,abs(d))
+  float br=LN(r-3.15,.035)+LN(r-3.45,.015)+LN(r-4.85,.025);
+  float spoke=abs(fract(a*5.0929)-.5)/5.0929*r;br+=LN(spoke,.014)*step(3.45,r)*step(r,4.85);
+  br+=LN(r-(3.9+.55*step(.5,fract(a*5.0929/2.))),.012)*step(3.45,r)*step(r,4.85);
+  vec2 bx=vec2(8.3-abs(vL.x),min(vL.z-9.75,31.4-vL.z));float bd=min(bx.x,bx.y);br+=LN(bd,.045)+LN(bd-.22,.014);
+  br=min(br,1.);alb=mix(alb,vec3(.5,.32,.11),br);sp=mix(sp,1.8,br);gs=mix(gs,70.,br);em+=vec3(.05,.03,.008)*br;
+  em+=HK*LN(r-2.75,.018)*(.35+.15*sin(TIME*1.6+a*3.));}
+ else if(m==17){float b=texture(uNz,vL*vec3(9.,.6,9.)).r,env=.5+.5*sin(reflect(-V,N).y*7.+reflect(-V,N).x*4.);
+  alb=vec3(.34,.21,.065)*(.8+.35*b);sp=2.2;gs=75.;em+=vec3(.34,.22,.08)*pow(env,3.)*.16+vec3(.5,.34,.13)*pow(1.-max(dot(N,V),0.),3.)*.12;}
+ else if(m==18){int t=int(fr*10.+.5);vec3 lc=t==1?vec3(.9,.45,.08):t==2?vec3(.1,.55,.45):t==3?vec3(.6,.05,.1):t==4?vec3(.15,.25,.8):t==5?vec3(.75,.65,.35):vec3(.35,.08,.45);
+  float fre=pow(1.-abs(dot(N,V)),2.);o=vec4(lc*(.16+.2*smoothstep(.2,-.6,N.y)+.08*n2)+vec3(.55,.65,.75)*fre*.35+vec3(1.)*pow(max(dot(reflect(-V,N),normalize(vec3(.3,.7,.5))),0.),40.),-1.);return;}
+ else if(m==19){o=vec4(vec3(1.7,1.15,.6),-1.);return;}
+ else if(m>=20&&m<=23){int t=int(fr*10.+.5);float f3=pow(1.-max(dot(N,V),0.),3.);
+  if(m==20){alb=(t==0?vec3(.012,.016,.03):t==1?vec3(.075,.012,.02):t==2?vec3(.16,.15,.14):t==3?vec3(.01,.05,.045):t==4?vec3(.045,.02,.075):vec3(.02,.021,.024))*(.9+.2*texture(uNz,vL*14.).r);sp=.35;gs=28.;em+=alb*f3*1.2;}
+  else if(m==21){vec3 sk=t==0?vec3(.52,.3,.2):t==1?vec3(.38,.2,.11):t==2?vec3(.2,.095,.05):t==3?vec3(.09,.045,.028):t==4?vec3(.45,.24,.15):t==5?vec3(.3,.15,.08):vec3(.22,.05,.04);alb=sk;sp=.22;gs=24.;em+=sk*vec3(1.,.55,.45)*f3*.25+sk*.06;}
+  else if(m==22){alb=(t==0?vec3(.012,.009,.008):t==1?vec3(.09,.045,.018):t==2?vec3(.32,.22,.1):t==3?vec3(.28,.29,.31):t==4?vec3(.17,.035,.015):vec3(.008,.01,.016))*(.7+.6*texture(uNz,vL*vec3(22.,3.,22.)).r);sp=.6;gs=34.;}
+  else{alb=vec3(.008,.007,.008);sp=1.2;gs=120.;}}
  else if(m==1){                                                 /* steel grating over a lit service void */
   vec2 g=vL.xz*vec2(5.5,2.2),f=fract(g);float fw=clamp(length(fwidth(g))*.8,.02,.6);
   float hole=smoothstep(.22-fw,.22+fw,.5-abs(f.x-.5))*smoothstep(.16-fw,.16+fw,.5-abs(f.y-.5));
@@ -9745,7 +9810,7 @@ void main(){
   alb=tc*.32*(.7+.6*n)*(1.-.5*step(.9,fract(vL.y*1.85+.3)));sp=.35;gs=24.;em+=tc*step(.0,fr-.05)*smoothstep(.045,.02,abs(fract(vL.y*.93+.12)-.5))*.55;}
  else if(m==7){float pw=uRx.x+uRx.y+uRx.z,fl=texture(uNz,vec3(vL.x*.6,vL.y*.35-TIME*.55,vL.z*.6)).r;vec3 rc=mix(HK,vec3(1.,.2,.04),uRed);
   float face=max(dot(N,V),0.),band=smoothstep(.34,.5,abs(fract(vL.y*.9-TIME*.6)-.5));o=vec4(rc*(.12+1.05*smoothstep(.38,.72,fl)+.55*band)*(.4+.055*pw)*(.35+.65*face),-1.);return;}
- else if(m==8){float rib=.8+.2*smoothstep(.2,.4,abs(fract(vL.z*3.2)-.5));alb=vec3(.02,.028,.042)*(.7+.6*texture(uNz,vL*11.).r)*rib;sp=.18;gs=12.;}
+ else if(m==8){float rib=.72+.28*smoothstep(.04,.2,abs(fract(vL.z*1.9)-.5)),pile=texture(uNz,vL*13.).r,f2=pow(1.-max(dot(N,V),0.),2.);alb=vec3(.085,.008,.016)*(.75+.5*pile)*rib;sp=.12;gs=9.;em+=vec3(.11,.012,.025)*f2*rib+alb*.04;}
  else if(m==9){alb=mix(vec3(.008,.05,.018),vec3(.035,.085,.02),n2)*(.6+.8*n);sp=.25;gs=14.;em+=vec3(.002,.012,.004);}
  else if(m==10){float f=pow(1.-abs(dot(N,V)),4.);o=vec4(vec3(.05,.08,.12)*f*.5+HK*f*.025+vec3(.0012,.002,.003),0.);return;}
  else if(m==11){alb=vec3(.004,.006,.01);sp=.55;gs=220.;float rd=length(vL.xz-vec2(0.,19.));if(N.y>.5&&abs(vL.y-FL-2.)<.05)em+=HK*.16*(smoothstep(.02,.004,abs(fract(rd*2.6)-.5)/2.6)+.6*smoothstep(.012,.002,abs(fract(atan(vL.z-19.,vL.x)*3.8197)-.5)/3.8197*rd))*step(rd,1.8);}
@@ -9764,11 +9829,12 @@ void main(){
   lamp(vec3(7.,1.3,10.6),vec3(.45,.65,1.)*.9,.35,N,V,gs,sp,D,S);
   float a=TIME*1.6,beam=pow(max(dot(normalize(vL.xz-vec2(-8.,9.8)+1e-3),vec2(cos(a),sin(a))),0.),8.);
   lamp(vec3(-8.,3.2,9.8),vec3(1.,.08,.12)*(.1+1.5*beam),.18,N,V,gs,sp,D,S);}
+ if(z>9.3){vec3 CH=vec3(1.,.7,.4);lamp(vec3(-6.4,2.1,18.),CH*1.25,.22,N,V,gs,sp,D,S);lamp(vec3(6.3,2.2,16.),CH*1.,.25,N,V,gs,sp,D,S);lamp(vec3(6.9,1.1,11.),CH*.8,.4,N,V,gs,sp,D,S);lamp(vec3(-5.,1.8,16.),CH*.55,.3,N,V,gs,sp,D,S);if(m>=20&&m<=23)lamp(vec3(-4.9,.9,17.1),vec3(1.,.8,.62)*.95,.12,N,V,gs,sp,D,S);}
  /* starlight through the windows */
  D+=uSunC.rgb*.16*max(dot(vec3(-sign(vL.x),.15,0.),N),0.)*smoothstep(3.,8.5,abs(vL.x))*step(10.,z)*step(z,23.);
  /* soft shadow where things meet */
  float ao=1.;
- if(m==1){vec2 p=vL.xz;float d=min(rect(p,vec4(-1.2,1.2,18.,20.)),rect(p,vec4(-8.5,-4.6,10.,13.8)));d=min(d,rect(p,vec4(5.1,6.5,13.6,18.4)));d=min(d,rect(p,vec4(3.7,4.5,15.,17.)));d=min(d,rect(p,vec4(-2.9,2.9,30.5,31.4)));d=min(d,rect(p,vec4(-7.3,-5.1,28.6,30.6)));d=min(d,rect(p,vec4(5.,7.4,28.6,31.)));d=min(d,rect(p,vec4(5.1,8.7,9.6,11.)));
+ if(m==1){vec2 p=vL.xz;float d=min(rect(p,vec4(-1.2,1.2,18.,20.)),rect(p,vec4(-8.5,-4.6,10.,13.8)));d=min(d,rect(p,vec4(5.1,6.5,13.6,18.4)));d=min(d,rect(p,vec4(-8.4,-6.8,15.5,20.5)));d=min(d,rect(p,vec4(3.7,4.5,15.,17.)));d=min(d,rect(p,vec4(-2.9,2.9,30.5,31.4)));d=min(d,rect(p,vec4(-7.3,-5.1,28.6,30.6)));d=min(d,rect(p,vec4(5.,7.4,28.6,31.)));d=min(d,rect(p,vec4(5.1,8.7,9.6,11.)));
   ao=mix(.3,1.,smoothstep(0.,1.1,d));ao*=mix(.55,1.,smoothstep(0.,.9,z<9.2?1.5-abs(vL.x):min(8.95-abs(vL.x),31.9-z)));}
  else{ao=mix(.45,1.,smoothstep(0.,1.4,vL.y-FL));ao*=mix(.6,1.,smoothstep(0.,.8,4.6-vL.y));}
  col=(alb*D*1.25+S*.22)*ao+em;
@@ -9810,7 +9876,7 @@ function dkScreens() {
   /* the sign */
   g.fillStyle = '#02060a'; g.fillRect(512, 420, 384, 128); g.fillStyle = hi; g.fillRect(528, 436, 352, 4); g.fillRect(528, 528, 352, 4); T('CREW DECK', 704, 494, 42, main, 'center', 700); T('PRESSURE OK  ·  MIND THE STEAM', 704, 516, 15, hi, 'center', 600);
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, DK.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, DK.cv); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); }
-const dkSig = () => [cargo.join(), svMed().length].join('|');
+const dkSig = () => [cargo.join(), svMed().length, (dkWho() || {}).n || ''].join('|');
 async function dkLoad() { if (DK.st) return; DK.st = 1; const t0 = performance.now();
   try { const A = await progA(DKV(), DKS()), H = await progA(DKHV(), DKHF); DK.P = A; DK.PH = H; DK.m = dkMesh(); DK.sig = dkSig(); DK.holo = dkHolo(); DK.hid = SYS.id; dkScreens(); DK.texT = tm; gl.useProgram(A.p); gl.uniform1i(A.u.uTx, 7); DK.ms = Math.round(performance.now() - t0); DK.st = 2; }
   catch (e) { console.warn('deck', e); DK.st = -1; } }
@@ -9824,14 +9890,16 @@ function dkTick(dt) { if (mob && WK.on) { const e = document.getElementById('wkp
   if (DK.st !== 2 || !WK.on) return;
   if (tm - DK.texT > (WK.z > 9 ? 2 : 8)) { DK.texT = tm; try { dkScreens(); } catch (e) { console.warn('deck screens', e); } const s = dkSig(); if (s !== DK.sig) { DK.sig = s; dkFree(DK.m); DK.m = dkMesh(); } if (DK.hid !== SYS.id) { DK.hid = SYS.id; dkFree(DK.holo); DK.holo = dkHolo(); } } }
 const DKG = [.14, .68, 1];
-function dkUni(C) { gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2], DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
-function dkDraw() { const C = DK.P; if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][3], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); }
+function dkUni(C) { if (C.u.uHd) gl.uniform4f(C.u.uHd, DK.head ? DK.head[0] : 0, DK.head ? DK.head[1] : 0, DK.ha || 0, 0); gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2], DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
+function dkHead() { if (!DK.head) return; let a = Math.atan2(WK.z - DK.head[1], WK.x - DK.head[0]) - DK.head[2]; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.9) a = 0; a = Math.max(-1.1, Math.min(1.1, a)); DK.ha = (DK.ha || 0) + (a - (DK.ha || 0)) * .04; }
+function dkDraw() { const C = DK.P; dkHead(); if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][3], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); }
   gl.useProgram(C.p); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, DK.tex); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(DK.m.va); dkUni(C);
   gl.uniform1f(C.u.uDoor, DK.door); gl.uniform1f(C.u.uRed, WK.alarm ? 1 : 0); gl.uniform3f(C.u.uRx, ...dkPips());
   /* the reflection: everything but the floor, mirrored under it */
+  DK.mirror = !mob && !xr;
   if (DK.mirror) { gl.frontFace(gl.CW); gl.uniform1f(C.u.uMir, 1); gl.uniform3f(C.u.uCamL, WK.x, 2 * DKF - WK.y, WK.z); gl.drawElements(gl.TRIANGLES, DK.nI - DK.nF, gl.UNSIGNED_SHORT, DK.nF * 2); gl.frontFace(gl.CCW); }
   gl.uniform1f(C.u.uMir, 0); gl.uniform3f(C.u.uCamL, WK.x, WK.y, WK.z); gl.drawElements(gl.TRIANGLES, DK.nI - DK.nF, gl.UNSIGNED_SHORT, DK.nF * 2);
-  gl.drawElements(gl.TRIANGLES, DK.nF, gl.UNSIGNED_SHORT, 0); frameDraws += 2; }
+  if (DK.mirror) { const bl = gl.isEnabled(gl.BLEND); gl.enable(gl.BLEND); gl.blendColor(.3, .3, .32, 1); gl.blendFuncSeparate(gl.ONE, gl.CONSTANT_COLOR, gl.ONE, gl.ZERO); gl.drawElements(gl.TRIANGLES, DK.nF, gl.UNSIGNED_SHORT, 0); gl.blendFunc(gl.ONE, gl.ZERO); if (!bl) gl.disable(gl.BLEND); } else gl.drawElements(gl.TRIANGLES, DK.nF, gl.UNSIGNED_SHORT, 0); frameDraws += 2; }
 function dkGlass() { const C = DK.P, H = DK.PH; gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
   gl.useProgram(C.p); gl.bindVertexArray(DK.m.va); gl.uniform1f(C.u.uMir, 0); dkUni(C); gl.drawElements(gl.TRIANGLES, DK.nG, gl.UNSIGNED_SHORT, DK.nI * 2);
   gl.useProgram(H.p); gl.bindVertexArray(DK.holo.va); dkUni(H); gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, DK.holo.n, gl.UNSIGNED_SHORT, 0); frameDraws += 2; }
@@ -9839,6 +9907,7 @@ const dkPips = () => { const a = ST.pwr || {}; return [a.s ?? 2, a.e ?? 2, a.w ?
 /* ---- things to do in there ---- */
 function dkSit(p, yaw, pitch, what) { DK.seat = [p, yaw, pitch]; WK.st = 'lie'; WK.t = 0; WK.f = { p: [WK.x, WK.y, WK.z], yaw: WK.yaw, pitch: WK.pitch }; DK.back = { p: [WK.x, WKY, WK.z], yaw: WK.yaw }; tip(what + ' · ' + (mob ? 'USE' : KN('KeyF')) + ' gets up', 4000); }
 const DKU = [
+  { k: 'dk', t: 'TALK TO YOUR PASSENGER', at: (x, z) => !!DK.pax && x < -3.4 && z > 15 && z < 21, do: () => { if (FARE && FARE.ch) fareSay(pickL(PAX.talk)); else tip(DK.pax.n + ' looks up from the window and nods.', 3500); } },
   { k: 'dk', t: 'STAR MAP', at: (x, z) => z > 9 && Math.hypot(x, z - 19) < 3.5, do: () => starMap() },
   { k: 'dk', t: 'CARGO HOLD', at: (x, z) => z > 9.3 && z < 15.5 && x < -2.8, do: () => invShow('hold') },
   { k: 'dk', t: 'MAKE A COFFEE', at: (x, z) => x > 4.4 && z > 9 && z < 12.6, do: () => tip(['Real grounds, from somewhere with soil. You savour it.', 'The machine hisses. Out the window, the stars drift.', 'You drink it at the bar, boots on the rail.'][Math.random() * 3 | 0], 4500) },
