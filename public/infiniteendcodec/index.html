@@ -5473,7 +5473,7 @@ function fareBanner(c, T, main, amb, cy) {
 function fareSay(l) { if (!FARE) return; const F = FARE; if (CODEC_ON && !xr) { duoSay('pax', l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl), F.intro ? 'Dr. ' + DUO.doc : F.ch.n); return; } comm(`${F.ch.n}, ${F.ch.sh}: "${l.replace(/\{c\}/g, call()).replace(/\{to\}/g, F.dest.pl)}"`); }
 function fareNear() { if (SYS.atm || !sysP) return false; for (let k = 0; k < NPL; k++) { const P = sysP[k]; if (P && PR[k] && Math.hypot(P[0] - sysS[0], P[1] - sysS[1], P[2] - sysS[2]) < PR[k] * 30) return true; } return false; }
 function fareOffer(D, P) { if (lvBusy()) return;
-  const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c)), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); if (P && P.n) { ch.n = P.n; if (P.sh) ch.sh = P.sh; } ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
+  const C = Object.values(cast()).filter((c) => c.pax && c.rel > 15 && castOk(c) && NMF.has(String(c.n).split(' ')[0])), ch = C.length && Math.random() < .4 ? C[Math.random() * C.length | 0] : castNew(); if (P && P.n) { ch.n = P.n; if (P.sh) ch.sh = P.sh; } { const w = String(ch.n).split(' '); if (!NMF.has(w[0])) { const F_ = [...NMF]; w[0] = F_[Math.random() * F_.length | 0]; ch.n = w.join(' '); } } ch.pax = 1; if (ch.fl == null) ch.fl = Math.random() < .6 ? 1 : 0;
   let dest = D || null; const others = SYS.locs.filter((l) => !l.atm && l.i !== SYS.loc);
   if (dest) {} else if (others.length && Math.random() < .97) { const L = others[Math.random() * others.length | 0]; dest = { sec: SYS.sec.slice(), loc: L.i, pl: L.name, sy: SYS.name }; }
   else { const nb = reach(SYS.sec); if (!nb.length) return; const sc = nb[Math.random() * nb.length | 0], s2 = mkSys(sysIdAt(sc[0], sc[1], sc[2])); dest = { sec: sc.slice(), loc: 0, pl: s2.locs[0].name, sy: s2.name }; }
@@ -7960,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.04';
+const BUILD = 'v1.96.05';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9578,31 +9578,60 @@ function dkWho() { if (FARE && FARE.ch && FARE.ph !== 'offer') return { n: FARE.
 function dkPerson(V, I, name, ox, F, oz, fx, fz) {
   let h = 2166136261; for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0; const pick = (n, k) => (h >>> k) % n;
   const l = Math.hypot(fx, fz); fx /= l; fz /= l;
-  const P = (a, u, r) => [ox + fx * a - fz * r, F + u, oz + fz * a + fx * r];
-  const suit = 20 + pick(6, 0) / 10, skin = 21 + pick(6, 5) / 10, hair = 22 + pick(6, 11) / 10, trim = 2, long = pick(2, 17);
-  const vert = (p, n, m, part) => { V.push(p[0], p[1], p[2], n[0], n[1], n[2], m, part); return V.length / 8 - 1; };
-  const grid = (na, nb, fn) => { const s = V.length / 8; for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) fn(i / na * 6.28318, j / nb); for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const a = s + j * (na + 1) + i, b = a + na + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } };
-  /* ellipsoid: a centre, then radii forward, up, sideways */
-  const ell = (c, ra, ru, rr, m, part) => grid(20, 14, (t, v) => { const p = v * 3.14159 - 1.5708, a = Math.cos(p) * Math.cos(t), u = Math.sin(p), r = Math.cos(p) * Math.sin(t), n = nrm([fx * a / ra - fz * r / rr, u / ru, fz * a / ra + fx * r / rr]); vert([c[0] + fx * a * ra - fz * r * rr, c[1] + u * ru, c[2] + fz * a * ra + fx * r * rr], n, m, part); });
-  /* a tapered limb with rounded ends */
-  const limb = (a, b, r0, r1, m, part) => { const d = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), u = nrm(crs(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = crs(d, u);
-    grid(16, 1, (t, v) => { const n = [u[0] * Math.cos(t) + w[0] * Math.sin(t), u[1] * Math.cos(t) + w[1] * Math.sin(t), u[2] * Math.cos(t) + w[2] * Math.sin(t)], c = v ? b : a, r = v ? r1 : r0; vert([c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r], n, m, part); });
-    ell(a, r0, r0, r0, m, part); ell(b, r1, r1, r1, m, part); };
-  ell(P(0, 1.16, 0), .32, .25, .38, suit, 0);
-  limb(P(-.02, 1.22, 0), P(-.11, 1.85, 0), .28, .29, suit, 2); ell(P(-.11, 2.2, 0), .3, .52, .46, suit, 2);
-  limb(P(-.02, 1.34, 0), P(-.03, 1.4, 0), .31, .31, 17, 2);
-  for (const s of [-1, 1]) {
-    limb(P(-.12, 2.47, s * .42), P(-.04, 1.86, s * .6), .17, .12, suit, 2); limb(P(-.04, 1.86, s * .6), P(.45, 1.55, s * .42), .12, .085, suit, 2);
-    limb(P(.42, 1.57, s * .43), P(.47, 1.54, s * .41), .09, .09, trim, 2); ell(P(.6, 1.48, s * .37), .12, .055, .075, skin, 2);
-    limb(P(.02, 1.13, s * .2), P(1.02, 1.13, s * .24), .23, .15, suit, 0); limb(P(1.02, 1.13, s * .24), P(1.1, .25, s * .25), .15, .11, suit, 0); ell(P(1.24, .13, s * .25), .3, .12, .14, 23, 0);
-    limb(P(.17, 2.58, s * .1), P(.18, 2.02, s * .02), .014, .014, trim, 2);
-  }
-  limb(P(-.09, 2.6, 0), P(-.06, 2.88, 0), .12, .11, skin, 2);
-  ell(P(-.03, 3.11, 0), .26, .32, .235, skin, 3);
-  ell(P(-.1, 3.2, 0), .275, .285, .26, hair, 3); if (long) { ell(P(-.17, 2.98, 0), .17, .34, .27, hair, 3); } else ell(P(-.12, 3.3, 0), .22, .17, .22, hair, 3);
-  for (const s of [-1, 1]) { ell(P(.205, 3.13, s * .082), .03, .022, .04, 23, 3); ell(P(.2, 3.19, s * .085), .035, .012, .06, hair, 3); ell(P(-.05, 3.1, s * .235), .05, .08, .025, skin, 3); }
-  ell(P(.232, 3.06, 0), .042, .07, .033, skin, 3); ell(P(.205, 2.95, 0), .022, .014, .07, 21.9, 3);
-  DK.head = [ox + fx * -.05, oz + fz * -.05, Math.atan2(fz, fx)];
+  const gown = 20 + pick(5, 0) / 10, skin = 21 + pick(5, 5) / 10, hair = 22 + pick(5, 11) / 10, gold = 17.5, shoe = 23.5;
+  const W = (p) => [ox + fx * p[0] - fz * p[2], F + p[1], oz + fz * p[0] + fx * p[2]];
+  const add = (p, q) => [p[0] + q[0], p[1] + q[1], p[2] + q[2]], sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const gs = (x) => Math.exp(-x * x);
+  /* a smooth grid: fn(t, v) gives a point; t goes round, v along. Normals come from the neighbours. */
+  const grid = (na, nb, fn, m, part, two) => { const s0 = V.length / 8;
+    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { const t = i / na, v = j / nb, e = .004, p = W(fn(t, v)), dt = sub(W(fn(t + e, v)), W(fn(t - e, v))), dv = sub(W(fn(t, Math.min(1, v + e))), W(fn(t, Math.max(0, v - e))));
+      let n = crs(dv, dt); const ln = Math.hypot(n[0], n[1], n[2]); n = ln > 1e-9 ? [n[0] / ln, n[1] / ln, n[2] / ln] : [0, v > .5 ? 1 : -1, 0]; V.push(p[0], p[1], p[2], n[0], n[1], n[2], m, part); }
+    for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const a = s0 + j * (na + 1) + i, b = a + na + 1; I.push(a, b, a + 1, a + 1, b, b + 1); if (two) I.push(a, a + 1, b, a + 1, b + 1, b); } };
+  /* a curve through keyframes (Catmull-Rom), each key an array of numbers */
+  const spline = (K, v) => { const n = K.length - 1, x = Math.max(0, Math.min(.99999, v)) * n, i = x | 0, t = x - i, p0 = K[Math.max(0, i - 1)], p1 = K[i], p2 = K[i + 1], p3 = K[Math.min(n, i + 2)];
+    return p1.map((q, k) => .5 * (2 * q + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * q + 4 * p2[k] - p3[k]) * t * t + (3 * q - p0[k] - 3 * p2[k] + p3[k]) * t * t * t)); };
+  /* a tube along a path: keys are [forward, up, side, radius sideways, radius the other way] */
+  const tube = (K, na, nb, m, part) => grid(na, nb, (t, v) => { const c = spline(K, v), c0 = spline(K, v - .01), c1 = spline(K, v + .01), T = nrm(sub(c1.slice(0, 3), c0.slice(0, 3))), ax = Math.abs(T[2]) > .9 ? [1, 0, 0] : [0, 0, 1], d = T[0] * ax[0] + T[1] * ax[1] + T[2] * ax[2];
+    const e2 = nrm(sub(ax, [T[0] * d, T[1] * d, T[2] * d])), e1 = crs(T, e2), g = t * 6.28318, cap = Math.min(1, Math.sqrt(Math.max(0, Math.min(v, 1 - v)) * 14) + .12), ca = Math.cos(g) * c[4] * cap, sa = Math.sin(g) * c[3] * cap;
+    return [c[0] + e1[0] * ca + e2[0] * sa, c[1] + e1[1] * ca + e2[1] * sa, c[2] + e1[2] * ca + e2[2] * sa]; }, m, part);
+  /* the body: rings of [up, forward centre, depth, half width] */
+  const BODY = [[1.05, 0, .27, .35], [1.24, 0, .28, .40], [1.46, -.02, .21, .29], [1.68, -.04, .15, .20], [1.92, -.06, .17, .245], [2.12, -.05, .2, .29], [2.3, -.06, .18, .29], [2.45, -.1, .15, .32], [2.57, -.12, .13, .37], [2.66, -.12, .105, .31], [2.73, -.1, .095, .17], [2.82, -.08, .085, .095], [3.02, -.05, .08, .085]];
+  const ring = (u) => { let i = 0; while (i < BODY.length - 2 && u > BODY[i + 1][0]) i++; return spline(BODY, (i + (u - BODY[i][0]) / (BODY[i + 1][0] - BODY[i][0])) / (BODY.length - 1)); };
+  const body = (t, u, grow) => { const g = t * 6.28318, c = ring(u), cs = Math.cos(g), sn = Math.sin(g); let dep = c[2] + grow; if (cs > 0) dep += .085 * gs((u - 2.15) / .13) * gs((Math.abs(sn) - .45) / .34) * Math.sqrt(cs); return [c[1] + cs * dep, u, sn * (c[3] + grow)]; };
+  const neck = (t) => { const g = t * 6.28318, cs = Math.cos(g), sn = Math.sin(g); return cs > 0 ? 2.34 - .1 * gs(sn / .2) + .035 * gs((Math.abs(sn) - .5) / .25) : 2.34 + .18 * cs; };
+  grid(48, 30, (t, v) => body(t, 1.05 + (neck(t) - 1.05) * v, .012), gown, 2);
+  grid(48, 30, (t, v) => body(t, neck(t) - .01 + (3.02 - neck(t) + .01) * v, 0), skin, 2);
+  grid(48, 2, (t, v) => body(t, neck(t) - .016 + .03 * v, .024), gold, 2);
+  /* the gown: hips to knees, then down to a flared hem; crossed ankles and heels */
+  tube([[-.05, 1.16, 0, .40, .25], [.35, 1.16, .02, .35, .21], [.75, 1.17, .07, .25, .17], [1.05, 1.17, .11, .19, .16], [1.19, .95, .13, .17, .15], [1.2, .65, .14, .18, .15], [1.18, .36, .15, .27, .2]], 32, 44, gown, 0);
+  for (const q of [-1, 1]) { tube([[1.17, .6, .13 + q * .07, .08, .08], [1.2, .38, .14 + q * .05, .065, .07], [1.24 + q * .03, .17, .15 - q * .02, .04, .045], [1.27 + q * .03, .1, .15 - q * .03, .045, .045]], 14, 16, skin, 0);
+    tube([[1.22 + q * .03, .14, .15 - q * .03, .06, .05], [1.36 + q * .03, .07, .15 - q * .035, .062, .038], [1.52 + q * .03, .035, .15 - q * .04, .018, .016]], 14, 14, shoe, 0); tube([[1.2 + q * .03, .12, .15 - q * .03, .018, .018], [1.17 + q * .03, 0, .15 - q * .03, .008, .008]], 8, 3, shoe, 0); }
+  /* arms, hands resting on her lap */
+  for (const q of [-1, 1]) {
+    tube([[-.12, 2.55, q * .34, .105, .1], [-.11, 2.36, q * .45, .082, .082], [-.05, 1.98, q * .5, .063, .063], [0, 1.73, q * .5, .058, .058], [.24, 1.56, q * .37, .055, .052], [.54, 1.45, q * .18, .034, .03]], 16, 36, skin, 2);
+    tube([[.52, 1.455, q * .19, .034, .026], [.64, 1.43, q * .13, .056, .022], [.72, 1.42, q * .09, .048, .018]], 14, 10, skin, 2);
+    for (let k = 0; k < 4; k++) { const o = (k - 1.5) * .027; tube([[.7, 1.42, q * (.095 - o * .55), .015, .014], [.8, 1.405, q * (.055 - o * .7), .012, .012], [.87, 1.385, q * (.03 - o * .7), .009, .009]], 8, 8, skin, 2); }
+    tube([[.5, 1.465, q * .205, .043, .037], [.54, 1.452, q * .185, .043, .037]], 16, 2, gold, 2); }
+  /* the head: a sculpted ball, jaw drawn in, nose, sockets, lips, chin */
+  const HC = [-.02, 3.13, 0], HW = .212, HH = .292, HD_ = .245;
+  const head = (t, v, k) => { const g = t * 6.28318, ph = v * 3.14159 - 1.5708; let x = Math.cos(ph) * Math.cos(g), y = Math.sin(ph), z = Math.cos(ph) * Math.sin(g); const az = Math.abs(z);
+    if (y < 0) { const q = -y; z *= 1 - .44 * Math.pow(q, 1.8); x *= x > 0 ? 1 - .05 * q * q : 1 - .58 * Math.pow(q, 1.2); }
+    if (x > 0) { const nt = (.12 - y) / .36; let nose = nt > 0 ? .15 * Math.pow(Math.min(1, nt), 1.5) : 0; if (y < -.22) nose *= Math.max(0, 1 - (-.22 - y) / .07);
+      x += nose * gs(az / (.07 + .05 * Math.max(0, Math.min(1, nt)))) - .075 * gs((az - .4) / .17) * gs((y - .06) / .11) + .02 * gs((y - .24) / .08) + .05 * gs(az / .2) * gs((y + .47) / .07) - .018 * gs(az / .3) * gs((y + .475) / .02) + .035 * gs(az / .2) * gs((y + .83) / .1) + .022 * gs((az - .58) / .2) * gs((y + .14) / .15); }
+    return [HC[0] + x * HD_ * k, HC[1] + y * HH * k, HC[2] + z * HW * k]; };
+  grid(64, 56, (t, v) => head(t, v, 1), skin, 3);
+  /* hair: a cap with a side-swept hairline, a long wavy fall behind, and two locks in front */
+  grid(64, 36, (t, v) => { const g = t * 6.28318, ph = v * 3.14159 - 1.5708, x = Math.cos(ph) * Math.cos(g), y = Math.sin(ph), z = Math.cos(ph) * Math.sin(g), line = .7 - .9 * Math.max(0, Math.abs(z) - .38) - .2 * z;
+    const face = Math.max(0, Math.min(1, (x - .18) / .14)) * Math.max(0, Math.min(1, (line - y) / .1)), low = Math.max(0, Math.min(1, (-.45 - y) / .2)); const k = (1.085 + .08 * Math.max(0, y) + .012 * Math.sin(g * 17 + ph * 5)) * (1 - .2 * Math.max(face, low));
+    return [HC[0] - .008 + x * HD_ * k, HC[1] + .012 + y * HH * k, z * HW * k]; }, hair, 3);
+  const FALL = [[3.3, -.08, .2, .2], [3.14, -.09, .235, .245], [2.94, -.13, .2, .28], [2.72, -.19, .17, .37], [2.46, -.23, .14, .40], [2.18, -.25, .1, .33], [1.95, -.24, .05, .2]];
+  grid(64, 40, (t, v) => { const g = .95 + t * 4.38, c = spline(FALL, v), w = 1 + .075 * Math.sin(v * 19 + g * 5) * v + .03 * Math.sin(g * 23 + v * 7); return [c[1] + Math.cos(g) * c[2] * w, c[0] + .025 * Math.sin(g * 9) * v * v, Math.sin(g) * c[3] * w]; }, hair, 2, true);
+  for (const q of [-1, 1]) tube([[.05, 3.36, q * .13, .03, .02], [.12, 3.2, q * .215, .062, .03], [.08, 2.98, q * .235, .072, .035], [.06, 2.76, q * .27, .08, .035], [.18, 2.52, q * .24, .065, .03], [.2, 2.3, q * .2, .045, .022], [.19, 2.14, q * .17, .008, .006]], 16, 40, hair, 2);
+  /* gold: drop earrings, a fine necklace with one stone */
+  for (const q of [-1, 1]) tube([[-.02, 3.07, q * .222, .014, .014], [-.02, 2.99, q * .228, .006, .006], [-.02, 2.93, q * .23, .026, .018], [-.02, 2.9, q * .23, .006, .006]], 10, 14, gold, 3);
+  grid(48, 3, (t, v) => { const g = t * 6.28318, u = 2.6 - .15 * Math.pow(Math.max(0, Math.cos(g)), 3), p = body(t, u, .012 + .006 * Math.sin(v * 3.14159)); p[1] += (v - .5) * .016; return p; }, gold, 2);
+  { const p = body(0, 2.43, .022); tube([[p[0], 2.45, 0, .008, .008], [p[0] + .012, 2.415, 0, .028, .018], [p[0], 2.38, 0, .006, .006]], 10, 8, gown + 0, 2); }
+  DK.head = [ox + fx * -.05, oz + fz * -.05, Math.atan2(fz, fx)]; DK.hcy = F + HC[1];
 }
 function dkMesh() {
   const V = [], I = [], F = DKF, B = (cx, cy, cz, hx, hy, hz, m) => box(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m), R = (cx, cy, cz, hx, hy, hz, m) => rbox(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m);
@@ -9721,7 +9750,7 @@ function dkMesh() {
   scr([8.9, .6, 24.5], 0, 1, 2.2, 1.75, [512, 0, 512, 408]);     /* your record */
   scr([-8.9, .6, 24.5], 0, -1, 2.2, 1.75, [0, 328, 420, 334]);    /* people */
   scr([0, 3.05, 9.32], 1, 0, 1.5, .5, [512, 420, 384, 128]);    /* the deck sign, over the door from inside */
-  DK.nI = I.length;
+  DK.nI = I.length; DK.vn = V.length / 8;
   /* glass: the side windows and the stern window, added over the finished sky */
   const pane = (a, b, c, d, n) => { const s = V.length / 8; for (const p of [a, b, c, d]) V.push(p[0], p[1], p[2], n[0], n[1], n[2], 10, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); };
   for (const s of [-1, 1]) pane([s * 9.04, -1.9, 10.6], [s * 9.04, -1.9, 21.4], [s * 9.04, 2.9, 21.4], [s * 9.04, 2.9, 10.6], [-s, 0, 0]);
@@ -9758,9 +9787,10 @@ void main(){vec3 l=aP,n0=aN;
  mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;
  vL=p0;vN=n0;vU=aU;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
 const DKS = () => HD + `
-in vec3 vL,vN;in vec2 vU;uniform vec3 uCamL,uHk,uRx;uniform sampler2D uTx;uniform float uMir,uDoor,uRed;out vec4 o;
+in vec3 vL,vN;in vec2 vU;uniform vec3 uCamL,uHk,uRx;uniform vec4 uFc;uniform sampler2D uTx;uniform float uMir,uDoor,uRed;out vec4 o;
 const float FL=${DKF.toFixed(2)};
 float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gs_(vec2 q){return exp(-dot(q,q));}
 float rect(vec2 p,vec4 b){vec2 d=max(max(b.xz-p,p-b.yw),0.);return length(d);}
 void lamp(vec3 p,vec3 c,float k,vec3 N,vec3 V,float gs,float sp,inout vec3 D,inout vec3 S){vec3 d=p-vL;float l2=dot(d,d);vec3 l=d*inversesqrt(l2+1e-4);float a=1./(1.+k*l2);D+=c*a*max(dot(N,l)*.8+.2,0.);S+=c*a*sp*pow(max(dot(N,normalize(l+V)),0.),gs);}
 void main(){
@@ -9804,11 +9834,39 @@ void main(){
  else if(m==18){int t=int(fr*10.+.5);vec3 lc=t==1?vec3(.9,.45,.08):t==2?vec3(.1,.55,.45):t==3?vec3(.6,.05,.1):t==4?vec3(.15,.25,.8):t==5?vec3(.75,.65,.35):vec3(.35,.08,.45);
   float fre=pow(1.-abs(dot(N,V)),2.);o=vec4(lc*(.16+.2*smoothstep(.2,-.6,N.y)+.08*n2)+vec3(.55,.65,.75)*fre*.35+vec3(1.)*pow(max(dot(reflect(-V,N),normalize(vec3(.3,.7,.5))),0.),40.),-1.);return;}
  else if(m==19){o=vec4(vec3(1.7,1.15,.6),-1.);return;}
- else if(m>=20&&m<=23){int t=int(fr*10.+.5);float f3=pow(1.-max(dot(N,V),0.),3.);
-  if(m==20){alb=(t==0?vec3(.012,.016,.03):t==1?vec3(.075,.012,.02):t==2?vec3(.16,.15,.14):t==3?vec3(.01,.05,.045):t==4?vec3(.045,.02,.075):vec3(.02,.021,.024))*(.9+.2*texture(uNz,vL*14.).r);sp=.35;gs=28.;em+=alb*f3*1.2;}
-  else if(m==21){vec3 sk=t==0?vec3(.52,.3,.2):t==1?vec3(.38,.2,.11):t==2?vec3(.2,.095,.05):t==3?vec3(.09,.045,.028):t==4?vec3(.45,.24,.15):t==5?vec3(.3,.15,.08):vec3(.22,.05,.04);alb=sk;sp=.22;gs=24.;em+=sk*vec3(1.,.55,.45)*f3*.25+sk*.06;}
-  else if(m==22){alb=(t==0?vec3(.012,.009,.008):t==1?vec3(.09,.045,.018):t==2?vec3(.32,.22,.1):t==3?vec3(.28,.29,.31):t==4?vec3(.17,.035,.015):vec3(.008,.01,.016))*(.7+.6*texture(uNz,vL*vec3(22.,3.,22.)).r);sp=.6;gs=34.;}
-  else{alb=vec3(.008,.007,.008);sp=1.2;gs=120.;}}
+ else if(m>=20&&m<=23){int t=int(fr*10.+.5);float nv=max(dot(N,V),0.),f3=pow(1.-nv,3.);
+  if(m==20){vec3 gc=t==0?vec3(.01,.16,.11):t==1?vec3(.22,.004,.03):t==2?vec3(.012,.04,.24):t==3?vec3(.012,.012,.016):vec3(.3,.2,.09);
+   float fold=texture(uNz,vec3(vL.x*3.2,vL.y*.55,vL.z*3.2)).r;alb=gc*(.55+.75*fold);sp=1.5;gs=34.;
+   vec3 cell=floor(vL*70.);float k=hh(cell.xy+cell.z*17.1),tw=pow(max(sin(k*90.+TIME*2.2+dot(V,vec3(31.,17.,23.))),0.),16.);
+   em+=gc*(pow(1.-nv,1.8)*.9+.06)+(vec3(.6)+gc*3.)*step(.965,k)*tw*.55;}
+  else if(m==21){vec3 sk=t==0?vec3(.62,.36,.26):t==1?vec3(.52,.28,.17):t==2?vec3(.34,.17,.09):t==3?vec3(.19,.09,.052):vec3(.68,.43,.33);
+   alb=sk;sp=.28;gs=22.;em+=sk*vec3(1.,.5,.4)*f3*.18+sk*.13;
+   vec3 dv=vL-uFc.xyz;vec2 fw=vec2(cos(uFc.w),sin(uFc.w));float front=dot(dv.xz,fw),fs=dot(dv.xz,vec2(-fw.y,fw.x))/.212,fu=dv.y/.292,ax=abs(fs);
+   if(front>.05&&ax<.85&&fu<.5&&fu>-.75){float aw=clamp(fwidth(fu),.004,.05);
+    vec3 lipc=t==3||t==2?vec3(.26,.022,.04):vec3(.42,.018,.045);
+    alb=mix(alb,alb*vec3(1.12,.6,.62),gs_(vec2((ax-.56)/.2,(fu+.2)/.14))*.75);                    /* blush */
+    alb*=1.-.18*gs_(vec2((ax-.14)/.06,(fu+.05)/.17));                                             /* the sides of the nose */
+    alb=mix(alb,alb*vec3(.55,.34,.34),gs_(vec2((ax-.43)/.21,(fu-.14)/.085))*.85);                  /* shadow over the eyes */
+    float ex=(ax-.405)/.205,cyl=.07+.028*ex,hh_=max(1.-ex*ex,0.),top=cyl+.082*hh_,bot=cyl-.058*hh_;
+    if(abs(ex)<1.&&fu<top&&fu>bot){vec3 iris=t==0?vec3(.035,.2,.3):t==4?vec3(.05,.22,.09):t==1?vec3(.22,.11,.02):vec3(.1,.038,.01);
+     vec2 ic=vec2((ax-.4)*1.,(fu-.078)*1.38);float ir=length(ic);
+     vec3 ec=vec3(.5,.47,.46)*(.7+.3*smoothstep(1.,.3,abs(ex)));ec=mix(ec,iris*(1.+2.*smoothstep(.02,-.07,ic.y)),smoothstep(.092+aw,.092-aw,ir));ec=mix(ec,iris*.25,smoothstep(.012,.0,abs(ir-.086)));ec=mix(ec,vec3(.004),smoothstep(.042+aw,.042-aw,ir));
+     alb=ec*(.55+.45*smoothstep(0.,.05,top-fu));sp=1.2;gs=90.;em=alb*.28;em+=vec3(1.)*smoothstep(.022,.008,length(vec2(fs*sign(fs)-.4,(fu-.078)*1.38)-vec2(-.028*sign(fs),.038)));}
+    float lash=smoothstep(.026+aw,.012,abs(fu-top-.008))*step(abs(ex),1.02);
+    lash=max(lash,smoothstep(.022,.006,abs(fu-(top+(ex-.8)*.11)))*step(.8,ex)*step(ex,1.35)*step(0.,ex));   /* a small wing */
+    alb=mix(alb,vec3(.006,.003,.003),lash);em*=1.-lash;
+    alb=mix(alb,alb*.35,smoothstep(.012+aw,.004,abs(fu-bot+.004))*step(abs(ex),.95)*.8);
+    float bx=(ax-.43)/.27,by=.262+.055*(1.-bx*bx)+.02*bx;alb=mix(alb,vec3(.02,.009,.006),smoothstep(.03+aw,.01,abs(fu-by))*smoothstep(1.05,.7,abs(bx))*.88);
+    float lx=fs/.34,q=max(1.-lx*lx,0.),mid=-.47+.028*lx*lx,up=mid+.082*sqrt(q)*q+.0-.026*exp(-fs*fs*260.)*q+.012*q,lo=mid-.118*q;
+    float lips=smoothstep(-aw,aw,up-fu)*smoothstep(-aw,aw,fu-lo)*step(abs(lx),1.);
+    if(lips>0.){vec3 lc=lipc*(fu>mid?.72:1.)*(.9+.2*n2);alb=mix(alb,lc,lips);sp=mix(sp,1.6,lips);gs=mix(gs,70.,lips);em=mix(em,lc*.22+vec3(.5,.3,.3)*gs_(vec2(fs/.12,(fu-mid+.058)/.022))*.45,lips);}
+    alb=mix(alb,lipc*.12,smoothstep(.012+aw,.003,abs(fu-mid))*step(abs(lx),.96));
+    alb*=1.-.55*gs_(vec2((ax-.085)/.038,(fu+.245)/.02));                                          /* nostrils */
+    em+=sk*.14*(gs_(vec2(fs/.05,(fu+.04)/.14))+gs_(vec2((ax-.55)/.12,(fu+.08)/.06)));}}
+  else if(m==22){vec3 hc=t==0?vec3(.016,.009,.008):t==1?vec3(.13,.052,.018):t==2?vec3(.46,.3,.13):t==3?vec3(.25,.035,.012):vec3(.008,.01,.022);
+   float st=texture(uNz,vec3((vL.x+vL.z)*19.,vL.y*1.6,(vL.x-vL.z)*19.)).r,hi=pow(max(1.-abs(dot(N,normalize(V+vec3(0.,.9,0.)))-.62)*3.2,0.),3.);
+   alb=hc*(.45+1.3*st);sp=.45;gs=26.;em+=(hc*2.2+.015)*hi*(.25+1.2*st*st)+hc*f3*.6+hc*.05;}
+  else{alb=vec3(.006);sp=1.8;gs=110.;}}
  else if(m==1){                                                 /* steel grating over a lit service void */
   vec2 g=vL.xz*vec2(5.5,2.2),f=fract(g);float fw=clamp(length(fwidth(g))*.8,.02,.6);
   float hole=smoothstep(.22-fw,.22+fw,.5-abs(f.x-.5))*smoothstep(.16-fw,.16+fw,.5-abs(f.y-.5));
@@ -9917,8 +9975,8 @@ function dkTick(dt) { if (mob && WK.on) { const e = document.getElementById('wkp
   if (DK.st !== 2 || !WK.on) return;
   if (tm - DK.texT > (WK.z > 9 ? 2 : 8)) { DK.texT = tm; try { dkScreens(); } catch (e) { console.warn('deck screens', e); } const s = dkSig(); if (s !== DK.sig) { DK.sig = s; dkFree(DK.m); DK.m = dkMesh(); } if (DK.hid !== SYS.id) { DK.hid = SYS.id; dkFree(DK.holo); DK.holo = dkHolo(); } } }
 const DKG = [.14, .68, 1];
-function dkUni(C) { if (C.u.uHd) gl.uniform4f(C.u.uHd, DK.head ? DK.head[0] : 0, DK.head ? DK.head[1] : 0, DK.ha || 0, 0); gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2], DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
-function dkHead() { if (!DK.head) return; let a = Math.atan2(WK.z - DK.head[1], WK.x - DK.head[0]) - DK.head[2]; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.9) a = 0; a = Math.max(-1.1, Math.min(1.1, a)); DK.ha = (DK.ha || 0) + (a - (DK.ha || 0)) * .04; }
+function dkUni(C) { if (C.u.uFc && DK.head) { const y = DK.head[2] + (DK.ha || 0); gl.uniform4f(C.u.uFc, DK.head[0] + Math.cos(y) * .03, DK.hcy, DK.head[1] + Math.sin(y) * .03, y); } if (C.u.uHd) gl.uniform4f(C.u.uHd, DK.head ? DK.head[0] : 0, DK.head ? DK.head[1] : 0, DK.ha || 0, 0); gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2], DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
+function dkHead() { if (!DK.head) return; let a = Math.atan2(WK.z - DK.head[1], WK.x - DK.head[0]) - DK.head[2]; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.9) a = 0; a = Math.max(-.62, Math.min(.62, a)); DK.ha = (DK.ha || 0) + (a - (DK.ha || 0)) * .04; }
 function dkDraw() { const C = DK.P; dkHead(); if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][3], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); }
   gl.useProgram(C.p); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, DK.tex); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(DK.m.va); dkUni(C);
   gl.uniform1f(C.u.uDoor, DK.door); gl.uniform1f(C.u.uRed, WK.alarm ? 1 : 0); gl.uniform3f(C.u.uRx, ...dkPips());
