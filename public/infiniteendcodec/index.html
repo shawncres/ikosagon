@@ -1818,6 +1818,11 @@ void gFeat(vec3 n,int k,vec4 g,vec3 ca,vec3 cb,vec3 L,float w,float w2,float w3,
  if(b>.01&&k!=0&&k!=1){float cap=smoothstep(1.-b*.55-.04,1.-b*.55+.04,abs(n.y)+(w-.5)*.12);s=mix(s,vec3(.88,.92,.96),cap*.9);}
  if(c>.01){float cty=smoothstep(.62,.8,hi)*smoothstep(.5,.7,w3);em+=vec3(1.,.78,.45)*cty*c*1.2;}
 }
+// v1.96.04: fractal detail that stops at the pixel: px is one pixel in units of p
+float pfb(vec3 p,float px){float a=.5,r=0.,fq=1.;for(int o=0;o<6+uZero;o++){float k=clamp(1.6-px*fq*2.6,0.,1.);if(k<=0.)break;r+=a*k*(sv3(p*fq+float(o)*7.3)-.5);fq*=2.17;a*=.55;}return r;}
+// one ring system: how much dust at radius r (in planet radii)
+float ringD(float r,float fw){float a=.55+.45*sin(r*23.)*clamp(1.-fw*9.,0.,1.),b=.6+.4*sin(r*71.+sin(r*13.)*3.)*clamp(1.-fw*28.,0.,1.),c=.7+.3*sin(r*193.)*clamp(1.-fw*75.,0.,1.);
+ return smoothstep(1.3,1.45,r)*smoothstep(2.75,2.5,r)*(1.-smoothstep(.06,.02,abs(r-1.95))*.92)*(1.-smoothstep(.025,.008,abs(r-2.4))*.7)*clamp(a*b*c*1.9,0.,1.)*mix(.55,1.,smoothstep(1.45,1.75,r));}
 vec4 planet(vec3 d,vec3 P,float rp,vec3 ca,vec3 cb,float ring,float kd,vec4 Lo){
  float b=dot(d,P),ds=b*b-(1.-rp*rp);vec4 c=vec4(0);float ts=1e9;vec3 Ls0=Lo.w>0.?Lo.xyz:uSun.xyz;
  vec3 axis=normalize(abs(P.yzx)+vec3(.18,.9,.16));float spin=TIME*.008+P.x*4.+kd*1.7;int k=int(kd+.5);
@@ -1830,7 +1835,17 @@ vec4 planet(vec3 d,vec3 P,float rp,vec3 ca,vec3 cb,float ring,float kd,vec4 Lo){
  vec3 atm=mix(airC,ca,.2)*mix(vec3(1.),sunT,.55)*airK;
  if(ds>0.&&b>0.){ts=b-sqrt(ds);vec3 n=normalize(d*ts-P);float nl=dot(n,L);
   float cz=smoothstep(.55,.97,rp);vec3 nq=sDet(n,cz);float w=sn(nq*1.15+.2),w2=sn(nq*2.6+.7),w3=sn(nq*5.2+1.4);vec3 s;float cl,land=1.;
-  if(k==0){float psd=dot(ca+cb,vec3(3.71,2.13,4.77)),freq=7.+6.*fract(psd*1.7);vec3 nw=n+vec3(sn(n*1.8+3.),sn(n*2.2+9.),sn(n*1.6+1.))*.22;float bd=.5+.5*sin(nw.y*freq+w2*1.8),bd2=.5+.5*sin(nw.y*(freq*.37)+1.4+w);s=mix(ca*.55,cb*1.55,smoothstep(.12,.88,bd));s=mix(s,ca*vec3(1.4,.9,.55),smoothstep(.4,.92,bd2)*.75);float sx=nw.x*2.4,sy=(nw.y-.2)*6.;s=mix(s,cb*vec3(1.2,.7,.45),exp(-(sx*sx+sy*sy))*1.3);vec2 st=vec2(atan(n.z,n.x)+psd*6.,n.y*5.5);float vr=length(st-vec2(.8,.15));float arm=.5+.5*sin(atan(st.y-.15,st.x-.8)*4.-vr*18.);s=mix(s,cb*vec3(1.35,.8,.5),exp(-vr*vr*8.)*(.45+.55*arm));s*=mix(1.,.78+.44*sn(vec3(nw.x*26.,nw.y*190.,nw.z*26.)),smoothstep(.35,.95,rp));cl=smoothstep(.48,.78,w*.45+w2*.55)*.28;land=0.;}
+  float px=gPxA/max(rp,.02)*(1.+1.5*(1.-max(dot(n,-d),0.))),det=smoothstep(.015,.07,rp);
+  if(k==0){float psd=dot(ca+cb,vec3(3.71,2.13,4.77)),freq=7.+6.*fract(psd*1.7);
+   vec3 q=n;float eye=0.,eyeW=0.;                                  /* storms: the bands are wound round them */
+   for(int i=0;i<4;i++){float fi=float(i);vec3 c=normalize(vec3(sin(psd*3.1+fi*2.4),.55*sin(psd*7.7+fi*4.1),cos(psd*3.1+fi*2.4)));float sz=i==0?.3:.11+.04*fract(psd*(fi+2.));
+    vec3 dv=q-c;dv.y*=1.7;float r=length(dv)/sz;if(r<2.){float an=(i==0?5.5:3.8)*exp(-r*r*1.6)*(fract(psd+fi*.37)>.5?1.:-1.);q=q*cos(an)+cross(c,q)*sin(an)+c*dot(c,q)*(1.-cos(an));float e=exp(-r*r*3.);if(i==0)eye=max(eye,e);else eyeW=max(eyeW,e);}}
+   float flow=pfb(q*vec3(3.,9.,3.),px*9.),curl=pfb(q*vec3(7.,19.,7.)+flow*2.5,px*19.),lat=q.y+flow*.11+curl*.035;
+   float bd=.5+.5*sin(lat*freq*1.25+w2*.9),bd2=.5+.5*sin(lat*freq*.47+1.4),bd3=.5+.5*sin(lat*freq*3.3+curl*4.);
+   s=mix(ca*.3,cb*1.25+.05,smoothstep(.1,.9,bd));s=mix(s,ca*vec3(1.35,.72,.42),smoothstep(.45,.9,bd2)*.8);s=mix(s,mix(vec3(.93,.86,.74),cb,.3),smoothstep(.62,.95,bd3)*(1.-bd)*.6);
+   s*=1.+(curl*1.1+pfb(q*vec3(18.,70.,18.)+curl*3.,px*70.)*.7)*det;
+   s=mix(s,mix(vec3(.55,.14,.05),ca,.25)*(1.+curl*2.),eye*.9);s=mix(s,vec3(.95,.92,.86),eyeW*.75);
+   s*=1.-.35*smoothstep(.7,.98,abs(n.y));cl=smoothstep(.5,.8,w*.45+w2*.55+flow)*.14;land=0.;}
   else if(k==1){s=mix(mix(vec3(.045,.016,.01),ca*.3,.6),mix(vec3(.2,.07,.03),cb*.3,.6),w2);land=smoothstep(.07,0.,abs(fract(w*2.4+w2)-.5)-.4);cl=0.;}
   else if(k==2){float dune=.5+.5*sin(n.x*16.+w*5.);s=mix(ca,cb,smoothstep(.15,.85,w2*.55+dune*.45));cl=smoothstep(.74,.94,w)*.16;land=1.;}
   else if(k==3){land=smoothstep(.46,.64,w*.7+w2*.3);vec3 sea=mix(vec3(.02,.07,.16),ca*.8,.62),grd=mix(cb,ca*.75+.08,smoothstep(.25,.75,w2));s=mix(sea,grd,land);cl=smoothstep(.58,.86,w2)*.38;}
@@ -1839,30 +1854,42 @@ vec4 planet(vec3 d,vec3 P,float rp,vec3 ca,vec3 cb,float ring,float kd,vec4 Lo){
   else if(k==7){float br=smoothstep(.12,0.,abs(w-.4)-.07);s=mix(ca*.5+.03,cb,w2)*(1.-br*.7);cl=0.;land=0.;}
   else{s=mix(mix(vec3(.8,.9,.97),cb,.4),mix(ca,vec3(.72,.86,.95),.2),.4+.2*w2);s=mix(s,ca*.4,smoothstep(.045,0.,abs(fract(n.y*5.+w*2.4)-.5)-.47)*.6);cl=smoothstep(.66,.9,w)*.2;land=1.;}
   vec3 gem;gFeat(n,k,gGx,ca,cb,L,w,w2,w3,s,cl,gem);
-  s=mix(vec3(dot(s,vec3(.3,.5,.2))),s,1.22);s*=.94+.06*w3;if(k!=1&&k!=7){vec3 cw=n+vec3(sn(n*2.+5.),sn(n*2.3+11.),sn(n*1.8+2.))*.32;float cA=smoothstep(.52,.84,sn(cw*1.3)+(cz>0.?((sn(cw*22.+3.)-.5)*.2+(sn(cw*85.+7.)-.5)*.08)*cz:0.)),cB=smoothstep(.52,.84,sn((cw+L*.07)*1.3));s=mix(s,mix(vec3(.94,.96,.98),ca,.22),cA*(k==0?.4:.82));s*=1.-clamp(cB-cA,0.,1.)*(k==3?.35:.5);}
+  float solid=k==0||k==4?0.:k==3?land:1.;
+  if(det>0.&&solid>0.){vec3 Lt=L-n*dot(n,L);Lt/=max(length(Lt),1e-3);
+   float h0=pfb(n*9.,px*9.),h1=pfb((n+Lt*.011)*9.,px*9.),rg0=1.-abs(pfb(n*21.+4.,px*21.))*3.,rg1=1.-abs(pfb((n+Lt*.005)*21.+4.,px*21.))*3.;
+   float slope=(h0-h1)*5.5+(rg0-rg1)*.9;s*=1.+clamp(slope,-.65,.75)*det*solid*(1.-.7*cl)*(1.-smoothstep(.55,1.,dot(n,L))*.45);
+   s*=1.+(h0*.7)*det*solid;
+   if(k==3){float alt=smoothstep(.16,.36,h0+rg0*.12-.1);s=mix(s,vec3(.42,.38,.34),alt*solid*.55);s=mix(s,vec3(.92,.94,.97),smoothstep(.72,.9,abs(n.y)+h0*.5)*solid);}
+   if(k==1){float cr=smoothstep(.05,0.,abs(pfb(n*13.+9.,px*13.))-.004);s+=vec3(1.,.28,.03)*cr*det*.5;}}
+  if(k==3){float sh2=smoothstep(.36,.47,w*.7+w2*.3+pfb(n*11.,px*11.)*.07)*(1.-land);s=mix(s,vec3(.05,.3,.33),sh2*.7);}
+  float cq=mix(1.,clamp(.95+pfb(n*13.+pfb(n*5.,px*5.)*3.,px*13.)*2.6,.15,1.35),det);
+  s=mix(vec3(dot(s,vec3(.3,.5,.2))),s,1.22);s*=.94+.06*w3;if(k!=1&&k!=7){vec3 cw=n+vec3(sn(n*2.+5.),sn(n*2.3+11.),sn(n*1.8+2.))*.32;float cA=smoothstep(.52,.84,sn(cw*1.3)+(cz>0.?((sn(cw*22.+3.)-.5)*.2+(sn(cw*85.+7.)-.5)*.08)*cz:0.)),cB=smoothstep(.52,.84,sn((cw+L*.07)*1.3));s=mix(s,mix(vec3(.94,.96,.98),ca,.22),min(cA*cq,1.)*(k==0?.12:.82));s*=1.-clamp(cB-cA,0.,1.)*(k==3?.35:.5);}
   float shd=k==5||k==7?0.:(k==3?smoothstep(.46,.64,sn((n+L*.04)*1.15+.2)*.7+sn((n+L*.04)*2.6+.7)*.3):smoothstep(.52,.8,sn((n+L*.05)*1.2)))*(1.-cl);
   s*=1.-.32*shd;s=mix(s,k==0?mix(vec3(.96,.9,.8),ca,.45):mix(vec3(.92,.93,.95),airC,.18),cl);
   float nr=smoothstep(.45,.9,rp),lit=smoothstep(-.14,.2,nl),mu=max(dot(n,-d),0.),rim=pow(1.-mu,2.6)*(1.-nr*.85),hz=pow(1.-mu,1.55)*(1.-nr*.9),tw=exp(-nl*nl*36.)*smoothstep(-.22,.08,nl);
-  vec3 col=s*lit*(.22+.78*max(nl,0.))*(.45+.7*max(atm,vec3(.3)))*.92+atm*.04*lit+gem*(.12+.88*(1.-lit));   // v1.52: falls off toward the terminator (was flat lit, so worlds glowed like discs)
+  vec3 col=s*lit*(.22+.78*max(nl,0.))*(.45+.7*max(atm,vec3(.3)))*.66*mix(.5,1.,pow(mu,.5))+atm*.015*lit+gem*(.12+.88*(1.-lit));   // v1.52: falls off toward the terminator (was flat lit, so worlds glowed like discs)
   if(k==1)col+=vec3(1.,.32,.04)*land*(1.6+.5*sin(TIME*.35+w*18.));
   if(k==3)col+=vec3(1.,.74,.4)*(1.-lit)*land*smoothstep(.7,.9,w3)*1.5;
   if(k==5)col+=vec3(.55,.75,1.)*(1.-lit)*.05;
   if(k==6)col+=vec3(1.,.4,.08)*land*(1.-smoothstep(.2,.8,dot(n,L)))*.35;
   col+=vec3(1.,.48,.22)*tw*(.12+.45*cl);
-  col=mix(col,atm*(.12+1.05*lit),hz*.55);
-  col+=atm*rim*pow(max(dot(d,Ls0),0.),4.)*1.35;{float ray=pow(1.-mu,2.5);vec3 rayC=airK*mix(airC*vec3(.55,.66,1.),vec3(1.,.52,.25)*sunT,pow(max(dot(d,Ls0),0.),2.2));col+=rayC*ray*(.2+.95*max(nl,0.))*1.25+uSunC.rgb*pow(max(dot(d,Ls0),0.),7.)*ray*.5;}if(k==3){vec3 Rv=reflect(-L,n);col+=uSunC.rgb*pow(max(dot(Rv,-d),0.),48.)*(1.-land)*lit*(1.4+.8*w3);}if((k==2||k==3||k==5)&&nl<.08){float ct=step(.74,sn(n*22.))*step(.58,sn(n*6.5+2.));col+=mix(vec3(1.,.74,.38),vec3(.5,.72,1.),sn(n*3.))*ct*smoothstep(.2,-.5,nl)*2.6;}
+  col=mix(col,atm*(.04+.62*lit),hz*.42);
+  col+=atm*rim*pow(max(dot(d,Ls0),0.),4.)*1.35;{float ray=pow(1.-mu,2.5);vec3 rayC=airK*mix(airC*vec3(.55,.66,1.),vec3(1.,.52,.25)*sunT,pow(max(dot(d,Ls0),0.),2.2));col+=rayC*ray*(.08+.92*max(nl,0.))*.55+uSunC.rgb*pow(max(dot(d,Ls0),0.),7.)*ray*.3+rayC*smoothstep(.2,.02,mu)*smoothstep(-.15,.5,nl)*.75;}if(k==3){vec3 Rv=reflect(-L,n);col+=uSunC.rgb*(pow(max(dot(Rv,-d),0.),220.)*.9+pow(max(dot(Rv,-d),0.),28.)*.22)*(1.-land)*(1.-cl)*lit;}if((k==2||k==3||k==5)&&nl<.08){float ct=step(.74,sn(n*22.))*step(.58,sn(n*6.5+2.));col+=mix(vec3(1.,.74,.38),vec3(.5,.72,1.),sn(n*3.))*ct*smoothstep(.2,-.5,nl)*2.6;}
+  if(k==3||k==5){float lat=abs(dot(n,axis)),au=smoothstep(.07,0.,abs(lat-.86+pfb(n*7.+TIME*.03,px*7.)*.12))*(1.-smoothstep(-.1,.35,nl));
+   col+=vec3(.08,.95,.55)*au*(.35+1.3*max(pfb(n*60.+vec3(0.,TIME*.12,0.),px*60.)+.3,0.))*.75;}
+  if(ring>.5&&(k==0||k==5||k==7)){vec3 rn=normalize(vec3(.25,1.,.35));float den=dot(L,rn),t=abs(den)>1e-3?-dot(n,rn)/den:-1.;
+   if(t>0.){float r=length(n+L*t);col*=1.-.7*ringD(r,px);}}
   c=vec4(col,1.);}
  else if(b>0.&&rp>0.){float h=(acos(clamp(b,-1.,1.))-asin(min(rp,.999)))/rp;
-  if(h<.5){float lit=smoothstep(-.35,.35,dot(normalize(d-P*b),L)),a=(exp(-h*16.)*.65+exp(-h*4.5)*.16*smoothstep(.5,.2,h))*(.015+lit+.6*pow(max(dot(d,Ls0),0.),8.))*(1.-smoothstep(.45,.9,rp)*.92);   // the air glows where the star lights it (and when the star is behind it), not as a ring all the way round
-   c=vec4((mix(atm,airC*airK,.4)*a*1.55+vec3(1.,.62,.32)*sunT*pow(max(dot(d,Ls0),0.),5.)*a*.8*airK),min(.88,a*1.2)*airK);}}
- if(ring>.5&&(k==0||k==5||k==7)){vec3 rn=normalize(vec3(.25,1.,.35)),e1=normalize(cross(rn,vec3(0,0,1))),e2=cross(rn,e1);float t=dot(P,rn)/max(dot(d,rn),1e-4);
+  if(h<.5){float lit=smoothstep(-.35,.35,dot(normalize(d-P*b),L)),a=(exp(-h*34.)*.75+exp(-h*6.)*.11*smoothstep(.5,.2,h))*(.015+lit+.6*pow(max(dot(d,Ls0),0.),8.))*(1.-smoothstep(.45,.9,rp)*.92);   // the air glows where the star lights it (and when the star is behind it), not as a ring all the way round
+   c=vec4((mix(atm,airC*airK,.4)*a*.95+vec3(1.,.62,.32)*sunT*pow(max(dot(d,Ls0),0.),5.)*a*.8*airK),min(.7,a*.8)*airK);}}
+ if(ring>.5&&(k==0||k==5||k==7)){vec3 rn=normalize(vec3(.25,1.,.35)),e1=normalize(cross(rn,vec3(0,0,1))),e2=cross(rn,e1);float dn=dot(d,rn),t=dot(P,rn)/(abs(dn)>1e-4?dn:1e-4);
   vec3 hp=d*t-P;float r=length(hp)/max(rp,.02),fw=t*gPxA/(max(abs(dot(d,rn)),.02)*max(rp,.02));
   if(t>0.&&t<ts&&r>1.32&&r<2.75){
-   float lane=smoothstep(.42,.16,abs(fract(r*2.6)-.5));lane=mix(lane,.62,smoothstep(.015,.07,fw));
-   float env=smoothstep(1.32,1.48,r)*smoothstep(2.75,2.45,r)*(1.-smoothstep(.05,0.,abs(r-1.92))*.8);
-   float sh=dot(hp,L),shd=length(hp-L*sh)<rp&&sh<0.?.15:1.,a=env*lane*.8;
-   vec3 ice=mix(vec3(.84,.88,.93),vec3(.5,.4,.3),smoothstep(1.45,2.55,r));
-   c.rgb=c.rgb*(1.-a*.5)+ice*shd*a*(.4+.6*max(dot(normalize(P),L),0.));c.a=max(c.a,a*.6);}}
+   float den=ringD(r,fw),sh=dot(hp,L),shd=length(hp-L*sh)<rp&&sh<0.?.1:1.,al=den*.92;
+   vec3 ice=mix(vec3(.62,.5,.38),vec3(.86,.88,.92),smoothstep(1.4,2.2,r))*(.82+.3*sin(r*37.)*clamp(1.-fw*15.,0.,1.))*mix(vec3(1.),ca*1.6+.3,.3);
+   float lt=.28+.6*abs(dot(rn,L))+.9*pow(max(dot(d,Ls0),0.),6.)*(1.-den);
+   c.rgb=c.rgb*(1.-al)+ice*shd*al*lt*.7;c.a=max(c.a,al);}}
  return c;}
 void main(){
  vec3 d=normalize(uFw.xyz+uRt.xyz*mix(uRt.w,uFw.w,vU.x)+uUp.xyz*mix(uUp.w,uVel.w,vU.y));gPxA=length(fwidth(d));
@@ -7933,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.03';
+const BUILD = 'v1.96.04';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
