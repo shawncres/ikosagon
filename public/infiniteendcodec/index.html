@@ -7960,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.07';
+const BUILD = 'v1.96.08';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -8581,7 +8581,7 @@ function railAt(sv) { const cl = railLen(), P = trk.P, n = trk.n; let i = 0; whi
   const t = [T0[0] + (T1[0] - T0[0]) * a, T0[1] + (T1[1] - T0[1]) * a, T0[2] + (T1[2] - T0[2]) * a], tl = Math.hypot(...t) || 1; return { p: [A[0] + (B[0] - A[0]) * a, A[1] + (B[1] - A[1]) * a, A[2] + (B[2] - A[2]) * a], t: t.map((x) => x / tl), u: U0, i }; }
 function trkTick(dt, fly) {
   slingTick(dt); try { pathSound(); } catch (e) {}
-  if (!TRX || !LHON || !fly || SYS.atm || hl || entLock || gvOn || hudHide) { trk = null; trkRv = trkGps = 0; trkOn = 0; rail = 0; return; }
+  if (!TRX || !LHON || !fly || SYS.atm || hl || entLock || gvOn || (hudHide && !WK.on)) { trk = null; trkRv = trkGps = 0; trkOn = 0; rail = 0; return; }
   const c = navCur(); if (!c) { trk = null; trkId = ''; return; }
   if (c.id !== trkId) { trkId = c.id; trk = null; trkHold = 0; trkRv = 0; trkGps = 0; trkOn = 0; trkJ = 0; }
   trkHold += dt; trkGps = Math.min(1, trkGps + dt / .5); if (trkHold > 1.1) trkRv = Math.min(1, trkRv + dt / 1.6);
@@ -8602,11 +8602,13 @@ function trkTick(dt, fly) {
   if (trkOn && !rail && boostIn) {   // v1.95.58: the Star Path's gravity (v1.95.59: only while boost is held): a damped spring back to the line, there from the start, much stronger as the slipstream deepens
     const va = vx * T[0] + vy * T[1] + vz * T[2], lvx = vx - T[0] * va, lvy = vy - T[1] * va, lvz = vz - T[2] * va, hd = sFx * T[0] + sFy * T[1] + sFz * T[2], k = (3 + 14 * pathInt) * (hd > .6 ? 1 : .3), c = 1.6 * Math.sqrt(k);   /* nose well away from the path: it lets you go */
     vx += (-lx * k - lvx * c) * dt; vy += (-ly * k - lvy * c) * dt; vz += (-lz * k - lvz * c) * dt; }
+  if (WK.on && CRZ.on && !boostIn && trkLat < 600) {   /* cruise: a soft pull back to the line */
+    const va = vx * T[0] + vy * T[1] + vz * T[2], k = .55, c = 1.5; vx += (-lx * k - (vx - T[0] * va) * c) * dt; vy += (-ly * k - (vy - T[1] * va) * c) * dt; vz += (-lz * k - (vz - T[2] * va) * c) * dt; }
   // v1.95.52: the rail. Hold boost near the centre line, heading along it, and the ship latches on: it is carried along the path's smooth
   // curve at its own speed (the path already threads the big rocks), while the view and guns stay free. Let go of boost to come off.
   const boosting = !!boostIn, press = boosting && !railWas; railWas = boosting;   /* v1.95.53: only a fresh press of boost on the centre line latches (let go, then boost), never boost already held */
   const nearWorld = typeof brAltS === 'number' && brAltS < Math.max(150, TUNE.heatStart * 4);   /* and never close to a world's air */
-  if (RAILON && !rail && press && !nearWorld && trkRv > .9 && trkLat < W * 1.3 && along > .5) { rail = 1; const cl = railLen(); railS = cl[j] + Q[3] * ((cl[j + 1] - cl[j]) || 0); const R0 = railAt(railS); railOff = [px - R0.p[0], py - R0.p[1], pz - R0.p[2]]; railSide = railOff[0] * R0.u[0] + railOff[1] * R0.u[1] + railOff[2] * R0.u[2] < 0 ? -1 : 1; railBase = Math.max(sp, 240); railV = sp; buzz(.45, 60); pop(GPRAIL ? 'LATCHED · STAR PATH RAIL' : railSide > 0 ? 'LATCHED · RIDING THE RAIL' : 'LATCHED · HANGING BELOW THE RAIL', '#ffb347'); if (tm > railTip) { railTip = tm + 90; tip('On the rail: keep boost held · look around and shoot freely · let go to come off', 5000); } }
+  if (RAILON && !WK.on && !rail && press && !nearWorld && trkRv > .9 && trkLat < W * 1.3 && along > .5) { rail = 1; const cl = railLen(); railS = cl[j] + Q[3] * ((cl[j + 1] - cl[j]) || 0); const R0 = railAt(railS); railOff = [px - R0.p[0], py - R0.p[1], pz - R0.p[2]]; railSide = railOff[0] * R0.u[0] + railOff[1] * R0.u[1] + railOff[2] * R0.u[2] < 0 ? -1 : 1; railBase = Math.max(sp, 240); railV = sp; buzz(.45, 60); pop(GPRAIL ? 'LATCHED · STAR PATH RAIL' : railSide > 0 ? 'LATCHED · RIDING THE RAIL' : 'LATCHED · HANGING BELOW THE RAIL', '#ffb347'); if (tm > railTip) { railTip = tm + 90; tip('On the rail: keep boost held · look around and shoot freely · let go to come off', 5000); } }
   if (RAILON && !rail && boosting && trkOn && trkLat < W && !nearWorld && tm > railTip) { railTip = tm + 240; tip('Star Path rail: let go of boost, then press it again on the centre line to latch on', 5000); }
   if (rail && (!boosting || nearWorld || railS >= railLen()[trk.n] - 2)) { rail = 0; pop(nearWorld ? 'RAIL RELEASED · WORLD AHEAD' : railS >= railLen()[trk.n] - 2 ? 'END OF THE STAR PATH' : 'OFF THE RAIL', '#ffb347'); }
   if (rail) { trkOn = 1; railV += (railBase * 1.3 - railV) * Math.min(1, dt * 1.2); const v = railV; railS += v * dt; const R = railAt(railS), off = GPRAIL ? 0 : railSide * Math.min(24, W * .6), e = Math.exp(-dt * 2.4); railOff = railOff.map((x) => x * e);   /* above or below by the side you latched from; the rail pulls you to 1.3x the speed you latched at */
@@ -9413,6 +9415,22 @@ const WKU = [
   { k: 'galley', t: 'MAKE A COFFEE', at: (x, z) => x > 2 && z > 1.2 && z < 4 }];
 const wkEase = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, wkWrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function wkEl(id, css) { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = css; document.body.appendChild(e); } return e; }
+const CRZ = { t: 0, on: 0, b: 0 };
+function wkCruise(dt, boost) {
+  const bad = WK.alarm === 'HULL HIT' || WK.alarm === 'ROGUE SWARM CLOSE';
+  if (bad || hl || drift || entLock || SYS.atm) { CRZ.on = 0; CRZ.t = 0; return boost; }
+  const nearW = typeof brAltS === 'number' && brAltS < Math.max(400, TUNE.heatStart * 6);
+  if (!trk || rail) { CRZ.on = 0; return boost; }                  /* no path to follow: hold heading and throttle as before */
+  if (!CRZ.on) { CRZ.on = 1; CRZ.t = 0; try { pop('CRUISE · STAR PATH', '#7fe6ff'); } catch (e) {} }
+  CRZ.t += dt; thrStop = 0; thr += ((nearW ? .3 : 1) - thr) * Math.min(1, dt * .5);
+  const cl = railLen(), R = railAt(Math.min(cl[trk.n] - 1, cl[trkJ] + 480)), dx = R.p[0] - px, dy = R.p[1] - py, dz = R.p[2] - pz, h = Math.hypot(dx, dy, dz) || 1;
+  const [ty, tp] = ypFromDir([dx / h, dy / h, dz / h]), ey = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw)), ep = tp - pitch, ease = Math.min(1, dt * .9), cap = dt * .3;
+  yaw += Math.max(-cap, Math.min(cap, ey * ease)); pitch += Math.max(-cap, Math.min(cap, ep * ease));
+  /* a boost section: six seconds in every thirty-four, only when lined up and well clear of a world */
+  const b = !nearW && CRZ.t % 34 > 28 && Math.abs(ey) < .25 && Math.abs(ep) < .25 ? 1 : 0;
+  if (b && !CRZ.b) try { pop('BOOST SECTION', '#ffc27a'); } catch (e) {}
+  CRZ.b = b; return b || boost;
+}
 function wkEnter() { if (WK.on || !flying() || xr || gvOn || PIP.big || jpOpen || invOpen) return; if (!cockpit) setCock(1);
   WK.on = 1; WK.st = 'up'; WK.t = 0; WK.f = { p: WKSEAT.slice(), yaw: wkWrap(hlY), pitch: hlP }; WK.x = 0; WK.y = 0; WK.z = 0; WK.yaw = WK.f.yaw; WK.pitch = WK.f.pitch; WK.hull = ST.hull; WK.alarm = ''; WK.alT = 0;
   WK.hud0 = hudHide; hudHide = 1; mFire = 0; tFire = 0;
@@ -9453,7 +9471,7 @@ function wkTick(dt) { WK.lt += ((WK.on && WK.st !== 'down' ? 1 : 0) - WK.lt) * M
     WK.hull = ST.hull; if (why && !WK.alarm) { WK.alT = 0; try { pop(why + ' · ' + (mob ? 'TAP WALK' : 'PRESS O') + ' TO TAKE THE SEAT', '#ffc27a'); } catch (e) {} try { buzz && buzz(); } catch (e) {} } if (why) WK.alarm = why; else if (WK.alarm && WK.alT > 3) WK.alarm = ''; }
   const A = wkEl('wkal', 'position:absolute;inset:0;z-index:6;pointer-events:none;display:none;box-shadow:inset 0 0 120px 30px rgba(255,40,30,.55);animation:wkal 1s ease-in-out infinite');
   A.style.display = 'none'; if (WK.st !== 'down') flash = 0;
-  if (WK.alarm && WK.st !== 'down') { WK.alT += dt; if (WK.alT > 6 && thr > .02) { thr = 0; tip('Autopilot: braking until you are back in the seat', 3500); } } else A.style.display = 'none'; }
+  if (WK.alarm && WK.st !== 'down') { WK.alT += dt; if (WK.alT > 6 && thr > .02 && WK.alarm !== 'SOMEONE NEEDS AN ANSWER') { thr = 0; tip('Autopilot: braking until you are back in the seat', 3500); } } else A.style.display = 'none'; }
 /* v1.95.97: the ship as one living system. Four games' best ideas, joined up through what was already here (contacts, jobs, the cab):
    POWER (Elite): six pips between shields, engines and guns; two each is the old balance exactly.
    SYSTEMS (Star Citizen): hull hits knock a system out; left alone it burns. Walk back and fix it, or cut its power to starve the fire.
@@ -9574,19 +9592,20 @@ const dkOpen = () => DK.door > .9, dkDeep = () => WK.on && WK.z > 10.6, dkVis = 
 function dkWalk() { const R = [[-2.89, 2.89, .2, 4.99]]; if (DK.st === 2 && (dkOpen() || WK.z > 5.2)) { if (dkOpen()) R.push([-.5, .5, 4.9, 6.3]); R.push([-1.05, 1.05, 6.2, 9.9], [-8.45, 8.45, 9.8, 31.4], [-1.0, 1.0, 31.2, 34]); }
   if (DK.car) { R.shift(); R.push([-1.05, 1.05, 4.6, 6.4]); }
   let bx = 0, bz = 0, bd = 1e9; for (const r of R) { const x = Math.max(r[0], Math.min(r[1], WK.x)), z = Math.max(r[2], Math.min(r[3], WK.z)), d = (x - WK.x) ** 2 + (z - WK.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } } WK.x = bx; WK.z = bz;
-  if (WK.z > 8) for (const b of (DK.car ? (DK.cur && DK.cur.obs) || [] : DKB)) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } } }
+  if (WK.z > 8) for (const b of (DK.car ? (DK.cur && DK.cur.obs) || [] : DKB)) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } }
+  if (WK.z > 8) pplBlock(); }
 /* ---- the geometry ---- */
 /* v1.96.07: the cars behind the lounge. A seed per ship and car decides the theme and the arrangement. */
-function dkRoom(car, K, O) {
+function dkRoom(car, K, O) { O.seats = [];
   const { B, R, lathe, F } = K; let a = (Math.imul((DK.seed || 1) ^ car, 2654435761) + car * 977) >>> 0;
   const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const block = (x, z, hx, hz) => O.obs.push([x - hx, x + hx, z - hz, z + hz]);
   const lamp = (x, y, z, k) => { if (O.lamp.length < 4) O.lamp.push([x, y, z, k]); };
   const bulb = (x, y, z) => { lathe(x, z, [[y + .26, .02], [y + .22, .22], [y, .34]], 20, 17); lathe(x, z, [[y - .005, .3], [y - .01, .01]], 20, 19); B(x, (y + 4.6) / 2, z, .008, (4.6 - y - .26) / 2, .008, 17); };
   const glass = (x, z, y, t) => lathe(x, z, [[y, .09], [y + .02, .014], [y + .18, .014], [y + .24, .08], [y + .42, .1]], 12, t);
-  const stool = (x, z) => { lathe(x, z, [[F, .34], [F + .06, .26], [F + .1, .05], [F + .85, .05], [F + .92, .3], [F + 1.14, .32], [F + 1.16, .02]], 20, 17); lathe(x, z, [[F + .92, .33], [F + 1.18, .31], [F + 1.2, .02]], 20, 8); block(x, z, .3, .3); };
+  const stool = (x, z, to, wheel) => { if (to) { const dx = to[0] - x, dz = to[1] - z, l = Math.hypot(dx, dz) || 1; O.seats.push({ x, y: F + 1.2, z, fx: dx / l, fz: dz / l, wheel }); } lathe(x, z, [[F, .34], [F + .06, .26], [F + .1, .05], [F + .85, .05], [F + .92, .3], [F + 1.14, .32], [F + 1.16, .02]], 20, 17); lathe(x, z, [[F + .92, .33], [F + 1.18, .31], [F + 1.2, .02]], 20, 8); block(x, z, .3, .3); };
   const table = (x, z, r, top) => { lathe(x, z, [[F, r * .55], [F + .1, r * .4], [F + .2, .14], [F + 1.3, .12], [F + 1.45, r * .7]], 28, 17); lathe(x, z, [[F + 1.45, r], [F + 1.52, r + .06], [F + 1.6, r]], 44, 17); lathe(x, z, [[F + 1.605, r - .02], [F + 1.61, .02]], 44, top); block(x, z, r, r); };
-  const sofa = (x, z, hz, face) => { R(x, F + .65, z, .75, .3, hz, 8); R(x - face * .6, F + 1.55, z, .22, .75, hz + .05, 8); R(x - face * .6, F + 2.33, z, .24, .035, hz + .07, 17); R(x, F + .22, z, .66, .2, hz - .1, 17); for (const q of [-1, 1]) R(x, F + 1.0, z + q * (hz + .18), .8, .55, .2, 8); block(x - face * .1, z, .9, hz + .35); };
+  const sofa = (x, z, hz, face) => { O.seats.push({ x: x + face * .05, y: F + 1.08, z: z + (rnd() - .5) * hz * .7, fx: face, fz: 0 }); R(x, F + .65, z, .75, .3, hz, 8); R(x - face * .6, F + 1.55, z, .22, .75, hz + .05, 8); R(x - face * .6, F + 2.33, z, .24, .035, hz + .07, 17); R(x, F + .22, z, .66, .2, hz - .1, 17); for (const q of [-1, 1]) R(x, F + 1.0, z + q * (hz + .18), .8, .55, .2, 8); block(x - face * .1, z, .9, hz + .35); };
   const leaves = (x, y, z, r, h, n) => { for (let k = 0; k < n; k++) { const g = rnd() * 6.283, d = [Math.cos(g), .5 - rnd(), Math.sin(g)], l = Math.hypot(d[0], d[1], d[2]), u = [d[0] / l, d[1] / l, d[2] / l], sd = nrm(crs(u, [0, 1, 0])), up = nrm(crs(sd, u)), o = r * (.3 + rnd() * .8), s2 = .12 + rnd() * .14;
     rbox(K.V, K.I, [x + u[0] * o, y + rnd() * h, z + u[2] * o], u.map((q) => q * s2), up.map((q) => q * .008), sd.map((q) => q * s2 * .4), 9); } };
   const planter = (x, z, hx, hz) => { R(x, F + .45, z, hx, .45, hz, 4); B(x, F + .12, z, hx + .02, .02, hz + .02, 2); const n = Math.max(1, Math.round(Math.max(hx, hz))); for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; leaves(x + (hx > hz ? t * (hx - .4) : 0), F + 1.0, z + (hz >= hx ? t * (hz - .4) : 0), .5, 1.1 + rnd() * .8, 55); } block(x, z, hx, hz); };
@@ -9599,9 +9618,9 @@ function dkRoom(car, K, O) {
     const wz = 19 + rnd() * 2; table(0, wz, 1.9, 11);
     for (let i = 0; i < 24; i++) { const g = i / 24 * 6.2832; lathe(Math.cos(g) * 1.35, wz + Math.sin(g) * 1.35, [[F + 1.61, .12], [F + 1.66, .1], [F + 1.67, .01]], 10, i % 2 ? 18.3 : 18.4); }
     lathe(0, wz, [[F + 1.61, .9], [F + 1.74, .85], [F + 1.75, .5]], 36, 17); lathe(0, wz, [[F + 1.75, .12], [F + 2.2, .05], [F + 2.3, .14], [F + 2.4, .02]], 16, 17);
-    for (const g of [.6, 2.54, 3.74, 5.68]) stool(Math.cos(g) * 2.65, wz + Math.sin(g) * 2.65);
+    for (const g of [.6, 2.54, 3.74, 5.68]) stool(Math.cos(g) * 2.65, wz + Math.sin(g) * 2.65, [0, wz], true); O.wz = wz;
     for (const q of [-1, 1]) for (const z of [13.2 + rnd() * 1.2, 26 + rnd() * 1.4]) { const x = q * (4.6 + rnd() * 1.4); table(x, z, 1.25, 8); for (let k = 0; k < 6; k++) R(x + (rnd() - .5) * 1.4, F + 1.635, z + (rnd() - .5) * 1.4, .09, .008, .13, 6.1);
-      for (let k = 0; k < 5; k++) lathe(x + (rnd() - .5) * 1.5, z + (rnd() - .5) * 1.5, [[F + 1.61, .085], [F + 1.66 + rnd() * .14, .085], [F + 1.82, .005]], 10, 18 + (rnd() * 6 | 0) / 10); for (const g of [0, 2.1, 4.2]) stool(x + Math.cos(g + z) * 1.85, z + Math.sin(g + z) * 1.85); }
+      for (let k = 0; k < 5; k++) lathe(x + (rnd() - .5) * 1.5, z + (rnd() - .5) * 1.5, [[F + 1.61, .085], [F + 1.66 + rnd() * .14, .085], [F + 1.82, .005]], 10, 18 + (rnd() * 6 | 0) / 10); for (const g of [0, 2.1, 4.2]) stool(x + Math.cos(g + z) * 1.85, z + Math.sin(g + z) * 1.85, [x, z]); }
     for (const r of [1.7, 1.1, .55]) { const y = 3.9 - r * .35; lathe(0, wz, [[y, r + .03], [y + .05, r], [y + .1, r + .03]], 48, 17); for (let i = 0; i < Math.round(r * 11); i++) { const g = i / Math.round(r * 11) * 6.2832; lathe(Math.cos(g) * r, wz + Math.sin(g) * r, [[y - .24, .01], [y - .12, .055], [y, .02]], 8, 19); } }
     lamp(0, 2.6, wz, 1.5); lamp(-5.2, 1.6, 14, .8); lamp(5.2, 1.6, 26.5, .8); lamp(5.2, 1.6, 14, .8);
     O.use.push({ t: 'SPIN THE WHEEL', x: 0, z: wz, r: 3.6, say: ['The ball clicks round and settles on the dark side of nineteen.', 'Red. The house wishes you a smoother flight than your luck.', 'It lands on your lucky number. Nobody saw it, naturally.'] });
@@ -9615,7 +9634,7 @@ function dkRoom(car, K, O) {
     const q = side(), bx = q * 6.4; R(bx, F + 1.2, 20, .75, 1.2, 6.2, 4); R(bx, F + 2.48, 20, .95, .09, 6.45, 11); B(bx - q * .96, F + 2.4, 20, .02, .03, 6.45, 17); B(bx - q * .77, F + .14, 20, .02, .02, 6.1, 2); block(bx, 20, 1.0, 6.5);
     for (let z = 14.4; z < 26; z += .78) B(bx - q * .766, F + 1.25, z, .012, 1.05, .016, 17);
     R(q * 8.6, F + 2.2, 20, .25, 2.2, 5.6, 4); for (const y of [F + 2.9, F + 3.9]) { R(q * 8.25, y, 20, .2, .035, 5.4, 17); B(q * 8.42, y + .5, 20, .012, .4, 5.3, 3); for (let z = 14.9; z < 25.4; z += .42) { const h = .42 + rnd() * .34; lathe(q * 8.2, z + rnd() * .1, [[y + .04, .095], [y + h * .6, .1], [y + h * .76, .035], [y + h, .033]], 10, 18 + (rnd() * 6 | 0) / 10); } }
-    for (let z = 15.2; z < 25.5; z += 1.7) stool(bx - q * 1.55, z); for (let z = 15; z < 25; z += 1.3) glass(bx - q * .45, z + rnd() * .5, F + 2.57, 18 + (rnd() * 6 | 0) / 10);
+    for (let z = 15.2; z < 25.5; z += 1.7) stool(bx - q * 1.55, z, [bx, z]); O.bq = q; for (let z = 15; z < 25; z += 1.3) glass(bx - q * .45, z + rnd() * .5, F + 2.57, 18 + (rnd() * 6 | 0) / 10);
     for (const z of [13.5 + rnd(), 19.5 + rnd(), 25.5 + rnd()]) { const x = -q * (3.6 + rnd() * 2); table(x, z, .85, 11); glass(x + .25, z, F + 1.61, 18.1); glass(x - .3, z + .2, F + 1.61, 18.3); stool(x + 1.35, z); stool(x - 1.35, z); }
     for (const z of [16, 20, 24]) bulb(bx - q * .2, 1.7, z);
     lamp(bx - q * .4, 1.6, 16, 1.1); lamp(bx - q * .4, 1.6, 24, 1.1); lamp(-q * 4.6, 2.2, 14, .8); lamp(-q * 4.6, 2.2, 26, .8);
@@ -9712,12 +9731,18 @@ function dkMesh(car = 0) {
   /* front wall of the hall, around the corridor mouth */
   for (const s of [-1, 1]) { span(s < 0 ? -9.1 : 1.6, s < 0 ? -1.6 : 9.1, F, 4.7, 9.04, 9.2, 0); B(s * 1.74, -.95, 9.28, .09, 2.7, .08, 4); B(s * 1.85, -.95, 9.3, .02, 2.7, .02, 2); }
   span(-1.6, 1.6, 1.72, 4.7, 9.04, 9.2, 0); B(0, 1.84, 9.3, 1.9, .09, .08, 4); B(0, 2.02, 9.3, 1.8, .02, .02, 2);
+  const view = !!car && ((DK.seed >>> 3) + (car - 1) * 2) % 5 === 4;
   /* side walls: solid, a long window, solid */
   for (const s of [-1, 1]) {
     const x = s * 9.06, xi = s * 8.94;
-    span(x - .1, x + .1, F, 4.7, 9.2, 10.6, 0); span(x - .1, x + .1, F, 4.7, 21.4, 32.1, 0); span(x - .1, x + .1, F, -1.9, 10.6, 21.4, 0); span(x - .1, x + .1, 2.9, 4.7, 10.6, 21.4, 0);
+    span(x - .1, x + .1, F, 4.7, 9.2, 10.6, 0); span(x - .1, x + .1, F, 4.7, 21.4, 32.1, 0); if (view) { span(x - .1, x + .1, F, -1.9, 10.6, 21.4, 0); span(x - .1, x + .1, 2.9, 4.7, 10.6, 21.4, 0);
     for (const z of [10.6, 14.2, 17.8, 21.4]) R(xi, .5, z, .12, 2.45, .13, 4);
-    R(xi, -1.9, 16, .2, .08, 5.5, 4); R(xi, 2.9, 16, .14, .08, 5.5, 4); B(s * 8.72, -1.98, 16, .015, .02, 5.4, 2); B(s * 8.8, 2.98, 16, .015, .02, 5.4, 2);
+    R(xi, -1.9, 16, .2, .08, 5.5, 4); R(xi, 2.9, 16, .14, .08, 5.5, 4); B(s * 8.72, -1.98, 16, .015, .02, 5.4, 2); B(s * 8.8, 2.98, 16, .015, .02, 5.4, 2); }
+    else { const port = !car && s < 0;
+      if (port) { span(x - .1, x + .1, F, -.5, 10.6, 21.4, 0); span(x - .1, x + .1, 1.9, 4.7, 10.6, 21.4, 0); span(x - .1, x + .1, -.5, 1.9, 10.6, 16.2, 0); span(x - .1, x + .1, -.5, 1.9, 19.8, 21.4, 0);
+        for (const z of [16.2, 19.8]) R(xi, .7, z, .16, 1.25, .14, 4); for (const y of [-.5, 1.9]) { R(xi, y, 18, .16, .09, 1.94, 4); B(s * 8.76, y, 18, .015, .025, 1.8, 2); } }
+      else span(x - .1, x + .1, F, 4.7, 10.6, 21.4, 0);
+      for (const z of port ? [12.4, 14.6, 21] : [11.4, 14.2, 17, 19.8]) { R(xi, .1, z, .08, 2.5, 1.0, 4); B(s * 8.84, .1, z, .012, 2.2, .018, z % 2 > 1 ? 3 : 2); B(s * 8.84, 2.75, z, .012, .02, .85, 2); B(s * 8.84, -2.55, z, .012, .02, .85, 2); } }
     B(s * 8.88, F + .1, 20.6, .04, .05, 11.3, 2);
     for (const z of [22, 27, 31.6]) { R(s * 8.82, .5, z, .14, 4.15, .16, 4); B(s * 8.66, .5, z, .015, 3.9, .03, 2); }
     B(s * 8.9, 3.75, 24.5, .03, .03, 2.2, 3);
@@ -9730,6 +9755,7 @@ function dkMesh(car = 0) {
   for (const z of [14.8, 23.2]) { R(0, 4.56, z, 3.5, .12, .14, 4); B(0, 4.45, z + (z < 19 ? .18 : -.18), 3.3, .012, .025, 2); }
   R(0, 4.55, 19, .08, .08, 4.2, 4);
   for (const z of [11.6, 26.4, 29.6]) { span(-9, 9, 4.36, 4.6, z - .14, z + .14, 4); B(0, 4.33, z, 6.5, .012, .03, 3); }
+  if (!view) { span(-3.4, 3.4, 4.6, 4.8, 14.8, 23.2, 0); }
   /* aft window */
   for (const q of [-1, 1]) span(q < 0 ? -9.1 : 1.6, q < 0 ? -1.6 : 9.1, F, -2.2, 31.95, 32.15, 0), span(q < 0 ? -1.92 : 1.6, q < 0 ? -1.6 : 1.92, -2.2, 1.72, 31.95, 32.15, 4); span(-1.92, 1.92, 1.72, 2.05, 31.95, 32.15, 4); span(-9.1, 9.1, 3.3, 4.7, 31.95, 32.15, 0);
   for (const q of [-1, 1]) { B(q * 1.66, -.96, 31.87, .025, 2.68, .025, 2); const d0 = I.length; B(q * .8, -.96, 32.02, .8, 2.68, .045, 4); B(q * .05, -.96, 31.965, .018, 2.4, .012, 2); B(q * .8, -.3, 31.965, .5, .018, .012, 2); for (let i = V.length / 8 - 72; i < V.length / 8; i++) V[i * 8 + 7] = q < 0 ? 4 : 5; } B(0, 1.76, 31.86, 1.6, .025, .025, 2); for (const s of [-1, 1]) span(s < 0 ? -9.1 : 7.9, s < 0 ? -7.9 : 9.1, -2.2, 3.3, 31.95, 32.15, 0);
@@ -9773,7 +9799,7 @@ function dkMesh(car = 0) {
   R(5.75, F + .46, 16, .76, .03, 2.32, 17); R(5.15, F + 2.33, 16, .26, .035, 2.34, 17);
   for (const s of [-1, 1]) for (const z of [10.42, 21.58]) lathe(V, I, s * 8.72, z, [[F, .09], [F + .2, .05], [2.8, .05], [2.9, .1]], 16, 17);
   for (const [x, y, z] of [[-6.4, 2.2, 18], [6.3, 2.3, 16], [6.9, 1.2, 10.7]]) { lathe(V, I, x, z, [[y + .26, .02], [y + .22, .22], [y, .34]], 24, 17); lathe(V, I, x, z, [[y - .005, .3], [y - .01, .01]], 24, 19); B(x, (y + 4.6) / 2, z, .008, (4.6 - y - .26) / 2, .008, 17); }
-  DK.pax = dkWho(); if (DK.pax) dkPerson(V, I, DK.pax.n, -7.4, F, 17.35, 1, -.32);
+  DK.pax = dkWho(); if (DK.pax && !PPL.ok) dkPerson(V, I, DK.pax.n, -7.4, F, 17.35, 1, -.32); else if (DK.pax) DK.head = null;
   /* medals, on a shelf under the record screen */
   const M = svMed(); R(8.72, -1.75, 24.5, .2, .05, 2.3, 4); for (let k = 0; k < MEDALS.length && k < 14; k++) { const z = 22.55 + k * .3, on = k < M.length; R(8.76, -1.45, z, .03, .2, .11, on ? 12 : 4); B(8.7, -1.68, z, .08, .03, .06, 0); }
   }
@@ -9827,16 +9853,16 @@ function dkMesh(car = 0) {
   const nI = I.length; if (!car) DK.vn = V.length / 8;
   /* glass: the side windows and the stern window, added over the finished sky */
   const pane = (a, b, c, d, n) => { const s = V.length / 8; for (const p of [a, b, c, d]) V.push(p[0], p[1], p[2], n[0], n[1], n[2], 10, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); };
-  for (const s of [-1, 1]) pane([s * 9.04, -1.9, 10.6], [s * 9.04, -1.9, 21.4], [s * 9.04, 2.9, 21.4], [s * 9.04, 2.9, 10.6], [-s, 0, 0]);
+  if (view) { for (const s of [-1, 1]) pane([s * 9.04, -1.9, 10.6], [s * 9.04, -1.9, 21.4], [s * 9.04, 2.9, 21.4], [s * 9.04, 2.9, 10.6], [-s, 0, 0]); } else if (!car) pane([-9.04, -.5, 16.2], [-9.04, -.5, 19.8], [-9.04, 1.9, 19.8], [-9.04, 1.9, 16.2], [1, 0, 0]);
   span(-1.92, 1.92, 2.05, 3.3, 31.95, 32.15, 0);
   for (const q of [-1, 1]) { span(q < 0 ? -9.1 : 1.92, q < 0 ? -1.92 : 9.1, -2.2, 3.3, 31.95, 32.15, 0);   /* solid bulkhead: ribbed armour plate */
     for (const x of [2.5, 4.45, 6.4]) { B(q * (x + .72), .55, 31.9, .78, 2.45, .05, 4); for (const y of [-1.35, -.95, -.55]) B(q * (x + .72), y, 31.83, .55, .09, .03, 0); B(q * (x + .72), 2.45, 31.84, .5, .016, .012, 2); }
-    for (const x of [2.3, 4.25, 6.2, 8.15]) B(q * x, .55, 31.83, .09, 2.75, .12, 4); B(q * 5.1, 3.12, 31.8, 3.1, .07, .1, 4); } pane([-3.4, 4.75, 14.8], [3.4, 4.75, 14.8], [3.4, 4.75, 23.2], [-3.4, 4.75, 23.2], [0, -1, 0]);
+    for (const x of [2.3, 4.25, 6.2, 8.15]) B(q * x, .55, 31.83, .09, 2.75, .12, 4); B(q * 5.1, 3.12, 31.8, 3.1, .07, .1, 4); } if (view) pane([-3.4, 4.75, 14.8], [3.4, 4.75, 14.8], [3.4, 4.75, 23.2], [-3.4, 4.75, 23.2], [0, -1, 0]);
   const jet = (x, y, z, dx, dy, w, len) => { for (const t of [-.35, .35]) { const s = V.length / 8, px = -dy, py = dx; for (const [i, j] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const ww = w * (.3 + j); V.push(x + dx * len * j + px * i * ww, y + dy * len * j + py * i * ww, z + t * w * i, 0, 0, -1, 16 + (i + 1) * .45, j); } I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); } };
   jet(-1.4, F + .42, 8.4, .75, .66, .45, 1.9); jet(8.6, -2.5, 23, -.8, .6, .55, 2.4); jet(-8.3, 3.8, 20.4, .5, -.87, .5, 2.6); jet(-7.4, F + .6, 28.4, .25, .97, .6, 2.8);
   const nG = I.length - nI;
   const m = mesh(V, I); m.va = gl.createVertexArray(); gl.bindVertexArray(m.va); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24); gl.bindVertexArray(VA0); m.nv = V.length / 8; m.car = car; m.nI = nI; m.nG = nG; m.nF = nF; m.obs = O.obs; m.lamp = O.lamp; m.use = O.use; m.name = O.name; return m; }
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24); gl.bindVertexArray(VA0); m.nv = V.length / 8; m.car = car; m.nI = nI; m.nG = nG; m.nF = nF; m.obs = O.obs; m.lamp = O.lamp; m.use = O.use; m.name = O.name; m.seats = O.seats; m.wz = O.wz; m.bq = O.bq; return m; }
 /* ---- the chart over the table: this system's star, worlds and you ---- */
 function dkHolo() { const V = [], I = [], cy = DKF + 2.72, cz = 19;
   const put = (x, y, z, col, sp) => { V.push(x, y, z, 0, 1, 0, col, sp); return V.length / 8 - 1; };
@@ -10038,7 +10064,7 @@ function dkScreens() {
   /* the sign */
   g.fillStyle = '#02060a'; g.fillRect(512, 420, 384, 128); g.fillStyle = hi; g.fillRect(528, 436, 352, 4); g.fillRect(528, 528, 352, 4); T('CREW DECK', 704, 494, 42, main, 'center', 700); T('PRESSURE OK  ·  MIND THE STEAM', 704, 516, 15, hi, 'center', 600);
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, DK.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, DK.cv); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); }
-const dkSig = () => [cargo.join(), svMed().length, (dkWho() || {}).n || ''].join('|');
+const dkSig = () => [cargo.join(), svMed().length, (dkWho() || {}).n || '', PPL.ok | 0].join('|');
 async function dkLoad() { if (DK.st) return; DK.st = 1; const t0 = performance.now();
   try { const A = await progA(DKV(), DKS()), H = await progA(DKHV(), DKHF); DK.P = A; DK.PH = H; DK.m = dkMesh(); DK.sig = dkSig(); DK.holo = dkHolo(); DK.hid = SYS.id; dkScreens(); DK.texT = tm; gl.useProgram(A.p); gl.uniform1i(A.u.uTx, 7); DK.ms = Math.round(performance.now() - t0); DK.cur = DK.m; DK.st = 2; }
   catch (e) { console.warn('deck', e); DK.st = -1; } }
@@ -10053,7 +10079,169 @@ function dkTick(dt) { if (mob && WK.on) { const e = document.getElementById('wkp
   if (want !== DK.was) { DK.was = want; try { if (AC) { burst(AC.currentTime, .55, .09, 300, 2600, 'bandpass'); note(want ? 92 : 70, AC.currentTime + (want ? 0 : .45), .1, 'sine', .25, 0); } } catch (e) {} }
   DK.door += Math.max(-dt * 1.6, Math.min(dt * 1.6, want - DK.door));
   if (DK.st !== 2) return; dkTrain(); if (!WK.on) return;
+  pplTick(dt);
   if (tm - DK.texT > (WK.z > 9 ? 2 : 8)) { DK.texT = tm; try { dkScreens(); } catch (e) { console.warn('deck screens', e); } const s = dkSig(); if (s !== DK.sig) { DK.sig = s; dkFree(DK.m); DK.m = dkMesh(); if (!DK.car) DK.cur = DK.m; } if (DK.hid !== SYS.id) { DK.hid = SYS.id; dkFree(DK.holo); DK.holo = dkHolo(); } } }
+/* ---- v1.96.08: people. Modelled in Blender, skinned here: 22 bones, three clips (walk, stand, sit) ---- */
+const PPL = { st: 0, ok: false, P: null, S: null, models: null, cars: new Map(), B: new Float32Array(264), t: 0, f: 0, key: '' };
+const PPLF = -3.64, PPLMAX = () => (mob || xr) ? 3 : 6;
+const PPLV = () => HD + `
+layout(location=0)in vec3 aP;layout(location=1)in vec2 aF;layout(location=2)in vec3 aN;layout(location=3)in float aM;layout(location=4)in vec3 aC;layout(location=5)in float aD;layout(location=6)in vec4 aI;layout(location=7)in vec4 aW;
+uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo,uPl,uB[66];uniform float uMir;
+out vec3 vL,vN,vC,vF;flat out int vM;
+void main(){
+ ivec4 i=ivec4(aI)*3;vec4 r0=uB[i.x]*aW.x+uB[i.y]*aW.y+uB[i.z]*aW.z+uB[i.w]*aW.w,r1=uB[i.x+1]*aW.x+uB[i.y+1]*aW.y+uB[i.z+1]*aW.z+uB[i.w+1]*aW.w,r2=uB[i.x+2]*aW.x+uB[i.y+2]*aW.y+uB[i.z+2]*aW.z+uB[i.w+2]*aW.w;
+ vec4 p=vec4(aP/4000.,1);vec3 q=vec3(dot(r0,p),dot(r1,p),dot(r2,p)),n=vec3(dot(r0.xyz,aN),dot(r1.xyz,aN),dot(r2.xyz,aN));
+ vec2 f=uPl.w>-9.?vec2(sin(uPl.w),cos(uPl.w)):vec2(0,1);
+ vec3 l=vec3(f.y*q.x+f.x*q.z,q.y,-f.x*q.x+f.y*q.z)+uPl.xyz;n=vec3(f.y*n.x+f.x*n.z,n.y,-f.x*n.x+f.y*n.z);
+ vL=l;vN=n;vC=aC;vF=vec3(aF,aD);vM=int(aM+.5);if(uMir>.5)l.y=${(2 * -3.64).toFixed(2)}-l.y;
+ mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
+const PPLS = () => HD + `
+in vec3 vL,vN,vC,vF;flat in int vM;uniform vec3 uCamL,uHk;uniform vec4 uWL[4],uCol[3];uniform float uMir;out vec4 o;
+void main(){
+ int m=vM;vec3 V=normalize(uCamL-vL),N=normalize(vN),alb=pow(vC,vec3(2.2));float gls=0.,cloth=0.;
+ if(m==0||m==4){
+  if(vF.x>0.){alb=uCol[0].rgb;gls=uCol[0].a;cloth=1.;}
+  if(vF.y>0.){alb=uCol[1].rgb;gls=uCol[1].a;cloth=1.;}
+  if(vF.z>0.){alb=uCol[2].rgb;gls=uCol[2].a;cloth=1.;}
+  if(cloth>.5){float w=texture(uNz,vL*6.).r;alb*=.9+.2*w;}
+ }
+ bool hair=m==3||m==6;if(!hair&&dot(N,V)<0.)N=-N;
+ bool skin=(m==0&&cloth<.5)||m==1;
+ vec3 D=vec3(0),S=vec3(0);
+ float ex=m==1?90.:m==2?220.:skin?22.:mix(14.,80.,gls);
+ for(int k=0;k<6;k++){
+  vec3 lp,lc;float fall=.16;
+  if(k<4){if(uWL[k].w<=0.)continue;lp=uWL[k].xyz;lc=vec3(1.,.74,.48)*uWL[k].w*1.15;}
+  else if(k==4){lp=vec3(vL.x*.4,4.3,vL.z+1.);lc=vec3(.55,.7,1.)*.6;fall=.05;}          /* the ceiling strips */
+  else{lp=uCamL+vec3(0,1.4,0);lc=vec3(.9,.86,.84)*.34;fall=.035;}                         /* a soft fill from where you stand */
+  vec3 d=lp-vL;float l2=dot(d,d);vec3 L=d*inversesqrt(l2+1e-4);lc/=1.+fall*l2;vec3 H=normalize(L+V);
+  if(hair){float tl=dot(N,L),th=dot(N,H),sd=sqrt(max(0.,1.-tl*tl)),sh=sqrt(max(0.,1.-th*th));D+=lc*sd*.55;S+=lc*(pow(sh,70.)*(alb*1.2+.008)*.3+pow(sh,16.)*alb*.35);}
+  else{float nl=dot(N,L);
+   if(skin)D+=lc*clamp((vec3(nl)+vec3(.42,.28,.2))/(vec3(1.42,1.28,1.2)),0.,1.);else D+=lc*max(nl*.82+.18,0.);
+   S+=lc*pow(max(dot(N,H),0.),ex)*step(-.1,nl);}
+ }
+ D+=mix(vec3(.05,.045,.055),vec3(.1,.13,.19),N.y*.5+.5);
+ float fre=pow(1.-max(dot(N,V),0.),3.);
+ vec3 rim=(uHk*.5+vec3(.12,.2,.34))*fre*smoothstep(-.3,.7,abs(N.x)+N.y*.3);
+ vec3 col;
+ if(hair){col=alb*D+S+rim*.1*(alb*4.+.04);if(m==6)col=alb*.4;}
+ else if(m==2){col=alb*(D*.55+.04)+min(S*.02,vec3(.12));}
+ else if(skin){col=alb*D*(m==1?1.:1.04)+S*(m==1?.16:.07)+rim*.16;}
+ else{col=alb*D+S*(.03+.3*gls*gls)+rim*(.05+.3*gls);
+   col+=vec3(.5,.6,.9)*gls*.05*pow(max(reflect(-V,N).y,0.),6.);}
+ float ao=mix(.6,1.,smoothstep(0.,2.2,vL.y-(${(-3.64).toFixed(2)})));col*=ao;
+ col=min(col,vec3(.62));col=mix(col,vec3(.001,.003,.008),smoothstep(12.,40.,length(uCamL-vL))*.55);
+ o=vec4(col,-1.);}`;
+const PPLSV = () => HD + `
+layout(location=0)in vec2 aP;uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo,uPl;out vec2 vQ;
+void main(){vQ=aP;vec3 l=uPl.xyz+vec3(aP.x*uPl.w,0,aP.y*uPl.w);mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
+const PPLSF = `#version 300 es
+precision highp float;in vec2 vQ;out vec4 o;void main(){o=vec4(0,0,0,.72*exp(-dot(vQ,vQ)*3.2)*(1.-smoothstep(.8,1.,length(vQ))));}`;
+
+async function pplLoad() { if (PPL.st) return; PPL.st = 1;
+  try {
+    const res = await fetch('/infiniteendcodec/cast.bin.gz'); if (!res.ok) throw new Error('cast ' + res.status);
+    let buf = await res.arrayBuffer(); const u = new Uint8Array(buf, 0, 2);
+    if (u[0] === 31 && u[1] === 139) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
+    PPL.P = await progA(PPLV(), PPLS()); PPL.S = await progA(PPLSV(), PPLSF);
+    PPL.models = H.cast.map((c) => {
+      const at = c.at.map((a) => [base + a[0], a[1]]), va = gl.createVertexArray(); gl.bindVertexArray(va);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, at[0][0], at[0][1]), gl.STATIC_DRAW);
+      for (const [loc, n, type, norm, off] of [[0, 3, gl.SHORT, false, 0], [1, 2, gl.BYTE, true, 6], [2, 3, gl.BYTE, true, 8], [3, 1, gl.UNSIGNED_BYTE, false, 11], [4, 3, gl.UNSIGNED_BYTE, true, 12], [5, 1, gl.BYTE, true, 15], [6, 4, gl.UNSIGNED_BYTE, false, 16], [7, 4, gl.UNSIGNED_BYTE, true, 20]]) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, 24, off); }
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(buf, at[1][0], at[1][1]), gl.STATIC_DRAW); gl.bindVertexArray(null);
+      const clip = (k) => new Float32Array(buf.slice(at[k][0], at[k][0] + at[k][1]));
+      return { ...c, va, walkM: clip(2), standM: clip(3), sitM: clip(4), col: new Float32Array([...c.colA, ...c.colB, ...c.colD]) };
+    });
+    const q = gl.createVertexArray(); gl.bindVertexArray(q); const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null); PPL.quad = q;
+    PPL.cars.clear(); DK.texT = -99; PPL.ok = true; PPL.st = 2;
+  } catch (e) { console.warn('people', e); PPL.st = -1; } }
+
+const PPLN = ['Nova', 'Marisol', 'Juno', 'Dex', 'Ambrose'];
+const PPLSAY = {
+  Nova: ['I only ride the night line. Of course, out here they are all night lines.', 'You drive like someone who has been shot at. I like that.', 'Buy me something blue at the next stop and I will tell you who is following us.'],
+  Marisol: ['Three systems, one gown. Do not let me near the reactor.', 'The house always wins, darling. So be the house.', 'I met a man on Cusco who sold moons. He still owes me one.'],
+  Juno: ['I flew haulers for six years. Your port thruster is running a little warm.', 'Off shift. If the alarms go, I never heard them.', 'Watch your heat near the rings. Trust me.'],
+  Dex: ['What can I get you? Careful, the good bottle floats.', 'People tell me things. I charge extra to forget them.', 'Quiet run so far. That is usually when it stops being one.'],
+  Ambrose: ['When I was your age the gates were made of rumour.', 'Do not mind me. I am only here for the view.', 'Every ship has one car nobody remembers coupling.'],
+};
+/* who is in a car, and where. The lounge is laid out by hand; the others from the furniture the room built. */
+function pplPeople(car) {
+  let L = PPL.cars.get(car); const m = car ? DK.cars.get(car) : DK.m; if (L && L.m === m) return L.p; if (!m) return [];
+  let a = (Math.imul((DK.seed || 1) ^ (car + 91), 2246822519)) >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const P = [], free = PPLN.slice().sort(() => rnd() - .5);
+  const take = (want) => { let i = free.findIndex((n) => !want || want.includes(n)); if (i < 0) i = 0; return free.splice(i, 1)[0]; };
+  const add = (kind, o, want) => { if (!free.length) return; const who = o.who || take(want); if (o.who) free.splice(free.indexOf(o.who), 1); const mod = PPL.models.find((q) => q.name === who); if (!mod) return;
+    P.push({ who, mod, kind, x: o.x, y: kind === 'sit' ? o.y : PPLF, z: o.z, yaw: Math.atan2(o.fx || 0, o.fz === undefined ? 0 : o.fz), t: rnd() * 30, look: 0, a: o.a, b: o.b, dir: 1, wait: rnd() * 2, mix: 0, pose: new Float32Array(264), pax: o.pax }); };
+  const sit = (s, want, pax) => add('sit', { x: s.x, y: s.y, z: s.z, fx: s.fx, fz: s.fz, pax }, want);
+  const stand = (x, z, fx, fz, want) => add('stand', { x, z, fx, fz }, want);
+  const walk = (x, z0, z1, want) => add('walk', { x, z: z0 + rnd() * (z1 - z0), fx: 0, fz: 1, a: z0, b: z1 }, want);
+  if (!car) {
+    if (DK.pax) { let h = 0; for (const c of DK.pax.n) h = (h * 31 + c.charCodeAt(0)) >>> 0; const who = ['Marisol', 'Nova', 'Juno'][h % 3]; add('sit', { who, x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305, pax: DK.pax.n }); }
+    else sit({ x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305 }, ['Marisol', 'Juno']);
+    walk(-3.25, 14.5, 27, ['Nova']);
+    stand(3.0, 21.8, -.8, -.6, ['Dex']);
+    sit({ x: -7.4, y: PPLF + 1.08, z: 19.45, fx: .93, fz: -.37 }, ['Ambrose']);
+    walk(3.1, 22.5, 28, ['Juno', 'Marisol']);
+  } else {
+    const S = (m.seats || []).slice().sort(() => rnd() - .5), K = m.name;
+    if (K === 'CASINO') { stand(0, m.wz - 2.45, 0, 1, ['Dex']); const w = S.filter((s) => s.wheel), o = S.filter((s) => !s.wheel); if (w[0]) sit(w[0], ['Marisol', 'Nova']); if (w[1]) sit(w[1], ['Ambrose']); if (o[0]) sit(o[0]); walk(rnd() < .5 ? -3.5 : 3.5, 15.5, 24, ['Nova', 'Juno', 'Marisol']); }
+    else if (K === 'SKY BAR') { const q = m.bq; add('stand', { x: q * 7.55, z: 17 + rnd() * 6, fx: -q, fz: 0 }, ['Dex']); if (S[0]) sit(S[0], ['Nova', 'Marisol']); if (S[1]) sit(S[1], ['Ambrose', 'Juno']); if (S[2]) sit(S[2]); walk(-q * 1.5, 12.5, 28, ['Marisol', 'Juno', 'Nova']); }
+    else { for (const s of S.slice(0, 3)) sit(s);
+      const x = (rnd() < .5 ? -1 : 1) * (K === 'WINTER GARDEN' ? 2.95 : K === 'SLEEPER SUITES' ? 4.6 : 3.4); walk(x, 13, 27, ['Nova', 'Marisol', 'Juno']);
+      stand(-x, 14 + rnd() * 2, x > 0 ? .7 : -.7, .7); }
+  }
+  PPL.cars.set(car, { m, p: P }); for (const k of PPL.cars.keys()) if (Math.abs(k - DK.car) > 2) PPL.cars.delete(k); return P;
+}
+function pplList() { const L = []; for (const [m, off] of dkList()) for (const p of pplPeople(m.car || 0)) L.push([p, off, m]);
+  return L; }
+/* one clip, sampled with a blend between its two nearest frames, added into `out` with weight w */
+function pplClip(M, n, f, w, out) { const i = Math.floor(f) % n, j = (i + 1) % n, k = f - Math.floor(f), a = (1 - k) * w, b = k * w, A = i * 264, B = j * 264; for (let q = 0; q < 264; q++) out[q] += M[A + q] * a + M[B + q] * b; }
+function pplTick(dt) {
+  if (!PPL.st) pplLoad(); if (!PPL.ok) return; PPL.f++;
+  for (const [p, off] of pplList()) {
+    const md = p.mod; p.t += dt; const lx = WK.x, lz = WK.z - off, dx = lx - p.x, dz = lz - p.z, d = Math.hypot(dx, dz);
+    let moving = 0;
+    if (p.kind === 'walk') {
+      const blocked = d < 2.6 && dz * p.dir > 0 && Math.abs(dx) < 1.6;
+      if (p.wait > 0) p.wait -= dt; else if (!blocked) { moving = 1; const sp = md.walk.len / (md.walk.dur * 1.12); p.z += p.dir * sp * dt * p.mix; if (p.dir > 0 && p.z >= p.b || p.dir < 0 && p.z <= p.a) { p.dir = -p.dir; p.wait = 3 + 4 * Math.abs(Math.sin(p.t)); } }
+      const want = blocked || (p.wait > 0 && d < 4) ? Math.atan2(dx, dz) : p.dir > 0 ? 0 : Math.PI; let e = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)); p.yaw += Math.max(-dt * 3, Math.min(dt * 3, e));
+      p.mix += Math.max(-dt * 2.6, Math.min(dt * 2.6, moving - p.mix)); p.ph = ((p.ph || 0) + dt / (md.walk.dur * 1.12) * (moving ? 1 : .5 * (p.mix > 0))) % 1;
+    }
+    const o = p.pose; o.fill(0);
+    if (p.kind === 'sit') pplClip(md.sitM, md.sit.n, (p.t / md.sit.dur % 1) * md.sit.n, 1, o);
+    else { if (p.mix > 0.001) pplClip(md.walkM, md.walk.n, (p.ph || 0) * md.walk.n, p.mix, o); if (p.mix < .999) pplClip(md.standM, md.stand.n, (p.t / md.stand.dur % 1) * md.stand.n, 1 - p.mix, o); }
+    /* the head turns to you when you are near */
+    let want = 0; if (d < 7) { want = Math.atan2(dx, dz) - p.yaw; want = Math.atan2(Math.sin(want), Math.cos(want)); if (Math.abs(want) > 1.9) want = 0; want = Math.max(-.85, Math.min(.85, want)); }
+    p.look += (want * (1 - p.mix * .6) - p.look) * Math.min(1, dt * 3);
+    if (Math.abs(p.look) > .01) { const H = 5 * 12, h = md.head, c = Math.cos(p.look), s = Math.sin(p.look), px = o[H] * h[0] + o[H + 1] * h[1] + o[H + 2] * h[2] + o[H + 3], pz = o[H + 8] * h[0] + o[H + 9] * h[1] + o[H + 10] * h[2] + o[H + 11];
+      for (let k = 0; k < 4; k++) { const X = o[H + k] - (k === 3 ? px : 0), Z = o[H + 8 + k] - (k === 3 ? pz : 0); o[H + k] = c * X + s * Z + (k === 3 ? px : 0); o[H + 8 + k] = -s * X + c * Z + (k === 3 ? pz : 0); } }
+    p.f = PPL.f;
+  }
+}
+/* draw: the nearest few that are not behind you */
+function pplVisible() {
+  const fx = Math.cos(WK.pitch) * Math.sin(WK.yaw), fz = -Math.cos(WK.pitch) * Math.cos(WK.yaw), L = [];
+  for (const [p, off, m] of pplList()) { if (p.f === undefined) continue; const dx = p.x - WK.x, dz = p.z + off - WK.z, d = Math.hypot(dx, dz); if (d > 24) continue; L.push([d, p, off, m]); }
+  return L.sort((a, b) => a[0] - b[0]).slice(0, PPLMAX());
+}
+function pplDraw(mir, L) {
+  if (!PPL.ok || !WK.on) return; const C = PPL.P, V = pplVisible(); if (!V.length) return;
+  const cull = gl.isEnabled(gl.CULL_FACE); gl.disable(gl.CULL_FACE); gl.useProgram(C.p);
+  gl.uniform1f(C.u.uMir, mir);
+  for (const [, p, off, m] of V) {
+    dkUni(C, m, off); gl.uniform3f(C.u.uCamL, WK.x, mir ? 2 * PPLF - WK.y : WK.y, WK.z - off); gl.uniform4f(C.u.uPl, p.x, p.y, p.z, p.yaw); gl.uniform4fv(C.u['uB[0]'], p.pose); gl.uniform4fv(C.u['uCol[0]'], p.mod.col);
+    gl.bindVertexArray(p.mod.va); gl.drawElements(gl.TRIANGLES, p.mod.ni, gl.UNSIGNED_SHORT, 0); frameDraws++;
+  }
+  if (!mir) { const S = PPL.S, bl = gl.isEnabled(gl.BLEND); gl.useProgram(S.p); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false); gl.bindVertexArray(PPL.quad);
+    for (const [, p, off, m] of V) if (p.kind !== 'sit') { dkUni(S, m, off); gl.uniform4f(S.u.uPl, p.x, PPLF + .03, p.z, .95); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frameDraws++; }
+    gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ZERO); if (!bl) gl.disable(gl.BLEND); }
+  if (cull) gl.enable(gl.CULL_FACE); gl.bindVertexArray(null);
+}
+function pplBlock() { if (!PPL.ok || !DK.cur) return; for (const [p, off] of pplList()) { if (p.kind === 'sit') continue; const dx = WK.x - p.x, dz = WK.z - off - p.z, d = Math.hypot(dx, dz), r = .95; if (d < r && d > 1e-3) { WK.x = p.x + dx / d * r; WK.z = p.z + off + dz / d * r; } } }
+function pplNear(who, x, z) { if (!PPL.ok) return null; for (const p of pplPeople(DK.car)) if (p.who === who && !p.pax && Math.hypot(x - p.x, z - p.z) < (p.kind === 'sit' ? 2.6 : 2.3)) return p; return null; }
+function pplUses() { for (const who of PPLN) { let i = 0; DKU.unshift({ k: 'dk', t: 'TALK TO ' + who.toUpperCase(), at: (x, z) => !!pplNear(who, x, z), do: () => { const l = PPLSAY[who]; tip(who + ': “' + l[i++ % l.length] + '”', 5200); } }); } }
+
 const DKG = [.14, .68, 1];
 function dkUni(C, m, off = 0) { const car = m ? m.car : 0; if (C.u.uCar) gl.uniform1f(C.u.uCar, car); if (C.u['uWL[0]']) { const L = new Float32Array(16); if (!car) L.set([-6.4, 2.1, 18, 1.25, 6.3, 2.2, 16, 1, 6.9, 1.1, 11, .8, -5, 1.8, 16, .55]); else m.lamp.forEach((l, i) => L.set(l, i * 4)); gl.uniform4fv(C.u['uWL[0]'], L); }
   const gap = Math.abs(WK.z - (32.1 + off)), open = Math.max(0, Math.min(1, (6 - gap) / 3)); if (C.u.uFc && DK.head) { const y = DK.head[2] + (DK.ha || 0); gl.uniform4f(C.u.uFc, DK.head[0] + Math.cos(y) * .03, DK.hcy, DK.head[1] + Math.sin(y) * .03, y); } if (C.u.uHd) gl.uniform4f(C.u.uHd, DK.head ? DK.head[0] : 0, DK.head ? DK.head[1] : 0, DK.ha || 0, open * open * (3 - 2 * open)); gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2] + off, DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
@@ -10063,8 +10251,9 @@ function dkDraw() { const C = DK.P; dkHead(); if (ckHkH !== CFG.hud) { ckHkH = C
   const L = dkList(); DK.mirror = !mob && !xr;
   const each = (fn) => { for (const [m, off] of L) { gl.bindVertexArray(m.va); dkUni(C, m, off); gl.uniform1f(C.u.uDoor, DK.door); gl.uniform1f(C.u.uRed, 0); gl.uniform3f(C.u.uRx, ...dkPips()); fn(m, off); frameDraws++; } };
   /* the reflection: everything but the floor, mirrored under it */
-  if (DK.mirror) { gl.frontFace(gl.CW); each((m, off) => { gl.uniform1f(C.u.uMir, 1); gl.uniform3f(C.u.uCamL, WK.x, 2 * DKF - WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nI - m.nF, gl.UNSIGNED_SHORT, m.nF * 2); }); gl.frontFace(gl.CCW); }
+  if (DK.mirror) { gl.frontFace(gl.CW); each((m, off) => { gl.uniform1f(C.u.uMir, 1); gl.uniform3f(C.u.uCamL, WK.x, 2 * DKF - WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nI - m.nF, gl.UNSIGNED_SHORT, m.nF * 2); }); pplDraw(1, L); gl.frontFace(gl.CCW); gl.useProgram(C.p); }
   each((m, off) => { gl.uniform1f(C.u.uMir, 0); gl.uniform3f(C.u.uCamL, WK.x, WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nI - m.nF, gl.UNSIGNED_SHORT, m.nF * 2); });
+  pplDraw(0, L); gl.useProgram(C.p);
   const bl = gl.isEnabled(gl.BLEND); if (DK.mirror) { gl.enable(gl.BLEND); gl.blendColor(.3, .3, .32, 1); gl.blendFuncSeparate(gl.ONE, gl.CONSTANT_COLOR, gl.ONE, gl.ZERO); }
   each((m, off) => { gl.uniform1f(C.u.uMir, 0); gl.uniform3f(C.u.uCamL, WK.x, WK.y, WK.z - off); gl.drawElements(gl.TRIANGLES, m.nF, gl.UNSIGNED_SHORT, 0); });
   if (DK.mirror) { gl.blendFunc(gl.ONE, gl.ZERO); if (!bl) gl.disable(gl.BLEND); } }
@@ -10087,6 +10276,7 @@ const DKU = [
   { k: 'dk', t: 'CONTACTS', at: (x, z) => x < -5.4 && z > 21.6 && z < 27.2, do: () => pipOpen('CONTACTS') },
   { k: 'dk', t: 'REACTOR STATUS', at: (x, z) => x < -3.2 && z > 27.2, do: () => { const p = dkPips(); tip(`Reactor steady · shields ${p[0]} · engines ${p[1]} · guns ${p[2]} · hull ${Math.round(ST.hull)}%`, 4500); } }];
 for (const u of DKU) { const at = u.at; u.at = (x, z) => !DK.car && at(x, z); }
+pplUses();
 for (const t of ['SPIN THE WHEEL', 'BREATHE', 'ORDER A DRINK', 'REST', 'WATCH THE ORRERY']) { const find = () => DK.car && DK.cur && DK.cur.use.find((q) => q.t === t); DKU.push({ k: 'dk', t, at: (x, z) => { const q = find(); return !!q && Math.hypot(x - q.x, z - q.z) < q.r; }, do: () => { const q = find(); if (q) tip(pickL(q.say), 4500); } }); }
 function wkEye() { const x = WK.x, y = WK.y, z = WK.z; cex = sRx * x + sUx * y - sFx * z; cey = sRy * x + sUy * y - sFy * z; cez = sRz * x + sUz * y - sFz * z; }
 function wkBtn() { if (!mob) return; const b = [...document.querySelectorAll('#tbx button')].find((q) => q.textContent === 'WALK' || q.textContent === 'SIT'); if (b) b.textContent = WK.on && WK.st !== 'down' ? 'SIT' : 'WALK'; }
@@ -10452,6 +10642,7 @@ function frame(now, xf) {
     }
     boost = K.ShiftLeft || K.ShiftRight || (CFG.ctl === 2 && mBoost) ? 1 : 0;
     if ((tn || tBoost) && !WK.on) { thr = 1; boost = tStkB || tBoost ? 1 : 0; yaw += YS() * tdx * dt * 2.4; pitch -= IY() * tdy * dt * 2.4; dyaw += tdx * dt * 2.4; }
+    if (WK.on && WK.st !== 'down') boost = wkCruise(dt, boost);
     if (steer && !locked && !WK.on) { const sx = curve(mxn) * dt * 1.9; yaw += YS() * sx; pitch -= IY() * curve(myn) * dt * 1.6; dyaw += sx; }
     gpFire = 0; gpBoost = 0; if (!xr) readPad(dt);
     if (xr) { xFire = 0; for (const src of xr.inputSources) {             // Touch Plus. Sticks are axes 2 and 3. Triggers fire, grips boost. The steer hand never gives up the nose.
