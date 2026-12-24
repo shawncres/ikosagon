@@ -7960,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.09';
+const BUILD = 'v1.96.10';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9585,14 +9585,30 @@ addEventListener('keydown', (e) => { if (e.repeat || !flying() || PIP.big || jpO
    compiled in the background. Same cockpit units as the cab (2.5 per metre, +x right, +y up, +z aft), same frame as the cockpit, and
    it is drawn first at the front of the depth range, so the walls hide what is outside and the GPU skips that work. */
 const DKL = 26.44;
+/* halls are wider by DKEX a side and taller by DKEY. Anything further than DKT from the centre line, or higher than DKYT, moves out with the shell. */
+const DKEX = 6, DKEY = 3, DKT = 2.5, DKYT = 3.2;
+const dkX = (x) => Math.abs(x) > DKT ? x + Math.sign(x) * DKEX : x;
+const dkY = (y) => y > DKYT ? y + DKEY : y;
+function dkFit(V, s0, rigid) {
+  const e = V.length / 8; if (e <= s0) return;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = s0; i < e; i++) { const x = V[i * 8], y = V[i * 8 + 1], z = V[i * 8 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  if ((z0 + z1) / 2 < 8.9) return;                     /* the cab and corridor stay as they are */
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, wide = !rigid && x1 - x0 > 5.2, tall = !rigid && y1 - y0 > .6;
+  const dx = dkX(cx) - cx, dy = dkY(cy) - cy;
+  for (let i = s0; i < e; i++) { V[i * 8] = wide ? dkX(V[i * 8]) : V[i * 8] + dx; V[i * 8 + 1] = tall ? dkY(V[i * 8 + 1]) : V[i * 8 + 1] + dy; }
+}
+const dkBox0 = (V, ...a) => { const s0 = V.length / 8; box(V, ...a); dkFit(V, s0); };
+const dkRbox0 = (V, ...a) => { const s0 = V.length / 8; rbox(V, ...a); dkFit(V, s0); };
+const dkLathe0 = (V, ...a) => { const s0 = V.length / 8; lathe(V, ...a); dkFit(V, s0); };
 const DK = { car: 0, cars: new Map(), cur: null, seed: (Math.random() * 1e9) | 0, st: 0, P: null, PH: null, m: null, holo: null, sig: '', hid: -1, door: 0, tex: null, cv: null, texT: -99, nI: 0, nF: 0, nG: 0, seat: null, ms: 0, was: 0 };
 const DKF = -3.64, DKB = [[-2.5, 2.5, 17.4, 20.6], [-9, -4.3, 9.9, 13.9], [5.3, 8.1, 13.6, 18.4], [-4.5, -2.1, 30.3, 31.5], [2.1, 4.5, 30.3, 31.5], [5.0, 9, 9.3, 11.2], [-7.7, -4.7, 28.2, 31.1], [4.9, 7.5, 28.4, 31.1], [3.6, 4.6, 14.9, 17.1], [-9, -5.0, 15.4, 20.6]];
 const dkOpen = () => DK.door > .9, dkDeep = () => WK.on && WK.z > 10.6, dkVis = () => DK.st === 2 && (DK.door > .01 || WK.on && WK.z > 5.6);
 /* ---- where you can stand: the cab, the doorway (once open), the corridor, the hall ---- */
-function dkWalk() { const R = [[-2.89, 2.89, .2, 4.99]]; if (DK.st === 2 && (dkOpen() || WK.z > 5.2)) { if (dkOpen()) R.push([-.5, .5, 4.9, 6.3]); R.push([-1.05, 1.05, 6.2, 9.9], [-8.45, 8.45, 9.8, 31.4], [-1.0, 1.0, 31.2, 34]); }
+function dkWalk() { const R = [[-2.89, 2.89, .2, 4.99]]; if (DK.st === 2 && (dkOpen() || WK.z > 5.2)) { if (dkOpen()) R.push([-.5, .5, 4.9, 6.3]); R.push([-1.05, 1.05, 6.2, 9.9], [-8.45 - DKEX, 8.45 + DKEX, 9.8, 31.4], [-1.0, 1.0, 31.2, 34]); }
   if (DK.car) { R.shift(); R.push([-1.05, 1.05, 4.6, 6.4]); }
   let bx = 0, bz = 0, bd = 1e9; for (const r of R) { const x = Math.max(r[0], Math.min(r[1], WK.x)), z = Math.max(r[2], Math.min(r[3], WK.z)), d = (x - WK.x) ** 2 + (z - WK.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } } WK.x = bx; WK.z = bz;
-  if (WK.z > 8) for (const b of (DK.car ? (DK.cur && DK.cur.obs) || [] : DKB)) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } }
+  if (WK.z > 8) for (const b of (DK.car ? (DK.cur && DK.cur.obs) || [] : DKB.map((q) => { const c = (q[0] + q[1]) / 2, d = dkX(c) - c; return [q[0] + d, q[1] + d, q[2], q[3]]; }))) { const x0 = b[0] - WKR, x1 = b[1] + WKR, z0 = b[2] - WKR, z1 = b[3] + WKR; if (WK.x > x0 && WK.x < x1 && WK.z > z0 && WK.z < z1) { const a = WK.x - x0, c = x1 - WK.x, d = WK.z - z0, e = z1 - WK.z, m = Math.min(a, c, d, e); if (m === a) WK.x = x0; else if (m === c) WK.x = x1; else if (m === d) WK.z = z0; else WK.z = z1; } }
   if (WK.z > 8) pplBlock(); }
 /* ---- the geometry ---- */
 /* v1.96.07: the cars behind the lounge. A seed per ship and car decides the theme and the arrangement. */
@@ -9607,7 +9623,7 @@ function dkRoom(car, K, O) { O.seats = [];
   const table = (x, z, r, top) => { lathe(x, z, [[F, r * .55], [F + .1, r * .4], [F + .2, .14], [F + 1.3, .12], [F + 1.45, r * .7]], 28, 17); lathe(x, z, [[F + 1.45, r], [F + 1.52, r + .06], [F + 1.6, r]], 44, 17); lathe(x, z, [[F + 1.605, r - .02], [F + 1.61, .02]], 44, top); block(x, z, r, r); };
   const sofa = (x, z, hz, face) => { O.seats.push({ x: x + face * .05, y: F + 1.08, z: z + (rnd() - .5) * hz * .7, fx: face, fz: 0 }); R(x, F + .65, z, .75, .3, hz, 8); R(x - face * .6, F + 1.55, z, .22, .75, hz + .05, 8); R(x - face * .6, F + 2.33, z, .24, .035, hz + .07, 17); R(x, F + .22, z, .66, .2, hz - .1, 17); for (const q of [-1, 1]) R(x, F + 1.0, z + q * (hz + .18), .8, .55, .2, 8); block(x - face * .1, z, .9, hz + .35); };
   const leaves = (x, y, z, r, h, n) => { for (let k = 0; k < n; k++) { const g = rnd() * 6.283, d = [Math.cos(g), .5 - rnd(), Math.sin(g)], l = Math.hypot(d[0], d[1], d[2]), u = [d[0] / l, d[1] / l, d[2] / l], sd = nrm(crs(u, [0, 1, 0])), up = nrm(crs(sd, u)), o = r * (.3 + rnd() * .8), s2 = .12 + rnd() * .14;
-    rbox(K.V, K.I, [x + u[0] * o, y + rnd() * h, z + u[2] * o], u.map((q) => q * s2), up.map((q) => q * .008), sd.map((q) => q * s2 * .4), 9); } };
+    K.rbox(K.V, K.I, [x + u[0] * o, y + rnd() * h, z + u[2] * o], u.map((q) => q * s2), up.map((q) => q * .008), sd.map((q) => q * s2 * .4), 9); } };
   const planter = (x, z, hx, hz) => { R(x, F + .45, z, hx, .45, hz, 4); B(x, F + .12, z, hx + .02, .02, hz + .02, 2); const n = Math.max(1, Math.round(Math.max(hx, hz))); for (let i = 0; i < n; i++) { const t = n > 1 ? i / (n - 1) * 2 - 1 : 0; leaves(x + (hx > hz ? t * (hx - .4) : 0), F + 1.0, z + (hz >= hx ? t * (hz - .4) : 0), .5, 1.1 + rnd() * .8, 55); } block(x, z, hx, hz); };
   const column = (x, z, r) => { lathe(x, z, [[F, r + .3], [F + .4, r + .2], [F + .55, r]], 28, 17); lathe(x, z, [[F + .55, r], [3.4, r]], 28, 13); lathe(x, z, [[3.4, r], [3.55, r + .2], [4.6, r + .3]], 28, 17); block(x, z, r + .3, r + .3); };
   const rail = (z) => { for (const q of [-1, 1]) B(q * 1.75, F + .012, z, .02, .012, 2.0, 2); };
@@ -9719,7 +9735,7 @@ function dkPerson(V, I, name, ox, F, oz, fx, fz) {
 }
 function dkMesh(car = 0) {
   const O = { obs: [], lamp: [], use: [] };
-  const V = [], I = [], F = DKF, B = (cx, cy, cz, hx, hy, hz, m) => box(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m), R = (cx, cy, cz, hx, hy, hz, m) => rbox(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m);
+  const V = [], I = [], F = DKF, B = (cx, cy, cz, hx, hy, hz, m) => dkBox0(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m), R = (cx, cy, cz, hx, hy, hz, m) => dkRbox0(V, I, [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], m);
   const span = (x0, x1, y0, y1, z0, z1, m) => B((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, m);
   /* floor first: it is drawn on its own, over its own reflection */
   span(-1.7, 1.7, F - .2, F, 5.66, 9.2, 1); span(-9.1, 9.1, F - .2, F, 9.2, 32.1, 1);
@@ -9764,8 +9780,8 @@ function dkMesh(car = 0) {
   for (const q of [-1, 1]) R(q * 3.3, F + .85, 30.95, 1.15, .2, .55, 8), R(q * 3.3, F + .3, 30.95, 1.05, .36, .4, 4), B(q * 3.3, F + .12, 30.5, 1.0, .02, .02, 2);
   if (!car) {
   /* the chart table */
-  lathe(V, I, 0, 19, [[F, 1.9], [F + .14, 1.75], [F + .3, 1.0], [F + 1.3, .8], [F + 1.62, 1.55], [F + 1.78, 2.05], [F + 1.98, 2.02]], 8, 4); lathe(V, I, 0, 19, [[F + 1.99, 1.86], [F + 2.0, 1.86]], 32, 11);
-  lathe(V, I, 0, 19, [[F + 2.005, 1.97], [F + 2.03, 1.93]].map((q) => q), 48, 4); lathe(V, I, 0, 19, [[F + .15, 1.79], [F + .2, 1.77]], 8, 2);
+  dkLathe0(V, I, 0, 19, [[F, 1.9], [F + .14, 1.75], [F + .3, 1.0], [F + 1.3, .8], [F + 1.62, 1.55], [F + 1.78, 2.05], [F + 1.98, 2.02]], 8, 4); dkLathe0(V, I, 0, 19, [[F + 1.99, 1.86], [F + 2.0, 1.86]], 32, 11);
+  dkLathe0(V, I, 0, 19, [[F + 2.005, 1.97], [F + 2.03, 1.93]].map((q) => q), 48, 4); dkLathe0(V, I, 0, 19, [[F + .15, 1.79], [F + .2, 1.77]], 8, 2);
   /* cargo bay: your ore, crate for crate */
   const stack = []; for (let t = 1; t < 6; t++) for (let k = 0; k < Math.min(12, cargo[t] || 0); k++) stack.push(t);
   const spot = []; for (let y = 0; y < 3; y++) for (let a = 0; a < 3 - y; a++) for (let b = 0; b < 3; b++) spot.push([-7.9 + a * 1.25 + y * .55, F + .55 + y * 1.08, 10.6 + b * 1.25]);
@@ -9773,40 +9789,40 @@ function dkMesh(car = 0) {
   for (let k = 0; k < n; k++) { const p = spot[k], t = stack.length ? stack[Math.floor(k * stack.length / n)] : 0; R(p[0], p[1], p[2], .54, .52, .55, 6 + t / 10); for (const d of [-.3, .3]) B(p[0] + .555, p[1], p[2] + d, .012, .5, .06, 4); B(p[0] + .56, p[1] + .28, p[2], .012, .035, .2, 6 + t / 10); }
   span(-8.9, -4.3, F, F + .02, 9.9, 10.05, 12); span(-8.9, -4.3, F, F + .02, 13.95, 14.1, 12); span(-4.4, -4.25, F, F + .02, 9.9, 14.1, 12);
   /* galley bar by the door */
-  R(6.9, F + 1.2, 10.3, 1.8, 1.2, .7, 4); R(6.9, F + 2.48, 10.3, 2.0, .09, .85, 11); B(6.9, F + 2.3, 11.14, 1.9, .02, .015, 2); R(6.0, F + 2.85, 10.1, .28, .3, .25, 0); B(6.0, F + 2.82, 10.37, .12, .1, .012, 12); for (const x of [6.9, 7.3, 7.7]) lathe(V, I, x, 10.4, [[F + 2.58, .1], [F + 2.82, .12]], 10, 4);
+  R(6.9, F + 1.2, 10.3, 1.8, 1.2, .7, 4); R(6.9, F + 2.48, 10.3, 2.0, .09, .85, 11); B(6.9, F + 2.3, 11.14, 1.9, .02, .015, 2); R(6.0, F + 2.85, 10.1, .28, .3, .25, 0); B(6.0, F + 2.82, 10.37, .12, .1, .012, 12); for (const x of [6.9, 7.3, 7.7]) dkLathe0(V, I, x, 10.4, [[F + 2.58, .1], [F + 2.82, .12]], 10, 4);
   span(5.1, 8.9, 1.6, 1.75, 9.2, 10.1, 4); B(7, 1.56, 9.9, 1.8, .012, .02, 12);
   /* lounge: a couch facing the window, a low table, a planter, a warm lamp */
   R(5.75, F + .65, 16, .75, .3, 2.3, 8); R(5.15, F + 1.55, 16, .24, .75, 2.3, 8); for (const z of [13.75, 18.25]) R(5.75, F + 1.0, z, .8, .55, .22, 8); R(5.75, F + .22, 16, .65, .22, 2.2, 4);
   for (const z of [14.6, 16, 17.4]) R(5.5, F + 1.35, z, .16, .38, .52, 8);
-  R(7.5, F + .7, 16, .55, .07, 1.0, 11); R(7.5, F + .35, 16, .1, .34, .1, 4); lathe(V, I, 7.45, 16.4, [[F + .78, .09], [F + 1.02, .11]], 10, 3.0);
+  R(7.5, F + .7, 16, .55, .07, 1.0, 11); R(7.5, F + .35, 16, .1, .34, .1, 4); dkLathe0(V, I, 7.45, 16.4, [[F + .78, .09], [F + 1.02, .11]], 10, 3.0);
   R(4.1, F + .55, 16, .45, .55, 1.05, 4); for (let k = 0; k < 130; k++) { const h = (n) => { const a = Math.sin(k * n) * 437.5; return a - Math.floor(a); }, g = h(12.99) * 6.283, tall = h(78.23), bx = 4.1 + (h(39.42) - .5) * .55, bz = 15.15 + h(11.7) * 1.7, out = .08 + h(5.3) * .24, y = F + 1.12 + tall * 1.05;
-    const d = [Math.cos(g), .35 - h(3.1) * .9, Math.sin(g)], l = Math.hypot(...d), u = d.map((q) => q / l), sd = nrm(crs(u, [0, 1, 0])), up = nrm(crs(sd, u)); rbox(V, I, [bx + u[0] * out, y, bz + u[2] * out], u.map((q) => q * (.1 + h(9.1) * .09)), up.map((q) => q * .008), sd.map((q) => q * (.03 + h(2.2) * .035)), 9); if (k % 6 === 0) B(bx, (F + 1.05 + y) / 2, bz, .01, (y - F - 1.05) / 2, .01, 9); }
-  lathe(V, I, 7.9, 19.4, [[F, .45], [F + .08, .4], [F + .14, .05], [F + 3.3, .04], [F + 3.35, .42], [F + 3.9, .28]], 14, 4); lathe(V, I, 7.9, 19.4, [[F + 3.4, .36], [F + 3.84, .25]], 14, 12);
+    const d = [Math.cos(g), .35 - h(3.1) * .9, Math.sin(g)], l = Math.hypot(...d), u = d.map((q) => q / l), sd = nrm(crs(u, [0, 1, 0])), up = nrm(crs(sd, u)); dkRbox0(V, I, [bx + u[0] * out, y, bz + u[2] * out], u.map((q) => q * (.1 + h(9.1) * .09)), up.map((q) => q * .008), sd.map((q) => q * (.03 + h(2.2) * .035)), 9); if (k % 6 === 0) B(bx, (F + 1.05 + y) / 2, bz, .01, (y - F - 1.05) / 2, .01, 9); }
+  dkLathe0(V, I, 7.9, 19.4, [[F, .45], [F + .08, .4], [F + .14, .05], [F + 3.3, .04], [F + 3.35, .42], [F + 3.9, .28]], 14, 4); dkLathe0(V, I, 7.9, 19.4, [[F + 3.4, .36], [F + 3.84, .25]], 14, 12);
   /* the reactor, in the port quarter */
-  lathe(V, I, -6.2, 29.6, [[F, 1.5], [F + .45, 1.4], [F + .62, .95]], 20, 4); lathe(V, I, -6.2, 29.6, [[F + .62, .55], [1.2, .42], [3.5, .55]], 20, 7); lathe(V, I, -6.2, 29.6, [[3.5, .95], [3.7, 1.4], [4.6, 1.5]], 20, 4);
-  for (const y of [-2, -.6, .8, 2.2]) lathe(V, I, -6.2, 29.6, [[y - .09, 1.0], [y, 1.12], [y + .09, 1.0]], 24, 4), lathe(V, I, -6.2, 29.6, [[y + .095, 1.015], [y + .125, 1.0]], 24, 2);
+  dkLathe0(V, I, -6.2, 29.6, [[F, 1.5], [F + .45, 1.4], [F + .62, .95]], 20, 4); dkLathe0(V, I, -6.2, 29.6, [[F + .62, .55], [1.2, .42], [3.5, .55]], 20, 7); dkLathe0(V, I, -6.2, 29.6, [[3.5, .95], [3.7, 1.4], [4.6, 1.5]], 20, 4);
+  for (const y of [-2, -.6, .8, 2.2]) dkLathe0(V, I, -6.2, 29.6, [[y - .09, 1.0], [y, 1.12], [y + .09, 1.0]], 24, 4), dkLathe0(V, I, -6.2, 29.6, [[y + .095, 1.015], [y + .125, 1.0]], 24, 2);
   for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .78; B(-6.2 + Math.cos(a) * 1.12, .45, 29.6 + Math.sin(a) * 1.12, .06, 3.1, .06, 4); }
   /* a water tank and greenery in the other quarter */
-  R(6.2, F + .5, 29.8, 1.25, .5, 1.25, 4); lathe(V, I, 6.2, 29.8, [[F + 1.0, .9], [1.6, .9], [1.9, .5]], 18, 13); lathe(V, I, 6.2, 29.8, [[1.9, .52], [2.02, .4]], 18, 4);
-  for (const y of [F + 1.05, 1.62]) lathe(V, I, 6.2, 29.8, [[y, .93], [y + .06, .93]], 24, 2);
+  R(6.2, F + .5, 29.8, 1.25, .5, 1.25, 4); dkLathe0(V, I, 6.2, 29.8, [[F + 1.0, .9], [1.6, .9], [1.9, .5]], 18, 13); dkLathe0(V, I, 6.2, 29.8, [[1.9, .52], [2.02, .4]], 18, 4);
+  for (const y of [F + 1.05, 1.62]) dkLathe0(V, I, 6.2, 29.8, [[y, .93], [y + .06, .93]], 24, 2);
   /* v1.96.03: the window booth, its table, brass trim, the bar's bottles */
   R(-7.45, F + .65, 18, .75, .3, 2.2, 8); R(-8.12, F + 1.6, 18, .22, .8, 2.3, 8); for (const z of [15.65, 20.35]) R(-7.45, F + 1.0, z, .85, .58, .22, 8), R(-7.45, F + 1.6, z, .87, .035, .24, 17);
   R(-7.45, F + .18, 18, .66, .18, 2.1, 17); R(-8.12, F + 2.43, 18, .24, .035, 2.32, 17); for (let z = 16.2; z < 20; z += .72) B(-7.89, F + 1.6, z, .012, .7, .016, 17);
-  lathe(V, I, -5.55, 19.1, [[F, .5], [F + .06, .42], [F + .12, .08], [F + 1.12, .07], [F + 1.2, .2]], 28, 17); lathe(V, I, -5.55, 19.1, [[F + 1.2, .8], [F + 1.25, .84], [F + 1.3, .8]], 40, 17); lathe(V, I, -5.55, 19.1, [[F + 1.305, .8], [F + 1.31, .02]], 40, 11);
-  for (const [x, z, t] of [[-5.75, 18.8, 18.1], [-5.3, 19.35, 18.6]]) lathe(V, I, x, z, [[F + 1.31, .1], [F + 1.33, .015], [F + 1.5, .015], [F + 1.56, .09], [F + 1.74, .11]], 16, t);
-  for (let k = 0; k < 11; k++) { const x = 5.3 + k * .33 + (k % 3) * .02, h = .42 + (k * 7 % 5) * .07, c = 18 + ((k * 3) % 6) / 10; lathe(V, I, x, 9.85, [[F + 2.57, .09], [F + 2.57 + h * .62, .095], [F + 2.57 + h * .78, .035], [F + 2.57 + h, .033]], 12, c); }
+  dkLathe0(V, I, -5.55, 19.1, [[F, .5], [F + .06, .42], [F + .12, .08], [F + 1.12, .07], [F + 1.2, .2]], 28, 17); dkLathe0(V, I, -5.55, 19.1, [[F + 1.2, .8], [F + 1.25, .84], [F + 1.3, .8]], 40, 17); dkLathe0(V, I, -5.55, 19.1, [[F + 1.305, .8], [F + 1.31, .02]], 40, 11);
+  for (const [x, z, t] of [[-5.75, 18.8, 18.1], [-5.3, 19.35, 18.6]]) dkLathe0(V, I, x, z, [[F + 1.31, .1], [F + 1.33, .015], [F + 1.5, .015], [F + 1.56, .09], [F + 1.74, .11]], 16, t);
+  for (let k = 0; k < 11; k++) { const x = 5.3 + k * .33 + (k % 3) * .02, h = .42 + (k * 7 % 5) * .07, c = 18 + ((k * 3) % 6) / 10; dkLathe0(V, I, x, 9.85, [[F + 2.57, .09], [F + 2.57 + h * .62, .095], [F + 2.57 + h * .78, .035], [F + 2.57 + h, .033]], 12, c); }
   R(6.9, F + 2.4, 11.17, 2.02, .03, .02, 17); R(6.9, F + .1, 11.05, 1.82, .1, .03, 17); for (let x = 5.3; x < 8.6; x += .46) B(x, F + 1.25, 11.015, .014, 1.05, .012, 17);
   R(5.75, F + .46, 16, .76, .03, 2.32, 17); R(5.15, F + 2.33, 16, .26, .035, 2.34, 17);
-  for (const s of [-1, 1]) for (const z of [10.42, 21.58]) lathe(V, I, s * 8.72, z, [[F, .09], [F + .2, .05], [2.8, .05], [2.9, .1]], 16, 17);
-  for (const [x, y, z] of [[-6.4, 2.2, 18], [6.3, 2.3, 16], [6.9, 1.2, 10.7]]) { lathe(V, I, x, z, [[y + .26, .02], [y + .22, .22], [y, .34]], 24, 17); lathe(V, I, x, z, [[y - .005, .3], [y - .01, .01]], 24, 19); B(x, (y + 4.6) / 2, z, .008, (4.6 - y - .26) / 2, .008, 17); }
-  DK.pax = dkWho(); if (DK.pax && !PPL.ok) dkPerson(V, I, DK.pax.n, -7.4, F, 17.35, 1, -.32); else if (DK.pax) DK.head = null;
+  for (const s of [-1, 1]) for (const z of [10.42, 21.58]) dkLathe0(V, I, s * 8.72, z, [[F, .09], [F + .2, .05], [2.8, .05], [2.9, .1]], 16, 17);
+  for (const [x, y, z] of [[-6.4, 2.2, 18], [6.3, 2.3, 16], [6.9, 1.2, 10.7]]) { dkLathe0(V, I, x, z, [[y + .26, .02], [y + .22, .22], [y, .34]], 24, 17); dkLathe0(V, I, x, z, [[y - .005, .3], [y - .01, .01]], 24, 19); B(x, (y + 4.6) / 2, z, .008, (4.6 - y - .26) / 2, .008, 17); }
+  DK.pax = dkWho(); if (DK.pax && !PPL.ok) { const s0 = V.length / 8; dkPerson(V, I, DK.pax.n, -7.4, F, 17.35, 1, -.32); dkFit(V, s0, true); if (DK.head) DK.head[0] -= DKEX; } else if (DK.pax) DK.head = null;
   /* medals, on a shelf under the record screen */
   const M = svMed(); R(8.72, -1.75, 24.5, .2, .05, 2.3, 4); for (let k = 0; k < MEDALS.length && k < 14; k++) { const z = 22.55 + k * .3, on = k < M.length; R(8.76, -1.45, z, .03, .2, .11, on ? 12 : 4); B(8.7, -1.68, z, .08, .03, .06, 0); }
   }
   /* pipes: eight-sided tubes between two points */
   const tube = (a, b, r, m, n) => { n = n || 8; const d = nrm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), u = nrm(crs(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = crs(d, u), s = V.length / 8;
     for (let i = 0; i <= n; i++) { const g = i / n * 6.2832, c = Math.cos(g), q = Math.sin(g), nx = u[0] * c + v[0] * q, ny = u[1] * c + v[1] * q, nz = u[2] * c + v[2] * q; for (const p of [a, b]) V.push(p[0] + nx * r, p[1] + ny * r, p[2] + nz * r, nx, ny, nz, m, 0); }
-    for (let i = 0; i < n; i++) { const k = s + i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } };
+    for (let i = 0; i < n; i++) { const k = s + i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } dkFit(V, s); };
   const run = (x, y, z0, z1, r, m) => { tube([x, y, z0], [x, y, z1], r, m); for (let z = z0 + .5; z < z1; z += 2.6) tube([x, y, z], [x, y, z + .14], r * 1.45, 4); };
   /* corridor: octagonal frames, pipe runs, sagging cable */
   for (const z of [5.9, 6.85, 8.1, 9.0]) for (const s of [-1, 1]) { tube([s * 1.52, F, z], [s * 1.52, .9, z], .1, 4, 6); tube([s * 1.52, .9, z], [s * .85, 1.6, z], .1, 4, 6); tube([s * .85, 1.6, z], [0, 1.6, z], .1, 4, 6); tube([s * 1.52, F + .65, z], [s * .95, F, z], .08, 4, 6); }
@@ -9820,7 +9836,7 @@ function dkMesh(car = 0) {
     span(s < 0 ? -8.95 : 8.9, s < 0 ? -8.9 : 8.95, F, F + .28, 9.3, 31.9, 15); }
   for (const x of [-4.6, -4.25, 4.4]) run(x, 4.42, 9.2, 14.6, .11, x < 0 ? 14 : 14.1);
   for (let k = 0; k < 4; k++) { const x0 = -6.5 + k * 3.7, z = 24.2 + (k % 2) * 1.6; for (let i = 0; i < 8; i++) { const t0 = i / 8, t1 = (i + 1) / 8, pt = (t) => [x0 + t * 2.4, 4.45 - Math.sin(t * 3.1416) * (.55 + k * .12), z + t * .5]; tube(pt(t0), pt(t1), .035, 14.9, 5); } }
-  if (car) dkRoom(car, { B, R, lathe: (x, z, p, n, m) => lathe(V, I, x, z, p, n, m), box: span, F, V, I }, O);
+  if (car) dkRoom(car, { B, R, lathe: (x, z, p, n, m) => dkLathe0(V, I, x, z, p, n, m), box: span, rbox: dkRbox0, F, V, I }, O);
   if (!car) {
   /* walls of indicator lamps, like a ship that talks to itself */
   for (const s of [-1, 1]) { span(s < 0 ? -8.92 : 8.88, s < 0 ? -8.88 : 8.92, -1.2, 2.3, 27.6, 30.9, 5); R(s * 8.84, 2.42, 29.25, .1, .08, 1.75, 4); R(s * 8.84, -1.32, 29.25, .1, .08, 1.75, 4); }
@@ -9832,13 +9848,13 @@ function dkMesh(car = 0) {
   B(-8.0, 3.2, 9.3, .11, .15, .11, 12); for (const dx of [-.17, 0, .17]) tube([-8 + dx, 3.0, 9.45], [-8 + dx, 3.4, 9.45], .012, 14.9, 4);
   for (const s of [-1, 1]) B(s * .72, F + .012, 9.45, .09, .012, .25, 15);
   /* galley clutter: mugs, tins, a hanging lamp over the chart table */
-  for (const [x, z] of [[5.6, 10.55], [7.95, 10.2], [8.25, 10.6]]) lathe(V, I, x, z, [[F + 2.57, .085], [F + 2.75, .095]], 9, 14.3);
-  lathe(V, I, 7.5, 15.6, [[F + .77, .09], [F + .95, .1]], 9, 14.2);
-  tube([0, 4.5, 19], [0, 3.6, 19], .05, 14.9, 6); lathe(V, I, 0, 19, [[3.2, .9], [3.5, .55], [3.65, .12]], 14, 4); lathe(V, I, 0, 19, [[3.19, .72], [3.2, .72]], 14, 3);
+  for (const [x, z] of [[5.6, 10.55], [7.95, 10.2], [8.25, 10.6]]) dkLathe0(V, I, x, z, [[F + 2.57, .085], [F + 2.75, .095]], 9, 14.3);
+  dkLathe0(V, I, 7.5, 15.6, [[F + .77, .09], [F + .95, .1]], 9, 14.2);
+  tube([0, 4.5, 19], [0, 3.6, 19], .05, 14.9, 6); dkLathe0(V, I, 0, 19, [[3.2, .9], [3.5, .55], [3.65, .12]], 14, 4); dkLathe0(V, I, 0, 19, [[3.19, .72], [3.2, .72]], 14, 3);
 
   }
   /* screens: a frame and a picture */
-  const scr = (c, ux, uz, hw, hh, a) => { const nx = -uz, nz = ux;   /* n faces the reader: right = ux,uz */
+  const scr = (c0, ux, uz, hw, hh, a) => { const nx = -uz, nz = ux, c = [dkX(c0[0]), dkY(c0[1]), c0[2]];   /* n faces the reader: right = ux,uz */
     box(V, I, [c[0] - nx * .05, c[1], c[2] - nz * .05], [ux * (hw + .12), 0, uz * (hw + .12)], [0, hh + .12, 0], [nx * .045, 0, nz * .045], 4);
     const P = (i, j) => [c[0] + ux * hw * i + nx * .012, c[1] + hh * j, c[2] + uz * hw * i + nz * .012], s = V.length / 8;
     for (const [i, j, u, v] of [[-1, -1, a[0], a[1] + a[3]], [1, -1, a[0] + a[2], a[1] + a[3]], [1, 1, a[0] + a[2], a[1]], [-1, 1, a[0], a[1]]]) { const p = P(i, j); V.push(p[0], p[1], p[2], nx, 0, nz, 100 + u / 1024, v / 1024); }
@@ -9852,7 +9868,7 @@ function dkMesh(car = 0) {
     }
   const nI = I.length; if (!car) DK.vn = V.length / 8;
   /* glass: the side windows and the stern window, added over the finished sky */
-  const pane = (a, b, c, d, n) => { const s = V.length / 8; for (const p of [a, b, c, d]) V.push(p[0], p[1], p[2], n[0], n[1], n[2], 10, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); };
+  const pane = (a, b, c, d, n) => { const s = V.length / 8; for (const p of [a, b, c, d]) V.push(p[0], p[1], p[2], n[0], n[1], n[2], 10, 0); I.push(s, s + 1, s + 2, s, s + 2, s + 3, s, s + 2, s + 1, s, s + 3, s + 2); dkFit(V, s); };
   if (view) { for (const s of [-1, 1]) pane([s * 9.04, -1.9, 10.6], [s * 9.04, -1.9, 21.4], [s * 9.04, 2.9, 21.4], [s * 9.04, 2.9, 10.6], [-s, 0, 0]); } else if (!car) pane([-9.04, -.5, 16.2], [-9.04, -.5, 19.8], [-9.04, 1.9, 19.8], [-9.04, 1.9, 16.2], [1, 0, 0]);
   span(-1.92, 1.92, 2.05, 3.3, 31.95, 32.15, 0);
   for (const q of [-1, 1]) { span(q < 0 ? -9.1 : 1.92, q < 0 ? -1.92 : 9.1, -2.2, 3.3, 31.95, 32.15, 0);   /* solid bulkhead: ribbed armour plate */
@@ -9862,7 +9878,8 @@ function dkMesh(car = 0) {
   jet(-1.4, F + .42, 8.4, .75, .66, .45, 1.9); jet(8.6, -2.5, 23, -.8, .6, .55, 2.4); jet(-8.3, 3.8, 20.4, .5, -.87, .5, 2.6); jet(-7.4, F + .6, 28.4, .25, .97, .6, 2.8);
   const nG = I.length - nI;
   const m = mesh(V, I); m.va = gl.createVertexArray(); gl.bindVertexArray(m.va); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24); gl.bindVertexArray(VA0); m.nv = V.length / 8; m.car = car; m.nI = nI; m.nG = nG; m.nF = nF; m.obs = O.obs; m.lamp = O.lamp; m.use = O.use; m.name = O.name; m.seats = O.seats; m.wz = O.wz; m.bq = O.bq; return m; }
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24); gl.bindVertexArray(VA0); m.nv = V.length / 8; m.car = car; m.nI = nI; m.nG = nG; m.nF = nF; O.obs = O.obs.map((b) => { const c = (b[0] + b[1]) / 2, d = dkX(c) - c; return [b[0] + d, b[1] + d, b[2], b[3]]; }); O.lamp = O.lamp.map((l) => [dkX(l[0]), dkY(l[1]), l[2], l[3] * 1.35]); for (const u of (O.use || [])) u.x = dkX(u.x); for (const q of (O.seats || [])) q.x = dkX(q.x);
+  m.obs = O.obs; m.lamp = O.lamp; m.use = O.use; m.name = O.name; m.seats = O.seats; m.wz = O.wz; m.bq = O.bq; return m; }
 /* ---- the chart over the table: this system's star, worlds and you ---- */
 function dkHolo() { const V = [], I = [], cy = DKF + 2.72, cz = 19;
   const put = (x, y, z, col, sp) => { V.push(x, y, z, 0, 1, 0, col, sp); return V.length / 8 - 1; };
@@ -9929,7 +9946,7 @@ void main(){
   float br=LN(r-3.15,.035)+LN(r-3.45,.015)+LN(r-4.85,.025);
   float spoke=abs(fract(a*5.0929)-.5)/5.0929*r;br+=LN(spoke,.014)*step(3.45,r)*step(r,4.85);
   br+=LN(r-(3.9+.55*step(.5,fract(a*5.0929/2.))),.012)*step(3.45,r)*step(r,4.85);
-  vec2 bx=vec2(8.3-abs(vL.x),min(vL.z-9.75,31.4-vL.z));float bd=min(bx.x,bx.y);br+=LN(bd,.045)+LN(bd-.22,.014);
+  vec2 bx=vec2(14.3-abs(vL.x),min(vL.z-9.75,31.4-vL.z));float bd=min(bx.x,bx.y);br+=LN(bd,.045)+LN(bd-.22,.014);
   br=min(br,1.);alb=mix(alb,vec3(.5,.32,.11),br);sp=mix(sp,1.8,br);gs=mix(gs,70.,br);em+=vec3(.05,.03,.008)*br;
   em+=HK*LN(r-2.75,.018)*(.35+.15*sin(TIME*1.6+a*3.));}
  else if(m==17){float b=texture(uNz,vL*vec3(9.,.6,9.)).r,env=.5+.5*sin(reflect(-V,N).y*7.+reflect(-V,N).x*4.);
@@ -10003,28 +10020,28 @@ void main(){
  else if(m==10){float f=pow(1.-abs(dot(N,V)),4.);o=vec4(vec3(.05,.08,.12)*f*.5+HK*f*.025+vec3(.0012,.002,.003),0.);return;}
  else if(m==11){alb=vec3(.004,.006,.01);sp=.55;gs=220.;float rd=length(vL.xz-vec2(0.,19.));if(N.y>.5&&abs(vL.y-FL-2.)<.05)em+=HK*.16*(smoothstep(.02,.004,abs(fract(rd*2.6)-.5)/2.6)+.6*smoothstep(.012,.002,abs(fract(atan(vL.z-19.,vL.x)*3.8197)-.5)/3.8197*rd))*step(rd,1.8);}
  else if(m==12){o=vec4(HK*(1.+.12*sin(TIME*2.+vL.z*7.)),-1.);return;}
- else if(m==13){float w=smoothstep(-.3,.4,.9+.08*sin(vL.x*5.+TIME*1.3)-vL.y);float bub=step(.985,hh(floor(vec2(atan(vL.z-29.8,vL.x-6.2)*7.,vL.y*6.-TIME*2.))));
+ else if(m==13){float w=smoothstep(-.3,.4,.9+.08*sin(vL.x*5.+TIME*1.3)-vL.y);float bub=step(.985,hh(floor(vec2(atan(vL.z-29.8,vL.x-12.2)*7.,vL.y*6.-TIME*2.))));
   o=vec4(vec3(.015,.09,.12)*(.4+w)+vec3(.1,.55,.6)*(bub*.6+smoothstep(.06,0.,abs(vL.y-.9-.08*sin(vL.x*5.+TIME*1.3))))+vec3(.3)*pow(1.-abs(dot(N,V)),3.)*.25,-1.);return;}
  vec3 D=vec3(.3,.38,.52)*(.1+.08*N.y),S=vec3(0);float z=vL.z;vec3 WM=HK,FL_=vec3(.55,.72,1.);
  for(int i=0;i<2;i++){float sx=i==0?-1.:1.;
-  lamp(vec3(sx*8.7,FL+.25,clamp(z,9.6,31.6)),WM*.8,.6,N,V,gs,sp,D,S);
-  lamp(vec3(sx*5.8,4.3,clamp(z,10.,31.)),FL_*.72,.15,N,V,gs,sp,D,S);}
+  lamp(vec3(sx*14.7,FL+.25,clamp(z,9.6,31.6)),WM*.95,.45,N,V,gs,sp,D,S);
+  lamp(vec3(sx*9.,z<9.3?4.3:7.2,clamp(z,10.,31.)),FL_*.95,.07,N,V,gs,sp,D,S);}
  if(z<9.3){for(int i=0;i<2;i++){float sx=i==0?-1.:1.;lamp(vec3(sx*1.3,FL+.25,clamp(z,5.8,9.)),WM*.9,1.,N,V,gs,sp,D,S);}lamp(vec3(0.,1.3,7.4),FL_*.8,.55,N,V,gs,sp,D,S);}
  else{
   lamp(vec3(0.,1.9,19.),FL_*.95,.2,N,V,gs,sp,D,S);
-  lamp(vec3(7.6,.1,19.2),vec3(.3,.5,1.)*1.1,.2,N,V,gs,sp,D,S);
-  lamp(vec3(-5.2,.4,28.6),mix(HK,vec3(1.,.22,.05),uRed)*2.,.16,N,V,gs,sp,D,S);
-  lamp(vec3(7.,1.3,10.6),vec3(.45,.65,1.)*.9,.35,N,V,gs,sp,D,S);
-  float a=TIME*1.6,beam=pow(max(dot(normalize(vL.xz-vec2(-8.,9.8)+1e-3),vec2(cos(a),sin(a))),0.),8.);
-  lamp(vec3(-8.,3.2,9.8),vec3(1.,.08,.12)*(.1+1.5*beam),.18,N,V,gs,sp,D,S);}
- if(z>9.3){vec3 CH=vec3(1.,.7,.4);for(int i=0;i<4;i++)if(uWL[i].w>0.)lamp(uWL[i].xyz,CH*uWL[i].w,.22,N,V,gs,sp,D,S);if(uCar<.5&&m>=20&&m<=23)lamp(vec3(-4.9,.9,17.1),vec3(1.,.8,.62)*.95,.12,N,V,gs,sp,D,S);}
+  lamp(vec3(13.6,.1,19.2),vec3(.3,.5,1.)*1.1,.2,N,V,gs,sp,D,S);
+  lamp(vec3(-11.2,.4,28.6),mix(HK,vec3(1.,.22,.05),uRed)*2.,.16,N,V,gs,sp,D,S);
+  lamp(vec3(13.,1.3,10.6),vec3(.45,.65,1.)*.9,.35,N,V,gs,sp,D,S);
+  float a=TIME*1.6,beam=pow(max(dot(normalize(vL.xz-vec2(-14.,9.8)+1e-3),vec2(cos(a),sin(a))),0.),8.);
+  lamp(vec3(-14.,6.2,9.8),vec3(1.,.08,.12)*(.1+1.5*beam),.18,N,V,gs,sp,D,S);}
+ if(z>9.3){vec3 CH=vec3(1.,.7,.4);for(int i=0;i<4;i++)if(uWL[i].w>0.)lamp(uWL[i].xyz,CH*uWL[i].w,.22,N,V,gs,sp,D,S);if(uCar<.5&&m>=20&&m<=23)lamp(vec3(-10.9,.9,17.1),vec3(1.,.8,.62)*.95,.12,N,V,gs,sp,D,S);}
  /* starlight through the windows */
- D+=uSunC.rgb*.16*max(dot(vec3(-sign(vL.x),.15,0.),N),0.)*smoothstep(3.,8.5,abs(vL.x))*step(10.,z)*step(z,23.);
+ D+=uSunC.rgb*.16*max(dot(vec3(-sign(vL.x),.15,0.),N),0.)*smoothstep(9.,14.5,abs(vL.x))*step(10.,z)*step(z,23.);
  /* soft shadow where things meet */
  float ao=1.;
- if(m==1){vec2 p=vL.xz;float d=min(rect(p,vec4(-1.2,1.2,18.,20.)),rect(p,vec4(-8.5,-4.6,10.,13.8)));d=min(d,rect(p,vec4(5.1,6.5,13.6,18.4)));d=min(d,rect(p,vec4(-8.4,-6.8,15.5,20.5)));d=min(d,rect(p,vec4(3.7,4.5,15.,17.)));d=min(d,rect(p,vec4(-2.9,2.9,30.5,31.4)));d=min(d,rect(p,vec4(-7.3,-5.1,28.6,30.6)));d=min(d,rect(p,vec4(5.,7.4,28.6,31.)));d=min(d,rect(p,vec4(5.1,8.7,9.6,11.)));
-  d=mix(d,9.,step(.5,uCar));ao=mix(.3,1.,smoothstep(0.,1.1,d));ao*=mix(.55,1.,smoothstep(0.,.9,z<9.2?1.5-abs(vL.x):min(8.95-abs(vL.x),31.9-z)));}
- else{ao=mix(.45,1.,smoothstep(0.,1.4,vL.y-FL));ao*=mix(.6,1.,smoothstep(0.,.8,4.6-vL.y));}
+ if(m==1){vec2 p=vL.xz;float d=min(rect(p,vec4(-1.20,1.20,18.,20.)),rect(p,vec4(-14.50,-10.60,10.,13.8)));d=min(d,rect(p,vec4(11.10,12.50,13.6,18.4)));d=min(d,rect(p,vec4(-14.40,-12.80,15.5,20.5)));d=min(d,rect(p,vec4(9.70,10.50,15.,17.)));d=min(d,rect(p,vec4(-2.90,2.90,30.5,31.4)));d=min(d,rect(p,vec4(-13.30,-11.10,28.6,30.6)));d=min(d,rect(p,vec4(11.00,13.40,28.6,31.)));d=min(d,rect(p,vec4(11.10,14.70,9.6,11.)));
+  d=mix(d,9.,step(.5,uCar));ao=mix(.3,1.,smoothstep(0.,1.1,d));ao*=mix(.55,1.,smoothstep(0.,.9,z<9.2?1.5-abs(vL.x):min(14.95-abs(vL.x),31.9-z)));}
+ else{ao=mix(.45,1.,smoothstep(0.,1.4,vL.y-FL));ao*=mix(.6,1.,smoothstep(0.,.8,(z<9.2?4.6:7.6)-vL.y));}
  col=(alb*D*1.25+S*.22)*ao+em;
  col=mix(col,vec3(.001,.003,.008),smoothstep(12.,40.,length(uCamL-vL))*.55);
  col*=mix(vec3(1.),vec3(1.25,.55,.5),uRed*(.5+.5*sin(TIME*4.)));
@@ -10201,13 +10218,13 @@ function pplWants(car) { const h = pplHour(), pax = pplPaxName(), L = [];
 function pplSpot(car, m, who, mode, used, pax) {
   const i = PPLN.indexOf(who);
   if (!car) {
-    if (pax) return { x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305 };
-    if (mode === 'sit') { const s = [[19.45, .93, -.37], [17.35, .952, -.305]].find((q) => !used.has('L' + q[0])) || [19.45, .93, -.37]; used.add('L' + s[0]); return { x: -7.4, y: PPLF + 1.08, z: s[0], fx: s[1], fz: s[2] }; }
+    if (pax) return { x: -13.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305 };
+    if (mode === 'sit') { const s = [[19.45, .93, -.37], [17.35, .952, -.305]].find((q) => !used.has('L' + q[0])) || [19.45, .93, -.37]; used.add('L' + s[0]); return { x: -13.4, y: PPLF + 1.08, z: s[0], fx: s[1], fz: s[2] }; }
     if (mode === 'walk') return i % 2 ? { x: -3.25, a: 14.5, b: 27 } : { x: 3.1, a: 22.5, b: 28 };
     return { x: 3.0, z: 21.8, fx: -.8, fz: -.6 };
   }
   const K = m.name;
-  if (mode === 'stand') { if (who === 'Dex' && K === 'CASINO') return { x: 0, z: m.wz - 2.45, fx: 0, fz: 1 }; if (who === 'Dex' && K === 'SKY BAR') return { x: m.bq * 7.55, z: 20, fx: -m.bq, fz: 0 }; return { x: i % 2 ? 3.4 : -3.4, z: 14.5 + i * .7, fx: i % 2 ? -.7 : .7, fz: .7 }; }
+  if (mode === 'stand') { if (who === 'Dex' && K === 'CASINO') return { x: 0, z: m.wz - 2.45, fx: 0, fz: 1 }; if (who === 'Dex' && K === 'SKY BAR') return { x: m.bq * 13.55, z: 20, fx: -m.bq, fz: 0 }; return { x: i % 2 ? 3.4 : -3.4, z: 14.5 + i * .7, fx: i % 2 ? -.7 : .7, fz: .7 }; }
   if (mode === 'sit') { const S = m.seats || []; for (let k = 0; k < S.length; k++) { const n = (i * 3 + (DK.seed & 7) + k) % S.length; if (!used.has(n)) { used.add(n); return S[n]; } } return { x: 3.4, z: 15 + i, fx: -1, fz: 0, stand: true }; }
   const x = K === 'SKY BAR' ? -m.bq * 1.5 : (i % 2 ? 1 : -1) * (K === 'WINTER GARDEN' ? 2.95 : K === 'SLEEPER SUITES' ? 4.6 : 3.4); return { x, a: 13, b: 27 };
 }
@@ -10316,7 +10333,7 @@ function pplNear(who, x, z) { if (!PPL.ok) return null; for (const p of pplPeopl
 function pplUses() { for (const who of PPLN) DKU.unshift({ k: 'dk', t: 'TALK TO ' + who.toUpperCase(), at: (x, z) => !!pplNear(who, x, z), do: () => pplTalk(who) }); }
 
 const DKG = [.14, .68, 1];
-function dkUni(C, m, off = 0) { const car = m ? m.car : 0; if (C.u.uCar) gl.uniform1f(C.u.uCar, car); if (C.u['uWL[0]']) { const L = new Float32Array(16); if (!car) L.set([-6.4, 2.1, 18, 1.25, 6.3, 2.2, 16, 1, 6.9, 1.1, 11, .8, -5, 1.8, 16, .55]); else m.lamp.forEach((l, i) => L.set(l, i * 4)); gl.uniform4fv(C.u['uWL[0]'], L); }
+function dkUni(C, m, off = 0) { const car = m ? m.car : 0; if (C.u.uCar) gl.uniform1f(C.u.uCar, car); if (C.u['uWL[0]']) { const L = new Float32Array(16); if (!car) L.set([-12.4, 2.1, 18, 1.6, 12.3, 2.2, 16, 1.35, 12.9, 1.1, 11, 1.05, -11, 1.8, 16, .8]); else m.lamp.forEach((l, i) => L.set(l, i * 4)); gl.uniform4fv(C.u['uWL[0]'], L); }
   const gap = Math.abs(WK.z - (32.1 + off)), open = Math.max(0, Math.min(1, (6 - gap) / 3)); if (C.u.uFc && DK.head) { const y = DK.head[2] + (DK.ha || 0); gl.uniform4f(C.u.uFc, DK.head[0] + Math.cos(y) * .03, DK.hcy, DK.head[1] + Math.sin(y) * .03, y); } if (C.u.uHd) gl.uniform4f(C.u.uHd, DK.head ? DK.head[0] : 0, DK.head ? DK.head[1] : 0, DK.ha || 0, open * open * (3 - 2 * open)); gl.uniformMatrix3fv(C.u.uShip, false, M3); gl.uniform3f(C.u.uEye, cex, cey, cez); gl.uniform4f(C.u.uMo, DK.mo[0], DK.mo[1], DK.mo[2] + off, DK.mo[3]); if (C.u.uHk) gl.uniform3f(C.u.uHk, ckHk[0], ckHk[1], ckHk[2]); }
 function dkHead() { if (!DK.head) return; let a = Math.atan2(WK.z - DK.head[1], WK.x - DK.head[0]) - DK.head[2]; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > 1.9) a = 0; a = Math.max(-.62, Math.min(.62, a)); DK.ha = (DK.ha || 0) + (a - (DK.ha || 0)) * .04; }
 function dkDraw() { const C = DK.P; dkHead(); if (ckHkH !== CFG.hud) { ckHkH = CFG.hud; const h = HCOL[CFG.hud][1][3], v = [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)), m = Math.max(...v, 1e-3); ckHk = v.map((q) => q / m); }
@@ -10339,15 +10356,15 @@ const dkPips = () => { const a = ST.pwr || {}; return [a.s ?? 2, a.e ?? 2, a.w ?
 /* ---- things to do in there ---- */
 function dkSit(p, yaw, pitch, what) { DK.seat = [p, yaw, pitch]; WK.st = 'lie'; WK.t = 0; WK.f = { p: [WK.x, WK.y, WK.z], yaw: WK.yaw, pitch: WK.pitch }; DK.back = { p: [WK.x, WKY, WK.z], yaw: WK.yaw }; tip(what + ' · ' + (mob ? 'USE' : KN('KeyF')) + ' gets up', 4000); }
 const DKU = [
-  { k: 'dk', t: 'TALK TO YOUR PASSENGER', at: (x, z) => !!DK.pax && x < -3.4 && z > 15 && z < 21, do: () => { if (FARE && FARE.ch) fareSay(pickL(PAX.talk)); else tip(DK.pax.n + ' looks up from the window and nods.', 3500); } },
+  { k: 'dk', t: 'TALK TO YOUR PASSENGER', at: (x, z) => !!DK.pax && x < -9.4 && z > 15 && z < 21, do: () => { if (FARE && FARE.ch) fareSay(pickL(PAX.talk)); else tip(DK.pax.n + ' looks up from the window and nods.', 3500); } },
   { k: 'dk', t: 'STAR MAP', at: (x, z) => z > 9 && Math.hypot(x, z - 19) < 3.5, do: () => starMap() },
-  { k: 'dk', t: 'CARGO HOLD', at: (x, z) => z > 9.3 && z < 15.5 && x < -2.8, do: () => invShow('hold') },
-  { k: 'dk', t: 'MAKE A COFFEE', at: (x, z) => x > 4.4 && z > 9 && z < 12.6, do: () => tip(['Real grounds, from somewhere with soil. You savour it.', 'The machine hisses. Out the window, the stars drift.', 'You drink it at the bar, boots on the rail.'][Math.random() * 3 | 0], 4500) },
-  { k: 'dk', t: 'SIT BY THE WINDOW', at: (x, z) => x > 2.4 && z > 12.8 && z < 19.4, do: () => dkSit([6.25, DKF + 2.75, 16], Math.PI / 2, .02, 'Feet up. Nothing to steer') },
-  { k: 'dk', t: 'SIT BACK', at: (x, z) => z > 28.4 && Math.abs(x) < 3.8, do: () => dkSit([3.2, DKF + 2.75, 30.6], Math.PI, .04, 'Your back to the bulkhead. The whole train hums') },
-  { k: 'dk', t: 'RECORDS', at: (x, z) => x > 5.4 && z > 21.6 && z < 27.6, do: () => pipOpen('RECORD') },
-  { k: 'dk', t: 'CONTACTS', at: (x, z) => x < -5.4 && z > 21.6 && z < 27.2, do: () => pipOpen('CONTACTS') },
-  { k: 'dk', t: 'REACTOR STATUS', at: (x, z) => x < -3.2 && z > 27.2, do: () => { const p = dkPips(); tip(`Reactor steady · shields ${p[0]} · engines ${p[1]} · guns ${p[2]} · hull ${Math.round(ST.hull)}%`, 4500); } }];
+  { k: 'dk', t: 'CARGO HOLD', at: (x, z) => z > 9.3 && z < 15.5 && x < -8.8, do: () => invShow('hold') },
+  { k: 'dk', t: 'MAKE A COFFEE', at: (x, z) => x > 10.4 && z > 9 && z < 12.6, do: () => tip(['Real grounds, from somewhere with soil. You savour it.', 'The machine hisses. Out the window, the stars drift.', 'You drink it at the bar, boots on the rail.'][Math.random() * 3 | 0], 4500) },
+  { k: 'dk', t: 'SIT BY THE WINDOW', at: (x, z) => x > 8.4 && z > 12.8 && z < 19.4, do: () => dkSit([12.25, DKF + 2.75, 16], Math.PI / 2, .02, 'Feet up. Nothing to steer') },
+  { k: 'dk', t: 'SIT BACK', at: (x, z) => z > 28.4 && Math.abs(x) < 10, do: () => dkSit([9.2, DKF + 2.75, 30.6], Math.PI, .04, 'Your back to the bulkhead. The whole train hums') },
+  { k: 'dk', t: 'RECORDS', at: (x, z) => x > 11.4 && z > 21.6 && z < 27.6, do: () => pipOpen('RECORD') },
+  { k: 'dk', t: 'CONTACTS', at: (x, z) => x < -11.4 && z > 21.6 && z < 27.2, do: () => pipOpen('CONTACTS') },
+  { k: 'dk', t: 'REACTOR STATUS', at: (x, z) => x < -9.2 && z > 27.2, do: () => { const p = dkPips(); tip(`Reactor steady · shields ${p[0]} · engines ${p[1]} · guns ${p[2]} · hull ${Math.round(ST.hull)}%`, 4500); } }];
 for (const u of DKU) { const at = u.at; u.at = (x, z) => !DK.car && at(x, z); }
 pplUses();
 for (const t of ['SPIN THE WHEEL', 'BREATHE', 'ORDER A DRINK', 'REST', 'WATCH THE ORRERY']) { const find = () => DK.car && DK.cur && DK.cur.use.find((q) => q.t === t); DKU.push({ k: 'dk', t, at: (x, z) => { const q = find(); return !!q && Math.hypot(x - q.x, z - q.z) < q.r; }, do: () => { const q = find(); if (q) tip(pickL(q.say), 4500); } }); }
