@@ -7960,7 +7960,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v1.96.08';
+const BUILD = 'v1.96.09';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9437,7 +9437,7 @@ function wkEnter() { if (WK.on || !flying() || xr || gvOn || PIP.big || jpOpen |
   tip(mob ? 'Walking · left stick moves · drag on the right to look · USE uses things · WALK sits you back down' : `Walking · ${KN('KeyW')} ${KN('KeyA')} ${KN('KeyS')} ${KN('KeyD')} move · mouse looks · Shift hurries · ${KN('KeyF')} uses things · O sits you back down`, 6000);
   try { wkBtn(); } catch (e) {} try { ieStoryAdd('walk', { on: 1 }); } catch (e) {} }
 function wkSit() { if (!WK.on || WK.st === 'down') return; DK.seat = null; DK.car = 0; if (WK.z > 5.2) { WK.x = 0; WK.y = WKY; WK.z = 3.6; WK.yaw = 0; WK.pitch = 0; DK.door = 0; try { flash = Math.max(flash, .25); } catch (e) {} } WK.st = 'down'; WK.t = 0; WK.f = { p: [WK.x, WK.y, WK.z], yaw: wkWrap(WK.yaw), pitch: WK.pitch }; try { wkBtn(); } catch (e) {} }
-function wkDone() { DK.car = 0; DK.door = 0; DK.was = 0; DK.seat = null; WK.on = 0; WK.st = ''; hlY = 0; hlP = 0; hudHide = WK.hud0; WK.alarm = ''; wkEl('wkp', '').style.display = 'none'; wkEl('wkal', '').style.display = 'none'; try { wkBtn(); } catch (e) {} }
+function wkDone() { DK.car = 0; DK.door = 0; DK.was = 0; DK.seat = null; WK.on = 0; WK.st = ''; hlY = 0; hlP = 0; hudHide = WK.hud0; WK.alarm = ''; if (PPL.chip) { PPL.chip.textContent = ''; PPL.chipT = ''; } wkEl('wkp', '').style.display = 'none'; wkEl('wkal', '').style.display = 'none'; try { wkBtn(); } catch (e) {} }
 function wkUse() { if (!WK.on) return; if (WK.st === 'lie') { WK.st = 'rise'; WK.t = 0; WK.f = { p: [WK.x, WK.y, WK.z], yaw: WK.yaw, pitch: WK.pitch }; return; } if (WK.st !== 'walk' || !WK.near) return;
   const k = WK.near.k; if (k === 'mod') { if (SMD.fix !== WK.near.c) { SMD.fix = WK.near.c; SMD.p = 0; } return; }
   if (k === 'dk') { try { WK.near.do(); } catch (e) { console.warn(e); } }
@@ -10165,33 +10165,100 @@ const PPLSAY = {
   Dex: ['What can I get you? Careful, the good bottle floats.', 'People tell me things. I charge extra to forget them.', 'Quiet run so far. That is usually when it stops being one.'],
   Ambrose: ['When I was your age the gates were made of rumour.', 'Do not mind me. I am only here for the view.', 'Every ship has one car nobody remembers coupling.'],
 };
-/* who is in a car, and where. The lounge is laid out by hand; the others from the furniture the room built. */
-function pplPeople(car) {
-  let L = PPL.cars.get(car); const m = car ? DK.cars.get(car) : DK.m; if (L && L.m === m) return L.p; if (!m) return [];
-  let a = (Math.imul((DK.seed || 1) ^ (car + 91), 2246822519)) >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const P = [], free = PPLN.slice().sort(() => rnd() - .5);
-  const take = (want) => { let i = free.findIndex((n) => !want || want.includes(n)); if (i < 0) i = 0; return free.splice(i, 1)[0]; };
-  const add = (kind, o, want) => { if (!free.length) return; const who = o.who || take(want); if (o.who) free.splice(free.indexOf(o.who), 1); const mod = PPL.models.find((q) => q.name === who); if (!mod) return;
-    P.push({ who, mod, kind, x: o.x, y: kind === 'sit' ? o.y : PPLF, z: o.z, yaw: Math.atan2(o.fx || 0, o.fz === undefined ? 0 : o.fz), t: rnd() * 30, look: 0, a: o.a, b: o.b, dir: 1, wait: rnd() * 2, mix: 0, pose: new Float32Array(264), pax: o.pax }); };
-  const sit = (s, want, pax) => add('sit', { x: s.x, y: s.y, z: s.z, fx: s.fx, fz: s.fz, pax }, want);
-  const stand = (x, z, fx, fz, want) => add('stand', { x, z, fx, fz }, want);
-  const walk = (x, z0, z1, want) => add('walk', { x, z: z0 + rnd() * (z1 - z0), fx: 0, fz: 1, a: z0, b: z1 }, want);
+/* ---- life on board: a ship clock, five people with days of their own, and talk that leads somewhere. All local, no AI calls. */
+const PPLDAY = { /* from hour: room, pose, what they are doing */
+  Dex: [[0, 'B', 'stand', 'closing the bar'], [3, 'Z'], [11, 'G', 'sit', 'having breakfast'], [13, 'L', 'stand', 'restocking the lounge'], [17, 'B', 'stand', 'pouring']],
+  Nova: [[0, 'C', 'walk', 'working the floor'], [5, 'Z'], [12, 'L', 'walk', 'waking up slowly'], [17, 'G', 'walk', 'walking the garden'], [18, 'B', 'sit', 'having dinner'], [21, 'C', 'sit', 'at the tables']],
+  Marisol: [[0, 'C', 'sit', 'losing gracefully'], [4, 'S', 'walk', 'going to bed'], [6, 'Z'], [13, 'G', 'sit', 'taking lunch'], [16, 'O', 'sit', 'waiting for a star'], [20, 'C', 'sit', 'at the wheel']],
+  Juno: [[0, 'Z'], [6, 'S', 'walk', 'on her rounds'], [9, 'G', 'walk', 'checking the water lines'], [12, 'B', 'sit', 'on lunch'], [14, 'L', 'walk', 'checking the couplings'], [19, 'O', 'stand', 'off shift'], [23, 'Z']],
+  Ambrose: [[0, 'O', 'sit', 'not sleeping'], [5, 'Z'], [8, 'G', 'sit', 'having tea'], [12, 'L', 'sit', 'in his booth'], [18, 'C', 'sit', 'playing one hand, never two'], [19, 'B', 'sit', 'nursing a short one'], [22, 'O', 'sit', 'watching']],
+};
+const PPLROOM = { L: 'LOUNGE', C: 'CASINO', G: 'WINTER GARDEN', B: 'SKY BAR', S: 'SLEEPER SUITES', O: 'OBSERVATORY' };
+const PPLKIND = ['C', 'G', 'B', 'S', 'O'];
+/* three threads. A step is [who says it, what they say]; the last step is a choice made by who you carry it to. */
+const PPLSTORY = [
+  { id: 'car', name: 'THE CAR WITH NO DOOR', steps: [['Ambrose', 'Count the doors, driver. The manifest lists one more car than anyone can walk to.'], ['Juno', 'Ambrose sent you? Fine. There is a load on the tail with no hatch, and something back there is drawing water.'], ['Dex', 'A crate goes back there on rest days. I never asked. Tell Juno and she cuts it open. Tell Ambrose and it stays buried.']],
+    ends: { Juno: ['Then I open it. If there are people in there, they eat in the garden from tonight.', 'Juno opened the tail car. There are new faces in the food line.'], Ambrose: ['Good. They get another quiet night. I will not forget who gave it to them.', 'You kept the tail car secret. Ambrose owes you.'] } },
+  { id: 'debt', name: 'THE HOUSE ALWAYS WINS', steps: [['Marisol', 'Between us, darling: I owe the house more than my cabin is worth. Ask Nova what happens to people who cannot pay.'], ['Nova', 'They get moved aft. Smaller bunk, ration card, no windows. The house book is behind the bar.'], ['Dex', 'She is three nights from going aft. Send Nova to me and I let her work it off. Send Marisol and I give her one more table.']],
+    ends: { Nova: ['I will take half her shifts and all of her tips. She never hears it was my idea.', 'Nova is covering Marisol’s debt.'], Marisol: ['One more table? Darling, you know exactly what I will do with it.', 'Marisol has one more night at the wheel. Nobody is betting on her.'] } },
+  { id: 'water', name: 'DRY SEASON', steps: [['Juno', 'Garden water is down a third and the trees are feeling it. Somebody forward is helping themselves. Marisol notices everything.'], ['Marisol', 'The suites run baths at four in the morning. I can hear the pipes. Ambrose has lived on this ship longer than the pipes.'], ['Ambrose', 'First class bathes, or everyone eats. Take that to Juno and she shuts the baths. Take it to Marisol and she talks them round, slowly.']],
+    ends: { Juno: ['Valves closed. The suites will hate both of us by morning.', 'Juno shut off the suite baths. The garden is recovering and first class is furious.'], Marisol: ['Leave the suites to me. I can be persuasive over a long dinner.', 'Marisol is working on the suites. The garden is still thin.'] } },
+];
+let PPLW = { t: 16 * 60 + 40, step: {}, done: {} };
+try { const q = JSON.parse(localStorage.getItem('ie_train_v1')); if (q && q.t >= 0) PPLW = { t: q.t, step: q.step || {}, done: q.done || {} }; } catch (e) {}
+const pplSave = () => { try { localStorage.setItem('ie_train_v1', JSON.stringify(PPLW)); } catch (e) {} };
+const pplHour = () => (PPLW.t / 60) % 24;
+const pplClock = () => String(Math.floor(pplHour())).padStart(2, '0') + ':' + String(Math.floor(PPLW.t % 60 / 10) * 10).padStart(2, '0');
+function pplAt(who, h) { const D = PPLDAY[who]; let e = D[D.length - 1]; for (const q of D) if (q[0] <= h) e = q; return e; }
+function pplPaxName() { if (!DK.pax) return null; let h = 0; for (const c of DK.pax.n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ['Marisol', 'Nova', 'Juno'][h % 3]; }
+function pplCarOf(r) { if (r === 'L') return 0; for (let c = 1; c <= 5; c++) if (PPLKIND[((DK.seed >>> 3) + (c - 1) * 2) % 5] === r) return c; return 1; }
+function pplRoomName(who) { const e = pplAt(who, pplHour()); if (e[1] === 'Z') return who + ' is asleep'; const c = pplCarOf(e[1]); return who + ' is ' + e[3] + ' in the ' + PPLROOM[e[1]] + ' (car ' + (c + 1) + ')'; }
+function pplWants(car) { const h = pplHour(), pax = pplPaxName(), L = [];
+  for (const who of PPLN) { if (who === pax) continue; const e = pplAt(who, h); if (e[1] !== 'Z' && pplCarOf(e[1]) === car) L.push([who, e[2], e[3]]); }
+  if (!car && pax) L.push([pax, 'sit', 'riding with you', DK.pax.n]);
+  return L; }
+/* a place in the car for someone, clear of whoever is already there */
+function pplSpot(car, m, who, mode, used, pax) {
+  const i = PPLN.indexOf(who);
   if (!car) {
-    if (DK.pax) { let h = 0; for (const c of DK.pax.n) h = (h * 31 + c.charCodeAt(0)) >>> 0; const who = ['Marisol', 'Nova', 'Juno'][h % 3]; add('sit', { who, x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305, pax: DK.pax.n }); }
-    else sit({ x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305 }, ['Marisol', 'Juno']);
-    walk(-3.25, 14.5, 27, ['Nova']);
-    stand(3.0, 21.8, -.8, -.6, ['Dex']);
-    sit({ x: -7.4, y: PPLF + 1.08, z: 19.45, fx: .93, fz: -.37 }, ['Ambrose']);
-    walk(3.1, 22.5, 28, ['Juno', 'Marisol']);
-  } else {
-    const S = (m.seats || []).slice().sort(() => rnd() - .5), K = m.name;
-    if (K === 'CASINO') { stand(0, m.wz - 2.45, 0, 1, ['Dex']); const w = S.filter((s) => s.wheel), o = S.filter((s) => !s.wheel); if (w[0]) sit(w[0], ['Marisol', 'Nova']); if (w[1]) sit(w[1], ['Ambrose']); if (o[0]) sit(o[0]); walk(rnd() < .5 ? -3.5 : 3.5, 15.5, 24, ['Nova', 'Juno', 'Marisol']); }
-    else if (K === 'SKY BAR') { const q = m.bq; add('stand', { x: q * 7.55, z: 17 + rnd() * 6, fx: -q, fz: 0 }, ['Dex']); if (S[0]) sit(S[0], ['Nova', 'Marisol']); if (S[1]) sit(S[1], ['Ambrose', 'Juno']); if (S[2]) sit(S[2]); walk(-q * 1.5, 12.5, 28, ['Marisol', 'Juno', 'Nova']); }
-    else { for (const s of S.slice(0, 3)) sit(s);
-      const x = (rnd() < .5 ? -1 : 1) * (K === 'WINTER GARDEN' ? 2.95 : K === 'SLEEPER SUITES' ? 4.6 : 3.4); walk(x, 13, 27, ['Nova', 'Marisol', 'Juno']);
-      stand(-x, 14 + rnd() * 2, x > 0 ? .7 : -.7, .7); }
+    if (pax) return { x: -7.4, y: PPLF + 1.08, z: 17.35, fx: .952, fz: -.305 };
+    if (mode === 'sit') { const s = [[19.45, .93, -.37], [17.35, .952, -.305]].find((q) => !used.has('L' + q[0])) || [19.45, .93, -.37]; used.add('L' + s[0]); return { x: -7.4, y: PPLF + 1.08, z: s[0], fx: s[1], fz: s[2] }; }
+    if (mode === 'walk') return i % 2 ? { x: -3.25, a: 14.5, b: 27 } : { x: 3.1, a: 22.5, b: 28 };
+    return { x: 3.0, z: 21.8, fx: -.8, fz: -.6 };
   }
-  PPL.cars.set(car, { m, p: P }); for (const k of PPL.cars.keys()) if (Math.abs(k - DK.car) > 2) PPL.cars.delete(k); return P;
+  const K = m.name;
+  if (mode === 'stand') { if (who === 'Dex' && K === 'CASINO') return { x: 0, z: m.wz - 2.45, fx: 0, fz: 1 }; if (who === 'Dex' && K === 'SKY BAR') return { x: m.bq * 7.55, z: 20, fx: -m.bq, fz: 0 }; return { x: i % 2 ? 3.4 : -3.4, z: 14.5 + i * .7, fx: i % 2 ? -.7 : .7, fz: .7 }; }
+  if (mode === 'sit') { const S = m.seats || []; for (let k = 0; k < S.length; k++) { const n = (i * 3 + (DK.seed & 7) + k) % S.length; if (!used.has(n)) { used.add(n); return S[n]; } } return { x: 3.4, z: 15 + i, fx: -1, fz: 0, stand: true }; }
+  const x = K === 'SKY BAR' ? -m.bq * 1.5 : (i % 2 ? 1 : -1) * (K === 'WINTER GARDEN' ? 2.95 : K === 'SLEEPER SUITES' ? 4.6 : 3.4); return { x, a: 13, b: 27 };
+}
+function pplMake(car, m, rec, used, enter) {
+  const [who, mode, doing, pax] = rec, mod = PPL.models.find((q) => q.name === who); if (!mod) return null;
+  const s = pplSpot(car, m, who, mode, used, pax), kind = s.stand ? 'stand' : mode, t = PPLN.indexOf(who) * 6.3 + (DK.seed % 13);
+  const p = { who, mod, kind, doing, pax, mode, x: s.x, y: kind === 'sit' ? s.y : PPLF, z: s.z === undefined ? s.a + (t * 2.3) % (s.b - s.a) : s.z, yaw: Math.atan2(s.fx || 0, s.fz === undefined ? (s.a === undefined ? 0 : 1) : s.fz), t, look: 0, a: s.a, b: s.b, dir: 1, wait: (t % 2), mix: 0, pose: new Float32Array(264) };
+  if (enter) { const door = WK.z - (car - DK.car) * DKL > 20 ? 12 : 28.5, to = [p.x, p.z]; p.end = { kind, y: p.y, yaw: p.yaw }; p.kind = 'go'; p.x = to[0] > 0 ? 3.1 : -3.1; p.z = door; p.y = PPLF; p.go = [[p.x, to[1]], to]; }
+  return p;
+}
+function pplLeave(p) { const door = p.z > 20 ? 28.5 : 12, ax = p.x > 0 ? 3.1 : -3.1; p.leaving = true; p.kind = 'go'; p.y = PPLF; p.go = [[ax, p.z], [ax, door]]; }
+function pplPeople(car) {
+  let L = PPL.cars.get(car); const m = car ? DK.cars.get(car) : DK.m; if (L && L.m === m) return L.p; if (!m || !PPL.ok) return [];
+  const used = new Set(), P = []; for (const rec of pplWants(car)) { const p = pplMake(car, m, rec, used, false); if (p) P.push(p); }
+  L = { m, p: P, used, key: pplKey() }; PPL.cars.set(car, L); for (const k of PPL.cars.keys()) if (Math.abs(k - DK.car) > 2) PPL.cars.delete(k); return P;
+}
+const pplKey = () => Math.floor(pplHour()) + '|' + (pplPaxName() ? DK.pax.n : '');
+/* as the hours pass, people get up and go, and others come in */
+function pplShift() {
+  const key = pplKey();
+  for (const [car, L] of PPL.cars) {
+    if (L.key === key) continue; L.key = key; const want = pplWants(car), seen = car === DK.car;
+    for (let i = L.p.length - 1; i >= 0; i--) { const p = L.p[i]; if (p.leaving) continue; const w = want.find((r) => r[0] === p.who); if (w && w[1] === p.mode && !w[3] === !p.pax) { p.doing = w[2]; continue; } if (seen && !w) pplLeave(p); else L.p.splice(i, 1); }
+    L.used.clear(); for (const p of L.p) { const n = (L.m.seats || []).findIndex((s) => p.kind === 'sit' && s.x === p.x && s.z === p.z); if (n >= 0) L.used.add(n); }
+    for (const r of want) if (!L.p.some((p) => p.who === r[0] && !p.leaving)) { const gone = L.p.findIndex((p) => p.who === r[0]); if (gone >= 0) L.p.splice(gone, 1); const p = pplMake(car, L.m, r, L.used, seen); if (p) L.p.push(p); }
+  }
+}
+function pplClockTick() {
+  const now = performance.now(); if (PPL.last !== undefined) PPLW.t += Math.min(600, (now - PPL.last) / 1000); PPL.last = now; /* one ship minute to the second */
+  if (now - (PPL.savedAt || 0) > 5000) { PPL.savedAt = now; pplSave(); }
+  pplShift(); pplChip();
+  if (DK.car !== PPL.inCar) { PPL.inCar = DK.car; const L = pplPeople(DK.car).filter((p) => !p.leaving); const m = DK.car ? DK.cars.get(DK.car) : null;
+    if (L.length && WK.on) tip((m ? 'CAR ' + (DK.car + 1) + ' · ' + m.name : 'THE LOUNGE') + ' · ' + pplClock() + ' · ' + L.map((p) => p.who + ' is ' + p.doing).join(' · '), 4200); }
+}
+function pplLead() { for (const s of PPLSTORY) { if (PPLW.done[s.id]) continue; const n = PPLW.step[s.id] || 0; if (!n) continue; if (n < s.steps.length) return s.name + ': ' + pplRoomName(s.steps[n][0]); return s.name + ': your call. ' + Object.keys(s.ends).join(' or ') + '?'; } return ''; }
+function pplChip() {
+  let e = PPL.chip; if (!e) { e = PPL.chip = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:30;pointer-events:none;font:11px/1.5 system-ui,sans-serif;letter-spacing:.14em;color:#9fdcff;text-shadow:0 0 6px #000;text-align:center;white-space:pre;max-width:92vw;overflow:hidden'; document.body.appendChild(e); }
+  const on = WK.on && PPL.ok, txt = on ? 'SHIP TIME ' + pplClock() + (pplLead() ? '\n' + pplLead() : '') : ''; if (txt !== PPL.chipT) { PPL.chipT = txt; e.textContent = txt; }
+}
+/* what someone says: a story first if it is their turn, then how things turned out, then small talk about their day */
+function pplTalk(who) {
+  const say = (t) => tip(who + ': “' + t + '”', Math.max(5200, t.length * 65));
+  for (const s of PPLSTORY) { if (PPLW.done[s.id]) continue; const n = PPLW.step[s.id] || 0;
+    if (n === s.steps.length && s.ends[who]) { PPLW.done[s.id] = who; pplSave(); say(s.ends[who][0]); setTimeout(() => tip(s.ends[who][1], 6500), 6200); return; } }
+  const order = PPLSTORY.slice().sort((a, b) => (PPLW.step[b.id] || 0) - (PPLW.step[a.id] || 0));
+  for (const s of order) { if (PPLW.done[s.id]) continue; const n = PPLW.step[s.id] || 0; if (n < s.steps.length && s.steps[n][0] === who && (n || PPL.f - (PPL.opened || -1e9) > 600)) { PPLW.step[s.id] = n + 1; PPL.opened = PPL.f; pplSave(); say(s.steps[n][1]); return; } }
+  PPL.n = (PPL.n || 0) + 1; const p = pplPeople(DK.car).find((q) => q.who === who);
+  const after = PPLSTORY.filter((s) => PPLW.done[s.id]).map((s) => s.ends[PPLW.done[s.id]][1]);
+  const other = PPLN[(PPLN.indexOf(who) + 1 + PPL.n % 4) % 5];
+  const small = PPLSAY[who].concat([p ? 'Right now I am ' + p.doing + '. Ask me anything that is not about that.' : 'Long day.', 'Looking for someone? ' + pplRoomName(other) + '.'], after.map((t) => 'You heard? ' + t));
+  say(small[PPL.n % small.length]);
 }
 function pplList() { const L = []; for (const [m, off] of dkList()) for (const p of pplPeople(m.car || 0)) L.push([p, off, m]);
   return L; }
@@ -10199,10 +10266,16 @@ function pplList() { const L = []; for (const [m, off] of dkList()) for (const p
 function pplClip(M, n, f, w, out) { const i = Math.floor(f) % n, j = (i + 1) % n, k = f - Math.floor(f), a = (1 - k) * w, b = k * w, A = i * 264, B = j * 264; for (let q = 0; q < 264; q++) out[q] += M[A + q] * a + M[B + q] * b; }
 function pplTick(dt) {
   if (!PPL.st) pplLoad(); if (!PPL.ok) return; PPL.f++;
+  pplClockTick(); for (const L of PPL.cars.values()) for (let i = L.p.length - 1; i >= 0; i--) if (L.p[i].gone) L.p.splice(i, 1);
   for (const [p, off] of pplList()) {
     const md = p.mod; p.t += dt; const lx = WK.x, lz = WK.z - off, dx = lx - p.x, dz = lz - p.z, d = Math.hypot(dx, dz);
     let moving = 0;
-    if (p.kind === 'walk') {
+    if (p.kind === 'go') {
+      const w = p.go[0], ex = w[0] - p.x, ez = w[1] - p.z, r = Math.hypot(ex, ez), sp = md.walk.len / (md.walk.dur * 1.12);
+      if (r < .15) { p.go.shift(); if (!p.go.length) { if (p.leaving) { p.gone = true; continue; } p.kind = p.end.kind; p.y = p.end.y; p.yaw = p.end.yaw; p.go = null; } }
+      else if (!(d < 1.8 && ex * dx + ez * dz > 0)) { moving = 1; const q = Math.min(r, sp * dt); p.x += ex / r * q; p.z += ez / r * q; const e = Math.atan2(Math.sin(Math.atan2(ex, ez) - p.yaw), Math.cos(Math.atan2(ex, ez) - p.yaw)); p.yaw += Math.max(-dt * 5, Math.min(dt * 5, e)); }
+      p.mix += Math.max(-dt * 2.6, Math.min(dt * 2.6, moving - p.mix)); p.ph = ((p.ph || 0) + dt / (md.walk.dur * 1.12) * p.mix) % 1;
+    } else if (p.kind === 'walk') {
       const blocked = d < 2.6 && dz * p.dir > 0 && Math.abs(dx) < 1.6;
       if (p.wait > 0) p.wait -= dt; else if (!blocked) { moving = 1; const sp = md.walk.len / (md.walk.dur * 1.12); p.z += p.dir * sp * dt * p.mix; if (p.dir > 0 && p.z >= p.b || p.dir < 0 && p.z <= p.a) { p.dir = -p.dir; p.wait = 3 + 4 * Math.abs(Math.sin(p.t)); } }
       const want = blocked || (p.wait > 0 && d < 4) ? Math.atan2(dx, dz) : p.dir > 0 ? 0 : Math.PI; let e = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)); p.yaw += Math.max(-dt * 3, Math.min(dt * 3, e));
@@ -10240,7 +10313,7 @@ function pplDraw(mir, L) {
 }
 function pplBlock() { if (!PPL.ok || !DK.cur) return; for (const [p, off] of pplList()) { if (p.kind === 'sit') continue; const dx = WK.x - p.x, dz = WK.z - off - p.z, d = Math.hypot(dx, dz), r = .95; if (d < r && d > 1e-3) { WK.x = p.x + dx / d * r; WK.z = p.z + off + dz / d * r; } } }
 function pplNear(who, x, z) { if (!PPL.ok) return null; for (const p of pplPeople(DK.car)) if (p.who === who && !p.pax && Math.hypot(x - p.x, z - p.z) < (p.kind === 'sit' ? 2.6 : 2.3)) return p; return null; }
-function pplUses() { for (const who of PPLN) { let i = 0; DKU.unshift({ k: 'dk', t: 'TALK TO ' + who.toUpperCase(), at: (x, z) => !!pplNear(who, x, z), do: () => { const l = PPLSAY[who]; tip(who + ': “' + l[i++ % l.length] + '”', 5200); } }); } }
+function pplUses() { for (const who of PPLN) DKU.unshift({ k: 'dk', t: 'TALK TO ' + who.toUpperCase(), at: (x, z) => !!pplNear(who, x, z), do: () => pplTalk(who) }); }
 
 const DKG = [.14, .68, 1];
 function dkUni(C, m, off = 0) { const car = m ? m.car : 0; if (C.u.uCar) gl.uniform1f(C.u.uCar, car); if (C.u['uWL[0]']) { const L = new Float32Array(16); if (!car) L.set([-6.4, 2.1, 18, 1.25, 6.3, 2.2, 16, 1, 6.9, 1.1, 11, .8, -5, 1.8, 16, .55]); else m.lamp.forEach((l, i) => L.set(l, i * 4)); gl.uniform4fv(C.u['uWL[0]'], L); }
