@@ -34,7 +34,7 @@ export function WhatWeBuilt() {
       <h2 id="built-title" className="mb-2 text-3xl font-semibold">
         What we&apos;ve built
       </h2>
-      <p className="mb-6 max-w-3xl text-zinc-400">
+      <p className="mb-6 max-w-3xl text-muted">
         These are our own products and demos, not client work. Each one shows something we can do for
         your business.
       </p>
@@ -43,17 +43,17 @@ export function WhatWeBuilt() {
           <article key={s.name} className="card-surface flex flex-col rounded-2xl p-6">
             <p className="mb-1 font-mono text-xs text-accent">{s.kind}</p>
             <h3 className="mb-3 text-2xl font-semibold">{s.name}</h3>
-            <dl className="space-y-3 text-sm text-zinc-300">
+            <dl className="space-y-3 text-sm text-soft">
               <div>
-                <dt className="font-semibold text-zinc-100">The problem</dt>
+                <dt className="font-semibold text-foreground">The problem</dt>
                 <dd>{s.problem}</dd>
               </div>
               <div>
-                <dt className="font-semibold text-zinc-100">What we built</dt>
+                <dt className="font-semibold text-foreground">What we built</dt>
                 <dd>{s.built}</dd>
               </div>
               <div>
-                <dt className="font-semibold text-zinc-100">What it shows you</dt>
+                <dt className="font-semibold text-foreground">What it shows you</dt>
                 <dd>{s.shows}</dd>
               </div>
             </dl>

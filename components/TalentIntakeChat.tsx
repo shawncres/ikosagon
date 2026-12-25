@@ -16,25 +16,25 @@ export function TalentIntakeChat() {
 
   return (
     <section
-      className="card-surface neon-border mb-10 rounded-2xl p-5 md:p-6"
+      className="card-surface featured-border mb-10 rounded-2xl p-5 md:p-6"
       aria-label="Song participation taste path"
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1 font-mono text-xs text-accent">IkoArtist · leaderboard playlist · anonymous OK</p>
           <h2 className="text-xl font-semibold">IkoArtist — discover your sound, get a song made</h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+          <p className="mt-1 max-w-2xl text-sm text-muted">
             We turn your clicks into a song brief: your three favorite artists (the
             sound), the themes you gravitate toward, and — only if you want — who it’s for. Every
             step has a skip and an optional “add your own”. The agentic Ikosagon engine produces the
             hit (takes some time); tracks compete on a view-ranked leaderboard. Finish without email
             anytime.
           </p>
-          <p className="mt-2 font-mono text-[10px] text-zinc-500">
+          <p className="mt-2 font-mono text-[10px] text-muted">
             Taste map: Ikosagon editorial seed of {SEED_ARTISTS.length} artists as of {intake.seedAsOf} · estimates, not measured audio features{Object.keys(intake.taste.enrichment).length ? " · track data from Last.fm" : ""}
           </p>
         </div>
-        <p className="font-mono text-xs text-zinc-500" aria-live="polite">
+        <p className="font-mono text-xs text-muted" aria-live="polite">
           {intake.progress}%
         </p>
       </div>
@@ -48,7 +48,7 @@ export function TalentIntakeChat() {
 
       <div
         ref={listRef}
-        className="mb-4 max-h-[22rem] space-y-3 overflow-y-auto rounded-xl border border-border/80 bg-black/30 p-3"
+        className="mb-4 max-h-[22rem] space-y-3 overflow-y-auto rounded-xl border border-border/80 bg-inset p-3"
         role="log"
         aria-live="polite"
         aria-relevant="additions"
@@ -58,11 +58,11 @@ export function TalentIntakeChat() {
             key={message.id}
             className={
               message.role === "user"
-                ? "ml-8 rounded-xl bg-accent/10 px-3 py-2 text-sm text-zinc-100"
-                : "mr-6 rounded-xl border border-border px-3 py-2 text-sm text-zinc-200"
+                ? "ml-8 rounded-xl bg-accent/10 px-3 py-2 text-sm text-foreground"
+                : "mr-6 rounded-xl border border-border px-3 py-2 text-sm text-foreground"
             }
           >
-            <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-zinc-500">
+            <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-muted">
               {message.role === "user" ? "You" : "Guide"}
             </p>
             <p className="whitespace-pre-wrap">{message.content}</p>
@@ -102,7 +102,7 @@ export function TalentIntakeChat() {
           onSubmitContactSkip={() => void intake.submitContactSkip()}
         />
         {intake.error ? (
-          <p className="font-mono text-xs text-amber-300" role="alert">
+          <p className="font-mono text-xs text-pop-text" role="alert">
             {intake.error}
           </p>
         ) : null}

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import WebGLFluidEnhanced from "webgl-fluid-enhanced";
+import type WebGLFluidEnhanced from "webgl-fluid-enhanced";
+import { useNightMode } from "@/lib/theme";
 
-/** Brand dyes from app/globals.css — raise opacity toward 0.32 or lower densityDissipation for stronger trails. */
+/** Brand dyes from the old dark theme: teal, grey, near-white. */
 const BRAND_PALETTE = ["#2bffe8", "#9ca3af", "#fafafa"] as const;
 
 function subscribeReducedMotion(onChange: () => void) {
@@ -16,6 +17,7 @@ function getReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** Same gating as the original smoke: desktop widths, motion allowed, more than 4 cores. */
 function canMountFluid() {
   if (typeof window === "undefined") return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
@@ -34,7 +36,8 @@ function pinInnerLayer(el: HTMLDivElement) {
   el.style.overflow = "hidden";
 }
 
-export function FluidBackground() {
+/** The original animated smoke. Only mounted in Night mode; unmounting runs the cleanup below. */
+function NightSmoke() {
   const containerRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
   const [enabled, setEnabled] = useState(false);
@@ -51,84 +54,92 @@ export function FluidBackground() {
     const el = containerRef.current;
     if (!el) return;
 
+    let disposed = false;
     let fluid: WebGLFluidEnhanced | null = null;
     let lastX = 0;
     let lastY = 0;
     let hasLast = false;
     let pausedByVisibility = false;
 
-    try {
-      fluid = new WebGLFluidEnhanced(el);
-      pinInnerLayer(el);
-      fluid.setConfig({
-        simResolution: 128,
-        dyeResolution: 512,
-        densityDissipation: 2.0,
-        velocityDissipation: 0.55,
-        pressure: 0.2,
-        pressureIterations: 16,
-        curl: 6,
-        splatRadius: 0.14,
-        splatForce: 3200,
-        shading: false,
-        colorful: false,
-        colorPalette: [...BRAND_PALETTE],
-        hover: true,
-        backgroundColor: "#000000",
-        transparent: true,
-        brightness: 0.25,
-        bloom: false,
-        sunrays: false,
-      });
-      fluid.start();
-      pinInnerLayer(el);
-
-      // pointer-events:none on the layer; drive hover trails from window moves
-      const onMove = (event: MouseEvent) => {
-        if (!fluid) return;
-        if (!hasLast) {
-          lastX = event.clientX;
-          lastY = event.clientY;
-          hasLast = true;
-          return;
-        }
-        const dx = (event.clientX - lastX) * 8;
-        const dy = (event.clientY - lastY) * 8;
+    const onMove = (event: MouseEvent) => {
+      if (!fluid) return;
+      if (!hasLast) {
         lastX = event.clientX;
         lastY = event.clientY;
-        fluid.splatAtLocation(event.clientX, event.clientY, dx, dy);
-      };
+        hasLast = true;
+        return;
+      }
+      const dx = (event.clientX - lastX) * 8;
+      const dy = (event.clientY - lastY) * 8;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      fluid.splatAtLocation(event.clientX, event.clientY, dx, dy);
+    };
 
-      const onVisibility = () => {
-        if (!fluid) return;
-        const hidden = document.visibilityState === "hidden";
-        if (hidden && !pausedByVisibility) {
-          fluid.togglePause(false);
-          pausedByVisibility = true;
-        } else if (!hidden && pausedByVisibility) {
-          fluid.togglePause(false);
-          pausedByVisibility = false;
-        }
-      };
+    const onVisibility = () => {
+      if (!fluid) return;
+      const hidden = document.visibilityState === "hidden";
+      if (hidden && !pausedByVisibility) {
+        fluid.togglePause(false);
+        pausedByVisibility = true;
+      } else if (!hidden && pausedByVisibility) {
+        fluid.togglePause(false);
+        pausedByVisibility = false;
+      }
+    };
 
-      window.addEventListener("mousemove", onMove, { passive: true });
-      document.addEventListener("visibilitychange", onVisibility);
-
-      return () => {
-        window.removeEventListener("mousemove", onMove);
-        document.removeEventListener("visibilitychange", onVisibility);
+    // Loaded on demand so Light-mode visitors never download the WebGL fluid code.
+    import("webgl-fluid-enhanced")
+      .then(({ default: Fluid }) => {
+        if (disposed) return;
         try {
-          fluid?.stop();
+          fluid = new Fluid(el);
+          pinInnerLayer(el);
+          fluid.setConfig({
+            simResolution: 128,
+            dyeResolution: 512,
+            densityDissipation: 2.0,
+            velocityDissipation: 0.55,
+            pressure: 0.2,
+            pressureIterations: 16,
+            curl: 6,
+            splatRadius: 0.14,
+            splatForce: 3200,
+            shading: false,
+            colorful: false,
+            colorPalette: [...BRAND_PALETTE],
+            hover: true,
+            backgroundColor: "#000000",
+            transparent: true,
+            brightness: 0.25,
+            bloom: false,
+            sunrays: false,
+          });
+          fluid.start();
+          pinInnerLayer(el);
+          // pointer-events:none on the layer; drive hover trails from window moves
+          window.addEventListener("mousemove", onMove, { passive: true });
+          document.addEventListener("visibilitychange", onVisibility);
         } catch {
-          // fail silent
+          el.replaceChildren();
         }
-        fluid = null;
-        el.replaceChildren();
-      };
-    } catch {
+      })
+      .catch(() => {
+        // fail silent
+      });
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("mousemove", onMove);
+      document.removeEventListener("visibilitychange", onVisibility);
+      try {
+        fluid?.stop();
+      } catch {
+        // fail silent
+      }
+      fluid = null;
       el.replaceChildren();
-      return;
-    }
+    };
   }, [enabled, prefersReducedMotion]);
 
   if (!enabled || prefersReducedMotion) return null;
@@ -136,9 +147,31 @@ export function FluidBackground() {
   return (
     <div
       aria-hidden
+      data-night-smoke
       className="pointer-events-none fixed inset-0 z-0 h-screen w-screen overflow-hidden opacity-25 mix-blend-screen"
     >
       <div ref={containerRef} className="absolute inset-0 h-full w-full" />
     </div>
+  );
+}
+
+/**
+ * Light mode (default): one soft, static colour wash. No canvas.
+ * Night mode: the wash is hidden by CSS and the original animated smoke mounts instead.
+ */
+export function FluidBackground() {
+  const night = useNightMode();
+  return (
+    <>
+      <div
+        aria-hidden
+        className="sunny-wash pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            "radial-gradient(40rem 28rem at 92% -4%, color-mix(in srgb, var(--pop) 28%, transparent), transparent 70%)",
+        }}
+      />
+      {night ? <NightSmoke /> : null}
+    </>
   );
 }

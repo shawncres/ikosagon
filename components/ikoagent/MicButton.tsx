@@ -31,7 +31,7 @@ export function MicButton({
         disabled
         title="Speech input isn't supported in this browser (e.g. Firefox) — type instead"
         aria-label="Microphone unavailable in this browser"
-        className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-zinc-600"
+        className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted"
       >
         🎙 n/a
       </button>
@@ -73,8 +73,8 @@ export function MicButton({
       onContextMenu={(e) => e.preventDefault()}
       className={
         listening
-          ? "relative select-none touch-none rounded-xl border border-accent bg-accent/25 px-4 py-2 text-sm text-accent shadow-[0_0_18px_rgba(43,255,232,0.45)]"
-          : "relative select-none touch-none rounded-xl border border-border px-4 py-2 text-sm text-zinc-200 hover:border-accent/60 disabled:opacity-40"
+          ? "relative select-none touch-none rounded-xl border border-accent bg-accent/25 px-4 py-2 text-sm text-accent shadow-lift"
+          : "relative select-none touch-none rounded-xl border border-border px-4 py-2 text-sm text-foreground hover:border-accent/60 disabled:opacity-40"
       }
     >
       {listening ? (

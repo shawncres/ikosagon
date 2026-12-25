@@ -19,8 +19,8 @@ export default async function ProjectsPage() {
 
   return (
     <div className="container-shell section-block">
-      <h1 className="mb-3 font-[var(--font-space-grotesk)] text-4xl font-bold">Projects</h1>
-      <p className="max-w-3xl text-zinc-300">
+      <h1 className="mb-3 font-display text-4xl font-bold">Projects</h1>
+      <p className="max-w-3xl text-soft">
         A growing library of software products and experiments. Filter by tag or search by keyword.
       </p>
       <ProjectGrid projects={projects} />

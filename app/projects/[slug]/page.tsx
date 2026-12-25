@@ -53,11 +53,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
     <article className="container-shell section-block">
       <header className="mb-8 border-b border-border/80 pb-6">
         <p className="mb-2 font-mono text-sm text-accent">{project.year}</p>
-        <h1 className="mb-3 font-[var(--font-space-grotesk)] text-4xl font-bold">{project.title}</h1>
-        <p className="max-w-3xl text-zinc-300">{project.summary}</p>
+        <h1 className="mb-3 font-display text-4xl font-bold">{project.title}</h1>
+        <p className="max-w-3xl text-soft">{project.summary}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {project.tags.map((tag) => (
-            <span key={tag} className="rounded-full border border-border px-3 py-1 text-xs text-zinc-300">
+            <span key={tag} className="rounded-full border border-border px-3 py-1 text-xs text-soft">
               {tag}
             </span>
           ))}
@@ -92,7 +92,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         >
           <span>
             <span className="block font-mono text-xs text-accent">Evals</span>
-            <span className="text-zinc-200">See how we test every release: pass rates by flow, safety guards, and example cases.</span>
+            <span className="text-foreground">See how we test every release: pass rates by flow, safety guards, and example cases.</span>
           </span>
           <span className="font-mono text-sm text-accent">View eval report →</span>
         </Link>
@@ -106,13 +106,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<Pa
         <section className="card-surface mt-10 rounded-2xl border border-dashed border-accent/35 p-6">
           <p className="mb-2 font-mono text-xs text-accent">Optional next step</p>
           <h2 className="mb-3 text-2xl font-semibold">Want opportunity follow-up?</h2>
-          <p className="mb-4 max-w-3xl text-zinc-300">
+          <p className="mb-4 max-w-3xl text-soft">
             Anonymous is fine: answer as many questions as you want, get 3 track leans, and that
             signal still feeds the agentic Ikosagon engine so a song can get made. Leave an email
             only if you want opportunity follow-ups. This page does not auto-spend on Suno,
             ElevenLabs, or Gemini.
           </p>
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-muted">
             Low commitment — more answers → clearer signal. Tracks compete on a view-ranked
             leaderboard. No account. No invented public prices.
           </p>

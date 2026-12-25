@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navItems = [
   { href: "/", label: "Home" },
@@ -19,10 +20,10 @@ export function Nav() {
       {/* Phones: two compact rows (logo + subtitle, then links). sm and up: the original single row. */}
       <nav className="container-shell flex flex-col gap-1.5 py-2.5 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-0">
         <div className="flex min-w-0 items-baseline gap-2.5 sm:block">
-          <Link href="/" className="font-[var(--font-space-grotesk)] text-xl font-bold sm:text-2xl">
+          <Link href="/" className="font-display text-xl font-bold sm:text-2xl">
             IKOSAGON
           </Link>
-          <p className="whitespace-nowrap font-mono text-[11px] leading-tight text-zinc-200 sm:text-sm">
+          <p className="whitespace-nowrap font-mono text-[11px] leading-tight text-foreground sm:text-sm">
             Software &amp; AI studio
           </p>
         </div>
@@ -33,15 +34,16 @@ export function Nav() {
               href={item.href}
               className={clsx(
                 "transition-colors hover:text-accent",
-                pathname === item.href ? "text-accent" : "text-zinc-300",
+                pathname === item.href ? "text-accent" : "text-soft",
               )}
             >
               {item.label}
             </Link>
           ))}
+          <ThemeToggle />
           <a
             href="mailto:shawn@ikosagon.com"
-            className="hidden text-zinc-400 transition-colors hover:text-accent md:inline"
+            className="hidden text-muted transition-colors hover:text-accent md:inline"
           >
             shawn@ikosagon.com
           </a>

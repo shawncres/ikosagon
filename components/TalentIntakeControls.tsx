@@ -83,7 +83,7 @@ function PhotoStep({
         ) : null}
         <SkipButton onClick={onSkip} />
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-muted">
         Prefer under ~1.2 MB so Hobby email can attach. Larger files are noted without attach.
       </p>
       {photo ? (
@@ -99,7 +99,7 @@ function PhotoStep({
 export function TalentIntakeControls(p: TalentIntakeControlsProps) {
   if (p.submitted || p.step === "done") {
     return (
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-muted">
         Optional follow-up anytime via{" "}
         <a href="/contact" className="text-accent hover:underline">
           /contact
@@ -190,7 +190,7 @@ export function TalentIntakeControls(p: TalentIntakeControlsProps) {
             <button
               type="button"
               onClick={p.onStopRecording}
-              className="inline-flex items-center gap-2 rounded-xl border border-red-400/50 bg-red-500/10 px-4 py-2 text-sm text-red-200"
+              className="inline-flex items-center gap-2 rounded-xl border border-danger/50 bg-danger/10 px-4 py-2 text-sm text-danger"
             >
               <MicOff className="h-4 w-4" /> Stop ({p.recordSeconds}s)
             </button>
@@ -202,7 +202,7 @@ export function TalentIntakeControls(p: TalentIntakeControlsProps) {
           ) : null}
           <SkipButton onClick={p.onSkip} />
         </div>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           Max ~45s. Clips over ~1.8 MB are noted in the email without attachment (Vercel Hobby limit).
         </p>
         {p.voice ? (
@@ -227,7 +227,7 @@ export function TalentIntakeControls(p: TalentIntakeControlsProps) {
   if (p.step === "contact") {
     return (
       <div className="space-y-3">
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           Email is optional (opportunities only). Finish anonymously anytime — your path still reaches
           the agentic Ikosagon engine. You already have your song brief.
         </p>
@@ -240,12 +240,12 @@ export function TalentIntakeControls(p: TalentIntakeControlsProps) {
             ] as const
           ).map(([label, key, type, auto]) => (
             <label key={key} className="block text-sm">
-              <span className="mb-1 block text-zinc-400">{label}</span>
+              <span className="mb-1 block text-muted">{label}</span>
               <input
                 type={type}
                 value={p.contact[key]}
                 onChange={(e) => p.onContactChange({ ...p.contact, [key]: e.target.value })}
-                className="w-full rounded-xl border border-border bg-black/40 px-3 py-2 outline-none focus:border-accent"
+                className="w-full rounded-xl border border-border bg-inset px-3 py-2 outline-none focus:border-accent"
                 autoComplete={auto}
               />
             </label>
@@ -259,7 +259,7 @@ export function TalentIntakeControls(p: TalentIntakeControlsProps) {
             type="button"
             disabled={p.pending}
             onClick={p.onSubmitContactSkip}
-            className="inline-flex items-center gap-1 rounded-xl border border-border px-4 py-2 text-sm text-zinc-300 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-border px-4 py-2 text-sm text-soft disabled:opacity-50"
           >
             <SkipForward className="h-4 w-4" /> Finish anonymously
           </button>

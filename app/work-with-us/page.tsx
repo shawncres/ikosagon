@@ -26,8 +26,8 @@ export default function WorkWithUsPage() {
   return (
     <div className="container-shell section-block space-y-12">
       <header>
-        <h1 className="mb-4 font-[var(--font-space-grotesk)] text-4xl font-bold">Work with us</h1>
-        <p className="max-w-3xl text-zinc-300">
+        <h1 className="mb-4 font-display text-4xl font-bold">Work with us</h1>
+        <p className="max-w-3xl text-soft">
           We work with owner-led businesses of roughly 5 to 100 people, in any industry. The
           easiest way to start is small: one workflow, a short, focused engagement, and a clear picture
           of what to fix first.
@@ -42,8 +42,8 @@ export default function WorkWithUsPage() {
           {STEPS.map((step, i) => (
             <li key={step.title} className="rounded-xl border border-border p-4">
               <p className="mb-1 font-mono text-sm text-accent">{String(i + 1).padStart(2, "0")}</p>
-              <h3 className="mb-2 font-semibold text-zinc-100">{step.title}</h3>
-              <p className="text-sm text-zinc-300">{step.body}</p>
+              <h3 className="mb-2 font-semibold text-foreground">{step.title}</h3>
+              <p className="text-sm text-soft">{step.body}</p>
             </li>
           ))}
         </ol>
@@ -51,10 +51,10 @@ export default function WorkWithUsPage() {
       <WhatWeBuilt />
       <section className="card-surface rounded-2xl p-6 md:p-8">
         <h2 className="mb-3 text-2xl font-semibold">Ready when you are</h2>
-        <p className="mb-5 max-w-3xl text-zinc-300">
+        <p className="mb-5 max-w-3xl text-soft">
           Tell us a little about your business and we&apos;ll suggest a time to talk.
         </p>
-        <Link href={INTRO_CALL_HREF} className="rounded-xl bg-accent px-4 py-2 font-semibold text-black">
+        <Link href={INTRO_CALL_HREF} className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
           Book a short intro call
         </Link>
       </section>

@@ -1,10 +1,10 @@
 export function Footer() {
   return (
     <footer className="border-t border-border/80 py-8">
-      <div className="container-shell flex flex-col justify-between gap-3 text-sm text-zinc-400 md:flex-row">
+      <div className="container-shell flex flex-col justify-between gap-3 text-sm text-muted md:flex-row">
         <div>
           <p>© {new Date().getFullYear()} Ikosagon. We improve the systems you already run.</p>
-          <p className="mt-1 font-mono text-xs text-zinc-400">
+          <p className="mt-1 font-mono text-xs text-muted">
             Software &amp; AI studio · working from anywhere
           </p>
         </div>

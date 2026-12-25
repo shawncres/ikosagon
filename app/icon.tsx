@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { MARK_WEDGES } from "@/lib/ikosagonMark";
 
 export const size = {
   width: 64,
@@ -17,18 +18,14 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#000",
+          background: "transparent",
         }}
       >
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: "999px",
-            border: "4px solid #2BFFE8",
-            boxShadow: "0 0 20px rgba(43,255,232,0.8)",
-          }}
-        />
+        <svg width="60" height="60" viewBox="0 0 200 200">
+          {MARK_WEDGES.map((wedge) => (
+            <polygon key={wedge.points} points={wedge.points} fill={wedge.fill} stroke="#fff8e7" strokeWidth="0" />
+          ))}
+        </svg>
       </div>
     ),
     { ...size },
