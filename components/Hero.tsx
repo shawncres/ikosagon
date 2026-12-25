@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IkosagonMark } from "@/components/IkosagonMark";
+import { RingGlow } from "@/components/RingGlow";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 /** Rotating headlines. `hl` is a phrase within `text` shown in the accent colour. */
@@ -124,7 +125,9 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <div className="mx-auto">
+        {/* relative box = the mark's own size; RingGlow overlays it only in Night mode. */}
+        <div className="relative mx-auto">
+          <RingGlow />
           <IkosagonMark onRoll={prefersReducedMotion ? undefined : () => go(1)} />
         </div>
       </div>

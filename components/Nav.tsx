@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const navItems = [
   { href: "/", label: "Home" },
@@ -39,6 +40,7 @@ export function Nav() {
               {item.label}
             </Link>
           ))}
+          <ThemeToggle />
           <a
             href="mailto:shawn@ikosagon.com"
             className="hidden text-muted transition-colors hover:text-accent md:inline"

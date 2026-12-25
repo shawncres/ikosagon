@@ -56,8 +56,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Apply a saved Night mode before first paint so reloads don't flash light. Light is the default. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(localStorage.getItem("ikosagon-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}',
+          }}
+        />
+      </head>
       <body className="relative min-h-full flex flex-col bg-background text-foreground">
         <FluidBackground />
         <div className="relative z-10 flex min-h-full flex-1 flex-col">
