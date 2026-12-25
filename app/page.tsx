@@ -43,21 +43,21 @@ export default async function Home() {
       <Hero />
       <section className="section-block border-y border-border/80 py-10 md:py-12">
         <div className="container-shell">
-          <article className="card-surface neon-border grid items-center gap-6 rounded-2xl p-6 md:grid-cols-[1fr_1.1fr] md:p-8">
+          <article className="card-surface featured-border grid items-center gap-6 rounded-2xl p-6 md:grid-cols-[1fr_1.1fr] md:p-8">
             <div>
               <p className="mb-2 font-mono text-sm text-accent">Featured app</p>
               <h2 className="mb-3 text-3xl font-semibold">IkoLearn</h2>
-              <p className="mb-4 max-w-3xl text-zinc-300">
+              <p className="mb-4 max-w-3xl text-soft">
                 A calm learning app for curious learners. Say what you enjoy, and Iko grows a learning
                 cloud of subjects and topics in a sensible order, with short lessons that teach, then check.
                 Follow as many or as few threads as you like.
               </p>
-              <p className="mb-5 max-w-3xl text-sm text-zinc-400">
+              <p className="mb-5 max-w-3xl text-sm text-muted">
                 Cards fill in as the learning sticks. No account needed. Export your lessons as an EPUB themed like IkoLearn, read
                 it on any e-reader (Kindle-friendly option included), then come back to answer checks and earn cards.
               </p>
               <div className="flex flex-wrap gap-3">
-                <a href="/ikolearn" className="rounded-xl bg-accent px-5 py-2.5 text-lg font-semibold text-black shadow-[0_0_24px_rgba(255,255,255,0.08)] transition hover:brightness-110">
+                <a href="/ikolearn" className="rounded-xl bg-accent px-5 py-2.5 text-lg font-semibold text-on-accent shadow-lift transition hover:brightness-110">
                   Try now →
                 </a>
                 <a href="https://ikolearn.com" className="rounded-xl border border-border px-4 py-2 transition hover:border-accent">
@@ -81,7 +81,7 @@ export default async function Home() {
                 />
               </a>
             ) : (
-              <figure className="m-0 overflow-hidden rounded-xl border border-border bg-black/40">
+              <figure className="m-0 overflow-hidden rounded-xl border border-border bg-inset">
                 <video
                   className="block aspect-video h-auto w-full object-contain"
                   src="/projects/ikolearn/tutorial.mp4"
@@ -96,7 +96,7 @@ export default async function Home() {
                   preload="metadata"
                   aria-label="IkoLearn quick tutorial: a 52-second walkthrough"
                 />
-                <figcaption className="flex items-center justify-between gap-3 px-3 py-2 font-mono text-xs text-zinc-400">
+                <figcaption className="flex items-center justify-between gap-3 px-3 py-2 font-mono text-xs text-muted">
                   <span className="text-accent">Quick tutorial</span>
                   <span>52s walkthrough</span>
                 </figcaption>
@@ -124,15 +124,15 @@ export default async function Home() {
         <div className="container-shell">
           <article className="card-surface rounded-2xl p-6 md:p-8">
             <h2 className="mb-2 text-3xl font-semibold">How we work</h2>
-            <p className="mb-6 max-w-3xl text-zinc-300">
+            <p className="mb-6 max-w-3xl text-soft">
               We follow the same five steps on every project, big or small.
             </p>
             <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {HOW_WE_WORK.map((step, i) => (
                 <li key={step.title} className="rounded-xl border border-border p-4">
                   <p className="mb-1 font-mono text-sm text-accent">{String(i + 1).padStart(2, "0")}</p>
-                  <h3 className="mb-2 font-semibold text-zinc-100">{step.title}</h3>
-                  <p className="text-sm text-zinc-300">{step.body}</p>
+                  <h3 className="mb-2 font-semibold text-foreground">{step.title}</h3>
+                  <p className="text-sm text-soft">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -148,12 +148,12 @@ export default async function Home() {
         <div className="container-shell grid gap-6 md:grid-cols-2">
           <article className="card-surface rounded-2xl p-6">
             <h3 className="mb-3 text-2xl font-semibold">What we do</h3>
-            <p className="mb-2 text-zinc-300">
+            <p className="mb-2 text-soft">
               We build and improve software for small businesses through to larger teams:
               web apps, links between the tools you already use (like the system that holds your
               customer records), and AI assistants that answer from your own documents.
             </p>
-            <p className="text-zinc-300">
+            <p className="text-soft">
               We also write software for connected devices, such as sensors and small on-site
               computers, and we test everything carefully before your customers see it. It can run on
               your own servers or in the cloud.
@@ -161,13 +161,13 @@ export default async function Home() {
           </article>
           <article className="card-surface rounded-2xl p-6">
             <h3 className="mb-3 text-2xl font-semibold">Work with us</h3>
-            <p className="mb-4 text-zinc-300">
+            <p className="mb-4 text-soft">
               Have a process that takes too long, or tools that don&apos;t talk to each other? Tell us
               about it. We&apos;re also open to freelance, contract and selected full-time roles, working
               remotely from anywhere.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/contact?topic=project#build" className="rounded-xl bg-accent px-4 py-2 font-semibold text-black">
+              <Link href="/contact?topic=project#build" className="rounded-xl bg-accent px-4 py-2 font-semibold text-on-accent">
                 Book a short intro call
               </Link>
               <Link href="/contact#hiring" className="rounded-xl border border-border px-4 py-2 transition hover:border-accent">

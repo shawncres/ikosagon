@@ -522,12 +522,12 @@ export function IkoAgentDemo() {
     callState === "idle" ? "Ready" : callState === "connecting" ? "Connecting…" : live ? "Connected" : exit ? `Ended · ${exit.label}` : "Ended";
 
   return (
-    <section className="card-surface neon-border mb-10 rounded-2xl p-4 md:p-6" aria-label="IkoAgent call-flow demo">
+    <section className="card-surface featured-border mb-10 rounded-2xl p-4 md:p-6" aria-label="IkoAgent call-flow demo">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1 font-mono text-xs text-accent">IkoAgent · live call · speech in, browser voice out · agent desk</p>
           <h2 className="text-xl font-semibold">Live call demo</h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+          <p className="mt-1 max-w-2xl text-sm text-muted">
             Pick a scenario, then talk or type as the caller. The graph owns every step and must-say line; the
             model handles intent, details and natural replies inside each step. The desk shows what the agent
             knows, what it cited and what the tools did. No live phone number.
@@ -554,11 +554,11 @@ export function IkoAgentDemo() {
               className={
                 active
                   ? "rounded-full border border-accent bg-accent/15 px-3 py-1.5 text-left text-xs text-accent"
-                  : "rounded-full border border-border px-3 py-1.5 text-left text-xs text-zinc-300 hover:border-accent/50"
+                  : "rounded-full border border-border px-3 py-1.5 text-left text-xs text-soft hover:border-accent/50"
               }
             >
               <span className="block font-semibold">{v.label}</span>
-              <span className="block text-[10px] text-zinc-500">{v.blurb}</span>
+              <span className="block text-[10px] text-muted">{v.blurb}</span>
             </button>
           );
         })}
@@ -567,14 +567,14 @@ export function IkoAgentDemo() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {/* Call bar */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-black/40 px-3 py-2">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-inset px-3 py-2">
             <div className="flex items-center gap-2" role="status" aria-live="polite">
               <span
-                className={`h-2.5 w-2.5 rounded-full ${live ? "bg-accent shadow-[0_0_10px_rgba(43,255,232,0.8)]" : ended ? "bg-zinc-500" : callState === "connecting" ? "animate-pulse bg-amber-300" : "bg-zinc-700"}`}
+                className={`h-2.5 w-2.5 rounded-full ${live ? "bg-accent shadow-lift" : ended ? "bg-control" : callState === "connecting" ? "animate-pulse bg-pop" : "bg-control"}`}
                 aria-hidden
               />
-              <span className="text-sm text-zinc-200">{statusText}</span>
-              {inCall ? <span className="font-mono text-xs tabular-nums text-zinc-400" aria-label="Call time">{formatCallTime(elapsed)}</span> : null}
+              <span className="text-sm text-foreground">{statusText}</span>
+              {inCall ? <span className="font-mono text-xs tabular-nums text-muted" aria-label="Call time">{formatCallTime(elapsed)}</span> : null}
             </div>
             <div className="flex items-center gap-2">
               {agentSpeaking ? (
@@ -592,17 +592,17 @@ export function IkoAgentDemo() {
                   {mic.available ? (
                     <span className="flex h-3 items-end gap-0.5" aria-label={`Mic level ${Math.round(mic.level * 100)}%`} role="meter" aria-valuenow={Math.round(mic.level * 100)} aria-valuemin={0} aria-valuemax={100}>
                       {[0.15, 0.3, 0.45, 0.6, 0.75].map((th) => (
-                        <span key={th} className={`w-1 rounded-sm ${mic.level >= th ? "bg-accent" : "bg-zinc-700"}`} style={{ height: `${4 + th * 10}px` }} />
+                        <span key={th} className={`w-1 rounded-sm ${mic.level >= th ? "bg-accent" : "bg-control"}`} style={{ height: `${4 + th * 10}px` }} />
                       ))}
                     </span>
                   ) : null}
                 </span>
               ) : null}
-              <span className="font-mono text-[10px] text-zinc-500">
+              <span className="font-mono text-[10px] text-muted">
                 Turn {turnCount}/20{offline ? " · offline keywords" : provider ? ` · ${provider}` : ""}
               </span>
               {live ? (
-                <button type="button" onClick={hangUp} className="rounded-lg border border-red-400/50 px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/10">
+                <button type="button" onClick={hangUp} className="rounded-lg border border-danger/50 px-2.5 py-1 text-xs text-danger hover:bg-danger/10">
                   End call
                 </button>
               ) : null}
@@ -619,7 +619,7 @@ export function IkoAgentDemo() {
           ) : (
             <div
               ref={listRef}
-              className="mb-3 max-h-[24rem] min-h-[12rem] space-y-3 overflow-y-auto rounded-xl border border-border/80 bg-black/30 p-3"
+              className="mb-3 max-h-[24rem] min-h-[12rem] space-y-3 overflow-y-auto rounded-xl border border-border/80 bg-inset p-3"
               role="log"
               aria-live="polite"
               aria-relevant="additions"
@@ -630,15 +630,15 @@ export function IkoAgentDemo() {
                   key={`${message.role}-${index}-${message.content.slice(0, 12)}`}
                   className={
                     message.role === "user"
-                      ? "ml-8 rounded-xl bg-accent/10 px-3 py-2 text-sm text-zinc-100"
-                      : "mr-6 rounded-xl border border-border px-3 py-2 text-sm text-zinc-200"
+                      ? "ml-8 rounded-xl bg-accent/10 px-3 py-2 text-sm text-foreground"
+                      : "mr-6 rounded-xl border border-border px-3 py-2 text-sm text-foreground"
                   }
                 >
-                  <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-zinc-500">{message.role === "user" ? "Caller" : "Agent"}</p>
+                  <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-muted">{message.role === "user" ? "Caller" : "Agent"}</p>
                   <p className="whitespace-pre-wrap">{message.content}</p>
                 </article>
               ))}
-              {pending ? <p className="font-mono text-[10px] text-zinc-500">Agent is thinking…</p> : null}
+              {pending ? <p className="font-mono text-[10px] text-muted">Agent is thinking…</p> : null}
             </div>
           )}
 
@@ -659,7 +659,7 @@ export function IkoAgentDemo() {
                 onChange={(e) => setInput(e.target.value)}
                 disabled={pending || !live || speech.listening}
                 placeholder={!live ? "Call ended — start a new call" : speech.listening ? "Listening…" : "Type or hold the mic to talk as the caller…"}
-                className={`min-w-0 flex-1 rounded-xl border bg-black/40 px-3 py-2 text-sm text-zinc-100 outline-none ring-accent focus:ring-1 ${speech.listening ? "border-accent/70 italic" : "border-border"}`}
+                className={`min-w-0 flex-1 rounded-xl border bg-inset px-3 py-2 text-sm text-foreground outline-none ring-accent focus:ring-1 ${speech.listening ? "border-accent/70 italic" : "border-border"}`}
                 maxLength={800}
                 autoComplete="off"
               />
@@ -682,13 +682,13 @@ export function IkoAgentDemo() {
             </form>
           ) : null}
 
-          <p className="mt-2 font-mono text-[10px] text-zinc-600">
+          <p className="mt-2 font-mono text-[10px] text-muted">
             {speech.supported === false
               ? "Speech input isn't supported in this browser (e.g. Firefox) — typing works everywhere."
               : "🔒 Mic: only text is sent to us; your browser does the speech-to-text (Chrome/Edge use the vendor's cloud for it)."}
           </p>
           {speech.error ? (
-            <p className="mt-1 font-mono text-[11px] text-amber-300" role="alert">
+            <p className="mt-1 font-mono text-[11px] text-pop-text" role="alert">
               {speech.error}
             </p>
           ) : null}
@@ -703,13 +703,13 @@ export function IkoAgentDemo() {
               className={
                 ttsOn && ttsAvailable
                   ? "rounded-xl border border-accent bg-accent/15 px-3 py-1.5 text-xs text-accent"
-                  : "rounded-xl border border-border px-3 py-1.5 text-xs text-zinc-300 hover:border-accent/50 disabled:opacity-40"
+                  : "rounded-xl border border-border px-3 py-1.5 text-xs text-soft hover:border-accent/50 disabled:opacity-40"
               }
             >
               {!ttsAvailable ? "Voice unavailable" : ttsOn ? "🔊 Agent voice" : "🔇 Agent muted"}
             </button>
             {ttsAvailable ? (
-              <label className="flex items-center gap-1.5 font-mono text-[10px] text-zinc-500">
+              <label className="flex items-center gap-1.5 font-mono text-[10px] text-muted">
                 Vol
                 <input
                   type="range"
@@ -725,13 +725,13 @@ export function IkoAgentDemo() {
               </label>
             ) : null}
             <span className="mx-1 hidden h-4 w-px bg-border sm:block" aria-hidden />
-            <button type="button" disabled={!canExport} onClick={() => void handleCopyTranscript()} className="rounded-xl border border-border px-3 py-1.5 text-xs text-zinc-300 hover:border-accent/50 disabled:opacity-40" title="Copy a plain-text transcript">
+            <button type="button" disabled={!canExport} onClick={() => void handleCopyTranscript()} className="rounded-xl border border-border px-3 py-1.5 text-xs text-soft hover:border-accent/50 disabled:opacity-40" title="Copy a plain-text transcript">
               Copy transcript
             </button>
-            <button type="button" disabled={!canExport} onClick={handleDownloadTranscript} className="rounded-xl border border-border px-3 py-1.5 text-xs text-zinc-300 hover:border-accent/50 disabled:opacity-40" title="Download this session as JSON">
+            <button type="button" disabled={!canExport} onClick={handleDownloadTranscript} className="rounded-xl border border-border px-3 py-1.5 text-xs text-soft hover:border-accent/50 disabled:opacity-40" title="Download this session as JSON">
               Download JSON
             </button>
-            <button type="button" disabled={savedCount < 1} onClick={() => void handleCopyLastSaved()} className="rounded-xl border border-border px-3 py-1.5 text-xs text-zinc-300 hover:border-accent/50 disabled:opacity-40" title="Copy the most recent session saved in this browser (last 12)">
+            <button type="button" disabled={savedCount < 1} onClick={() => void handleCopyLastSaved()} className="rounded-xl border border-border px-3 py-1.5 text-xs text-soft hover:border-accent/50 disabled:opacity-40" title="Copy the most recent session saved in this browser (last 12)">
               Copy last saved ({savedCount})
             </button>
             {copyStatus ? (
@@ -742,7 +742,7 @@ export function IkoAgentDemo() {
           </div>
 
           {error ? (
-            <p className="mt-2 font-mono text-xs text-amber-300" role="alert">
+            <p className="mt-2 font-mono text-xs text-pop-text" role="alert">
               {error}
             </p>
           ) : null}
@@ -751,9 +751,9 @@ export function IkoAgentDemo() {
         <DeskPanel desk={desk} graph={graph} current={nodeId} path={path} />
       </div>
 
-      <p className="mt-4 font-mono text-[10px] text-zinc-600">
-        Tip: demo accounts <span className="text-zinc-400">1001</span>, <span className="text-zinc-400">2044</span>,{" "}
-        <span className="text-zinc-400">3300</span>. Collections disclosure lines never paraphrase. Agent voice is free
+      <p className="mt-4 font-mono text-[10px] text-muted">
+        Tip: demo accounts <span className="text-muted">1001</span>, <span className="text-muted">2044</span>,{" "}
+        <span className="text-muted">3300</span>. Collections disclosure lines never paraphrase. Agent voice is free
         browser text-to-speech; speech input is the browser&apos;s Web Speech API (Chrome, Edge, Safari) — not a
         production contact-center voice stack. Transcripts stay in this browser (last 12 sessions).
       </p>

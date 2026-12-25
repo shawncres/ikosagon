@@ -43,11 +43,11 @@ export function DeskPanel({
   const badge = modelBadge(desk.llm, desk.mode, desk.offline);
 
   return (
-    <aside className="rounded-xl border border-border/80 bg-black/30 p-3" aria-label="Agent desk">
+    <aside className="rounded-xl border border-border/80 bg-inset p-3" aria-label="Agent desk">
       <div className="flex items-center justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-wide text-accent">Agent desk</p>
         <span
-          className="rounded-full border border-border px-2 py-0.5 font-mono text-[9px] text-zinc-500"
+          className="rounded-full border border-border px-2 py-0.5 font-mono text-[9px] text-muted"
           title={badge.title}
           data-testid="model-badge"
         >
@@ -55,7 +55,7 @@ export function DeskPanel({
         </span>
         <button
           type="button"
-          className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-zinc-400 lg:hidden"
+          className="rounded-lg border border-border px-2 py-0.5 text-[10px] text-muted lg:hidden"
           aria-expanded={open}
           aria-controls="ikoagent-desk-body"
           onClick={() => setOpen((o) => !o)}
@@ -66,40 +66,40 @@ export function DeskPanel({
 
       <div id="ikoagent-desk-body" className={`${open ? "block" : "hidden"} mt-3 space-y-3 lg:block`}>
         <section aria-label="Current step">
-          <p className="font-mono text-[10px] text-zinc-500">Current step</p>
-          <p className="text-sm text-zinc-100">
+          <p className="font-mono text-[10px] text-muted">Current step</p>
+          <p className="text-sm text-foreground">
             {desk.nodeLabel || "—"}
-            {desk.intent ? <span className="ml-2 font-mono text-[10px] text-zinc-500">intent: {desk.intent}</span> : null}
+            {desk.intent ? <span className="ml-2 font-mono text-[10px] text-muted">intent: {desk.intent}</span> : null}
           </p>
         </section>
 
         <section aria-label="Collected details">
-          <p className="mb-1 font-mono text-[10px] text-zinc-500">Collected</p>
+          <p className="mb-1 font-mono text-[10px] text-muted">Collected</p>
           {rows.length ? (
             <dl className="grid grid-cols-[5rem_1fr] gap-x-2 gap-y-0.5 text-xs">
               {rows.map((r) => (
                 <div key={r.label} className="contents">
-                  <dt className="text-zinc-500">{r.label}</dt>
-                  <dd className="truncate text-zinc-200">{r.value}</dd>
+                  <dt className="text-muted">{r.label}</dt>
+                  <dd className="truncate text-foreground">{r.value}</dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <p className="text-xs text-zinc-600">Nothing yet</p>
+            <p className="text-xs text-muted">Nothing yet</p>
           )}
         </section>
 
         {desk.policyLine ? (
           <section aria-label="Policy cited">
-            <p className="mb-1 font-mono text-[10px] text-zinc-500">Policy cited</p>
-            <blockquote className="border-l-2 border-accent/60 pl-2 text-xs text-zinc-300">{desk.policyLine}</blockquote>
+            <p className="mb-1 font-mono text-[10px] text-muted">Policy cited</p>
+            <blockquote className="border-l-2 border-accent/60 pl-2 text-xs text-soft">{desk.policyLine}</blockquote>
           </section>
         ) : null}
 
         <section aria-label="Tool events">
-          <p className="mb-1 font-mono text-[10px] text-zinc-500">Tool events</p>
+          <p className="mb-1 font-mono text-[10px] text-muted">Tool events</p>
           {desk.events.length ? (
-            <ul className="space-y-0.5 font-mono text-[11px] text-zinc-300">
+            <ul className="space-y-0.5 font-mono text-[11px] text-soft">
               {desk.events.map((e, i) => (
                 <li key={`${i}-${e}`}>
                   <span className="text-accent">›</span> {e}
@@ -107,21 +107,21 @@ export function DeskPanel({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-zinc-600">None yet</p>
+            <p className="text-xs text-muted">None yet</p>
           )}
         </section>
 
         <section aria-label="Call outcome">
-          <p className="mb-1 font-mono text-[10px] text-zinc-500">Outcome</p>
-          <p className={desk.exit ? "text-xs text-accent" : "text-xs text-zinc-600"}>
+          <p className="mb-1 font-mono text-[10px] text-muted">Outcome</p>
+          <p className={desk.exit ? "text-xs text-accent" : "text-xs text-muted"}>
             {desk.exit ? desk.exit.label : "In progress"}
           </p>
         </section>
 
         {graph ? (
           <section aria-label="Live flow map">
-            <p className="mb-1 font-mono text-[10px] text-zinc-500">
-              Flow map <span className="text-zinc-600">· lit = current · traced = visited · amber = verbatim</span>
+            <p className="mb-1 font-mono text-[10px] text-muted">
+              Flow map <span className="text-muted">· lit = current · traced = visited · amber = verbatim</span>
             </p>
             <FlowMap graph={graph} current={current} path={path} ended={Boolean(desk.exit)} />
           </section>

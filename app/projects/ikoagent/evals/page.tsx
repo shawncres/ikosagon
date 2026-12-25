@@ -101,13 +101,13 @@ function TallyTable({ title, data, labels }: { title: string; data: Tally; label
         {rows.map(([key, v]) => (
           <li key={key}>
             <div className="mb-1 flex justify-between text-sm">
-              <span className="text-zinc-200">{labels[key] ?? key}</span>
+              <span className="text-foreground">{labels[key] ?? key}</span>
               <span className="font-mono text-accent">
                 {v.passed}/{v.total} · {pct(v.passed, v.total)}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
-              <div className="h-full bg-accent shadow-[0_0_10px_var(--color-accent)]" style={{ width: pct(v.passed, v.total) }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-control">
+              <div className="h-full bg-accent shadow-lift" style={{ width: pct(v.passed, v.total) }} />
             </div>
           </li>
         ))}
@@ -124,8 +124,8 @@ export default function IkoAgentEvalsPage() {
         <p className="mb-2 font-mono text-sm text-accent">
           <Link href="/projects/ikoagent">IkoAgent</Link> / evals
         </p>
-        <h1 className="mb-3 font-[var(--font-space-grotesk)] text-4xl font-bold">How we test IkoAgent</h1>
-        <p className="max-w-3xl text-zinc-300">
+        <h1 className="mb-3 font-display text-4xl font-bold">How we test IkoAgent</h1>
+        <p className="max-w-3xl text-soft">
           Every change to IkoAgent runs through the same regression suite before we merge it. It replays real call transcripts
           and deliberately bad model drafts against the live turn route, then checks routing, slots, identity, safety guards,
           verbatim compliance lines, and how each call closes.
@@ -134,23 +134,23 @@ export default function IkoAgentEvalsPage() {
 
       <section className="mb-8 grid gap-4 md:grid-cols-3">
         <div className="card-surface rounded-2xl border border-accent/40 p-6">
-          <p className="font-mono text-xs text-zinc-400">Pass rate</p>
+          <p className="font-mono text-xs text-muted">Pass rate</p>
           <p className="mt-1 text-5xl font-bold text-accent">{pct(latest.passed, latest.total)}</p>
-          <p className="mt-2 text-sm text-zinc-300">
+          <p className="mt-2 text-sm text-soft">
             {latest.passed} of {latest.total} checks passed
           </p>
         </div>
         <div className="card-surface rounded-2xl border border-border p-6">
-          <p className="font-mono text-xs text-zinc-400">Last run</p>
+          <p className="font-mono text-xs text-muted">Last run</p>
           <p className="mt-1 text-2xl font-semibold">{generated}</p>
-          <p className="mt-2 text-sm text-zinc-300">
+          <p className="mt-2 text-sm text-soft">
             on <span className="font-mono">main @ {latest.baseCommit}</span>
           </p>
         </div>
         <div className="card-surface rounded-2xl border border-border p-6">
-          <p className="font-mono text-xs text-zinc-400">Coverage</p>
+          <p className="font-mono text-xs text-muted">Coverage</p>
           <p className="mt-1 text-2xl font-semibold">3 flows · {Object.keys(latest.byCategory).length} categories</p>
-          <p className="mt-2 text-sm text-zinc-300">Runs offline in a few seconds, no API cost</p>
+          <p className="mt-2 text-sm text-soft">Runs offline in a few seconds, no API cost</p>
         </div>
       </section>
 
@@ -165,7 +165,7 @@ export default function IkoAgentEvalsPage() {
           {GUARDS.map((g) => (
             <div key={g.name} className="card-surface rounded-2xl border border-border p-5">
               <h3 className="mb-2 font-semibold text-accent">{g.name}</h3>
-              <p className="text-sm text-zinc-300">{g.body}</p>
+              <p className="text-sm text-soft">{g.body}</p>
             </div>
           ))}
         </div>
@@ -175,7 +175,7 @@ export default function IkoAgentEvalsPage() {
         <h2 className="mb-4 text-2xl font-semibold">Example cases</h2>
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-900/70 font-mono text-xs text-zinc-400">
+            <thead className="bg-inset font-mono text-xs text-muted">
               <tr>
                 <th className="p-3">Flow</th>
                 <th className="p-3">Caller / model input</th>
@@ -186,8 +186,8 @@ export default function IkoAgentEvalsPage() {
               {EXAMPLES.map((e) => (
                 <tr key={e.input} className="border-t border-border/70 align-top">
                   <td className="p-3 whitespace-nowrap text-accent">{e.flow}</td>
-                  <td className="p-3 text-zinc-200">{e.input}</td>
-                  <td className="p-3 text-zinc-300">{e.expected}</td>
+                  <td className="p-3 text-foreground">{e.input}</td>
+                  <td className="p-3 text-soft">{e.expected}</td>
                 </tr>
               ))}
             </tbody>
@@ -198,7 +198,7 @@ export default function IkoAgentEvalsPage() {
       <section className="mb-10 grid gap-4 md:grid-cols-2">
         <div className="card-surface rounded-2xl border border-border p-6">
           <h2 className="mb-3 text-xl font-semibold">How it runs</h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm text-zinc-300">
+          <ul className="list-disc space-y-2 pl-5 text-sm text-soft">
             <li>The real <span className="font-mono">/api/ikoagent/turn</span> route runs with an in-memory CRM and seeded demo accounts.</li>
             <li>Model calls are mocked: each case scripts the model&apos;s reply, including deliberately bad ones, so we know the guards catch them.</li>
             <li>The flow graph is deterministic, so a given input always takes the same path.</li>
@@ -207,7 +207,7 @@ export default function IkoAgentEvalsPage() {
         </div>
         <div className="card-surface rounded-2xl border border-dashed border-accent/35 p-6">
           <h2 className="mb-3 text-xl font-semibold">What this is not</h2>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-soft">
             This isn&apos;t a live-model benchmark. These checks test our own logic (graph, guards, slot handling) against fixed
             model outputs, not how often the live model gets things right. Each test section is tagged with its flow and category
             by hand; checks that exercise the shared runtime are counted under &ldquo;Shared runtime&rdquo;. Scoring the live model on recorded calls is next on our list.
@@ -219,7 +219,7 @@ export default function IkoAgentEvalsPage() {
         <h2 className="mb-4 text-2xl font-semibold">Run history</h2>
         <div className="overflow-x-auto rounded-2xl border border-border">
           <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-900/70 font-mono text-xs text-zinc-400">
+            <thead className="bg-inset font-mono text-xs text-muted">
               <tr>
                 <th className="p-3">Run</th>
                 <th className="p-3">Date</th>
@@ -229,8 +229,8 @@ export default function IkoAgentEvalsPage() {
             <tbody>
               {history.map((h) => (
                 <tr key={h.label} className="border-t border-border/70">
-                  <td className="p-3 text-zinc-200">{h.label}</td>
-                  <td className="p-3 font-mono text-zinc-400">{h.date}</td>
+                  <td className="p-3 text-foreground">{h.label}</td>
+                  <td className="p-3 font-mono text-muted">{h.date}</td>
                   <td className="p-3 font-mono text-accent">
                     {h.passed}/{h.total}
                   </td>
@@ -239,7 +239,7 @@ export default function IkoAgentEvalsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-zinc-500">We only record runs we actually executed. Earlier releases ran the suite but didn&apos;t save a report.</p>
+        <p className="mt-2 text-xs text-muted">We only record runs we actually executed. Earlier releases ran the suite but didn&apos;t save a report.</p>
       </section>
 
       <nav className="border-t border-border/80 pt-6">

@@ -29,16 +29,16 @@ export function AddYourOwn({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400 hover:text-accent"
+        className="inline-flex items-center gap-1 font-mono text-[11px] text-muted hover:text-accent"
       >
-        <Plus className="h-3 w-3" /> {label} <span className="text-zinc-600">(optional)</span>
+        <Plus className="h-3 w-3" /> {label} <span className="text-muted">(optional)</span>
       </button>
     );
   }
   return (
     <label className="block text-xs">
-      <span className="mb-1 block font-mono text-[11px] text-zinc-400">
-        {label} <span className="text-zinc-600">· optional · up to {max} characters · no links or contact info</span>
+      <span className="mb-1 block font-mono text-[11px] text-muted">
+        {label} <span className="text-muted">· optional · up to {max} characters · no links or contact info</span>
       </span>
       <input
         type="text"
@@ -47,7 +47,7 @@ export function AddYourOwn({
         placeholder={placeholder}
         onChange={(e) => onChange(stepKey, e.target.value)}
         onBlur={(e) => onChange(stepKey, sanitizeFreeText(e.target.value, max))}
-        className="w-full rounded-xl border border-border bg-black/40 px-3 py-2 text-sm outline-none focus:border-accent"
+        className="w-full rounded-xl border border-border bg-inset px-3 py-2 text-sm outline-none focus:border-accent"
       />
     </label>
   );

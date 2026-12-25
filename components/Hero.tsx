@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { RingGlow } from "@/components/RingGlow";
+import { IkosagonMark } from "@/components/IkosagonMark";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 /** Rotating headlines. `hl` is a phrase within `text` shown in the accent colour. */
@@ -20,7 +20,7 @@ function Headline({ line }: { line: { text: string; hl?: string } }) {
   return (
     <>
       {line.text.slice(0, at)}
-      <span className="text-accent">{line.hl}</span>
+      <span className="text-accent underline decoration-pop decoration-4 underline-offset-4">{line.hl}</span>
       {line.text.slice(at + line.hl.length)}
     </>
   );
@@ -62,7 +62,7 @@ export function Hero() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
                 transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}
-                className="font-[var(--font-space-grotesk)] text-4xl leading-tight font-bold md:text-[2.5rem]"
+                className="font-display text-4xl leading-tight font-bold md:text-[2.5rem]"
               >
                 <Headline line={activeLine} />
               </motion.h1>
@@ -73,7 +73,7 @@ export function Hero() {
               <button
                 type="button"
                 onClick={() => go(-1)}
-                className="rounded-lg border border-border px-3 py-1 text-xs text-zinc-300 transition hover:border-accent"
+                className="rounded-lg border border-border px-3 py-1 text-xs text-soft transition hover:border-accent"
               >
                 Previous
               </button>
@@ -101,22 +101,22 @@ export function Hero() {
               <button
                 type="button"
                 onClick={() => go(1)}
-                className="rounded-lg border border-border px-3 py-1 text-xs text-zinc-300 transition hover:border-accent"
+                className="rounded-lg border border-border px-3 py-1 text-xs text-soft transition hover:border-accent"
               >
                 Next
               </button>
             </div>
           ) : null}
-          <p className="max-w-xl text-zinc-300">
+          <p className="max-w-xl text-soft">
             We take the time to understand how your business really runs. Then we connect
             the right tools, improve the way work gets done, and bring in AI where it truly helps,
             without putting what already works at risk.
           </p>
-          <p className="max-w-xl font-mono text-sm text-zinc-300">
+          <p className="max-w-xl font-mono text-sm text-soft">
             The result: new efficiencies you can see, like time saved and fewer manual steps.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/projects" className="rounded-xl bg-accent px-5 py-2 font-semibold text-black transition hover:opacity-90">
+            <Link href="/projects" className="rounded-xl bg-accent px-5 py-2 font-semibold text-on-accent transition hover:opacity-90">
               View Projects
             </Link>
             <Link href="/contact" className="rounded-xl border border-border px-5 py-2 transition hover:border-accent">
@@ -124,13 +124,9 @@ export function Hero() {
             </Link>
           </div>
         </div>
-        <motion.div
-          animate={prefersReducedMotion ? undefined : { y: [0, -10, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="mx-auto flex min-h-[260px] min-w-[260px] items-center justify-center overflow-visible"
-        >
-          <RingGlow size={220} />
-        </motion.div>
+        <div className="mx-auto">
+          <IkosagonMark onRoll={prefersReducedMotion ? undefined : () => go(1)} />
+        </div>
       </div>
     </section>
   );

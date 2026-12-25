@@ -27,12 +27,12 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
   return (
     <div className="container-shell section-block">
-      <h1 className="mb-4 font-[var(--font-space-grotesk)] text-4xl font-bold">Contact</h1>
-      <p className="mb-2 max-w-3xl text-zinc-300">
+      <h1 className="mb-4 font-display text-4xl font-bold">Contact</h1>
+      <p className="mb-2 max-w-3xl text-soft">
         Two ways to reach us. Start a project, or get in touch about a role
         (contract or selected full-time, remote).
       </p>
-      <p className="mb-8 text-zinc-400">
+      <p className="mb-8 text-muted">
         Email:{" "}
         <a href="mailto:shawn@ikosagon.com" className="text-accent hover:underline">
           shawn@ikosagon.com
@@ -48,7 +48,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
       <div className="grid gap-8 lg:grid-cols-2">
         <section id="build" className="scroll-mt-24">
           <h2 className="mb-2 text-2xl font-semibold">Start a project</h2>
-          <p className="mb-4 text-sm text-zinc-400">
+          <p className="mb-4 text-sm text-muted">
             Tell us how things work today, where they get stuck, and what a good result would look
             like. We&apos;ll take it from there.
           </p>
@@ -61,32 +61,32 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
           <form action="/api/contact" method="POST" className="card-surface space-y-4 rounded-2xl p-6">
             <input type="hidden" name="door" value="build" />
             {prefillSubject ? (
-              <p className="text-sm text-zinc-400" role="note">
+              <p className="text-sm text-muted" role="note">
                 About: {prefillSubject}
               </p>
             ) : null}
-            <input name="name" required placeholder="Name" defaultValue={prefillName || undefined} className="w-full rounded-xl border border-border bg-black/40 px-4 py-2" />
+            <input name="name" required placeholder="Name" defaultValue={prefillName || undefined} className="w-full rounded-xl border border-control bg-inset px-4 py-2" />
             <input
               name="email"
               type="email"
               required
               placeholder="Email"
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
             <input
               name="projectType"
               placeholder="Project type (new app, linking tools, AI helper...)"
               defaultValue={prefillSubject || (introCall ? "Short intro call" : undefined)}
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
             <textarea
               name="message"
               required
               rows={6}
               placeholder="What would you like to improve or build?"
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
-            <button type="submit" className="rounded-xl bg-accent px-5 py-2 font-semibold text-black">
+            <button type="submit" className="rounded-xl bg-accent px-5 py-2 font-semibold text-on-accent">
               Send project details
             </button>
           </form>
@@ -94,37 +94,37 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
         <section id="hiring" className="scroll-mt-24">
           <h2 className="mb-2 text-2xl font-semibold">Hiring</h2>
-          <p className="mb-4 text-sm text-zinc-400">
+          <p className="mb-4 text-sm text-muted">
             Have a role in mind? Contract or selected full-time, remote. There&apos;s no
             public resume, so email us or use the form.
           </p>
           <form action="/api/contact" method="POST" className="card-surface space-y-4 rounded-2xl p-6">
             <input type="hidden" name="door" value="hiring" />
-            <input name="name" required placeholder="Your name" className="w-full rounded-xl border border-border bg-black/40 px-4 py-2" />
+            <input name="name" required placeholder="Your name" className="w-full rounded-xl border border-control bg-inset px-4 py-2" />
             <input
               name="email"
               type="email"
               required
               placeholder="Work email"
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
             <input
               name="projectType"
               placeholder="Role title · contract or full-time · remote"
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
             <textarea
               name="message"
               required
               rows={6}
               placeholder="The team, the tools you use, and your timeline..."
-              className="w-full rounded-xl border border-border bg-black/40 px-4 py-2"
+              className="w-full rounded-xl border border-control bg-inset px-4 py-2"
             />
-            <button type="submit" className="rounded-xl bg-accent px-5 py-2 font-semibold text-black">
+            <button type="submit" className="rounded-xl bg-accent px-5 py-2 font-semibold text-on-accent">
               Send hiring note
             </button>
           </form>
-          <p className="mt-4 text-sm text-zinc-400">
+          <p className="mt-4 text-sm text-muted">
             Prefer inbox:{" "}
             <a href="mailto:shawn@ikosagon.com?subject=Hiring%20%2F%20role" className="text-accent hover:underline">
               shawn@ikosagon.com
@@ -133,7 +133,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
         </section>
       </div>
 
-      <p className="mt-6 text-sm text-zinc-400">
+      <p className="mt-6 text-sm text-muted">
         Prefer a call? Mention your timezone in the message and we&apos;ll suggest times.
       </p>
     </div>

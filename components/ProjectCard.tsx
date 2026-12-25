@@ -13,7 +13,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <article className="card-surface group relative rounded-2xl p-5 transition hover:-translate-y-1 hover:border-accent/50">
       {project.cover ? (
-        <div className="mb-4 overflow-hidden rounded-xl border border-border/80 bg-black/40">
+        <div className="mb-4 overflow-hidden rounded-xl border border-border/80 bg-inset">
           <ProjectCardCover
             cover={project.cover}
             coverFit={project.coverFit}
@@ -23,15 +23,15 @@ export function ProjectCard({ project }: ProjectCardProps) {
           />
         </div>
       ) : null}
-      <div className="mb-3 flex items-center justify-between text-xs font-mono text-zinc-400">
+      <div className="mb-3 flex items-center justify-between text-xs font-mono text-muted">
         <span>{project.year}</span>
         <span>{project.status}</span>
       </div>
       <h3 className="mb-2 text-xl font-semibold">{project.title}</h3>
-      <p className="mb-4 text-sm text-zinc-300">{project.summary}</p>
+      <p className="mb-4 text-sm text-soft">{project.summary}</p>
       <div className="mb-6 flex flex-wrap gap-2">
         {project.tags.map((tag) => (
-          <span key={tag} className="rounded-full border border-border px-2 py-1 text-xs text-zinc-300">
+          <span key={tag} className="rounded-full border border-border px-2 py-1 text-xs text-soft">
             {tag}
           </span>
         ))}
@@ -51,7 +51,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </a>
           <Link
             href={`/projects/${project.slug}`}
-            className="relative z-10 text-sm text-zinc-300 underline-offset-4 hover:text-accent hover:underline"
+            className="relative z-10 text-sm text-soft underline-offset-4 hover:text-accent hover:underline"
             aria-label={`Read the notes: ${project.title}`}
           >
             Read the notes

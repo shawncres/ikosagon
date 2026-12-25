@@ -16,7 +16,7 @@ export function ProjectTrailer({
     <figure className="card-surface mb-10 overflow-hidden rounded-2xl border border-border/80">
       <div className="border-b border-border/80 px-5 py-4 md:px-6">
         <p className="mb-1 font-mono text-xs text-accent">{title}</p>
-        <p className="max-w-3xl text-sm text-zinc-400">{description}</p>
+        <p className="max-w-3xl text-sm text-muted">{description}</p>
       </div>
       <div className="relative aspect-video w-full bg-black">
         <video

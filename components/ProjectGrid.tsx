@@ -42,7 +42,7 @@ export function ProjectGrid({ projects }: ProjectGridProps) {
               key={tag}
               onClick={() => setActiveTag(tag)}
               className={`rounded-full px-3 py-1 text-xs transition ${
-                activeTag === tag ? "bg-accent/15 text-accent neon-border" : "border border-border text-zinc-300"
+                activeTag === tag ? "bg-accent/15 text-accent featured-border" : "border border-border text-soft"
               }`}
             >
               {tag}

@@ -15,10 +15,10 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
   const a = brief.audience;
   const t = brief.themes;
   return (
-    <div className="space-y-4 rounded-xl border border-accent/30 bg-black/30 p-4" aria-label="Your song brief">
+    <div className="space-y-4 rounded-xl border border-accent/30 bg-inset p-4" aria-label="Your song brief">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold text-zinc-100">Your song brief</h3>
-        <p className="font-mono text-[10px] text-zinc-500">
+        <h3 className="text-base font-semibold text-foreground">Your song brief</h3>
+        <p className="font-mono text-[10px] text-muted">
           Editorial taste map as of {brief.asOf}
           {brief.lastfm ? ` · Last.fm track data as of ${brief.lastfm.asOf}` : ""}
         </p>
@@ -26,17 +26,17 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
 
       <section>
         <p className="font-mono text-[10px] uppercase tracking-wide text-accent">Sound · your three</p>
-        <p className="mt-1 text-sm text-zinc-200">
+        <p className="mt-1 text-sm text-foreground">
           {brief.artists.length ? brief.artists.map((x) => x.name).join(" · ") : "No artists picked yet"}
         </p>
-        <p className="mt-1 text-xs text-zinc-400">Center: {brief.center.summary}</p>
+        <p className="mt-1 text-xs text-muted">Center: {brief.center.summary}</p>
         {brief.artists.length ? (
           <div className="mt-3 space-y-1.5" role="img" aria-label="Center and range per sound dimension">
             {DIMS.map((d) => {
               const row = brief.range.perDim.find((r) => r.dim === d);
               const c = brief.center.vector[d];
               return (
-                <div key={d} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2 text-[11px] text-zinc-400">
+                <div key={d} className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-2 text-[11px] text-muted">
                   <span>{DIM_COPY[d].name}</span>
                   <span className="relative block h-2 rounded-full bg-border">
                     {row ? (
@@ -46,18 +46,18 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
                       />
                     ) : null}
                     <span
-                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent,#2bffe8)]"
+                      className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-lift"
                       style={{ left: `${pct(c)}%` }}
                     />
                   </span>
-                  <span className="text-right font-mono text-zinc-500">{pct(c)}</span>
+                  <span className="text-right font-mono text-muted">{pct(c)}</span>
                 </div>
               );
             })}
-            <p className="pt-1 font-mono text-[10px] text-zinc-500">Dot = center · band = spread between your picks</p>
+            <p className="pt-1 font-mono text-[10px] text-muted">Dot = center · band = spread between your picks</p>
           </div>
         ) : null}
-        <p className="mt-2 text-xs text-zinc-300">
+        <p className="mt-2 text-xs text-soft">
           <span className="font-mono text-accent">Range: {brief.range.label}</span> — {brief.range.summary}
         </p>
       </section>
@@ -72,38 +72,38 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
               </span>
             ))
           ) : (
-            <span className="text-xs text-zinc-500">None picked</span>
+            <span className="text-xs text-muted">None picked</span>
           )}
         </div>
         {t.overlap.length ? (
-          <p className="mt-1 text-xs text-zinc-400">Shared across your artists: {t.overlap.map((x) => THEME_LABEL[x]).join(", ")}</p>
+          <p className="mt-1 text-xs text-muted">Shared across your artists: {t.overlap.map((x) => THEME_LABEL[x]).join(", ")}</p>
         ) : null}
         {t.trending ? (
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-muted">
             Chart context (as of {t.trending.asOf}):{" "}
             {t.trending.themes.length
               ? `themes among charting artists we could match (${t.trending.matched} of ${t.trending.total} rows): ${t.trending.themes
                   .map((x) => THEME_LABEL[x.theme])
                   .join(", ")}.`
               : `too few rows matched our tag table for a theme read; genre mix: ${t.trending.genreMix.map((g) => `${g.genre} ${g.count}`).join(", ")}.`}{" "}
-            <span className="text-zinc-600">Public iTunes chart, our tags, no ranks shown.</span>
+            <span className="text-muted">Public iTunes chart, our tags, no ranks shown.</span>
           </p>
         ) : (
-          <p className="mt-1 text-xs text-zinc-600">No live chart context available right now.</p>
+          <p className="mt-1 text-xs text-muted">No live chart context available right now.</p>
         )}
       </section>
 
       <section>
         <p className="font-mono text-[10px] uppercase tracking-wide text-accent">Audience</p>
         {a ? (
-          <p className="mt-1 text-xs text-zinc-300">
+          <p className="mt-1 text-xs text-soft">
             {[a.ageBand && `Age ${a.ageBand}`, a.region, a.languages.join(", "), a.contexts.join(", ")]
               .filter(Boolean)
               .join(" · ")}
-            <span className="block text-zinc-600">Bands only, no account, not part of the transcript.</span>
+            <span className="block text-muted">Bands only, no account, not part of the transcript.</span>
           </p>
         ) : (
-          <p className="mt-1 text-xs text-zinc-500">Skipped — totally fine.</p>
+          <p className="mt-1 text-xs text-muted">Skipped — totally fine.</p>
         )}
       </section>
 
@@ -112,11 +112,11 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
         {brief.leans.length ? (
           <ol className="mt-1 space-y-2">
             {brief.leans.map((l, i) => (
-              <li key={l.id} className="rounded-xl border border-border/80 bg-black/30 px-3 py-2 text-sm">
-                <p className="font-medium text-zinc-100">
-                  {i + 1}. {l.title} <span className="text-zinc-400">— {l.artist}</span>
+              <li key={l.id} className="rounded-xl border border-border/80 bg-inset px-3 py-2 text-sm">
+                <p className="font-medium text-foreground">
+                  {i + 1}. {l.title} <span className="text-muted">— {l.artist}</span>
                 </p>
-                <p className="font-mono text-[10px] text-zinc-500">
+                <p className="font-mono text-[10px] text-muted">
                   {KIND_LABEL[l.kind]} · {l.source === "Last.fm" && l.lastfm ? `Last.fm top track #${l.lastfm.rank}` : `${l.trackRole} (our pick)`}
                   {l.album ? ` · ${l.album}` : ""}
                   {l.year ? ` · ${l.year}` : ""}
@@ -134,12 +134,12 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
             ))}
           </ol>
         ) : (
-          <p className="mt-1 text-xs text-zinc-500">Pick at least one artist to get leans.</p>
+          <p className="mt-1 text-xs text-muted">Pick at least one artist to get leans.</p>
         )}
       </section>
 
       {brief.lastfm ? (
-        <p className="text-[10px] text-zinc-500">
+        <p className="text-[10px] text-muted">
           Track data from{" "}
           <a href="https://www.last.fm" target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
             Last.fm
@@ -156,7 +156,7 @@ export function SongBriefCard({ brief }: { brief: SongBrief }) {
         </p>
       ) : null}
 
-      <ul className="space-y-0.5 text-[10px] text-zinc-600">
+      <ul className="space-y-0.5 text-[10px] text-muted">
         {brief.caveats.map((c) => (
           <li key={c}>• {c}</li>
         ))}

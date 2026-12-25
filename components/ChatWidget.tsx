@@ -96,7 +96,7 @@ export function ChatWidget() {
   return (
     <div className="pointer-events-none fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 md:right-6 md:bottom-6">
       {open ? (
-        <section className="pointer-events-auto flex h-[min(32rem,78vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-background/95 shadow-[0_0_40px_rgba(43,255,232,0.12)] backdrop-blur-md">
+        <section className="pointer-events-auto flex h-[min(32rem,78vh)] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-background/95 shadow-lift backdrop-blur-md">
           <header className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
               <p className="font-mono text-xs text-accent">Answers from our site notes</p>
@@ -104,7 +104,7 @@ export function ChatWidget() {
             </div>
             <button
               type="button"
-              className="text-sm text-zinc-400 hover:text-accent"
+              className="text-sm text-muted hover:text-accent"
               onClick={() => setOpen(false)}
             >
               Close
@@ -116,8 +116,8 @@ export function ChatWidget() {
                 key={`${message.role}-${index}`}
                 className={
                   message.role === "user"
-                    ? "ml-6 rounded-xl bg-accent/10 px-3 py-2 text-zinc-100"
-                    : "mr-4 rounded-xl border border-border px-3 py-2 text-zinc-200"
+                    ? "ml-6 rounded-xl bg-accent/10 px-3 py-2 text-foreground"
+                    : "mr-4 rounded-xl border border-border px-3 py-2 text-foreground"
                 }
               >
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -142,7 +142,7 @@ export function ChatWidget() {
               <button
                 key={starter}
                 type="button"
-                className="rounded-full border border-border px-2 py-1 text-left text-[11px] text-zinc-400 hover:border-accent hover:text-accent"
+                className="rounded-full border border-border px-2 py-1 text-left text-[11px] text-muted hover:border-accent hover:text-accent"
                 onClick={() => send(starter)}
               >
                 {starter}
@@ -169,17 +169,17 @@ export function ChatWidget() {
             <button
               type="submit"
               disabled={pending}
-              className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-black disabled:opacity-50"
+              className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-on-accent disabled:opacity-50"
             >
               Send
             </button>
           </form>
-          {error ? <p className="px-3 pb-3 font-mono text-[11px] text-zinc-500">{error}</p> : null}
+          {error ? <p className="px-3 pb-3 font-mono text-[11px] text-muted">{error}</p> : null}
         </section>
       ) : null}
       <button
         type="button"
-        className="pointer-events-auto rounded-full bg-accent px-4 py-3 text-sm font-semibold text-black shadow-[0_0_24px_rgba(43,255,232,0.35)]"
+        className="pointer-events-auto rounded-full bg-accent px-4 py-3 text-sm font-semibold text-on-accent shadow-lift"
         onClick={() => setOpen((value) => !value)}
       >
         {open ? "Hide chat" : "Ask the notes"}

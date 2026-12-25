@@ -55,7 +55,7 @@ export function FlowMap({
     >
       <defs>
         <marker id="ikoa-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M0,0 L8,4 L0,8 z" fill="#3f3f46" />
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--control)" />
         </marker>
         <marker id="ikoa-arrow-on" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0,0 L8,4 L0,8 z" fill="var(--accent)" />
@@ -79,7 +79,7 @@ export function FlowMap({
             key={`${e.from}>${e.to}`}
             d={d}
             fill="none"
-            stroke={on ? "var(--accent)" : "#3f3f46"}
+            stroke={on ? "var(--accent)" : "var(--control)"}
             strokeOpacity={on ? 0.9 : 0.7}
             strokeWidth={on ? 1.6 : 1}
             markerEnd={on ? "url(#ikoa-arrow-on)" : "url(#ikoa-arrow)"}
@@ -103,10 +103,10 @@ export function FlowMap({
               width={NODE_W}
               height={NODE_H}
               rx={8}
-              fill={isCurrent ? "color-mix(in srgb, var(--accent) 22%, #000)" : wasVisited ? "color-mix(in srgb, var(--accent) 7%, #0a0a0a)" : "#0a0a0a"}
-              stroke={isCurrent ? "var(--accent)" : wasVisited ? "color-mix(in srgb, var(--accent) 55%, transparent)" : "#27272a"}
+              fill={isCurrent ? "color-mix(in srgb, var(--accent) 18%, var(--surface))" : wasVisited ? "color-mix(in srgb, var(--accent) 7%, var(--surface))" : "var(--surface)"}
+              stroke={isCurrent ? "var(--accent)" : wasVisited ? "color-mix(in srgb, var(--accent) 55%, transparent)" : "var(--border)"}
               strokeWidth={isCurrent ? 1.6 : 1}
-              style={isCurrent ? { filter: "drop-shadow(0 0 6px rgba(43,255,232,0.55))" } : undefined}
+              style={isCurrent ? { strokeWidth: 2 } : undefined}
             />
             <text
               x={p.x + NODE_W / 2}
@@ -114,18 +114,18 @@ export function FlowMap({
               textAnchor="middle"
               fontSize={10}
               fontFamily="var(--font-jetbrains-mono), monospace"
-              fill={isCurrent ? "var(--accent)" : wasVisited ? "#d4d4d8" : "#71717a"}
+              fill={isCurrent ? "var(--accent)" : wasVisited ? "var(--soft)" : "var(--muted)"}
             >
               {shortLabel(n.label)}
             </text>
-            {n.mustSay ? <circle cx={p.x + 7} cy={p.y + 7} r={2.2} fill="#fbbf24" /> : null}
+            {n.mustSay ? <circle cx={p.x + 7} cy={p.y + 7} r={2.2} fill="var(--pop-text)" /> : null}
             {n.exits.length ? (
               <circle
                 cx={p.x + NODE_W - 7}
                 cy={p.y + 7}
                 r={2.4}
                 fill={isCurrent && ended ? "var(--accent)" : "none"}
-                stroke={isCurrent && ended ? "var(--accent)" : "#52525b"}
+                stroke={isCurrent && ended ? "var(--accent)" : "var(--control)"}
               />
             ) : null}
           </g>

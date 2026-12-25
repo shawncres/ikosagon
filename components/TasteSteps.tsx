@@ -21,16 +21,16 @@ function OwnArtist({ stage, taste }: { stage: "anchor" | "second" | "third"; tas
   const [text, setText] = useState("");
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="font-mono text-[11px] text-zinc-400 hover:text-accent">
-        + Add your own artist <span className="text-zinc-600">(optional)</span>
+      <button type="button" onClick={() => setOpen(true)} className="font-mono text-[11px] text-muted hover:text-accent">
+        + Add your own artist <span className="text-muted">(optional)</span>
       </button>
     );
   }
   return (
     <div className="space-y-1">
       <label className="block text-xs">
-        <span className="mb-1 block font-mono text-[11px] text-zinc-400">
-          Type an artist <span className="text-zinc-600">· optional · we read free Last.fm and MusicBrainz tags to size the sound</span>
+        <span className="mb-1 block font-mono text-[11px] text-muted">
+          Type an artist <span className="text-muted">· optional · we read free Last.fm and MusicBrainz tags to size the sound</span>
         </span>
         <div className="flex gap-2">
           <input
@@ -38,7 +38,7 @@ function OwnArtist({ stage, taste }: { stage: "anchor" | "second" | "third"; tas
             value={text}
             maxLength={60}
             onChange={(e) => setText(e.target.value)}
-            className="min-w-0 flex-1 rounded-xl border border-border bg-black/40 px-3 py-2 text-sm outline-none focus:border-accent"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-inset px-3 py-2 text-sm outline-none focus:border-accent"
             placeholder="Artist name"
           />
           <button
@@ -52,7 +52,7 @@ function OwnArtist({ stage, taste }: { stage: "anchor" | "second" | "third"; tas
         </div>
       </label>
       {taste.lookupNote ? (
-        <p className="text-[11px] text-zinc-400" role="status">
+        <p className="text-[11px] text-muted" role="status">
           {taste.lookupNote}
         </p>
       ) : null}
@@ -63,7 +63,7 @@ function OwnArtist({ stage, taste }: { stage: "anchor" | "second" | "third"; tas
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wide text-zinc-500">{title}</p>
+      <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wide text-muted">{title}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
@@ -147,7 +147,7 @@ export function TasteSteps({
           </Group>
         ))}
         {options.some((o) => o.similar) ? (
-          <p className="text-[10px] text-zinc-500">
+          <p className="text-[10px] text-muted">
             “Similar” matches are from{" "}
             <a href="https://www.last.fm" target="_blank" rel="noopener noreferrer" className="text-accent underline-offset-2 hover:underline">
               Last.fm
@@ -200,9 +200,9 @@ export function TasteSteps({
     const a = taste.audience;
     return (
       <div className="space-y-4">
-        <p className="rounded-xl border border-border/80 bg-black/30 px-3 py-2 text-xs text-zinc-400">
+        <p className="rounded-xl border border-border/80 bg-inset px-3 py-2 text-xs text-muted">
           <span className="font-mono text-accent">Why we ask:</span> a song for night-shift commuters and a song for a
-          festival crowd are not the same song. We keep <strong className="text-zinc-300">bands only</strong>, no account,
+          festival crowd are not the same song. We keep <strong className="text-soft">bands only</strong>, no account,
           nothing exact, and it stays out of any transcript. Skip it and nothing changes about your brief.
         </p>
         <Group title="Age band">
@@ -249,7 +249,7 @@ export function TasteSteps({
             Optional voice / photo / email
           </button>
         </div>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           Anonymous is fine — your brief still feeds the agentic Ikosagon engine so a song can get made (takes some time).
           Leave email only if you want opportunity follow-ups.
         </p>
