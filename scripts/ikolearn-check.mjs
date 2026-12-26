@@ -1247,8 +1247,8 @@ const collect = async (gen) => { const out = []; for await (const e of gen) out.
   const served = (f) => (/\.(js|css)$/.test(f) ? Buffer.from(minifyFile(f, fs.readFileSync("public/ikolearn/" + f, "utf8")).code) : fs.readFileSync("public/ikolearn/" + f));
   const bytes = files.reduce((n, f) => n + served(f).length, 0);
   const gz = files.reduce((n, f) => n + zlib.gzipSync(served(f), { level: 9 }).length, 0);
-  ok(bytes < 524_800, "app weight under 524.8 KB uncompressed (served, minified)", String(bytes));
-  ok(gz < 172_000, "app weight under 172.0 KB gzipped (served, minified)", String(gz)); /* combined PR #375 + PR #376 + PR #377 core budget */
+  ok(bytes < 530_000, "app weight under 530.0 KB uncompressed (served, minified; raised for the cloud polish: dot grid, mind silhouette, curved branches)", String(bytes));
+  ok(gz < 174_000, "app weight under 174.0 KB gzipped (served, minified; raised for the cloud polish)", String(gz)); /* combined PR #375 + PR #376 + PR #377 core budget */
 }
 
 /* ================= PR 108: QA polish ================= */
