@@ -48,7 +48,7 @@ export default async function Home() {
               <p className="mb-2 font-mono text-sm text-accent">Featured app</p>
               <h2 className="mb-3 text-3xl font-semibold">IkoLearn</h2>
               <p className="mb-4 max-w-3xl text-soft">
-                A calm learning app for curious learners. Say what you enjoy, and Iko grows a learning
+                Quick eLearning on anything. A calm learning app for curious learners. Say what you enjoy, and Iko grows a learning
                 cloud of subjects and topics in a sensible order, with short lessons that teach, then check.
                 Follow as many or as few threads as you like.
               </p>

@@ -249,6 +249,72 @@
       return (l.fresh ? 20 : 0) + (n.id === cloud.next ? 8 : 0) + (focusSet[n.id] ? 4 : 0) + legible + (n.ghost ? 0 : 0.5) + Math.min(0.9, (n.weight || 0) / 20) + l.a * 0.05;
     }
 
+
+    /* ===== cloud polish: a world-anchored dot grid, a soft vignette, and a faint side-profile mind silhouette =====
+       The grid and the silhouette live in the cloud's own space (anchored to the root's projected place, scaled by zoom),
+       so a fast drag always shows something moving with the cloud instead of a blank, disorienting field. */
+    var mind = null, mindMoving = false; /* eased silhouette: centre (world) and radius (world units) */
+    function hashId(id) { var h = 2166136261, s = String(id); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+    function nightNow() { return Boolean(TH && (TH.night ? TH.night() : TH.dark && TH.dark())); }
+    function drawGround() {
+      if (mini || !cloud || !pos.root) return;
+      var rp = project(pos.root), night = nightNow();
+      ctx.save();
+      /* soft vignette: the edges of the view settle a touch darker, so the cloud sits in a lit centre */
+      var vr = Math.max(w, h) * 0.75, vg = ctx.createRadialGradient(rp.x, rp.y, Math.min(w, h) * 0.25, rp.x, rp.y, vr);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, night ? "rgba(0,0,0,0.22)" : "rgba(70,52,34,0.07)");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+      /* dot grid: spacing doubles or halves so dots stay comfortably apart at any zoom; anchored to the root */
+      var sp = 46 * zoom;
+      while (sp < 26) sp *= 2;
+      while (sp > 78) sp /= 2;
+      if (!(sp > 0) || !isFinite(sp) || !isFinite(rp.x) || !isFinite(rp.y)) { ctx.restore(); return; }
+      var ox = ((rp.x % sp) + sp) % sp, oy = ((rp.y % sp) + sp) % sp;
+      ctx.fillStyle = INK; ctx.globalAlpha = night ? 0.13 : 0.11;
+      ctx.beginPath();
+      for (var x = ox; x < w + sp; x += sp) for (var y = oy; y < h + sp; y += sp) { ctx.moveTo(x + 1.1, y); ctx.arc(x, y, 1.1, 0, Math.PI * 2); }
+      ctx.fill();
+      ctx.restore();
+    }
+    /* minimalist side profile facing left: forehead, crown, back of the head, a small cerebellum and a short stem */
+    function mindPath(c) {
+      var P = [-0.86,0.10,-0.98,-0.18,-0.86,-0.50,-0.58,-0.62,-0.36,-0.80,0.02,-0.84,0.30,-0.72,0.62,-0.66,0.86,-0.42,0.88,-0.12,0.90,0.08,0.82,0.24,0.68,0.32,0.80,0.40,0.78,0.60,0.60,0.64,0.48,0.66,0.38,0.60,0.34,0.50,0.28,0.56,0.24,0.62,0.22,0.72,0.20,0.84,0.10,0.90,0.02,0.86,-0.02,0.76,0.02,0.64,-0.02,0.54,-0.22,0.56,-0.46,0.48,-0.60,0.34,-0.74,0.30,-0.82,0.22,-0.86,0.10], i;
+      c.beginPath(); c.moveTo(P[0], P[1]);
+      for (i = 2; i < P.length; i += 6) c.bezierCurveTo(P[i], P[i+1], P[i+2], P[i+3], P[i+4], P[i+5]);
+      c.closePath();
+    }
+    function drawMind() {
+      if (mini || !cloud || !pos.root) return;
+      /* target: the cloud's world radius around its root, with room around the outermost topics; a floor for new clouds */
+      var R = 0, cx = 0, cy = 0, cz = 0, n = 0;
+      var rp0 = pos.root;
+      cloud.order.forEach(function (id) { var p = pos[id]; if (!p || id === "root") return; if ((depth[id] || 1) <= 2) R = Math.max(R, Math.hypot(p.x - rp0.x, p.y - rp0.y, p.z - rp0.z)); cx += p.x; cy += p.y; cz += p.z; n++; }); /* the subjects and their branches: deeper leaves sit inside them */
+      var tc = n ? { x: rp0.x + (cx / n - rp0.x) * 0.35, y: rp0.y + (cy / n - rp0.y) * 0.35, z: rp0.z + (cz / n - rp0.z) * 0.35 } : { x: rp0.x, y: rp0.y, z: rp0.z };
+      var tr = Math.max(1.25, R * 1.32 + 0.35);
+      if (!mind || reduce) mind = { c: tc, r: tr };
+      else {
+        var k = 0.06;
+        mind.c = { x: mind.c.x + (tc.x - mind.c.x) * k, y: mind.c.y + (tc.y - mind.c.y) * k, z: mind.c.z + (tc.z - mind.c.z) * k };
+        mind.r += (tr - mind.r) * k;
+      }
+      mindMoving = Math.abs(tr - mind.r) > 0.002 || Math.hypot(tc.x - mind.c.x, tc.y - mind.c.y, tc.z - mind.c.z) > 0.002;
+      if (!mindMoving) { mind = { c: tc, r: tr }; }
+      var q = project(mind.c), s = Math.min(w, h) * 0.34 * zoom * q.f * mind.r * 1.0; /* screen px, follows pan, zoom and growth */
+      if (!isFinite(s) || s <= 0) return;
+      var night = nightNow();
+      ctx.save();
+      ctx.translate(q.x, q.y - s * 0.22); ctx.scale(s, s);
+      mindPath(ctx);
+      ctx.fillStyle = night ? "#f2a9bd" : "#d9788f";
+      ctx.globalAlpha = night ? 0.07 : 0.065;
+      ctx.fill();
+      ctx.strokeStyle = night ? "#f6bccb" : "#c9637d";
+      ctx.globalAlpha = night ? 0.16 : 0.14;
+      ctx.lineWidth = 1.4 / s; ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.restore();
+    }
+
     var drawMs = 0; /* how long the last frame took to draw (state().drawMs: the perf checks read it) */
     function draw(now) {
       raf = 0;
@@ -258,7 +324,10 @@
       if (morph) stepMorph(now);
       if (glideV) stepGlide(now);
       ctx.clearRect(0, 0, w, h);
+      if (panEase) stepPanEase();
       var rootP = project(pos.root);
+      drawGround();
+      drawMind();
       var vis = visibleIds(now), items = [], at = { root: rootP };
       Object.keys(vis).forEach(function (id) { var p = project(pos[id], id); at[id] = p; items.push({ n: cloud.nodes[id], p: p }); });
       drawnRoot = { x: rootP.x, y: rootP.y };
@@ -282,7 +351,7 @@
         else if (n.parent && fin) { ctx.globalAlpha = 0.92 * it.p.f * fade; ctx.lineWidth = (1.7 + 0.7 * vivid) * k; ctx.strokeStyle = colorOf(n); }
         else if (n.parent) { ctx.globalAlpha = 0.5 * it.p.f * fade; ctx.lineWidth = 1 * k; /* PR 120: softer lines */ ctx.strokeStyle = INK; }
         else { ctx.globalAlpha = 0.4 * fade; ctx.lineWidth = 1 * k; ctx.strokeStyle = INK; }
-        ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(it.p.x, it.p.y); ctx.stroke();
+        ctx.lineCap = "round"; branch(from, it.p, n.id, depth[n.id] || 1); ctx.stroke();
         ctx.restore();
       });
 
@@ -323,6 +392,10 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 16, 0, Math.PI * 2); ctx.fill();
           ctx.globalAlpha = 0.6 * sk; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + 3 * (1 - sk), 0, Math.PI * 2); ctx.stroke();
+        }
+        if (!n.ghost && r > 1.5) { /* a thin paper rim lifts each node off the branches: warm and tactile */
+          ctx.globalAlpha = 0.55 * quiet; ctx.strokeStyle = PAPER; ctx.lineWidth = Math.min(2.4, Math.max(1.2, r * 0.35));
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.globalAlpha = Math.min(1, 0.45 + 0.55 * p.f) * (absorbed ? 0.85 : 1) * (n.ghost ? (n.leaving ? 0.16 : 0.4) : 1) * quiet * (ms ? ms.a : 1) * (overdue ? 0.45 : 1);
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
@@ -410,12 +483,16 @@
         if (!near && labelN >= labelCap) return;
         ctx.font = l.font;
         var tw = ctx.measureText(l.text).width, fs = +(/(\d+)px/.exec(l.font) || [0, 12])[1];
-        var box = { x0: l.x - tw / 2 - 8, x1: l.x + tw / 2 + 8, y0: l.y - fs - 3, y1: l.y + 6 };
-        if (box.x1 < 0 || box.x0 > w || box.y1 < 0 || box.y0 > h) return;
-        for (var i = 0; i < placed.length; i++) {
-          var q = placed[i];
-          if (box.x0 < q.x1 && box.x1 > q.x0 && box.y0 < q.y1 && box.y1 > q.y0) return;
+        var hits = function (b) { for (var i = 0; i < placed.length; i++) { var q = placed[i]; if (b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0) return true; } return false; };
+        /* crowded labels (near the centre, say) step aside a little, up or down then sideways, before one is dropped */
+        var nudges = [[0, 0], [0, -(fs + 8)], [0, fs + 8], [0, -2 * (fs + 8)], [0, 2 * (fs + 8)], [-(tw / 2 + 10), 0], [tw / 2 + 10, 0]], box = null;
+        for (var ni = 0; ni < nudges.length && !box; ni++) {
+          var lx = l.x + nudges[ni][0], ly = l.y + nudges[ni][1];
+          var b = { x0: lx - tw / 2 - 8, x1: lx + tw / 2 + 8, y0: ly - fs - 3, y1: ly + 6 };
+          if (b.x1 < 0 || b.x0 > w || b.y1 < 0 || b.y0 > h) { if (ni === 0) return; continue; }
+          if (!hits(b)) { box = b; l.x = lx; l.y = ly; }
         }
+        if (!box) return;
         if (!near) l.a = Math.min(l.a, labelN > labelCap * 0.55 ? 0.38 : 0.62);
         else if (focusId && !focusSet[l.n.id] && l.n.id !== focusId) l.a *= 0.72;
         labelN += 1;
@@ -485,11 +562,29 @@
       spinning = sp.on; lastFrame = now;
       drawMs = performance.now() - t0;
       if (opts.onDraw) opts.onDraw(); /* the app keeps the selection card attached to its node */
-      if (pulsing || idleSpin || sp.on || gesture || tween || glideV || morph || Math.abs(branchScale - branchWant) > 0.004) request();
+      if (pulsing || idleSpin || sp.on || gesture || tween || glideV || morph || panEase || mindMoving || Math.abs(branchScale - branchWant) > 0.004) request();
       else if (sp.wait !== Infinity && !resumeTimer) resumeTimer = setTimeout(function () { resumeTimer = 0; request(); }, sp.wait + 30);
     }
 
+    /* pan smoothing: while dragging, the pointer moves a target and the drawn pan eases toward it, which filters out
+       jumpy pointer samples on fast flicks; it catches up within a few frames, and lands exactly on release */
+    var panEase = null;
+    function stepPanEase() {
+      if (!panEase) return;
+      panX += (panEase.x - panX) * 0.55; panY += (panEase.y - panY) * 0.55;
+      if (Math.hypot(panEase.x - panX, panEase.y - panY) < 0.3 || reduce) { panX = panEase.x; panY = panEase.y; if (!panEase.held) panEase = null; }
+    }
+    function settlePan() { if (panEase) { panX = panEase.x; panY = panEase.y; panEase = null; } }
     function request() { if (!raf) raf = root.requestAnimationFrame(draw); }
+    /* a gently curved branch instead of a straight stick: one quadratic bend, sideways by a small, fixed share of its
+       length, the side chosen deterministically from the node id (so it never flickers between frames) */
+    function branch(a, b, id, d) {
+      var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y);
+      if (len < 6) { ctx.lineTo(b.x, b.y); return; }
+      var side = hashId(id) < 0.5 ? -1 : 1, bend = Math.min(len * 0.10, 22) * (d >= 3 ? 0.8 : 1) * side;
+      ctx.quadraticCurveTo((a.x + b.x) / 2 - dy / len * bend, (a.y + b.y) / 2 + dx / len * bend, b.x, b.y);
+    }
     /* a rounded plate (a pill) as the current path */
     function pill(x, y, bw, bh) {
       var r = bh / 2;
@@ -605,10 +700,10 @@
     if (TH && root.addEventListener) root.addEventListener("ikotheme", function () { colors = {}; request(); });
 
     function view() { return { zoom: zoom, panX: panX, panY: panY, yaw: yaw, pitch: pitch, pivot: pivot, zmin: zfloor }; }
-    function apply(v) { zoom = v.zoom; panX = v.panX; panY = v.panY; yaw = v.yaw; pitch = v.pitch; pivot = v.pivot || CAM.ORIGIN; }
+    function apply(v) { settlePan(); zoom = v.zoom; panX = v.panX; panY = v.panY; yaw = v.yaw; pitch = v.pitch; pivot = v.pivot || CAM.ORIGIN; }
     function pointOf(id) { var p = pos[id]; return { x: p.x, y: p.y, z: p.z }; }
     function animateTo(to, ms) {
-      glideV = null;
+      glideV = null; settlePan();
       if (reduce || !ms) { apply(to); tween = null; request(); changed(); return; }
       tween = { t0: performance.now(), ms: ms, from: view(), to: to };
       request();
@@ -702,7 +797,7 @@
       canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
       canvas.addEventListener("pointerleave", function () { hoverAt = null; });
       canvas.addEventListener("pointerdown", function (e) {
-        tween = null; glideV = null;
+        tween = null; glideV = null; settlePan();
         try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* a pointer the browser no longer tracks: still handled */ }
         pointers[e.pointerId] = local(e);
         if (e.pointerType !== "mouse") { var lp0 = local(e); if (nearAt(lp0.x, lp0.y)) nearUntil = performance.now() + NEAR.holdMs; }
@@ -754,7 +849,11 @@
           if (!CAM.dragging(gesture)) return;
           clearTimeout(holdT);
           gesture.last = p;
-          if (gesture.type === "pan") { panX += dx; panY += dy; gesture.vx = CAM.velocity(gesture.vx, dx, dt); gesture.vy = CAM.velocity(gesture.vy, dy, dt); gesture.t = t; }
+          if (gesture.type === "pan") {
+            if (!isFinite(dx) || !isFinite(dy)) return;
+            if (reduce) { panX += dx; panY += dy; }
+            else { if (!panEase) panEase = { x: panX, y: panY, held: true }; panEase.x += dx; panEase.y += dy; panEase.held = true; }
+            gesture.vx = CAM.velocity(gesture.vx, dx, dt); gesture.vy = CAM.velocity(gesture.vy, dy, dt); gesture.t = t; }
           else {
             var rate = turnRate(), p0 = pitch;
             yaw += dx * rate; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * rate)); holdPivot();
@@ -784,7 +883,13 @@
             if (!reduce && CAM.dragging(g) && performance.now() - g.t < 90 && Math.hypot(g.vy2 || 0, g.vp || 0) > 0.0004) glideV = { turn: 1, x: g.vy2, y: g.vp, t: performance.now() };
             else changed();
           } else if (g && g.type === "pan" && !reduce && performance.now() - g.t < 90 && Math.hypot(g.vx, g.vy) > CAM.CAM.glideMin) {
-            glideV = { x: g.vx, y: g.vy, t: performance.now() };
+            settlePan(); /* land exactly where the finger left it, then glide on */
+            /* a frantic back-and-forth flick can leave a huge release speed: cap the glide so it coasts a short way
+               (at most ~45% of the shorter side) instead of flinging the cloud off screen */
+            var gMax = Math.min(w, h) * 0.45 / CAM.CAM.glideTau, gLen = Math.hypot(g.vx, g.vy), gK = gLen > gMax ? gMax / gLen : 1;
+            glideV = { x: g.vx * gK, y: g.vy * gK, t: performance.now() };
+          } else if (g && g.type === "pan" && panEase) {
+            panEase.held = false;
           } else changed();
         } else if (g && g.type === "pinch") gesture = null;
         request();
@@ -793,7 +898,7 @@
       canvas.addEventListener("pointercancel", end);
       var floorAcc = 0, floorAt = 0;
       canvas.addEventListener("wheel", function (e) {
-        e.preventDefault(); tween = null; glideV = null;
+        e.preventDefault(); tween = null; glideV = null; settlePan();
         var atFloor = zoom <= CAM.CAM.zmin + 0.02;
         zoomAt(CAM.wheelFactor(e.deltaY, e.ctrlKey), local(e));
         changed();
