@@ -2079,22 +2079,25 @@ void main(){vec2 n=vU*2.-1.;vec3 d=normalize(uFa+uRa*n.x+uUa*n.y)+uSeed;
 // post: one shader blurs both down and up the bloom chain
 const BLUR_F = `#version 300 es
 precision highp float;uniform sampler2D uH;uniform vec2 uPx;in vec2 vU;out vec4 o;
+bool bad4(vec4 v){return any(equal(floatBitsToUint(v)&uvec4(0x7f800000u),uvec4(0x7f800000u)));}vec4 T1(vec2 u){vec4 v=texture(uH,u);return bad4(v)?vec4(0.):min(v,vec4(60.));}
 void main(){vec4 d=uPx.xyxy*vec4(-1,-1,1,1);
- o=min(.25*(texture(uH,vU+d.xy)+texture(uH,vU+d.zy)+texture(uH,vU+d.xw)+texture(uH,vU+d.zw)),vec4(60.));}`;
+ o=.25*(T1(vU+d.xy)+T1(vU+d.zy)+T1(vU+d.xw)+T1(vU+d.zw));}`;
 // star shafts: march toward the sun, gathering bright sky; alpha is 0 wherever something solid is in the way
 const RAY_F = `#version 300 es
 precision highp float;uniform sampler2D uH;uniform vec3 uSunS;in vec2 vU;out vec4 o;
+bool bad4(vec4 v){return any(equal(floatBitsToUint(v)&uvec4(0x7f800000u),uvec4(0x7f800000u)));}
 void main(){vec2 dl=(uSunS.xy-vU)/float(NS)*.92;
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  vec2 p=vU+dl*j;vec3 acc=vec3(0);float w=1.;
- for(int i=0;i<NS;i++){vec4 s=texture(uH,p);float l=max(max(s.r,s.g),s.b);
+ for(int i=0;i<NS;i++){vec4 s=texture(uH,p);if(bad4(s))s=vec4(0.);float l=max(max(s.r,s.g),s.b);
   acc+=min(s.rgb,vec3(8.))*max(s.a,0.)*smoothstep(.9,4.,l)*w;w*=.976;p+=dl;}
  o=vec4(acc/float(NS)*uSunS.z,1);}`;
 const COMP_F = HD + `
 uniform sampler2D uH,uB,uR;uniform vec2 uPx,uJc;uniform vec3 uFl,uJ,uFc;uniform vec4 uFx,uFy,uFz,uHt;uniform float uFs,uFilm;in vec2 vU;out vec4 o;
+bool bad4(vec4 v){return any(equal(floatBitsToUint(v)&uvec4(0x7f800000u),uvec4(0x7f800000u)));}
 vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
- vec2 of=q*dot(q,q)*(.004+.05*bs)*uFx.x,hd=vec2(0);
+ vec2 of=q*dot(q,q)*(.004+.05*bs*(1.-step(.01,uFilm)))*uFx.x,hd=vec2(0);
  if(uHt.x+uHt.y>.001){float hz=(uHt.x+uHt.y*.6)*vs;hd=vec2(sin(vU.y*83.+uHt.w*21.)+sin(vU.y*37.-uHt.w*13.),cos(vU.x*71.-uHt.w*19.)+sin(vU.x*29.+uHt.w*9.))*.0011*hz*smoothstep(.0,.35,length(q));}   // heat shimmer
  vec3 c=vec3(texture(uH,vU+of+hd).r,texture(uH,vU+hd).g,texture(uH,vU-of+hd).b);
  if(uFz.y>0.){vec4 k=uPx.xyxy*vec4(-1.,-1.,1.,1.);vec3 n=texture(uH,vU+k.xy).rgb+texture(uH,vU+k.zy).rgb+texture(uH,vU+k.xw).rgb+texture(uH,vU+k.zw).rgb;n=min(n*.25,vec3(4.));vec3 e=c-n;c=max(c+clamp(e*uFz.y,-.25*c-.01,.5*c+.02),vec3(0));}   /* v1.95.98: a light sharpen, limited so edges never ring */
@@ -2119,6 +2122,7 @@ void main(){vec2 q=vU-.5;float bs=uCA.w;bool pp=uHt.z<0.;float vs=abs(uHt.z);
  if(uFilm>0.){vec3 hb=texture(uB,vU).rgb;c+=(hb*.5+vec3(1.,.3,.1)*max(hb.r,hb.g)*.6)*.09*uFilm;}
  c*=.85*(1.-dot(q,q)*1.15*uFy.z);                           // vignette
  if(uFy.w>0.){float hy=uFy.w;c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),hy*.7);c*=1.-hy*smoothstep(.12,.75,length(q*vec2(1.25,1.)));c*=1.-hy*.25*(.5+.5*sin(uSun.w*4.));}   // hypoxia: colour drains, sight closes in, a slow pulse
+ if(bad4(vec4(c,0.))){c=texture(uB,vU).rgb;if(bad4(vec4(c,0.)))c=vec3(0.);}c=clamp(c,0.,400.);
  c=pow(aces(c*1.12),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.42);{float gl=dot(c,vec3(.3,.59,.11));c=mix(vec3(gl),c,1.1);c*=mix(vec3(.88,.98,1.12),vec3(1.035,1.,.95),smoothstep(.02,.7,gl));if(uFilm>0.){float g2=dot(c,vec3(.3,.59,.11));vec3 w=c*mix(vec3(1.0,.985,.94),vec3(1.03,1.,.94),smoothstep(.0,.6,g2));w=w*.99+vec3(.006,.0045,.004);w=mix(w,w*w*(3.-2.*w),.35);c=mix(c,w,uFilm);}c=max(c,0.);}
  c*=1.-.045*step(fract(gl_FragCoord.y/3.),.34)*uFy.x;                // faint scanlines: the view as a screen
  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy+TIME*61.,vec2(.06711056,.00583715))))-.5)*(1./160.+uFx.y*(.6-.45*dot(c,vec3(.33))));
@@ -8063,14 +8067,15 @@ uniform sampler3D uAN;uniform sampler2D uAD,uAC,uAT;
 uniform vec4 uA0,uA1,uA2,uA3,uA4,uA5;uniform vec3 uPD,uAir;
 /* A0: height, x, z, planet radius. A1: base, top, cover, density. A2: steps, frame, history, night. A3: size w,h of the small picture, depth numbers. A4: high cloud, haze length, warmth, clear air. A5: tint, sky strength */
 float eH(vec2 u){float z=texture(uAD,u).r;return z<uA2.w?0.:uA2.w>.5?max(.0102,(z-uA2.w)/(1.-uA2.w)):z;}
-float zD(float z){return uA3.w/(z*2.-1.+uA3.z);}`;
+float zD(float z){return uA3.w/(z*2.-1.+uA3.z);}
+bool bad4(vec4 v){return any(equal(floatBitsToUint(v)&uvec4(0x7f800000u),uvec4(0x7f800000u)));}`;
 /* the colour of the air in a direction: deep overhead, pale and bright at the horizon, gold round the sun */
 const AER_S = `
 vec3 gSun,gAir;float gDay;
 void aerSet(){float e=uSun.y;vec3 sT=uSunC.rgb/max(max(uSunC.r,uSunC.g),max(uSunC.b,.05));gDay=smoothstep(-.16,.16,e);
  gSun=sT*mix(vec3(1.,.42,.17),mix(vec3(1.,.8,.56),vec3(1.,.95,.88),smoothstep(.2,.75,e)),smoothstep(-.08,.22,e))*smoothstep(-.1,.08,e);
  gAir=uAir*mix(vec3(1.),sT,.4);}
-vec3 aerHor(vec3 d){vec3 L=uSun.xyz;float s=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(L.x,0.,L.z)+1e-5))*.5+.5;
+vec3 aerHor(vec3 d){vec3 L=uSun.xyz;float s=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(L.x,0.,L.z)+1e-5))*.5+.5;s=clamp(s,0.,1.);
  vec3 c=mix(gAir,vec3(.80,.80,.84),.62)*.62;c=mix(c,gSun*vec3(1.02,.86,.64)*.98,uA4.z*pow(s,3.)*(1.-.55*smoothstep(.35,.9,L.y)));
  return c*(.03+.97*gDay)+gSun*pow(s,14.)*.12;}
 vec3 aerSky(vec3 d,float up,out float al){vec3 L=uSun.xyz;float hk=exp(-uA0.x/19000.);
@@ -8140,16 +8145,16 @@ void main(){
  else{B=aerSky(d,up,al);Tb=1.-al;
   float hc=19500.;if(hh<hc-200.&&uA4.x>0.){float q=2.*gR*(hh-hc)+hh*hh-hc*hc,tt=bd+sqrt(max(bd*bd-q,0.));vec2 u=d.xz*tt+uA0.yz;float c=cirr(u)*uA4.x*exp(-tt/170000.)*smoothstep(.0,.05,up);
    float s=max(mu,0.);vec3 cc=mix(aerHor(d)*1.05+.05*gDay,gSun*1.15,.25+.5*pow(s,4.))*(.1+.9*gDay);B=mix(B,cc,c*.62);Tb*=1.-c*.6;}}
- vec4 C=vec4(A+T*B,T*Tb);
+ vec4 C=vec4(A+T*B,T*Tb);if(bad4(C)||bad4(vec4(tm)))C=vec4(aerHor(vec3(d.x,0.,d.z)),0.);else C=clamp(C,vec4(0.),vec4(40.,40.,40.,1.));if(bad4(vec4(tm)))tm=6e4;
  /* what the last frames already worked out */
- if(uA2.z>0.){vec3 P=d*tm+uPC;vec4 q=uPV*vec4(P,1.);if(q.w>0.){vec2 u=q.xy/q.w*.5+.5;if(all(greaterThan(u,px))&&all(lessThan(u,1.-px))){vec4 H=texture(uAC,u);float ht=texture(uAT,u).r;if(ht<9e4){float k=uA2.z*exp(-abs(ht-tm)/(tm*.5+900.));C=mix(C,H,k);}}}}
+ if(uA2.z>0.){vec3 P=d*tm+uPC;vec4 q=uPV*vec4(P,1.);if(q.w>0.){vec2 u=q.xy/q.w*.5+.5;if(all(greaterThan(u,px))&&all(lessThan(u,1.-px))){vec4 H=texture(uAC,u);float ht=texture(uAT,u).r;if(ht<9e4&&!bad4(H)&&!bad4(vec4(ht))){float k=uA2.z*exp(-length(uPC)*abs(1./max(ht,50.)-1./max(tm,50.))*260.);H.rgb=min(H.rgb,C.rgb*4.+1.);C=mix(C,H,k);}}}}
  o=C;o1=vec4(min(tm,8e4),z,0.,1.);}`;
 /* laid over the finished picture, behind anything solid that is close */
 const AER_C = `#version 300 es
 ` + AER_G + `
 in vec2 vU;out vec4 o;
 void main(){vec2 s=uA3.xy,p=vU*s-.5,i=floor(p),f=p-i;float z=eH(vU);if(z<.0101)discard;float zl=z<.99999?zD(z):4e5;vec4 c=vec4(0.);float w=0.;
- for(int k=0;k<4;k++){vec2 q=vec2(k&1,k>>1),u=(i+q+.5)/s;vec4 e=textureLod(uAT,u,0.);if(e.r>9e4)continue;float ze=e.g<.99999?zD(e.g):4e5,b=(q.x>0.?f.x:1.-f.x)*(q.y>0.?f.y:1.-f.y)+.001;b/=.02+abs(ze-zl)/(ze+zl);c+=textureLod(uAC,u,0.)*b;w+=b;}
+ for(int k=0;k<4;k++){vec2 q=vec2(k&1,k>>1),u=(i+q+.5)/s;vec4 e=textureLod(uAT,u,0.);if(e.r>9e4)continue;float ze=e.g<.99999?zD(e.g):4e5,b=(q.x>0.?f.x:1.-f.x)*(q.y>0.?f.y:1.-f.y)+.001;b/=.02+abs(ze-zl)/(ze+zl);vec4 g=textureLod(uAC,u,0.);if(bad4(g))continue;c+=g*b;w+=b;}
  if(w<=0.)discard;c/=w;
  c.rgb*=uA4.w;o=c;}`;
 /* ---- the sky as a place: the running of it. Shader builds wait their turn in the background; until they are done the older clouds stand in ---- */
@@ -8189,7 +8194,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.40.00';
+const BUILD = 'v2.40.01';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -10894,7 +10899,7 @@ void main(){
   if(loose){float up=smoothstep(1.35,1.32,b.y);line+=.7*smoothstep(.016,.0,abs(b.y-1.34));if(b.z>.1){line+=smoothstep(.014,.0,abs(ax))*step(.2,b.y)*step(b.y,1.34)*.8;line+=smoothstep(.016,.0,abs((ax-1.12)*.9-(1.3-b.y)*.5))*step(.55,b.y)*step(b.y,1.3);}else line+=.8*smoothstep(.016,.0,abs(b.y-.75))*step(.4,ax)*step(ax,.95);
    if(k==0&&b.y<.9){float cr=abs(atan(ax-cx,b.z-cz))*.6;h+=.045*smoothstep(.16,.0,cr)*step(0.,b.z)*up;}
    if(uKt[2].y>.5&&b.y>1.34){alb=vec3(.03,.016,.01)*(.7+.6*t1.r);rough=.42;spec=.5;line=0.;if(b.z>.2&&ax<.13&&(ax>.09||abs(b.y-1.47)>.075)){alb=vec3(.5,.36,.14);metal=1.;rough=.28;spec=1.4;}}}}
- if(g==2){rough=.36;spec=.6;env0=.3;h=0.;fk=.35;line=0.;if(b.y<-7.98){alb=vec3(.012);rough=.8;spec=.1;}else{line+=.8*smoothstep(.02,.0,abs(b.y+7.62-.16*b.z));if(b.z>.35&&b.z<1.2){vec2 lc=vec2(ax-2.24,fract(b.z*7.)-.5);line+=.8*smoothstep(.12,.04,abs(lc.y))*step(abs(lc.x),.12);}}}
+ if(g==2){rough=.36;spec=.6;env0=.3;h=0.;fk=.35;line=0.;{float so=smoothstep(-8.02,-8.13,b.y);alb=mix(alb,alb*.3+.006,so);rough=mix(rough,.8,so);spec=mix(spec,.1,so);}if(b.y>-7.98){line+=.8*smoothstep(.02,.0,abs(b.y+7.62-.16*b.z));if(b.z>.35&&b.z<1.2){vec2 lc=vec2(ax-2.24,fract(b.z*7.)-.5);line+=.8*smoothstep(.12,.04,abs(lc.y))*step(abs(lc.x),.12);}}}
  line=min(line,1.2);alb*=1.-.55*line;h-=line*.02;
  h+=folds(b,s,float(loose),float(g==3))*.05*fk*(k==2?.8:1.)*mix(1.,.45,smoothstep(5.,14.,far));
  N=bump(N,vL,h*.28,1.);if(back){alb*=.3;spec*=.3;}
@@ -13004,18 +13009,19 @@ function cySim(dt) { CY.N.made = 0; const O = CY.O, N = CY.N, A = CY.A, t = CY.t
     if (a.crew) { rpFollow(a, dt); cyAnim(a, dt); continue; }
     if (a.sc) { cyScript(a, dt); cyAnim(a, dt); continue; }
     if (a.rx) { if (cyReact(a, dt)) { cyAnim(a, dt); continue; } }
-    if (a.st === 'go') { cyGo(a, dt, pd, dx, dz, pv, sl); /* nobody walks on the spot */ a.stk = a.v < .5 || a.jam > .3 ? (a.stk || 0) + dt : Math.max(0, (a.stk || 0) - dt * 2); if (a.stk > 5) { a.stk = 0; a.jam = 0; a.nstk = (a.nstk || 0) + 1; if (a.nstk > 2 && (pd > 40 || !sl)) { cyLeave(a); a.nstk = 0; a.gone = .2; } else if (!a.home) { cyLeave(a); cyErrand(a); } } } else cyAt(a, dt, pd, dx, dz, pv, sl);
+    if (a.st === 'go' && a.rest > 0) { a.rest -= dt; a.v = 0; cySet(a, a.seed & 1 ? 'ease' : 'hip'); a.look = Math.sin(CY.t * .7 + a.i) * .5; if (a.rest <= 0) { a.gox = a.x; a.goz = a.z; a.goT = 0; a.lt = 0; a.jam = 0; if (a.nog > 1) { a.nog = 0; if (a.home) { if (Math.hypot(a.home.x - a.x, a.home.z - a.z) < 5) a.near = 1; } else { a.ld = null; cyLeave(a); cyErrand(a); } } } cyAnim(a, dt); continue; }
+    if (a.st === 'go') { cyGo(a, dt, pd, dx, dz, pv, sl); /* how far did they really get? */ a.goT = (a.goT || 0) + dt; if (a.gox === undefined) { a.gox = a.x; a.goz = a.z; } if (a.goT > 1.2) { if (a.st === 'go' && Math.hypot(a.x - a.gox, a.z - a.goz) < .5) { a.nog = (a.nog || 0) + 1; a.rest = 1.2 + Math.random() * 1.6; } else a.nog = 0; a.goT = 0; a.gox = a.x; a.goz = a.z; } /* nobody walks on the spot */ a.stk = a.v < .5 || a.jam > .3 ? (a.stk || 0) + dt : Math.max(0, (a.stk || 0) - dt * 2); if (a.stk > 5) { a.stk = 0; a.jam = 0; a.nstk = (a.nstk || 0) + 1; if (a.nstk > 2 && (pd > 40 || !sl)) { cyLeave(a); a.nstk = 0; a.gone = .2; } else if (!a.home) { cyLeave(a); cyErrand(a); } } } else cyAt(a, dt, pd, dx, dz, pv, sl);
     cyAnim(a, dt); }
   /* bodies have a width */ const w = Math.min(1, dt * 9); for (const a of A) { if (a.gone || a.cab || a.near || a.c === 'lie' || (a.st === 'at' && !a.rx && !a.sc && !a.crew) || a.sitt) continue; const gx = Math.floor(a.x / 3) + 64, gz = Math.floor(a.z / 3), u = gzLv(a.y + .5) << 20; let sx = 0, sz = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = G.get((gx + i) * 1024 + gz + j + u); if (l) for (const b of l) { if (b === a || b.gone || b.near) continue; let x = a.x - b.x, z = a.z - b.z, e = Math.hypot(x, z); if (e > 1.55) continue; if (e < .02) { x = (a.i % 7) - 3.2; z = (a.i % 5) - 2.1; e = Math.hypot(x, z); sx += x / e * .3; sz += z / e * .3; continue; } const m = (b.st === 'at' && !b.rx ? 1 : .5) * (1.55 - e); sx += x / e * m; sz += z / e * m; } } if (sx || sz) { const X = a.x + sx * w, Z = a.z + sz * w; let y = N.free(X, Z, a.y); if (y === y) { a.x = X; a.z = Z; } else if ((y = N.free(X, a.z, a.y)) === y) a.x = X; else if ((y = N.free(a.x, Z, a.y)) === y) a.z = Z; } } }
 function cyFace(a, x, z, dt, k = 3.4) { const e = tlWrap(Math.atan2(x - a.x, z - a.z) - a.yaw); a.yaw += tlCl(e, dt * k); return Math.abs(e); }
 /* one step toward somewhere, round whoever is in the way */
-function cyStep(a, tx, tz, dt, sp, thru) { const N = CY.N; let ux = tx - a.x, uz = tz - a.z, d = Math.hypot(ux, uz) || 1; ux /= d; uz /= d; let k = 1; const gx = Math.floor(a.x / 3) + 64, gz = Math.floor(a.z / 3), u = gzLv(a.y + .5) << 20; let sx = 0, sz = 0;
+function cyStep(a, tx, tz, dt, sp, thru) { const N = CY.N; let ux = tx - a.x, uz = tz - a.z, d = Math.hypot(ux, uz) || 1; const d0 = d; ux /= d; uz /= d; let k = 1; /* up from a seat, still between the chair and the table: step clear first, in one straight line */ if (!thru) { const y0 = N.free(a.x, a.z, a.y); if (y0 !== y0) { const q = N.near(a.x, a.z, a.y); if (q >= 0) { const K = q % N.n; cyStep(a, (K % N.nx + .5) * CYC - CY.O.W, ((K / N.nx | 0) + .5) * CYC, dt, Math.min(sp, 3.2), 1); return; } } } const gx = Math.floor(a.x / 3) + 64, gz = Math.floor(a.z / 3), u = gzLv(a.y + .5) << 20; let sx = 0, sz = 0;
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = CYG_.get((gx + i) * 1024 + gz + j + u); if (l) for (const b of l) { if (b === a || b.gone) continue; const x = b.x - a.x, z = b.z - a.z, q = x * x + z * z; if (q > 7.3 || q < 1e-6) continue; const e = Math.sqrt(q), f = (x * ux + z * uz) / e; if (f < -.2) continue; const on = b.v > .5 && Math.sin(b.yaw) * ux + Math.cos(b.yaw) * uz < -.3; if (b.v > .5 && !on && f > .7) { if (e < 1.7) k = Math.min(k, Math.max(.15, (e - .8) / .9)); } const side = on ? -1 : (ux * z - uz * x) > 0 ? 1 : -1, w = (2.7 - e) * (on ? .75 : .5) * Math.max(.2, f); sx += uz * side * w; sz -= ux * side * w; if (e < 1.05) { sx -= x / e * .8; sz -= z / e * .8; } } }
   { const x = WK.x - a.x, z = WK.z - a.z, q = Math.hypot(x, z); if (a.sl && q < 3 && q > .01) { const f = (x * ux + z * uz) / q; if (f > 0) { const side = (ux * z - uz * x) > 0 ? 1 : -1, w = (3 - q) * .9; sx += uz * side * w; sz -= ux * side * w; if (q < 1.3 && f > .6) k = 0; } } }
-  ux += sx; uz += sz; d = Math.hypot(ux, uz) || 1; ux /= d; uz /= d; const e = tlWrap(Math.atan2(ux, uz) - a.yaw); a.yaw += tlCl(e, dt * 5.2); if (Math.abs(e) > 1.2) k *= .35; const v = sp * k; a.v += (v - a.v) * Math.min(1, dt * 5); const m = a.v * dt, X = a.x + ux * m, Z = a.z + uz * m; if (thru) { a.x = X; a.z = Z; return; } let y = N.free(X, Z, a.y); if (y === y) { a.x = X; a.z = Z; a.y += (y - a.y) * Math.min(1, dt * 12); a.jam = Math.max(0, (a.jam || 0) - dt); return; } a.jam = (a.jam || 0) + dt; y = N.free(X, a.z, a.y); if (y === y) { a.x = X; a.y += (y - a.y) * Math.min(1, dt * 12); return; } y = N.free(a.x, Z, a.y); if (y === y) { a.z = Z; a.y += (y - a.y) * Math.min(1, dt * 12); return; } if (a.jam > 1.2) { const q = N.near(a.x, a.z, a.y); if (q >= 0) { const K = q % N.n, cx = (K % N.nx + .5) * CYC - CY.O.W, cz = ((K / N.nx | 0) + .5) * CYC; a.x += (cx - a.x) * Math.min(1, dt * 4); a.z += (cz - a.z) * Math.min(1, dt * 4); } } }
+  ux += sx; uz += sz; d = Math.hypot(ux, uz) || 1; ux /= d; uz /= d; const e = tlWrap(Math.atan2(ux, uz) - a.yaw); /* a body turns, it does not flick */ a.yr = (a.yr || 0) + (d0 < .3 ? -(a.yr || 0) : tlCl(e * 6, 5.2) - (a.yr || 0)) * Math.min(1, dt * 10); a.yaw += a.yr * dt; if (Math.abs(e) > 1.2) k *= .35; const v = Math.min(sp * k, d0 * 7); a.v += (v - a.v) * Math.min(1, dt * 5); if (a.v > d0 * 9) a.v = d0 * 9; const m = a.v * dt, X = a.x + ux * m, Z = a.z + uz * m; if (thru) { a.x = X; a.z = Z; return; } let y = N.free(X, Z, a.y); if (y === y) { a.x = X; a.z = Z; a.y += (y - a.y) * Math.min(1, dt * 12); a.jam = Math.max(0, (a.jam || 0) - dt); return; } a.jam = (a.jam || 0) + dt; y = N.free(X, a.z, a.y); if (y === y) { a.x = X; a.y += (y - a.y) * Math.min(1, dt * 12); return; } y = N.free(a.x, Z, a.y); if (y === y) { a.z = Z; a.y += (y - a.y) * Math.min(1, dt * 12); return; } if (a.jam > 1.2) { const q = N.near(a.x, a.z, a.y); if (q >= 0) { const K = q % N.n, cx = (K % N.nx + .5) * CYC - CY.O.W, cz = ((K / N.nx | 0) + .5) * CYC; a.x += (cx - a.x) * Math.min(1, dt * 4); a.z += (cz - a.z) * Math.min(1, dt * 4); } } }
 /* follow the field of the place being walked to; the last few steps are straight */
 function cyTo(a, g, dt, sp) { const N = CY.N, dx = g.x - a.x, dz = g.z - a.z, d = Math.hypot(dx, dz), E = g.ex, ex = E ? E[0] : g.x, ez = E ? E[1] : g.z, de = Math.hypot(ex - a.x, ez - a.z), lv = Math.abs(a.y - (g.y || CYF)) < 2.2; if (E && lv && (a.near || de < .6)) { a.near = 1; if (d < .3) { a.near = 0; return 1; } cyStep(a, g.x, g.z, dt, sp * .55, 1); return 0; } if (!E && lv && d < .55) return 1;
-  a.lt -= dt; if (a.lt <= 0) { a.lt = .35 + Math.random() * .2; a.los = lv && de < 13 && !(a.jam > .6) && N.los(a.x, a.z, a.y, ex, ez); if (de < 1.4 && lv) a.los = 1; if (!a.los) { const F = N.field(g.p && g.p.i >= 0 ? g.p.i + ':' + (g.p.big || g.p.t !== 'shop' ? (g.x / 9 | 0) + ',' + (g.z / 9 | 0) : '') : (g.x / 4 | 0) + '/' + (g.z / 4 | 0) + '/' + gzLv((g.y || CYF) + .5), ex, ez, g.y || CYF); let q = N.near(a.x, a.z, a.y); if (!F) { a.lt = .05; a.wx = a.wx === undefined ? a.x : a.wx; a.wz = a.wz === undefined ? a.z : a.wz; cyStep(a, a.wx, a.wz, dt, sp * .5); return 0; } if (q < 0) { a.st = 'go'; return 2; } if (F[q] === 65535) return 2; const jm = a.jam > .35; for (let s = 0; s < (jm ? 1 : 3); s++) { const l = q - q % N.n, k = q - l, i = k % N.nx, j = k / N.nx | 0; let b = q, bv = F[q]; for (const [u, w] of N.dirs) { const I = i + u, J = j + w; if (I < 0 || J < 0 || I >= N.nx || J >= N.nz) continue; for (const m of [0, N.n, N.n * 2]) { const e = m + J * N.nx + I; if (F[e] < bv && Math.abs(N.h[e] - N.h[q]) < 1.7) { bv = F[e]; b = e; } } } if (b === q) break; q = b; } const K = q % N.n; a.wx = (K % N.nx + .5) * CYC - CY.O.W + ((a.seed % 9) / 9 - .5) * (jm ? 0 : .7); a.wz = ((K / N.nx | 0) + .5) * CYC + ((a.seed % 7) / 7 - .5) * (jm ? 0 : .7); } }
+  a.lt -= dt; if (a.lt <= 0) { a.lt = .35 + Math.random() * .2; a.los = lv && de < 13 && !(a.jam > .6) && N.los(a.x, a.z, a.y, ex, ez); if (de < 1.4 && lv) a.los = 1; if (!a.los) { const F = N.field(g.p && g.p.i >= 0 ? g.p.i + ':' + (g.p.big || g.p.t !== 'shop' ? (g.x / 9 | 0) + ',' + (g.z / 9 | 0) : '') : (g.x / 4 | 0) + '/' + (g.z / 4 | 0) + '/' + gzLv((g.y || CYF) + .5), ex, ez, g.y || CYF); let q = N.near(a.x, a.z, a.y); if (!F) { a.lt = .05; a.wx = a.wx === undefined ? a.x : a.wx; a.wz = a.wz === undefined ? a.z : a.wz; cyStep(a, a.wx, a.wz, dt, sp * .5); return 0; } if (q < 0) { a.st = 'go'; return 2; } if (F[q] === 65535) return 2; /* as near as the floor allows: the last step is straight, or this is the place */ if (!F[q]) { if (lv && de < 4) { if (E) { a.near = 1; return 0; } return 1; } return 2; } const jm = a.jam > .35; for (let s = 0; s < (jm ? 1 : 3); s++) { const l = q - q % N.n, k = q - l, i = k % N.nx, j = k / N.nx | 0; let b = q, bv = F[q]; for (const [u, w] of N.dirs) { const I = i + u, J = j + w; if (I < 0 || J < 0 || I >= N.nx || J >= N.nz) continue; for (const m of [0, N.n, N.n * 2]) { const e = m + J * N.nx + I; if (F[e] < bv && Math.abs(N.h[e] - N.h[q]) < 1.7) { bv = F[e]; b = e; } } } if (b === q) break; q = b; } const K = q % N.n; a.wx = (K % N.nx + .5) * CYC - CY.O.W + ((a.seed % 9) / 9 - .5) * (jm ? 0 : .7); a.wz = ((K / N.nx | 0) + .5) * CYC + ((a.seed % 7) / 7 - .5) * (jm ? 0 : .7); } }
   if (a.los) cyStep(a, ex, ez, dt, sp * Math.min(1, .35 + de * .4)); else cyStep(a, a.wx, a.wz, dt, sp); return 0; }
 function cyGo(a, dt, pd, dx, dz, pv, sl) { const L = a.ld; if (L && !L.gone && !L.sc && L.st === 'go' && L !== a) { const X = L.x + Math.cos(L.yaw) * a.off - Math.sin(L.yaw) * .35, Z = L.z - Math.sin(L.yaw) * a.off - Math.cos(L.yaw) * .35, d = Math.hypot(X - a.x, Z - a.z); if (Math.abs(L.y - a.y) < 3 && d < 14) { cyStep(a, X, Z, dt, Math.min(7.4, L.v + d * 1.6)); cySet(a, a.v > .4 ? (a.v > 6 ? 'jog' : 'walk') : (a.seed & 1 ? 'talk' : 'ease')); a.look = tlCl(tlWrap(Math.atan2(L.x - a.x, L.z - a.z) - a.yaw), .7) * (Math.sin(CY.t * .4 + a.i) > .2 ? 1 : 0); return; } a.ld = null; cyErrand(a); return; } if (L) { if (L.s && L.st === 'at') { const s = L.s.p.s && L.s.p.s.find((q) => !q.a && q.t !== 'work' && q.t !== 'queue' && Math.hypot(q.x - L.x, q.z - L.z) < 6); a.ld = null; if (s) { cyLeave(a); a.s = a.goal = s; s.a = a; a.lp = s.p; a.with = L; } else cyErrand(a); } else { a.ld = null; cyErrand(a); } }
   const g = a.goal; if (!g) { cyErrand(a); return; } const hurry = CY.rain > .3 ? 1.45 : 1, r = cyTo(a, g, dt, a.sp * hurry * (a.slow || 1)); cySet(a, a.v > 6 ? 'jog' : a.v < .35 ? 'ease' : a.job === 'loader' || a.i % 13 === 5 ? 'carry' : a.i % 17 === 3 ? 'wphone' : 'walk'); a.look *= .95;
@@ -14322,7 +14328,7 @@ function pass(P, dst, src) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h);
   gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, src.t);
 }
-function eye(fb, x, y, w, h, tw, th) { if(window.__nr)return;
+function eye(fb, x, y, w, h, tw, th) {
   ensureT(tw, th);
   // globals for every shader
   const zn = NO.includes('n') ? 6 : .4, zf = 4e5, Az = (zf + zn) / (zn - zf), p0 = 2 / (tR - tL), p8 = (tR + tL) / (tR - tL), p5 = 2 / (tT - tB), p9 = (tT + tB) / (tT - tB);
@@ -14333,7 +14339,7 @@ function eye(fb, x, y, w, h, tw, th) { if(window.__nr)return;
   G[16] = SUN[0]; G[17] = SUN[1]; G[18] = SUN[2]; G[19] = tm;
   G[20] = pal[9] * 1.1; G[21] = pal[10] * 1.1; G[22] = pal[11] * 1.1; G[23] = fogD;
   G[24] = pal[0]; G[25] = pal[1]; G[26] = pal[2]; G[27] = xr || stereo ? 0 : Math.max(bst, jk);
-  G[28] = pal[3]; G[29] = pal[4]; G[30] = pal[5]; G[31] = WK.on ? flash * .1 : flash;
+  G[28] = pal[3]; G[29] = pal[4]; G[30] = pal[5]; G[31] = WK.on ? 0 : flash;
   G[32] = pal[6]; G[33] = pal[7]; G[34] = pal[8]; G[35] = SYS.moodFx || 0;   // v1.47: the system's sky effect (was a constant 0.85 exposure, now fixed in the composite)
   G[36] = vx + sFx * jk * 2500; G[37] = vy + sFy * jk * 2500; G[38] = vz + sFz * jk * 2500; G[39] = tT;
   G[40] = eRx; G[41] = eRy; G[42] = eRz; G[43] = tL; G[44] = eUx; G[45] = eUy; G[46] = eUz; G[47] = tB; G[48] = eFx; G[49] = eFy; G[50] = eFz; G[51] = tR;
@@ -14473,8 +14479,8 @@ function eye(fb, x, y, w, h, tw, th) { if(window.__nr)return;
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform1f(P_COMP.u.uFilm, WK.on && !xr ? .22 : 0); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA') * (WK.on ? .22 : 1), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * .7 : 0, v('fxGrain') * (WK.on ? .012 : .09), mbx * fb * (WK.on ? .3 : 1), mby * fb * (WK.on ? .3 : 1)); gl.uniform1f(P_COMP.u.uFs, fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, WK.on ? vig * .45 : vig, o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass') * (SYS.atm ? .25 : 1), xr || mob ? 0 : .3, 0, 0); } gl.uniform3f(P_COMP.u.uJ, Math.max(jk, dbgJ, scE * .22, hlFx * .6) * (WK.on ? .06 : .9), Math.max(tun, dbgT, hlFx * .26) * (WK.on ? .06 : 1), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
-    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, WK.on ? 0 : v126Heat * v126Heat, WK.on ? 0 : heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) * dkGl : 0);
+  gl.useProgram(P_COMP.p); gl.uniform1f(P_COMP.u.uFilm, WK.on && !xr ? .22 : 0); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA') * (WK.on ? .22 : 1), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * .7 : 0, v('fxGrain') * (WK.on ? .012 : .09), mbx * fb * (WK.on ? .3 : 1), mby * fb * (WK.on ? .3 : 1)); gl.uniform1f(P_COMP.u.uFs, WK.on ? 0 : fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, WK.on ? vig * .45 : vig, WK.on ? 0 : o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass') * (WK.on ? 0 : SYS.atm ? .25 : 1), xr || mob ? 0 : .3, 0, 0); } gl.uniform3f(P_COMP.u.uJ, WK.on ? 0 : Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, WK.on ? 0 : Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, WK.on ? 0 : v126Heat * v126Heat, WK.on ? 0 : heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (csU[0] ? .2 : 1) * (CY.on && !GZ.win ? 0 : dkGl) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   dgStage('hud');
@@ -15054,7 +15060,6 @@ window.ES = { warpLook: (a, b) => { dbgJ = a; dbgT = b; }, zero: (i) => { const 
   whale: (d = 900) => seek(LWh, cellHas(17, .55), d), serpent: (d = 250) => seek(LSp, cellHas(18, .4), d), colossus: (d = 900) => seek(LQ, cellHas(16, .4), d), ray: (d = 300) => seek(LY, cellHas(7, .65), d),
   info: () => ({ cue: cueName, up: [sUx, sUy, sUz].map((v) => +v.toFixed(2)), fw: [sFx, sFy, sFz].map((v) => +v.toFixed(2)), fps, W, H, S, pos: [px, py, pz], reg: REG, sys: SYS.name, broken, cargo, live: nLive, dyn: DC[0].n + DC[1].n + DGm.n, n: LAYERS.map((l) => l.n) }),
 };
-window.__e=(q)=>eval(q);
 if (typeof v122Hooks === 'function') v122Hooks();
 if (typeof v123Hooks === 'function') v123Hooks();
 requestAnimationFrame((t) => { last = t; frame(t); });
