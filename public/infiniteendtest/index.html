@@ -8194,7 +8194,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.43.00';
+const BUILD = 'v2.43.01';
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -12793,7 +12793,7 @@ function cyCab(T, lift) { const M = cyB(), F = CYF, c = lift ? [.16, .1, .06] : 
 /* ---- v2.10: how a district is drawn. One program for the place, three for the people in it, all lit from the same air ---- */
 const CYV = () => HD + `layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec2 aU;layout(location=3)in vec4 aC;
 uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo,uOff;out vec3 vL,vN,vW;out vec2 vU;flat out vec4 vC;flat out int vM;
-void main(){vec3 l=aP;vM=int(aC.w*255.+.5);vC=vec4(aC.rgb*aC.rgb,aN.w);if(vM==20||vM==21)l.x+=sign(aN.w)*uOff.w*2.35;if(vM==4){float t=TIME*1.1+aP.x*.3+aP.z*.2;l+=vec3(sin(t),0.,cos(t*.8))*.07*aU.y;}if(vM==8&&aN.w<.35){l+=aN.xyz*sin(TIME*1.3+aP.x+aP.z)*.16*aU.y*.3;}
+void main(){vec3 l=aP;vM=int(aC.w*255.+.5);vC=vec4(aC.rgb*aC.rgb,aN.w);if(vM==20||vM==21)l.x+=sign(aN.w)*uOff.w*2.35;if(vM==4){float t=TIME*1.1+aP.x*.3+aP.z*.2;l+=vec3(sin(t),0.,cos(t*.8))*.07*aU.y;}if(vM==8&&abs(aN.w-.15)<.012){l+=aN.xyz*sin(TIME*1.3+aP.x+aP.z)*.05*clamp(aU.y,0.,3.);}
  vW=l;l+=uOff.xyz;vL=l;vN=aN.xyz;vU=aU;mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;gl_Position=uVP*vec4(uShip*l-uEye,1);}`;
 /* the air of the place: what the lamps add up to at a point, where from, and how much of the sky gets there */
 const CYL = `uniform sampler3D uVA,uVB;uniform vec3 uVo,uVs,uAmb;uniform vec4 uSD,uSC,uFg;uniform vec3 uCamL,uHk;uniform vec4 uCab;
