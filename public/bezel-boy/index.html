@@ -51,6 +51,10 @@ ol{margin:6px 0;padding-left:22px}li{margin:4px 0}
 .cap{font-size:15px;text-align:center;margin:0}
 a{color:inherit}
 [hidden]{display:none!important}
+.buy{font-size:15px;margin:8px 0 0}.buy a{color:var(--mag);text-underline-offset:3px;overflow-wrap:anywhere}
+.buy .disclosure{font-size:13px;margin:4px 0 0}
+.buyList{display:flex;flex-wrap:wrap;gap:2px 16px;list-style:none;padding:0;margin:4px 0 0}
+footer.buy{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}footer.buy p.buyTitle{font-weight:500;margin:0}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}.stick{position:static}.stage{border-bottom-right-radius:72px}.drop{grid-template-columns:minmax(0,130px) minmax(0,1fr)}.panel{padding-top:24px}}
 </style></head><body>
 <main>
@@ -66,6 +70,8 @@ a{color:inherit}
 <div><label for="dev">Reader</label><select id="dev"></select></div>
 <div><label for="col">Reader colour</label><select id="col"></select></div>
 <div id="fwW"><label for="fw">Software on it</label><select id="fw"><option value="cp">CrossPoint</option><option value="stock">What it came with</option></select></div></div>
+<div class="buy" id="buy"><p style="margin:0">Don't have one yet? <a id="buySelected" target="_blank" rel="sponsored noopener nofollow">Get a reader</a><span id="buyAmazon" hidden> · <a id="buyAmazonSelected" target="_blank" rel="sponsored noopener nofollow">Amazon</a></span></p>
+<p class="disclosure">Some links may be affiliate links. If you buy through them, Ikosagon may earn a small commission at no extra cost to you.</p></div>
 <div style="margin-top:14px"><label for="game">Game (optional)</label><input type="text" id="game" maxlength="40" list="games" placeholder="Blank keeps the original lettering" autocomplete="off"><datalist id="games"></datalist></div>
 <div class="drop" id="drop"><canvas id="src" width="160" height="144" aria-label="Screenshot crop, drag to move"></canvas>
 <div><button id="pick">Add screenshot</button><input type="file" id="up" accept="image/*" hidden>
@@ -103,11 +109,27 @@ a{color:inherit}
 <p class="msg" id="msg" role="status"></p>
 <div class="note" id="how"></div>
 <p class="note" style="margin-top:24px">Your screenshots stay in your browser. Nothing is uploaded. A fan-made tool for personal wallpapers. Console names are trademarks of Sega, SNK and Bandai, which have no part in it.</p>
+<footer class="buy"><p class="buyTitle">Get a reader</p><ul class="buyList" id="buyList"></ul>
+<p class="disclosure">Some links may be affiliate links. If you buy through them, Ikosagon may earn a small commission at no extra cost to you.</p></footer>
 </section>
 </main>
 <div id="toast" role="status"></div>
 <script>
 {
+// Affiliate links: after approval, enter your ID in ref (Amazon: tag). Set param to the query parameter your program uses.
+// Empty IDs give plain product links. If a program gives full tracking URLs, set that store's affiliateUrls[model] to the supplied URL.
+// Optional Amazon links: add products[model]="https://www.amazon.com/dp/..." using the same model keys.
+const BUY={
+ xteink:{base:"https://www.xteink.com",ref:"",param:"ref",affiliateUrls:{},products:{
+  x4c:"/products/xteink-x4-classic-pocket-ereader",
+  x4pro:"/products/xteink-x4-pro-pocket-ereader",
+  x3:"/products/xteink-x3"}},
+ boox:{base:"https://shop.boox.com",ref:"",param:"ref",affiliateUrls:{},products:{picco:"/products/picco"}},
+ seeed:{base:"https://www.seeedstudio.com",ref:"",param:"ref",affiliateUrls:{},products:{sticky:"/reTerminal-Sticky-p-6861.html"}},
+ m5stack:{base:"https://shop.m5stack.com",ref:"",param:"ref",affiliateUrls:{},products:{mono:"/products/m5papermono-with-lora-nfc-800x480-3-97-eink-display"}},
+ eegoread:{base:"https://www.eegoread.com",ref:"",param:"ref",affiliateUrls:{},products:{eego:"/products/eegoread-a4"}},
+ amazon:{base:"https://www.amazon.com",tag:"",products:{}}
+};
 const $=i=>document.getElementById(i),inApp=!!window.claude?.use;
 // scr = [width mm, height mm, x offset, y offset up]; same measurements as the case visualizer
 const MG=["Mist Gray","#c3c5c4",0],SB=["Space Black","#1c1d20",1];
@@ -506,7 +528,36 @@ addEventListener("pagehide",()=>{if(out){flushPage();if(kt)saveState()}});
 function opts(){const c=C(),f=(id,l)=>{$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(!l.some(o=>o[0]==S[id]))S[id]=l[0][0];$(id).value=S[id]};f("strip",c.strip||SW);f("mark",c.mark||MW)}
 function cols(){$("col").innerHTML=DEVS[S.dev].cols.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");if(!DEVS[S.dev].cols[S.col])S.col=0;$("col").value=S.col}
 const CTL={con:1,upr:1,flip:0,dev:0,col:0,fw:0,game:0,crop:1,lum:1,dith:1,inv:1,zoom:0,strip:0,mark:0,shell:0,lev:0,tone:0,crisp:0};
-function sync(){size();opts();cols();for(const k in CTL){const e=$(k);if(e.type=="checkbox")e.checked=S[k];else e.value=S[k]}syncLettering()}
+/* ---------- reader purchase links ---------- */
+function buyUrl(store,model){
+ const st=BUY[store],path=st.products[model];if(!path)return "";
+ if(st.affiliateUrls?.[model])return st.affiliateUrls[model];
+ const id=(store==="amazon"?st.tag:st.ref).trim(),url=new URL(path,st.base);
+ if(id)url.searchParams.set(store==="amazon"?"tag":st.param,id);
+ return url.href}
+function buyFor(model){for(const k of Object.keys(BUY)){if(k==="amazon")continue;const url=buyUrl(k,model);if(url)return url}return buyUrl("amazon",model)}
+function setBuy(a,url,name){a.href=url;a.setAttribute("aria-label",(a.id==="buySelected"?"Get a reader: ":a.textContent==="Amazon"?"Amazon: ":"")+name+" (opens in a new tab)");a.title=name}
+let buyShown;
+function renderBuy(){if(buyShown===S.dev)return;buyShown=S.dev;
+ const url=buyFor(S.dev),amz=buyUrl("amazon",S.dev);
+ $("buy").hidden=!url;
+ $("buySelected").hidden=!url;if(url)setBuy($("buySelected"),url,DEVS[S.dev].name);
+ const extra=!!amz&&amz!==url;
+ $("buyAmazon").hidden=!extra;if(extra)setBuy($("buyAmazonSelected"),amz,DEVS[S.dev].name);
+}
+{
+ const list=$("buyList");
+ for(const [model,d] of Object.entries(DEVS)){
+  const url=buyFor(model),amz=buyUrl("amazon",model);if(!url)continue;
+  const li=document.createElement("li");
+  const add=(href,label)=>{const a=document.createElement("a");a.target="_blank";a.rel="sponsored noopener nofollow";a.textContent=label;setBuy(a,href,d.name);li.append(a)};
+  add(url,d.name);
+  if(amz&&amz!==url){li.append(" · ");add(amz,"Amazon")}
+  list.append(li);
+ }
+}
+function sync(){
+ renderBuy();size();opts();cols();for(const k in CTL){const e=$(k);if(e.type=="checkbox")e.checked=S[k];else e.value=S[k]}syncLettering()}
 for(const k in CTL)$(k).addEventListener("input",()=>{const e=$(k),previous=S.con;if(k==="con"&&previous==="gb")S.gbModes={strip:S.strip,mark:S.mark};S[k]=e.type=="checkbox"?e.checked:e.type=="range"||k=="col"?+e.value:e.value;if(k=="dev"||k=="con"||k=="upr"){S.px=S.py=0;if(S.zoom>1.25)S.zoom=(size(),preZ("lcd"));if(k!="dev"){S.crop=1;S.cx=S.cy=.5;if(k=="con"){S.dith=!!C().col;if(S.con==="gb"&&previous!=="gb"&&S.gbModes){S.strip=S.gbModes.strip;S.mark=S.gbModes.mark}}if(sample)src=sampleArt()}sync()}if(k==="game"||k==="strip")syncLettering();go(!!CTL[k])});
 $("views").onclick=e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;$("views").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));paint()};
 $("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.px=S.py=0;S.zoom=preZ(b.dataset.p);sync();go()};
