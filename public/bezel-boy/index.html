@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bezel Boy: retro handheld sleep screens for tiny e-readers</title>
+<meta name="description" content="Turn your pocket e-reader into a retro handheld. Paste a game screenshot and save a sleep screen for CrossPoint readers, the Boox Picco and more. Free, no sign-up.">
+<link rel="canonical" href="https://ikosagon.com/bezel-boy/">
+<meta property="og:title" content="Bezel Boy"><meta property="og:description" content="Turn your pocket e-reader into a retro handheld. Paste a game screenshot and save a sleep screen for CrossPoint readers, the Boox Picco and more. Free, no sign-up."><meta property="og:type" content="website"><meta property="og:url" content="https://ikosagon.com/bezel-boy/"><meta property="og:image" content="https://ikosagon.com/bezel-boy/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@1,600&family=Jost:wght@400;500;600&family=Lexend:wght@800&family=Orbitron:wght@800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--shell:#dcd8ce;--lens:#555561;--ink:#1a1a3c;--mag:#9c1257;--line:#aaa69b;--field:#f3f0e8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--shell);color:var(--ink);font:17px/1.5 Jost,"Century Gothic",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+.stage{background:var(--lens);color:#fff;padding:20px max(3vw,16px) 28px;border-bottom-right-radius:110px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.stick{position:sticky;top:20px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px}
+.panel{padding:28px max(3vw,16px) 48px;max-width:640px}
+h1{font-weight:600;font-size:clamp(32px,3.6vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px;max-width:60ch}
+h2{font-size:20px;font-weight:600;margin:28px 0 8px;line-height:1.2}
+label{display:block;font-weight:500}
+input[type=text],select{width:100%;font:16px Jost,sans-serif;min-height:46px;padding:0 12px;border:1px solid var(--ink);border-radius:6px;background:var(--field);color:var(--ink)}
+input[type=range]{width:100%;height:32px;accent-color:var(--mag);margin:0;display:block}
+button{font:500 16px Jost,sans-serif;min-height:46px;padding:0 18px;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button.go{background:var(--mag);border-color:var(--mag);color:#fff;border-radius:23px;padding:0 26px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.stage :focus-visible{outline-color:#fff}
+.stage button{border-color:#fff;color:#fff}.stage button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 18px}
+.val{display:flex;justify-content:space-between;gap:8px}.val output{font-variant-numeric:tabular-nums;font-weight:400}
+.drop{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:center;margin-top:16px;border:2px dashed var(--line);border-radius:10px;padding:14px}
+.drop.on{border-color:var(--mag);background:var(--field)}
+.drop canvas{width:100%;aspect-ratio:10/9;background:#111;touch-action:none;cursor:grab;display:block;border-radius:3px}
+.drop p{font-size:15px;margin:8px 0 0}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}.chk input{width:20px;height:20px;accent-color:var(--mag);flex:none}
+.note{font-size:15px}.msg{min-height:24px;margin:10px 0 0;font-weight:500}
+ol{margin:6px 0;padding-left:22px}li{margin:4px 0}
+#hint{font-size:15px;margin:0;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--mag);color:#fff;font-weight:500;padding:12px 20px;border-radius:23px;max-width:calc(100vw - 32px);width:max-content;z-index:9;visibility:hidden}#toast.on{visibility:visible}
+/* reader */
+.box{width:100%;display:flex;justify-content:center;overflow:auto}
+#rd{position:relative;flex:none;touch-action:none;cursor:grab;box-shadow:0 26px 40px -12px #0007,inset 0 0 0 1px #0002}
+#rd:active{cursor:grabbing}
+#rd canvas{position:absolute;display:block;image-rendering:auto}
+#rd i{position:absolute;display:block}
+#file{image-rendering:pixelated;display:none;flex:none;cursor:grab;touch-action:none;max-width:none}
+.box.f #rd{display:none}.box.f #file{display:block}.box.f{justify-content:safe center;max-height:82vh}
+.cap{font-size:15px;text-align:center;margin:0}
+a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}.stick{position:static}.stage{border-bottom-right-radius:72px}.drop{grid-template-columns:minmax(0,130px) minmax(0,1fr)}.panel{padding-top:24px}}
+</style></head><body>
+<main>
+<section class="stage" aria-label="Preview"><div class="stick">
+<div class="row" id="views"><button data-v="fit" aria-pressed="true">On the reader</button><button data-v="real" aria-pressed="false">Real size</button><button data-v="file" aria-pressed="false">The file</button></div>
+<div class="box" id="box"><div id="rd"><canvas id="scr" role="img" aria-label="Wallpaper shown on the reader"></canvas></div><canvas id="file" role="img" aria-label="Wallpaper file at exact pixels"></canvas></div>
+<p class="cap" id="cap"></p><p id="hint"></p>
+</div></section>
+<section class="panel">
+<h1>Bezel Boy</h1>
+<p>Turn a tiny e-reader into a retro handheld. Its bezel becomes the console shell. Add a screenshot, name the game if you like, and save a sleep screen.</p>
+<div class="two"><div><label for="con">Console</label><select id="con"></select></div>
+<div><label for="dev">Reader</label><select id="dev"></select></div>
+<div><label for="col">Reader colour</label><select id="col"></select></div>
+<div id="fwW"><label for="fw">Software on it</label><select id="fw"><option value="cp">CrossPoint</option><option value="stock">What it came with</option></select></div></div>
+<div style="margin-top:14px"><label for="game">Game (optional)</label><input type="text" id="game" maxlength="40" list="games" placeholder="Blank keeps the original lettering" autocomplete="off"><datalist id="games"></datalist></div>
+<div class="drop" id="drop"><canvas id="src" width="160" height="144" aria-label="Screenshot crop, drag to move"></canvas>
+<div><button id="pick">Add screenshot</button><input type="file" id="up" accept="image/*" hidden>
+<p id="srcNote"></p></div></div>
+<div class="two" style="margin-top:10px"><div><label class="val" for="crop">Screenshot zoom <output id="cropO"></output></label><input type="range" id="crop" min="1" max="4" step="0.02" value="1"></div>
+<div><label class="val" for="lum">Brightness <output id="lumO"></output></label><input type="range" id="lum" min="-40" max="40" step="1" value="0"></div></div>
+<div class="row"><label class="chk"><input type="checkbox" id="dith">Dither colours</label><label class="chk"><input type="checkbox" id="inv">Invert</label></div>
+
+<h2>Framing</h2>
+<div class="row" id="pre"><button data-p="face">Whole console</button><button data-p="lcd">Screen, edge to edge</button></div>
+<label class="val" for="zoom" style="margin-top:12px">Zoom <output id="zoomO"></output></label><input type="range" id="zoom" min="0.9" max="2.2" step="0.01" value="1">
+<p class="note" id="px"></p>
+<div class="two"><div><label for="strip">Game name</label><select id="strip"></select></div>
+<div><label for="mark">Console lettering</label><select id="mark"></select></div>
+<div><label for="shell">Shell</label><select id="shell"><option value="auto">Match the reader</option><option value="light">Classic light</option><option value="dark">Black</option></select></div>
+<div id="levW"><label for="lev">Greys</label><select id="lev"><option value="auto">Best for the reader</option><option value="16">16 greys</option><option value="4">4 greys</option></select></div></div>
+<div class="two" id="letteringW" style="margin-top:14px">
+<div><label for="wordmark">Wordmark</label><input type="text" id="wordmark" maxlength="16" placeholder="DOT MATRIX" autocomplete="off"></div>
+<div><label for="cartridge">Cartridge label</label><input type="text" id="cartridge" maxlength="20" placeholder="Leave blank to hide" autocomplete="off"></div>
+</div>
+<div id="toneW" style="margin-top:12px"><label class="val" for="tone">Shell tone <output id="toneO"></output></label><input type="range" id="tone" min="170" max="255" step="17" value="255"><p class="note">Darken this if the drawn shell looks brighter than your bezel.</p></div>
+<label class="chk"><input type="checkbox" id="crisp" checked>Keep game pixels even</label>
+<div class="row"><label class="chk" id="upW"><input type="checkbox" id="upr">Upright game, reader held upright</label><label class="chk" id="flipW"><input type="checkbox" id="flip">Turn the reader the other way</label></div>
+
+<h2>Save</h2>
+<div class="row"><button class="go" id="save"></button><button id="png">Save PNG</button><button id="reset">Reset framing</button></div>
+<p class="msg" id="msg" role="status"></p>
+<div class="note" id="how"></div>
+<p class="note" style="margin-top:24px">Your screenshots stay in your browser. Nothing is uploaded. A fan-made tool for personal wallpapers. Console names are trademarks of Sega, SNK and Bandai, which have no part in it.</p>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=i=>document.getElementById(i),inApp=!!window.claude?.use;
+// scr = [width mm, height mm, x offset, y offset up]; same measurements as the case visualizer
+const MG=["Mist Gray","#c3c5c4",0],SB=["Space Black","#1c1d20",1];
+const XT="Unzip it, copy the BMP into the <b>Wallpapers</b> folder on the reader, then press and hold it there and set it as the wallpaper.";
+const DEVS={
+picco:{name:"Boox Picco",W:480,H:800,w:62,h:105.5,r:6,scr:[52.6,87.2,0,5.5],lev:16,cols:[["White / beige bezel","#eee9dc",0]],out:"png",side:[["r",10,8],["r",23,19],["l",74.5,7]],
+ how:"Copy the PNG to the Picco with BOOX Tiles or a cable, then pick it as the screensaver in its settings."},
+x3:{name:"Xteink X3",W:528,H:792,w:63.7,h:97.6,r:4,scr:[52.1,78.2,-.1,4.5],lev:4,cols:[MG,SB],out:"zip",side:[["r",16.4,15.8],["l",16.4,15.8]],bars:[[-11,-45.3,18],[11,-45.3,18]],how:XT},
+x4pro:{name:"Xteink X4 Pro",W:480,H:800,w:69,h:111,r:3.5,scr:[55.4,91.6,-.1,3.8],lev:4,cols:[MG,SB],out:"zip",side:[["r",10.2,7.1],["r",25.6,15.4],["l",25.6,15.4]],home:[0,-48.75,5],how:XT},
+x4c:{name:"Xteink X4 Classic",W:480,H:800,w:69,h:114,r:3.5,scr:[55.6,91.7,0,5.25],lev:4,cols:[MG,SB],out:"zip",side:[["r",9.5,7.2],["r",25.5,15.4],["l",25.5,15.4]],bars:[[-12.55,-54.7,20.5],[12.7,-54.7,20.4]],how:XT}};
+// These run CrossPoint. Body and screen sizes are the makers' figures; where the screen sits in the bezel is estimated (est).
+const LB=["Light bezel","#d9d9d5",0],DB=["Dark bezel","#1f2022",1];
+Object.assign(DEVS,{
+x4:{name:"Xteink X4 (original)",W:480,H:800,w:69,h:114,r:3.5,scr:[55.6,91.7,0,5.25],lev:4,cols:[LB,DB],out:"zip",side:[],bars:[[-12.55,-54.7,20.5],[12.7,-54.7,20.4]],how:XT,est:1},
+sticky:{name:"Seeed reTerminal Sticky",W:480,H:800,w:65.5,h:106,r:5,scr:[51.8,86.4,0,3],lev:4,cols:[["White","#efefeb",0]],cp:1,side:[],est:1},
+mono:{name:"M5Stack PaperMono",W:480,H:800,w:62,h:101,r:4,scr:[51.8,86.4,0,2.5],lev:4,cols:[["Gray","#b9bbba",0],DB],cp:1,side:[],est:1},
+metalio:{name:"Metalio E-Ink 4",W:480,H:800,w:63.7,h:107,r:5,scr:[51.8,86.4,0,5],lev:4,cols:[["Silver","#cfd1d2",0],DB],cp:1,side:[],est:1},
+eego:{name:"EEGOREAD A4",W:552,H:768,w:68.1,h:99.2,r:7,scr:[58.9,82,0,4],lev:4,cols:[["Paper Gray","#dddcd6",0]],cp:1,side:[["r",10,8],["r",24,18]],home:[0,-43.5,5],est:1}});
+/* Consoles. lcd = [centre x, centre y, width, height] in that console's own drawing units; g = game resolution.
+   Wide ones are drawn sideways in the file, because the reader's own shape then nearly matches the console's. */
+const CONS={
+gb:{name:"Dot Matrix",g:[160,144],lcd:[609,557,634*.985,573],tol:.14,strip:[["game","On the line above the screen"],["orig","Dot matrix with stereo sound"],["none","Blank"]],mark:[["orig","Dot Matrix"],["game","Game name"],["none","Blank"]]},
+gg:{name:"Sega Game Gear",wide:1,g:[160,144],lcd:[295,283,166,120],tol:.21,fit:[500,285,294,312],col:1},
+ngp:{name:"SNK Neo Geo Pocket Color",wide:1,g:[160,152],lcd:[895,306.5,202,193],tol:.14,fit:[516,310,895,315],col:1},
+ws:{name:"Bandai WonderSwan",wide:1,g:[224,144],lcd:[1518,315,248,156],tol:.19,fit:[494,296,1500,320]}};
+const SW=[["game","Show it"],["none","Leave it off"]],MW=[["orig","Original lettering"],["none","Leave it off"]];
+$("con").innerHTML=Object.entries(CONS).map(([k,c])=>`<option value="${k}">${c.name}</option>`).join("");
+const GAMES=["Tetris","Super Mario Land","Super Mario Land 2","Wario Land","Pokémon Red","Pokémon Blue","Pokémon Yellow","The Legend of Zelda: Link's Awakening","Kirby's Dream Land","Kirby's Dream Land 2","Donkey Kong","Dr. Mario","Castlevania II: Belmont's Revenge","Final Fantasy Adventure","The Final Fantasy Legend","Mega Man V","Gargoyle's Quest","DuckTales","Mole Mania","Kid Dracula","Sonic the Hedgehog","Shinobi","Columns","SNK vs. Capcom: Card Fighters' Clash","Metal Slug: 1st Mission","Sonic Pocket Adventure","Gunpey","Klonoa: Moonlight Museum","Harvest Moon GB","Balloon Kid","Trip World"];
+$("games").innerHTML=GAMES.map(g=>`<option value="${g}">`).join("");
+$("dev").innerHTML=Object.entries(DEVS).map(([k,d])=>`<option value="${k}">${d.name}</option>`).join("");
+
+const DEF={con:"gb",upr:false,flip:false,dev:"picco",col:0,fw:"cp",game:"",crop:1,cx:.5,cy:.5,lum:0,dith:false,inv:false,zoom:1,px:0,py:0,strip:"game",mark:"orig",shell:"auto",lev:"auto",tone:255,crisp:true,img:null,wordmark:"DOT MATRIX",cartridge:"CARTRIDGE"};
+let S={...DEF},view="fit",src=null,sample=true,W=480,H=800,LW=480,LH=800,out=null;
+const C=()=>CONS[S.con],upright=()=>S.con=="ws"&&S.upr,GS=()=>upright()?[144,224]:C().g;
+
+/* ---------- sample screen, drawn here: not from a real game ---------- */
+const mk=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+const SH=["#ffffff","#aaaaaa","#555555","#000000"];
+function sampleArt(){
+ const [w,h]=GS(),D=h-144,c=mk(w,h),g=c.getContext("2d");
+ const Z=(k,x,y,a,b)=>{g.fillStyle=SH[k];g.fillRect(x,y,a,b)},R=(k,x,y,a,b)=>Z(k,x,y+D,a,b);
+ Z(2,0,0,w,h);
+ for(let y=30;y<100;y++)for(let x=0;x<w;x++)if(y>62||(y>46&&(x+y)%2==0)||(x%4==0&&y%4==0)||(x%4==2&&y%4==2))R(1,x,y,1,1);
+ const mx=w-42,my=30+D*.6;for(let y=-15;y<16;y++)for(let x=-15;x<16;x++)if(x*x+y*y<225)Z((x+4)**2+(y+4)**2>190?1:0,mx+x,Math.round(my)+y,1,1);
+ [[-6,-6,4,3],[3,3,5,4],[-5,7,3,2]].forEach(([x,y,a,b])=>Z(1,mx+x,Math.round(my)+y,a,b));
+ for(let i=0;i<9+w*D/900+(w-160)/8;i++)Z(0,(i*53+12)%w,(i*29+9)%(46+D),1,1);
+ for(let x=0;x<w;x++){const a=Math.round(72+9*Math.sin(x/19)+4*Math.sin(x/7));R(2,x,a,1,60);const b=Math.round(88+5*Math.sin(x/23+2));R(3,x,b,1,2);R(0,x,b+2,1,60);if(x%6<3)R(1,x,b+4,1,2);if(x%11==4)R(2,x,b+8,1,2)}
+ R(3,20,48,22,44);R(0,22,52,18,40);R(1,34,52,6,40);[[26,58],[26,72]].forEach(([x,y])=>{R(3,x,y,5,7);R(1,x+1,y+1,3,2)});for(let i=0;i<14;i++)R(3,17+i,48-i,28-2*i,1);R(3,28,82,7,11);
+ [[62,80],[74,78],[136,79],[150,82],[182,82],[200,80]].forEach(([x,y])=>{for(let i=0;i<14;i++)R(i%5==4?3:2,x-(i>>1)%5-1,y-6+i,((i>>1)%5)*2+3,1);R(3,x,y+8,1,4)});
+ ["..3333..",".333333.","33000033",".30330.3",".300003.","33222233","32222223",".322223.",".33..33."].forEach((r,y)=>[...r].forEach((k,x)=>{if(k!=".")R(+k,96+x,84+y,1,1)}));
+ R(0,0,104,w,40);R(3,2,106,w-4,36);R(0,4,108,w-8,32);R(3,5,109,w-10,1);R(3,5,138,w-10,1);
+ const t=mk(w,h),q=t.getContext("2d");q.fillStyle="#fff";q.fillRect(0,0,w,h);q.fillStyle="#000";q.font='8px "Press Start 2P",monospace';q.fillText("ONE MORE PAGE,",12,122+D);q.fillText("THEN HOME.",12,134+D);
+ const d=q.getImageData(8,111+D,w-16,26);for(let i=0;i<d.data.length;i+=4){const v=d.data[i]<140?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v}g.putImageData(d,8,111+D);
+ return c}
+
+/* ---------- screenshot to 160x144 in four shades ---------- */
+function trim(c){ // remove flat bars around the picture
+ const g=c.getContext("2d",{willReadFrequently:true}),w=c.width,h=c.height,as=GS()[0]/GS()[1];if(Math.abs(w/h-as)<.012||w<GS()[0]+10)return c;
+ const d=g.getImageData(0,0,w,h).data,at=(x,y,k)=>d[(y*w+x)*4+k];
+ const flat=(n,f,a=0,b=0)=>{let bad=0;for(let i=0;i<n;i+=2){const[x,y]=f(i);if(Math.abs(at(x,y,0)-at(a,b,0))+Math.abs(at(x,y,1)-at(a,b,1))+Math.abs(at(x,y,2)-at(a,b,2))>24)bad++}return bad<n*.004};
+ let l=0,r=w-1,t=0,b=h-1;while(l<w*.4&&flat(h,i=>[l,i]))l++;while(r>w*.6&&flat(h,i=>[r,i],w-1,0))r--;while(t<h*.4&&flat(w,i=>[i,t]))t++;while(b>h*.6&&flat(w,i=>[i,b],0,h-1))b--;
+ const nw=r-l+1,nh=b-t+1;if(Math.abs(nw/nh-as)>.03)return c; // only trust it when the console's screen shape is left
+ const o=mk(nw,nh);o.getContext("2d").drawImage(c,l,t,nw,nh,0,0,nw,nh);return o}
+function cropRect(){const w=src.width,h=src.height,a=GS()[0]/GS()[1];let cw=Math.min(w,h*a)/S.crop,ch=cw/a;return[(w-cw)*S.cx,(h-ch)*S.cy,cw,ch]}
+let shades=new Uint8Array(160*144);
+function reduce(){
+ const [gw,gh]=GS(),[x,y,cw,ch]=cropRect(),n=gw*gh,L=new Float32Array(n),k=cw/gw,int=Math.abs(k-Math.round(k))<.02&&Math.abs(x-Math.round(x))<.02;
+ const sd=src.getContext("2d",{willReadFrequently:true}).getImageData(0,0,src.width,src.height).data,sw=src.width,sh=src.height;
+ if(shades.length!=n)shades=new Uint8Array(n);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){
+  let s=0,m=0;const one=(px,py)=>{const q=(Math.min(sh-1,py|0)*sw+Math.min(sw-1,px|0))*4;s+=.299*sd[q]+.587*sd[q+1]+.114*sd[q+2];m++};
+  if(int||k<1.5)one(x+(i+.5)*k,y+(j+.5)*k);
+  else{const st=Math.max(2,Math.min(8,Math.ceil(k)));for(let a=0;a<st;a++)for(let b=0;b<st;b++)one(x+(i+(a+.5)/st)*k,y+(j+(b+.5)/st)*k)}
+  L[j*gw+i]=s/m}
+ const seen=new Map();for(const v of L){const r=Math.round(v);seen.set(r,(seen.get(r)||0)+1)}
+ const u=[...seen.keys()].sort((a,b)=>b-a);let mn=u[u.length-1],mx=u[0];
+ if(u.length>8){const so=Float32Array.from(L).sort();mn=so[n*.01|0];mx=so[n*.99|0]}
+ const span=Math.max(1,mx-mn),B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ for(let i=0;i<n;i++){let v;
+  if(u.length==4&&!S.lum)v=u.indexOf(Math.round(L[i]));
+  else{let f=3*(1-(L[i]-mn)/span)-S.lum/20;if(S.dith)f+=(B[(i%gw%4)+4*((i/gw|0)%4)]+.5)/16-.5;v=Math.max(0,Math.min(3,Math.round(f)))}
+  shades[i]=S.inv?3-v:v}
+ const sc=$("src");sc.width=gw;sc.height=gh;sc.style.aspectRatio=gw+"/"+gh;const c=sc.getContext("2d"),im=c.createImageData(gw,gh),P=[230,160,86,22];for(let i=0;i<n;i++){im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=P[shades[i]];im.data[i*4+3]=255}c.putImageData(im,0,0)}
+
+/* ---------- the consoles, in units measured off reference pictures ---------- */
+const LENS=[103,177,1005,761],LCDW=634*.985;
+const TONES={
+ light16:{shell:255,shade:204,lens:102,edge:51,strip:221,l1:170,l2:34,ink:34,pad:17,hi:68,btn:102,bhi:136,rim:34,pill:153,slat:102,lcd:[221,153,85,17],led:34},
+ light4:{shell:255,shade:170,lens:85,edge:0,strip:255,l1:170,l2:0,ink:0,pad:0,hi:85,btn:85,bhi:85,rim:0,pill:170,slat:85,lcd:[255,170,85,0],led:0},
+ dark16:{shell:17,shade:0,lens:102,edge:0,strip:221,l1:187,l2:34,ink:204,pad:68,hi:102,btn:119,bhi:153,rim:0,pill:102,slat:68,lcd:[221,153,85,17],led:17},
+ dark4:{shell:0,shade:0,lens:85,edge:0,strip:255,l1:170,l2:0,ink:255,pad:85,hi:170,btn:85,bhi:170,rim:0,pill:85,slat:85,lcd:[255,170,85,0],led:0}};
+const cp=()=>S.fw=="cp"||!!DEVS[S.dev].cp,lev=()=>cp()?4:S.lev=="auto"?DEVS[S.dev].lev:+S.lev,dark=()=>S.shell=="auto"?!!DEVS[S.dev].cols[S.col][2]:S.shell=="dark";
+const fitS=()=>{const f=C().fit;return f?Math.min(LW/f[0],LH/f[1]):LW*.966/LENS[2]};
+const size=()=>{const D=DEVS[S.dev];W=D.W;H=D.H;[LW,LH]=C().wide?[H,W]:[W,H]};
+let info={};
+const JO='500 $px Jost,sans-serif',OR='800 $px Orbitron,sans-serif',dot=(g,x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const knob=({g,A,T,s},x,y,r)=>{A(T.shade);dot(g,x-1,y+3,r+1.5);A(T.rim);dot(g,x,y,r+1);A(T.btn);dot(g,x,y+.5,r-1);A(T.bhi);g.lineWidth=1.6/s;g.beginPath();g.arc(x,y,r*.74,3.4,5);g.stroke()};
+const deep=T=>T.shell>90?T.edge:T.lens; // the screen surrounds are near black on the light shells
+// everything that sits under the game screen
+const BACK={
+gg({g,A,T,s}){
+ A(T.shade);g.lineWidth=3.5;g.beginPath();g.moveTo(88,176);g.lineTo(152,352);g.quadraticCurveTo(168,393,214,393);g.lineTo(376,393);g.quadraticCurveTo(422,393,438,352);g.lineTo(494,176);g.stroke();
+ A(deep(T));g.beginPath();g.moveTo(129,225);g.quadraticCurveTo(130,206,165,202);g.quadraticCurveTo(295,195,425,202);g.quadraticCurveTo(460,206,461,225);g.quadraticCurveTo(461,240,456,252);g.lineTo(426,346);g.quadraticCurveTo(415,377,375,378);g.lineTo(215,378);g.quadraticCurveTo(175,377,164,346);g.lineTo(134,252);g.quadraticCurveTo(129,240,129,225);g.fill()},
+ngp({g,A,T,rr}){
+ A(T.shade);rr(755,162,281,280,[9,9,7,7]);g.fill();A(T.lens);rr(757,162,276,276,[8,8,6,6]);g.fill();
+ A(T.shell>90?T.edge:T.shell);rr(777,192,236,228,7);g.fill();rr(838,412,114,26,[0,0,4,4]);g.fill()},
+ws({g,A,T}){
+ A(T.lens);g.beginPath();g.moveTo(1351,237);g.quadraticCurveTo(1430,206,1505,205);g.quadraticCurveTo(1595,205,1675,225);g.quadraticCurveTo(1707,250,1707,312);g.quadraticCurveTo(1707,378,1676,412);g.quadraticCurveTo(1600,434,1515,434);g.quadraticCurveTo(1420,432,1352,405);g.lineTo(1293,353);g.quadraticCurveTo(1275,321,1291,291);g.fill();
+ A(T.shell);dot(g,1297,241,54);dot(g,1297,407,54);g.beginPath();g.ellipse(1518,446,25,18,0,0,7);g.fill()}};
+// controls and lettering
+const FRONT={
+gg(h){const{g,A,T,rr,s,text,shown,nm,logo,L}=h;
+ A(deep(T)==T.lens?T.shell:T.lens);g.lineWidth=5;rr(L.x-2.5,L.y-2.5,L.w+5,L.h+5,2);g.stroke();
+ if(logo){A(T.strip);if(shown(140,186,205,250)){[152,162,172].forEach((x,i)=>{A([T.l1,T.strip,T.l1][i]);g.beginPath();g.ellipse(x,217,3.6,8.5,.45,0,7);g.fill()});A(T.strip);const F='italic 600 $px Cabin,sans-serif';text("GAME",F,8.5,145,238,{w:33});text("GEAR",F,8.5,149,249,{w:33})}
+  if(shown(409,452,225,245))text("SEGA",OR,10,410,238,{w:41})}
+ A(T.shade);g.beginPath();g.moveTo(129,303);g.quadraticCurveTo(132,350,84,376);g.quadraticCurveTo(121,344,129,303);g.fill();
+ A(T.shade);dot(g,82,305,39);A(T.rim);dot(g,83,301,38);A(T.pad);dot(g,83,301,36);A(T.hi);g.lineWidth=1.6/s;g.beginPath();g.arc(83,301,32,0,7);g.stroke();
+ A(T.hi);for(let i=0;i<4;i++){g.save();g.translate(83,301);g.rotate(i*Math.PI/2);g.beginPath();g.moveTo(-9,-26);g.lineTo(9,-26);g.lineTo(9,-14);g.lineTo(0,-5);g.lineTo(-9,-14);g.closePath();g.fill();g.fillRect(18,-19,2/s,8);g.restore()}
+ A(T.slat);for(let j=0;j<5;j++)for(let i=0;i<8;i++)if(!((j==0||j==4)&&(i==0||i==7)))dot(g,85+9.3*i,387+9.3*j,2.8);
+ A(T.shade);g.beginPath();g.ellipse(499,321,69,19,-.68,0,7);g.fill();
+ A(T.btn);g.save();g.beginPath();g.moveTo(479,224);g.lineTo(520,224);g.lineTo(520,254);g.lineTo(469,254);g.closePath();g.clip();dot(g,476,239,13);g.restore();
+ knob(h,479,310,19);knob(h,516,283,19);
+ A(T.ink);if(logo){if(shown(493,530,233,246))text("START",JO,7.5,494,243,{w:32});if(shown(462,474,276,290))text("1",OR,9,463,288);if(shown(490,505,250,262))text("2",OR,9,491,262)}
+ if(nm&&shown(150,440,405,432))text(nm.toUpperCase(),JO,14,295,427,{al:"center",max:270})},
+ngp(h){const{g,A,T,rr,s,text,shown,nm,logo}=h;
+ A(T.strip);if(shown(770,1015,168,186)){if(logo)text("COLOR",'400 $px Jost,sans-serif',14,1015,184,{al:"right",w:80});if(nm)text(nm.toUpperCase(),JO,12,777,183,{max:logo?146:236})}
+ if(logo&&shown(842,950,418,434))text("NEOGEO POCKET",JO,9,895,432,{al:"center",w:98});
+ if(logo&&shown(870,920,448,468)){A(T.shell>90?T.l1:T.hi);text("SNK",OR,16,895,467,{al:"center",w:48})}
+ A(T.rim);rr(652,208,38,20,10);g.fill();A(T.pad);rr(654,210,34,16,8);g.fill();A(T.hi);g.fillRect(664,217,14,2/s);A(T.pad);dot(g,729,218,8);
+ A(T.shade);dot(g,692,292,46);A(T.shell);dot(g,692,293,41);A(T.rim);dot(g,692,294,31);A(T.pad);dot(g,692,292,29);A(T.hi);g.lineWidth=1.8/s;[21,9].forEach(r=>{g.beginPath();g.arc(692,292,r,0,7);g.stroke()});
+ A(T.slat);for(let j=0;j<4;j++)for(let i=0;i<5;i++)dot(g,674+13.7*i,384+14*j,4.4);
+ A(T.shade);for(let j=0;j<3;j++)for(let i=0;i<3;i++)dot(g,1056+37*i,380+27.5*j,4);
+ knob(h,1121,195,13);knob(h,1116,262,23);knob(h,1070,299,23);
+ A(T.ink);if(logo){if(shown(1060,1104,190,202))text("OPTION",JO,8,1103,199,{al:"right",w:40});if(shown(1110,1124,222,234))text("B",JO,11,1116,233,{al:"center"});if(shown(1064,1078,258,272))text("A",JO,11,1070,270,{al:"center"})}},
+ws(h){const{g,A,T,rr,s,text,shown,nm,logo,L}=h;
+ const petal=()=>{g.beginPath();g.moveTo(0,-8);g.quadraticCurveTo(-15,-22,-20,-31);g.quadraticCurveTo(-15,-42,0,-42);g.quadraticCurveTo(15,-42,20,-31);g.quadraticCurveTo(15,-22,0,-8);g.closePath()};
+ const face=T.shell>90?T.pill:T.pad,on=T.shell>90?T.ink:T.strip;
+ [["Y",241],["X",407]].forEach(([k,y])=>{for(let i=0;i<4;i++){g.save();g.translate(1297,y);g.rotate(i*Math.PI/2);A(T.rim);petal();g.lineWidth=2.4;g.stroke();A(face);petal();g.fill();g.restore();const a=i*Math.PI/2,x=1297+29*Math.sin(a),v=y-29*Math.cos(a);if(shown(x-9,x+9,v-6,v+6)){A(on);text(k+(i+1),JO,9,x,v+4.5,{al:"center"})}}});
+ [["A",1728,399],["B",1702,424]].forEach(([k,x,y])=>{g.beginPath();g.ellipse(x,y,14,18,.75,0,7);A(T.rim);g.lineWidth=2.4;g.stroke();A(face);g.fill();if(shown(x-8,x+8,y-7,y+7)){A(on);text(k,JO,11,x,y+5.5,{al:"center"})}});
+ A(T.slat);g.lineWidth=3.6;g.lineCap="round";for(let i=0;i<5;i++){g.beginPath();g.moveTo(1696+4.6*i,216+9.3*i);g.lineTo(1800,216+9.3*i);g.stroke()}
+ [1416,1462].forEach(x=>{A(T.rim);rr(x-15,438,30,12,6);g.fill();A(face);rr(x-13.5,439.5,27,9,4.5);g.fill()});A(T.rim);g.beginPath();g.ellipse(1518,445,15.5,10.5,0,0,7);g.fill();A(T.btn);g.beginPath();g.ellipse(1518,445,14,9,0,0,7);g.fill();
+ if(logo){A(T.ink);[["SOUND",1416],["START",1462],["POWER",1518]].forEach(([t,x])=>{if(shown(x-15,x+15,456,466))text(t,JO,6.5,x,465,{al:"center"})});
+  const w=L.x-1290-6;if(w>50&&shown(1288,L.x,310,330)){A(T.strip);text("WonderSwan",'italic 800 $px Orbitron,sans-serif',10,1290,325,{w:Math.min(86,w)})}}
+ if(nm&&shown(1440,1600,410,427)){A(T.strip);text(nm.toUpperCase(),JO,11.5,1518,L.y+L.h+15.5,{al:"center",max:220})}}};
+function render(){
+ size();const K=C(),wide=!!K.wide,W=LW,H=LH; // W and H are the drawing's own way up in here
+ const Q=3,c=mk(W*Q,H*Q),g=c.getContext("2d"),T={...TONES[(dark()?"dark":"light")+lev()]};
+ if(!dark()&&lev()==16)T.shell=+S.tone;
+ const s=fitS()*S.zoom,close=S.zoom>1.25,VW=W/s,VH=H/s;
+ const x0=(wide?(close?K.lcd[0]:K.fit[2]):close?609:605.5)-VW/2+S.px,y0=(wide?(close?K.lcd[1]:K.fit[3])-VH/2:177-12/s)+S.py,x1=x0+VW,y1=y0+VH,pad=12/s;
+ const tuck=!wide&&S.zoom<1.05?Math.min(150,Math.max(0,1762-(177-12/s+VH))):0; // short screens: lift the controls into the blank gap
+ const f=v=>`rgb(${v},${v},${v})`,A=v=>{g.fillStyle=f(v);g.strokeStyle=f(v)};
+ g.setTransform(Q*s,0,0,Q*s,-x0*s*Q,-y0*s*Q);
+ A(T.shell);g.fillRect(x0-9,y0-9,VW+18,VH+18);
+ if(!wide){A(T.shade);g.lineWidth=Math.max(4,1.5/s);g.beginPath();g.moveTo(-200,122);g.lineTo(1400,122);[112,1103].forEach(x=>{g.moveTo(x,122);g.lineTo(x,0)});g.stroke()}
+ const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+ // text stretched to a known width so that a missing font still lands in the right place
+ const text=(t,font,cap,x,y,o={})=>{g.save();g.translate(x,y);if(o.rot)g.rotate(o.rot);g.font=font.replace("$",100);const m=g.measureText(t).width||1,hh=o.capR||.7;let ky=cap/hh/100,kx=o.w?o.w/m:ky;if(o.max&&kx*m>o.max){const q=o.max/(kx*m);kx*=q;ky*=q}g.scale(kx,ky);g.textAlign=o.al||"left";g.fillText(t,0,0);g.restore();return kx*m};
+ const shown=(a,b,c,d)=>a>=x0+2/s&&b<=x1-2/s&&c>=y0&&d<=y1-3/s;
+ const nm=S.game.trim();
+ if(wide)BACK[S.con]({g,A,T,rr,s});else{
+ // lens
+ A(T.shade);rr(LENS[0]-3,LENS[1]-3,LENS[2]+8,LENS[3]+10,[34,34,154,34]);g.fill();
+ A(T.lens);rr(...LENS,[32,32,150,32]);g.fill();A(T.edge);g.lineWidth=1.6/s;g.stroke()}
+ // game screen
+ const [gw,gh]=K.g,par=K.lcd[2]/gw/(K.lcd[3]/gh),kt=s*K.lcd[2]/gw,near=Math.round(kt),on=S.crisp&&near>0&&Math.abs(near-kt)/kt<K.tol,k=on?near:kt,ky=!wide?k:on?Math.round(k/par*2)/2:k/par,bd=Math.max(2,Math.round((wide?1.5:5)*s));
+ let lw=gw*k,lh=gh*ky,lx=(K.lcd[0]-x0)*s-lw/2,ly=(K.lcd[1]-y0)*s-lh/2;if(!wide)ly=Math.max(ly,(260-y0)*s+bd);if(on||k>2.9){lx=Math.round(lx);ly=Math.round(ly)}
+ const lcdTop=y0+(ly-bd)/s;
+ if(wide)FRONT[S.con]({g,A,T,rr,s,text,shown,nm:S.strip=="none"?"":nm,logo:S.mark!="none",L:{x:x0+(lx-bd)/s,y:lcdTop,w:(lw+2*bd)/s,h:(lh+2*bd)/s}});else{
+ // strip above the screen
+ const sl=Math.max(153,x0+pad),sr=Math.min(1067,x1-pad),so=S.strip=="orig"||!nm,str=S.strip=="none"?"":so?"DOT MATRIX WITH STEREO SOUND":nm.toUpperCase();
+ if(sr-sl>200&&y0<205){const by=Math.min(233,lcdTop-20),right=(sr-sl)*.126,tr=sr-right-21;let tw=0;
+  if(str){A(T.strip);const F='500 $px Jost,"Century Gothic",sans-serif';if("letterSpacing" in g)g.letterSpacing="8px";
+   tw=so&&sl==153?text(str,F,21,tr,by,{al:"right",w:493}):text(str,F,close?24:26,tr,by,{al:"right",max:tr-sl-70});if("letterSpacing" in g)g.letterSpacing="0px"}
+  const bar=(a,b)=>{A(T.l1);g.fillRect(a,by-22,b-a,Math.max(6,2.4/s));A(T.l2);g.fillRect(a,by-5,b-a,Math.max(6,2.4/s))};
+  if(str){bar(sl,tr-tw-21);bar(tr+21,sr)}else bar(sl,sr)}
+ // battery light
+ const bx=Math.min(145,lx/s+x0-bd/s-121);if(bx>116&&shown(bx,256,445,540)){A(T.led);g.beginPath();g.arc(bx+35,465,17,0,7);g.fill();A(T.strip);text("BATTERY",'500 $px Jost,sans-serif',18,bx,534,{w:111})}
+ // below the lens
+ {const mx=Math.max(98,x0+pad),sc=Math.min(1,(x1-pad-mx)/690);A(T.ink);
+  if(1034<y1-3/s&&sc>0){
+   const cart=S.cartridge.trim(),right=Math.min(1087,x1-pad);
+   let cartW=0;
+   if(cart){
+    g.save();g.font='500 100px Jost,sans-serif';const cw=g.measureText(cart).width;g.restore();
+    cartW=Math.min(300,(Math.max(1,cw)*28/.7/100)+44)*sc;
+   }
+   const left=right-cartW,avail=Math.max(0,(cart?left-28*sc:x1-pad)-mx);
+   if(S.mark!="none"&&avail>0){A(T.ink);
+    if(S.mark=="orig"||!nm){text(S.wordmark.trim()||DEF.wordmark,'italic 600 $px Cabin,sans-serif',60*sc,mx,1027,{max:Math.min(640*sc,avail)})}
+    else text(nm,'italic 600 $px Cabin,sans-serif',56*sc,mx,1027,{max:Math.min(1000,x1-pad-mx,avail)})}
+   if(cart&&cartW>0){A(T.ink);g.lineWidth=Math.max(3,1/s);rr(left,978,cartW,57*sc,9*sc);g.stroke();
+    text(cart,JO,28*sc,left+cartW/2,1018,{al:"center",max:Math.max(1,cartW-32*sc)})}
+  }}
+ // controls
+ g.save();g.translate(0,y1<1240?9999:-tuck);/* no stray sliver of the D-pad at the bottom edge */const vis=(a,b,c,d)=>shown(a,b,c-tuck,d-tuck);
+ const cross=(x,y,a,h,r)=>{g.beginPath();g.roundRect(x-h,y-a,2*h,2*a,r);g.roundRect(x-a,y-h,2*a,2*h,r)};
+ A(T.shade);cross(251,1362,150,54,14);g.fill();A(T.rim);cross(255,1346,149,53,14);g.fill();A(T.pad);cross(253,1350,143,46,10);g.fill();
+ A(T.hi);g.lineWidth=2.2/s;g.beginPath();g.arc(253,1350,30,0,7);g.stroke();[[253,1236],[253,1464]].forEach(([x,y])=>g.fillRect(x-24,y-2,48,2/s));[[139,1350],[367,1350]].forEach(([x,y])=>g.fillRect(x-1/s,y-24,2/s,48));
+ [[846,1380],[1042,1286]].forEach(([x,y])=>{A(T.shade);g.beginPath();g.arc(x-5,y+13,74,0,7);g.fill();A(T.rim);g.beginPath();g.arc(x,y-2,74,0,7);g.fill();A(T.btn);g.beginPath();g.arc(x,y+2,68,0,7);g.fill();A(T.bhi);g.lineWidth=3/s;g.beginPath();g.arc(x,y+2,56,3.5,4.9);g.stroke()});
+ const a=-.436,OF='800 $px Orbitron,sans-serif';A(T.ink);
+ if(vis(880,930,1480,1520))text("B",OF,33,906,1513,{rot:a,al:"center",capR:.72});if(vis(1084,1118,1385,1430))text("A",OF,33,1102,1421,{rot:a,al:"center",capR:.72});
+ [441,643].forEach((x,i)=>{g.save();g.translate(x,1637);g.rotate(a);A(T.shade);rr(-80,-30,162,64,32);g.fill();A(T.rim);rr(-75,-25,150,50,25);g.fill();A(T.pill);rr(-69,-19,138,38,19);g.fill();g.restore();
+  A(T.ink);if(vis(x-55,x+110,1645,1738))text(i?"START":"SELECT",OF,25,x+29,1700,{rot:a,al:"center",w:i?150:172,capR:.72})});
+ g.lineCap="round";for(let i=0;i<6;i++){const x=760+59*i,y=1777-32.6*i;A(T.shade);g.lineWidth=32;g.beginPath();g.moveTo(x+3,y+3);g.lineTo(x+86,y+158);g.stroke();A(T.slat);g.lineWidth=20;g.beginPath();g.moveTo(x,y);g.lineTo(x+82,y+153);g.stroke()}
+ g.restore()}
+ // supersample down, then place the game screen on whole pixels
+ const o=mk(W,H),q=o.getContext("2d",{willReadFrequently:true}),big=g.getImageData(0,0,W*Q,H*Q).data,G=new Uint8Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let j=0;j<Q;j++)for(let i=0;i<Q;i++)v+=big[((y*Q+j)*W*Q+x*Q+i)*4];G[y*W+x]=v/(Q*Q)}
+ const up=upright(),sh=up?(a,b)=>S.flip?shades[a*gh+gh-1-b]:shades[(gw-1-a)*gh+b]:(a,b)=>shades[b*gw+a]; // upright game on a console turned on its side
+ const N=4;for(let y=Math.max(0,Math.floor(ly-bd));y<Math.min(H,ly+lh+bd);y++)for(let x=Math.max(0,Math.floor(lx-bd));x<Math.min(W,lx+lw+bd);x++){
+  if(x<lx-.5||y<ly-.5||x>=lx+lw-.5||y>=ly+lh-.5){G[y*W+x]=T.edge;continue}
+  if(on&&ky%1==0){G[y*W+x]=T.lcd[sh((x-lx)/k|0,(y-ly)/ky|0)];continue}
+  let v=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const gx=Math.max(0,Math.min(gw-1,(x+(i+.5)/N-lx)/k|0)),gy=Math.max(0,Math.min(gh-1,(y+(j+.5)/N-ly)/ky|0));v+=T.lcd[sh(gx,gy)]}G[y*W+x]=v/(N*N)}
+ const st=lev()==16?17:85;for(let i=0;i<G.length;i++)G[i]=Math.round(G[i]/st)*st;
+ // turn a wide drawing into the reader's upright file
+ const FW=wide?H:W,FH=wide?W:H,F=wide?new Uint8Array(W*H):G;if(wide)for(let y=0;y<H;y++)for(let x=0;x<W;x++)F[S.flip?x*FW+FW-1-y:(FH-1-x)*FW+y]=G[y*W+x];
+ o.width=FW;o.height=FH;const fi=q.createImageData(FW,FH);for(let i=0;i<F.length;i++){fi.data[i*4]=fi.data[i*4+1]=fi.data[i*4+2]=F[i];fi.data[i*4+3]=255}
+ q.putImageData(fi,0,0);out={c:o,G:F};info={k,ky,on,grow:Math.round((k/kt-1)*100),tuck:Math.round(tuck/13.2)}}
+
+/* ---------- preview ---------- */
+const fc=$("file");
+function paint(){
+ const D=DEVS[S.dev],col=D.cols[S.col],rd=$("rd"),cv=$("scr");
+ const box=$("box").clientWidth,hmax=Math.max(420,Math.min(innerHeight-170,900));
+ const side=C().wide&&!upright(),bw=side?D.h:D.w,bh=side?D.w:D.h,mm=view=="real"?96/25.4:Math.min((box-24)/bw,hmax/bh,8.2);
+ const [sw,sh,xo,yo]=D.scr;
+ rd.style.cssText=`width:${D.w*mm}px;height:${D.h*mm}px;border-radius:${D.r*mm}px;background:${col[1]};margin:6px 12px 30px`+(side?`;margin:${(bh-D.h)*mm/2+6}px ${(bw-D.w)*mm/2+12}px ${(bh-D.h)*mm/2+30}px;transform:rotate(${S.flip?-90:90}deg);box-shadow:${S.flip?"-26px":"26px"} 0 40px -12px #0007,inset 0 0 0 1px #0002`:"");
+ cv.width=W;cv.height=H;cv.style.cssText=`left:${((D.w-sw)/2+xo)*mm}px;top:${((D.h-sh)/2-yo)*mm}px;width:${sw*mm}px;height:${sh*mm}px`;
+ const g=cv.getContext("2d"),im=g.createImageData(W,H);for(let i=0;i<out.G.length;i++){const t=out.G[i]/255;im.data[i*4]=34+t*196;im.data[i*4+1]=34+t*193;im.data[i*4+2]=36+t*180;im.data[i*4+3]=255}g.putImageData(im,0,0);
+ rd.querySelectorAll("i").forEach(e=>e.remove());const add=c=>{const e=document.createElement("i");e.style.cssText=c;rd.append(e)};
+ const edge=col[2]?"#0003":"#0002",hw=col[2]?"#34363a":"#a9abac";
+ D.side.forEach(([e,t,l])=>add(`${e=="r"?"right":"left"}:${-1*mm}px;top:${t*mm}px;width:${1*mm}px;height:${l*mm}px;background:${hw};border-radius:${.5*mm}px`));
+ (D.bars||[]).forEach(([x,y,w])=>add(`left:${(D.w/2+x-w/2)*mm}px;top:${(D.h/2-y-.8)*mm}px;width:${w*mm}px;height:${1.6*mm}px;border-radius:${.8*mm}px;background:${edge}`));
+ if(D.home)add(`left:${(D.w/2-2.5)*mm}px;top:${(D.h/2-D.home[1]-2.5)*mm}px;width:${5*mm}px;height:${5*mm}px;border-radius:50%;border:1px solid ${col[2]?"#fff4":"#0004"}`);
+ fc.width=W;fc.height=H;fc.style.width=W/Math.min(2,devicePixelRatio||1)*(devicePixelRatio>1?1.5:1)+"px";fc.getContext("2d").drawImage(out.c,0,0);
+ $("box").classList.toggle("f",view=="file");
+ $("cap").textContent=view=="file"?`${W} × ${H} pixels, ${lev()} greys, exactly as saved${cp()?" in sleep.bmp":""}${side?". The reader is held sideways.":""}`:view=="real"?`${D.name}, about ${bw} × ${bh} mm on most monitors`:`${D.name}${side?", held sideways":""}. Drag to move the picture.${D.est?" The bezel shape is approximate.":""}`}
+function labels(){
+ const D=DEVS[S.dev];$("zoomO").textContent=Math.round(S.zoom*100)+"%";$("cropO").textContent=Math.round(S.crop*100)+"%";$("lumO").textContent=(S.lum>0?"+":"")+S.lum;$("toneO").textContent=+S.tone==255?"paper white":Math.round(S.tone/2.55)+"%";
+ $("px").textContent=`Each game pixel is ${info.on?info.k+" × "+info.ky:info.k.toFixed(2)} screen pixels${info.on&&info.ky%1==0?", so it stays sharp":", so edges soften slightly"}.`+(S.con=="gg"?" Game Gear pixels are wider than they are tall.":"")+(info.on&&Math.abs(info.grow)>1?` The game screen is ${Math.abs(info.grow)}% ${info.grow>0?"larger":"smaller"} than true scale for this.`:"")+(info.tuck?` Controls sit ${info.tuck} mm higher than on the console so they fit.`:"");
+ $("toneW").hidden=dark()||lev()!=16;$("letteringW").hidden=S.con!="gb";
+ const pn=!cp()&&D.out=="png";$("save").textContent=`Save for ${D.name.replace(/Boox |Xteink |Seeed |M5Stack /,"")}`+(cp()?" on CrossPoint":"");$("png").hidden=pn;
+ $("how").innerHTML=cp()?`<p><b>Where it goes:</b> ${inApp?"unzip it and drop":"drop"} <b>sleep.bmp</b> in the top level of the microSD card, not inside a folder. Then on the reader: Settings, Display, Sleep Screen, Custom.</p><p>To rotate several, give each its own name and put them in a folder called <b>.sleep</b> on the card. Keep sleep.bmp off the card, because it always wins.</p>`:`<p><b>Where it goes:</b> ${D.how}</p>`;$("levW").hidden=cp();$("fwW").hidden=!!D.cp;$("upW").hidden=S.con!="ws";$("flipW").hidden=!C().wide;
+ $("save").disabled=$("png").disabled=sample;
+ $("msg").textContent=sample?"Add a screenshot to save.":"";
+ $("srcNote").textContent=sample?"Showing a made-up sample. Drop, paste or choose your own screenshot.":`${src.width} × ${src.height} screenshot. Drag it to move the crop.`;$("pick").textContent=sample?"Add screenshot":"Change screenshot";
+ document.querySelectorAll("#pre button").forEach(b=>b.setAttribute("aria-pressed",Math.abs(S.zoom-preZ(b.dataset.p))<.006&&!S.px&&!S.py))}
+const preZ=p=>p=="face"?1:Math.round(100*3*C().g[0]/C().lcd[2]/fitS())/100;
+let raf=0,dirty=false;
+function updatePage(){raf=0;if(dirty)reduce();dirty=false;render();paint();labels();keep()}
+function go(re){dirty=dirty||re;if(!raf)raf=requestAnimationFrame(updatePage)}
+function flushPage(){if(raf){cancelAnimationFrame(raf);updatePage()}}
+const TEXT_LIMITS={wordmark:16,cartridge:20};
+function cleanLettering(){for(const [k,n] of Object.entries(TEXT_LIMITS))S[k]=typeof S[k]=="string"?S[k].slice(0,n):DEF[k]}
+for(const k of Object.keys(TEXT_LIMITS))$(k).addEventListener("input",()=>{S[k]=$(k).value;cleanLettering();$(k).value=S[k];if(k=="wordmark"){S.mark="orig";$("mark").value="orig"}go()});
+let kt;const saveState=()=>{clearTimeout(kt);kt=0;try{localStorage.setItem("gb-wallpaper",JSON.stringify(S))}catch(e){try{localStorage.setItem("gb-wallpaper",JSON.stringify({...S,img:null}))}catch(_){}}};
+const keep=()=>{clearTimeout(kt);kt=setTimeout(saveState,400)};
+addEventListener("pagehide",()=>{if(out){flushPage();if(kt)saveState()}});
+function opts(){const c=C(),f=(id,l)=>{$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");if(!l.some(o=>o[0]==S[id]))S[id]=l[0][0];$(id).value=S[id]};f("strip",c.strip||SW);f("mark",c.mark||MW)}
+function cols(){$("col").innerHTML=DEVS[S.dev].cols.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("");if(!DEVS[S.dev].cols[S.col])S.col=0;$("col").value=S.col}
+const CTL={wordmark:0,cartridge:0,con:1,upr:1,flip:0,dev:0,col:0,fw:0,game:0,crop:1,lum:1,dith:1,inv:1,zoom:0,strip:0,mark:0,shell:0,lev:0,tone:0,crisp:0};
+function sync(){size();opts();cols();for(const k in CTL){const e=$(k);if(e.type=="checkbox")e.checked=S[k];else e.value=S[k]}}
+for(const k in CTL)$(k).addEventListener("input",()=>{const e=$(k);S[k]=e.type=="checkbox"?e.checked:e.type=="range"||k=="col"?+e.value:e.value;if(k=="dev"||k=="con"||k=="upr"){S.px=S.py=0;if(S.zoom>1.25)S.zoom=(size(),preZ("lcd"));if(k!="dev"){S.crop=1;S.cx=S.cy=.5;if(k=="con")S.dith=!!C().col;if(sample)src=sampleArt()}sync()}go(!!CTL[k])});
+$("views").onclick=e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;$("views").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x==b));paint()};
+$("pre").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.px=S.py=0;S.zoom=preZ(b.dataset.p);sync();go()};
+$("reset").onclick=()=>{S.px=S.py=0;S.zoom=1;sync();go()};
+function drag(el,fn){let p=null;el.addEventListener("pointerdown",e=>{p=[e.clientX,e.clientY];el.setPointerCapture(e.pointerId)});el.addEventListener("pointermove",e=>{if(!p)return;fn(e.clientX-p[0],e.clientY-p[1],el);p=[e.clientX,e.clientY]});["pointerup","pointercancel"].forEach(n=>el.addEventListener(n,()=>p=null))}
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mv=c=>(dx,dy)=>{const b=c.getBoundingClientRect(),up=C().wide&&(c==fc||upright()),k=(b.width>b.height==LW>LH?LW:LH)/b.width/(fitS()*S.zoom);if(up)[dx,dy]=S.flip?[dy,-dx]:[-dy,dx]; // the drawing lies on its side here
+ S.px=cl(S.px-dx*k,-450,450);S.py=cl(S.py-dy*k,C().wide?-300:-160,1000);go()};
+drag($("rd"),mv($("scr")));drag(fc,mv(fc));
+drag($("src"),(dx,dy,el)=>{const[,,cw,ch]=cropRect(),k=cw/el.getBoundingClientRect().width;if(src.width-cw>.5)S.cx=cl(S.cx-dx*k/(src.width-cw),0,1);if(src.height-ch>.5)S.cy=cl(S.cy-dy*k/(src.height-ch),0,1);go(true)});
+
+/* ---------- screenshot in ---------- */
+const load=u=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=u});
+async function take(file){
+ if(!file)return;const u=URL.createObjectURL(file);
+ try{const i=await load(u),k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight));let c=mk(Math.max(1,Math.round(i.naturalWidth*k)),Math.max(1,Math.round(i.naturalHeight*k)));const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingEnabled=k<1;g.drawImage(i,0,0,c.width,c.height);
+  src=trim(c);sample=false;S.crop=1;S.cx=S.cy=.5;S.lum=0;S.img=src.toDataURL("image/png");sync();go(true);toast("Screenshot converted to four greys")}
+ catch(e){toast("That file didn't open as a picture. Try a PNG or JPG.")}finally{URL.revokeObjectURL(u)}}
+$("pick").onclick=()=>$("up").click();$("up").onchange=e=>{take(e.target.files[0]);e.target.value=""};
+let tt;const toast=t=>{$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),3500)};
+// Paste works anywhere on the page. The page sits in a frame, so it also takes keyboard focus when the mouse moves over it.
+const key=/Mac|iP/.test(navigator.platform)?"Cmd+V":"Ctrl+V",hint=()=>{$("hint").textContent=document.hasFocus()?`Press ${key} anywhere to swap in a copied screenshot.`:`Click the page, then press ${key} to swap in a copied screenshot.`};
+addEventListener("focus",hint);addEventListener("blur",hint);hint();
+addEventListener("pointermove",e=>{if(e.pointerType=="mouse"&&!document.hasFocus())window.focus()});
+document.addEventListener("paste",async e=>{const d=e.clipboardData;if(!d)return;
+ let f=[...d.files].find(f=>f.type.startsWith("image/"))||[...d.items].find(i=>i.kind=="file"&&i.type.startsWith("image/"))?.getAsFile();
+ const m=!f&&d.getData("text/html").match(/src=["'](data:image\/(?:png|jpeg|gif|webp|bmp);base64,[A-Za-z0-9+/=]+)["']/);
+ if(m){const[h,b]=m[1].split(",");f=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:h.slice(5,-7)})}
+ if(f){e.preventDefault();take(f)}
+ else if(!["game","wordmark","cartridge"].includes(e.target.id))toast("No picture on the clipboard. Copy the screenshot itself, then paste again.")});
+addEventListener("dragover",e=>{e.preventDefault();$("drop").classList.add("on")});addEventListener("dragleave",()=>$("drop").classList.remove("on"));
+addEventListener("drop",e=>{e.preventDefault();$("drop").classList.remove("on");take(e.dataTransfer.files[0])});
+
+/* ---------- file out ---------- */
+// CrossPoint draws a 2-bit BMP at exact screen size as is. It re-dithers 24-bit files, which would muddy the flat greys.
+function bmp2(){const row=Math.ceil(W*2/32)*4,b=new Uint8Array(70+row*H),v=new DataView(b.buffer);b[0]=66;b[1]=77;v.setUint32(2,b.length,true);v.setUint32(10,70,true);v.setUint32(14,40,true);v.setInt32(18,W,true);v.setInt32(22,H,true);v.setUint16(26,1,true);v.setUint16(28,2,true);v.setUint32(34,row*H,true);v.setInt32(38,2835,true);v.setInt32(42,2835,true);v.setUint32(46,4,true);v.setUint32(50,4,true);
+ for(let i=0;i<4;i++)b[54+i*4]=b[55+i*4]=b[56+i*4]=i*85;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)b[70+(H-1-y)*row+(x>>2)]|=Math.round(out.G[y*W+x]/85)<<(6-2*(x&3));return b}
+function bmp(){ // uncompressed 24-bit, bottom row first
+ const row=Math.ceil(W*3/4)*4,b=new Uint8Array(54+row*H),v=new DataView(b.buffer);b[0]=66;b[1]=77;v.setUint32(2,b.length,true);v.setUint32(10,54,true);v.setUint32(14,40,true);v.setInt32(18,W,true);v.setInt32(22,H,true);v.setUint16(26,1,true);v.setUint16(28,24,true);v.setUint32(34,row*H,true);v.setInt32(38,2835,true);v.setInt32(42,2835,true);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const p=54+(H-1-y)*row+x*3;b[p]=b[p+1]=b[p+2]=out.G[y*W+x]}return b}
+const CT=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(const x of b)c=CT[(c^x)&255]^(c>>>8);return~c>>>0};
+function zip(files){const parts=[],cd=[];let off=0;const t=new Date,dt=(t.getFullYear()-1980)<<9|(t.getMonth()+1)<<5|t.getDate(),tm=t.getHours()<<11|t.getMinutes()<<5;
+ for(const[n,d]of files){const nb=new TextEncoder().encode(n),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46)),k=crc(d);
+  h.setUint32(0,0x04034b50,true);c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);
+  for(const[v,o]of[[h,4],[c,6]]){v.setUint16(o,20,true);v.setUint16(o+2,0x800,true);v.setUint16(o+6,tm,true);v.setUint16(o+8,dt,true);v.setUint32(o+10,k,true);v.setUint32(o+14,d.length,true);v.setUint32(o+18,d.length,true);v.setUint16(o+22,nb.length,true)}
+  c.setUint32(42,off,true);parts.push(h.buffer,nb,d);cd.push(c.buffer,nb);off+=30+nb.length+d.length}
+ const cs=cd.reduce((a,b)=>a+(b.byteLength),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);return new Blob([...parts,...cd,e.buffer],{type:"application/zip"})}
+let dl=null;if(inApp)window.claude.use("downloads").then(d=>dl=d).catch(()=>{});
+const slug=()=>(S.game.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"game")+(S.con=="gb"?"-":"-"+S.con+"-")+S.dev;
+async function give(name,data){
+ try{if(inApp){if(!dl){$("msg").textContent="Saving isn't available in this view. Open the page on claude.ai and try again.";return}await dl.save({filename:name,data})}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+  $("msg").textContent=`Saved ${name}`}
+ catch(e){$("msg").textContent=e?.code=="declined"?"Not saved.":e?.code=="rate_limited"?"A save is already open. Finish that one, then try again.":"The file couldn't be saved here. Open the page in a browser on a computer and try again."}}
+const pngB=()=>{const u=atob(out.c.toDataURL("image/png").split(",")[1]);return new Blob([Uint8Array.from(u,c=>c.charCodeAt(0))],{type:"image/png"})};
+$("png").onclick=()=>{flushPage();return give(slug()+".png",pngB())};
+$("save").onclick=()=>{flushPage();const f=cp()?["sleep.bmp",bmp2()]:DEVS[S.dev].out=="png"?null:[slug()+".bmp",bmp()];if(!f)return give(slug()+".png",pngB());
+ inApp?give(slug()+".zip",zip([f])):give(f[0],new Blob([f[1]],{type:"image/bmp"}))}; // the claude.ai viewer can't save a bare .bmp
+
+/* ---------- start ---------- */
+async function start(st){
+ if(!st||!st.dev)try{st=JSON.parse(localStorage.getItem("gb-wallpaper")||"null")}catch(e){}
+ for(const k in DEF)if(st&&k in st)S[k]=st[k];cleanLettering();if(!DEVS[S.dev])S.dev="picco";if(!CONS[S.con])S.con="gb";
+ src=sampleArt();sync();
+ if(S.img)try{const i=await load(S.img);src=mk(i.naturalWidth,i.naturalHeight);src.getContext("2d").drawImage(i,0,0);sample=false}catch(e){S.img=null}
+ go(true);
+ try{await Promise.all(['500 40px Jost','600 40px Jost','italic 600 40px Cabin','800 40px Lexend','800 40px Orbitron','8px "Press Start 2P"'].map(f=>document.fonts.load(f)))}catch(e){}
+ if(sample)src=sampleArt();go(true)}
+const ro=new ResizeObserver(()=>out&&paint());ro.observe($("box"));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>

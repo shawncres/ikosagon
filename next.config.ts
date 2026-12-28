@@ -34,6 +34,9 @@ const nextConfig: NextConfig = {
       { source: "/infiniteendcodec/", destination: "/infiniteendcodec/index.html" },
       { source: "/infiniteenddemo", destination: "/infiniteenddemo/index.html" },
       { source: "/infiniteenddemo/", destination: "/infiniteenddemo/index.html" },
+      // Bezel Boy: standalone static page in public/bezel-boy/.
+      { source: "/bezel-boy", destination: "/bezel-boy/index.html" },
+      { source: "/bezel-boy/", destination: "/bezel-boy/index.html" },
     ];
   },
   async headers() {
