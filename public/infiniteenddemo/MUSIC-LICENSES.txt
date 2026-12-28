@@ -1,0 +1,5 @@
+The Infinite End music. Tunes and code: original, made for this game.
+Recorded instruments, all CC0 1.0 (public domain), cut and tuned from:
+VSCO 2 Community Edition and VCSL, Versilian Studios: https://github.com/sgossner/VSCO-2-CE , https://github.com/sgossner/VCSL
+Virtuosity Drums, Versilian Studios: https://github.com/sfzinstruments/virtuosity_drums
+Karoryfer Samples (Big Rusty Drums, Growlybass, Pastabass, Meatbass, Emilyguitar, Shinyguitar, Weresax): https://github.com/sfzinstruments
