@@ -226,5 +226,217 @@
     "buzz": [],
     "scoutAspects": { "core": 3, "feel": 4, "visuals": 3, "audio": 4, "story": 3, "ui": 3, "novelty": 3 },
     "hook": "The ship flies itself; one button collects light or beams in friends while you carry the Seed across the Drift."
+  },
+  {
+    "slug": "moon-rally",
+    "title": "Moon Rally",
+    "url": "https://moonrally.racing/",
+    "creator": "Komew / @tang_mew43539",
+    "creatorUrl": "https://x.com/tang_mew43539",
+    "description": "Low-gravity rally racing across the lunar surface, with long crater jumps, pace notes, a rewind button and a global leaderboard.",
+    "tags": [
+      "space",
+      "racing",
+      "3d",
+      "leaderboard"
+    ],
+    "tools": [
+      "Claude Opus 5.6",
+      "GPT-6.3 Astra",
+      "Three.js"
+    ],
+    "screenshot": "https://moonrally.racing/og.jpg",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://player1ai.com/game/moon-rally/",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Launch post",
+        "url": "https://x.com/tang_mew43539/status/2137906253213176125"
+      }
+    ],
+    "hook": "Rally stages where every jump lasts six times longer."
+  },
+  {
+    "slug": "rift-run",
+    "title": "Rift Run",
+    "url": "https://riftrungame.com/",
+    "creator": "@isarangbhirad",
+    "creatorUrl": "https://x.com/isarangbhirad",
+    "description": "A spaceship run through six rifts where you shoot the glowing targets and steer clear of the solid ones, on keyboard, mouse or touch.",
+    "tags": [
+      "space",
+      "shooter",
+      "arcade"
+    ],
+    "tools": [
+      "Claude Opus 5.6"
+    ],
+    "screenshot": "https://riftrungame.com/share.jpg",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://player1ai.com/game/rift-run/",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Launch post",
+        "url": "https://x.com/isarangbhirad/status/2138254487420883031"
+      }
+    ]
+  },
+  {
+    "slug": "little-acre",
+    "title": "Little Acre",
+    "url": "https://little-acre-orchard-reach.tansesame8.chatgpt.site/",
+    "creator": "@random_9a3f2",
+    "creatorUrl": "https://x.com/random_9a3f2",
+    "description": "A cozy sim about running a lawn-mowing business on tiny planets: hop between worlds, take alien contracts, upgrade the mower and sell the clippings.",
+    "tags": [
+      "space",
+      "simulation",
+      "cozy"
+    ],
+    "tools": [
+      "GPT Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://player1ai.com/game/little-acre/",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Launch post",
+        "url": "https://x.com/random_9a3f2/status/2138052550146617758"
+      }
+    ]
+  },
+  {
+    "slug": "scandinavian-flick",
+    "title": "Scandinavian Flick",
+    "url": "https://chippingaround.itch.io/scandinavian-flick",
+    "creator": "Chipping Around AI / chippingaround",
+    "creatorUrl": "https://chippingaround.itch.io",
+    "description": "A realistic browser rally sim with three cars, forest gravel and a snowy pass, lasting damage and a voiced co-driver, generated overnight by an AI agent team.",
+    "tags": [
+      "racing",
+      "simulation",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Claude Opus 5.6",
+      "three.js"
+    ],
+    "screenshot": "https://img.itch.zone/aW1nLzM0NzU5MjkzLnBuZw==/original/brNjsE.png",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://www.notebookcheck.net/Youtuber-builds-a-realistic-rally-driving-simulator-using-Claude-Opus-5-6-while-sleeping-for-just-15.1490875.0.html",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "XDA write-up",
+        "url": "https://www.xda-developers.com/someone-used-claude-opus-56-to-make-a-realistic-rally-game-in-under-7-hours-but-making-it-was-just-the-start/"
+      }
+    ]
+  },
+  {
+    "slug": "blast-radius",
+    "title": "Blast Radius",
+    "url": "https://blastradius.aibrandsolutions.in/",
+    "creator": "@KushalChudiwala",
+    "creatorUrl": "https://x.com/KushalChudiwala",
+    "description": "An old-school 3D real-time strategy game in the browser where you build bases and lead tanks and troops for one of four factions, solo or online.",
+    "tags": [
+      "strategy",
+      "rts",
+      "3d",
+      "multiplayer"
+    ],
+    "tools": [
+      "Claude Opus",
+      "GPT Astra"
+    ],
+    "screenshot": "https://blastradius.aibrandsolutions.in/og-v14.jpg",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://player1ai.com/game/blast-radius/",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Launch post",
+        "url": "https://x.com/KushalChudiwala/status/2137825062241882440"
+      }
+    ]
+  },
+  {
+    "slug": "jerusalem-3d",
+    "title": "Jerusalem 3D",
+    "url": "https://jerusalem3d.com/",
+    "creator": "@HodTzdaka",
+    "creatorUrl": "https://x.com/HodTzdaka",
+    "description": "Cycle the streets or soar as an eagle over a 3D Jerusalem generated from open map data, landmarks included.",
+    "tags": [
+      "exploration",
+      "3d",
+      "open-world"
+    ],
+    "tools": [
+      "Claude Opus 5.6"
+    ],
+    "screenshot": "https://jerusalem3d.com/og-image.jpg",
+    "addedAt": "2026-12-30T14:20:00.000Z",
+    "source": "https://player1ai.com/game/jerusalem-3d/",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-30T14:20:00.000Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T14:20:00.000Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Launch post",
+        "url": "https://x.com/HodTzdaka/status/2136441059643146269"
+      }
+    ]
   }
 ]
