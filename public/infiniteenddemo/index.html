@@ -40,16 +40,38 @@ p, h1, ul { margin: 0; padding: 0; }
 #m { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 34em) 1fr; align-items: end; transition: opacity .5s, visibility .5s; }
 #m::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #04050af2 0, #04050ab8 30%, #04050a00 62%), linear-gradient(0deg, #04050acc, #04050a00 30%); }
 .l #m::before { background: linear-gradient(100deg, #04050ad0 0, #04050a80 34%, #04050a00 64%); }
-/* v1.42: while loading, a light sky of its own (CSS only, drifts on the compositor so it never looks stalled): stars and nebula, no game scene */
-#ldsky { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s; overflow: hidden;
-  background: radial-gradient(ellipse 55% 38% at 72% 34%, #6a2f7a48, transparent 70%), radial-gradient(ellipse 48% 34% at 30% 72%, #1f5a8a40, transparent 70%),
-  radial-gradient(ellipse 30% 22% at 58% 58%, #c0704a22, transparent 70%), radial-gradient(ellipse 80% 60% at 50% 50%, #0b0e1c, #04050a); }
+/* v2.60.18.3: the loading screen. Black; the game's own name, brought up by a slow light; one thin line that says how far. No game scene and no pictures: it is up before the script has arrived.
+   When everything is ready there is no cut: the name goes out, the headlamp comes on in the dark, and the title shot rises behind it (load.js) */
+#ldsky { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 34% 46% at 76% 17%, #ffbe7a4d, #c84c1c38 52%, transparent 76%), linear-gradient(0deg, #050507 27%, #1c0e0a 28%, #22100b 40%, #06060a 88%); }
 .l #ldsky { opacity: 1; }
-#ldsky::before, #ldsky::after { content: ''; position: absolute; inset: -60%; background-repeat: repeat; will-change: transform; }
-#ldsky::before { background-image: radial-gradient(1.5px 1.5px at 82px 38px,#fff,transparent),radial-gradient(2px 2px at 18px 210px,#fff,transparent),radial-gradient(1px 1px at 93px 149px,#dfe8ff,transparent),radial-gradient(1.5px 1.5px at 9px 22px,#cfe3ff,transparent),radial-gradient(1px 1px at 17px 61px,#cfe3ff,transparent),radial-gradient(2px 2px at 15px 211px,#fff,transparent),radial-gradient(2px 2px at 57px 161px,#fff,transparent),radial-gradient(1.5px 1.5px at 147px 149px,#fff,transparent),radial-gradient(2px 2px at 56px 11px,#dfe8ff,transparent),radial-gradient(1px 1px at 74px 107px,#fff,transparent),radial-gradient(2px 2px at 146px 78px,#dfe8ff,transparent),radial-gradient(2px 2px at 26px 148px,#dfe8ff,transparent),radial-gradient(2px 2px at 95px 24px,#fff,transparent),radial-gradient(2px 2px at 144px 15px,#dfe8ff,transparent),radial-gradient(2px 2px at 127px 174px,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 198px 80px,#cfe3ff,transparent),radial-gradient(1px 1px at 92px 76px,#dfe8ff,transparent),radial-gradient(1px 1px at 178px 199px,#fff,transparent),radial-gradient(2px 2px at 147px 76px,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 224px 87px,#ffe9d0,transparent),radial-gradient(1px 1px at 155px 18px,#cfe3ff,transparent),radial-gradient(1px 1px at 42px 193px,#dfe8ff,transparent),radial-gradient(1.5px 1.5px at 238px 125px,#fff,transparent),radial-gradient(2px 2px at 171px 19px,#ffe9d0,transparent),radial-gradient(1px 1px at 87px 177px,#cfe3ff,transparent),radial-gradient(1.5px 1.5px at 148px 204px,#fff,transparent); background-size: 240px 240px; animation: ldd 140s linear infinite; }
-#ldsky::after { background-image: radial-gradient(1px 1px at 47px 138px,#cfe3ff,transparent),radial-gradient(1px 1px at 356px 340px,#fff,transparent),radial-gradient(1px 1px at 31px 374px,#ffe9d0,transparent),radial-gradient(1px 1px at 331px 295px,#cfe3ff,transparent),radial-gradient(1px 1px at 145px 366px,#cfe3ff,transparent),radial-gradient(1px 1px at 342px 177px,#fff,transparent),radial-gradient(1px 1px at 236px 181px,#dfe8ff,transparent),radial-gradient(1px 1px at 312px 59px,#cfe3ff,transparent),radial-gradient(1px 1px at 30px 111px,#ffe9d0,transparent),radial-gradient(1px 1px at 66px 378px,#dfe8ff,transparent),radial-gradient(1px 1px at 203px 200px,#cfe3ff,transparent),radial-gradient(1px 1px at 41px 85px,#cfe3ff,transparent),radial-gradient(1px 1px at 205px 281px,#ffe9d0,transparent),radial-gradient(1px 1px at 70px 220px,#ffe9d0,transparent),radial-gradient(1px 1px at 361px 212px,#ffe9d0,transparent),radial-gradient(1px 1px at 349px 194px,#dfe8ff,transparent),radial-gradient(1px 1px at 77px 42px,#dfe8ff,transparent),radial-gradient(1px 1px at 77px 118px,#dfe8ff,transparent); background-size: 390px 390px; opacity: .55; animation: ldd 260s linear infinite reverse; }
-@keyframes ldd { to { transform: translate3d(-240px, -120px, 0); } }
-#bf { transition: transform 1.1s cubic-bezier(.2,.7,.2,1); }
+#bt { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #000; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s .3s, visibility 0s .6s; }
+.l:not(.e) #bt { opacity: 1; visibility: visible; transition: opacity .22s, visibility 0s; }
+#bt > * { opacity: 0; transition: opacity .32s; } .l:not(.e) #bt > * { opacity: 1; }
+#btn { position: relative; overflow: hidden; padding: .7em 1.4em; font: 700 clamp(18px, 2.7vw, 58px)/1 Syncopate, "Arial Black", Impact, sans-serif; text-transform: uppercase; text-align: center; white-space: nowrap; color: #f7ecdc; }
+#btn i { display: block; margin: 0 -.9em 1.5em 0; font: 400 .27em/1 Syncopate, "Arial Black", Impact, sans-serif; letter-spacing: .9em; color: #ffb46a; }
+#btn b { font-weight: 700; letter-spacing: .1em; } #btn b + b { margin-left: .55em; font-weight: 400; letter-spacing: .34em; margin-right: -.34em; }
+/* the light: a dark pane that slides off the name, left to right. It runs without the script, so a busy moment never stops it */
+#btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 400%; background: linear-gradient(90deg, transparent 45%, #000 60%); transform: translateX(-60%); animation: btl 2.1s .2s cubic-bezier(.45, .05, .35, 1) both; will-change: transform; }
+@keyframes btl { from { transform: translateX(-60%); } to { transform: translateX(-20%); } }
+.lit #btn::after { display: none; }
+/* somebody pressed something: out of the way at once */
+.ldq #bt, .ldq #bt > * { transition-duration: .12s !important; transition-delay: 0s !important; }
+#btp { position: absolute; left: 50%; bottom: 13%; width: min(220px, 42%); height: 1px; transform: translateX(-50%); background: rgb(255 255 255 / .13); }
+#bf { position: absolute; inset: 0; background: linear-gradient(90deg, #ff9a4a, #ffe6c4); transform: scaleX(0); transform-origin: 0; transition: transform 1.1s cubic-bezier(.2, .7, .2, 1); }
+/* what it is doing, in words, only for whoever has waited a while */
+#btw { position: absolute; left: 0; right: 0; bottom: calc(13% - 2.7em); text-align: center; font: 500 13px/1.4 "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif; color: rgb(255 238 218 / .62); }
+#btw span { animation: btw 1.2s 5s both; } .lit #btw span { animation: none; } @keyframes btw { from { opacity: 0; } to { opacity: 1; } }
+.l:not(.e) #m, .l:not(.e) #tick { opacity: 0; }
+/* the shot is coming up: the menu waits for the light */
+.tki #m, .tki #tick, .tki #ver, .tki #tune { opacity: 0 !important; pointer-events: none !important; } .tki #m * { pointer-events: none !important; }
+.tks canvas { transition: none; } .tkr .m #m, .tkr .m #tick, .tkr .m #ver { transition: opacity .9s; }
+@media (prefers-reduced-motion: reduce) { #btn::after { display: none; } #btw span { animation: none; } #bt, html.ui #bt { transition: opacity .7s, visibility 0s .7s !important; } #bf, html.ui #bf { transition: none !important; } }
+/* the shade behind the words ends softly here: over the bright star its old straight end showed as an upright line */
+html.tks.ui .m #m::before { background: linear-gradient(90deg, rgb(4 5 10 / .94) 0, rgb(4 5 10 / .92) 24%, rgb(4 5 10 / .83) 34%, rgb(4 5 10 / .63) 42%, rgb(4 5 10 / .46) 47%, rgb(4 5 10 / .24) 53%, rgb(4 5 10 / .10) 58%, rgb(4 5 10 / .03) 63%, rgb(4 5 10 / 0) 69%); }
+/* in a small window or on a phone the words go further across: more shade, up to where they end */
+@media (max-width: 1100px) { html.tks.ui .m #m::before { background: linear-gradient(90deg, rgb(4 5 10 / .94) 0, rgb(4 5 10 / .91) 36%, rgb(4 5 10 / .82) 52%, rgb(4 5 10 / .66) 62%, rgb(4 5 10 / .34) 72%, rgb(4 5 10 / .10) 82%, rgb(4 5 10 / 0) 90%); } }
+/* a narrow, tall window: the engine stands above the menu, so the shade comes up from below instead of from the side */
+@media (max-aspect-ratio: 9/10) and (pointer: fine) { html.tks.ui .m #m::before { background: linear-gradient(0deg, rgb(4 5 10 / .95) 0, rgb(4 5 10 / .9) 42%, rgb(4 5 10 / .5) 54%, rgb(4 5 10 / 0) 68%); } }
 @keyframes ldin { from { opacity: 0; transform: translateY(.5em); } } #st { display: inline-block; }
 #plc { position: absolute; z-index: 6; left: 0; right: 0; top: 24vh; text-align: center; pointer-events: none; opacity: 0; transition: opacity 1.1s; text-shadow: 0 0 1.6em #000c, 0 1px 3px #000a; }
 #plc b { display: block; font: 400 clamp(20px, 3.1vw, 52px)/1.1 Syncopate, sans-serif; letter-spacing: .3em; margin-right: -.3em; text-transform: uppercase; color: #fff; }
@@ -86,8 +108,6 @@ h1 span + span { color: #0000; -webkit-text-stroke: 1.5px var(--t); letter-spaci
 .e #ld::after { display: none; }
 .e #ld { color: #ff8f8f; letter-spacing: .02em; text-transform: none; font-size: 1em; }
 .e #ld b { display: none; }
-#bf { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: linear-gradient(90deg, var(--t), var(--a)); transform: scaleX(0); transform-origin: 0; }
-.m #bf, .g #bf, .e #bf { display: none; }
 #opts { list-style: none; margin-top: 1.8em; counter-reset: n; }
 .l #opts { visibility: hidden; }
 #opts button {
@@ -304,7 +324,7 @@ body.m #ver{bottom:calc(2.6em + env(safe-area-inset-bottom))}
 html:not(.ui) body[class^="g"] #tip{display:none!important}   /* in flight the HUD shows messages itself */
 </style>
 <script id=ui-head>/* UI 1: the interface layer. The html.ui class turns every rule of #ui-system on. ?ui=classic leaves the old look, ?uikit=1 opens the component gallery */
-(function () { var c = document.documentElement; try { var q = new URLSearchParams(location.search); if (q.get('ui') !== 'classic') c.classList.add('ui'); if (q.get('uikit') === '1') c.classList.add('uikit'); } catch (e) { c.classList.add('ui'); } })();</script>
+(function () { var c = document.documentElement; try { var q = new URLSearchParams(location.search); if (q.get('ui') !== 'classic') c.classList.add('ui'); if (q.get('uikit') === '1') c.classList.add('uikit'); if (sessionStorage.ieLit) { delete sessionStorage.ieLit; c.classList.add('lit'); } } catch (e) { c.classList.add('ui'); } })();</script>
 <style id="ui-system">
 /* ==================================================================================================================
    UI 1: ONE DESIGN SYSTEM. Mecha: chamfered frames, mirrored corner marks, hairlines, dark glass tinted by your HUD colour.
@@ -391,7 +411,8 @@ html.ui .ucard { display: inline-grid; place-items: center; width: calc(var(--u)
 @keyframes ui-pop { from { opacity: 0; transform: translateY(calc(var(--u) * 6)); } }
 @keyframes ui-in { from { opacity: 0; transform: translateX(calc(var(--u) * -14)); } }
 @keyframes ui-side { from { opacity: 0; transform: translateX(calc(var(--u) * 16)); } }
-html.ui :is(button, input, a, [tabindex]):focus-visible { outline: 2px solid var(--fo); outline-offset: -2px; }
+/* not the picture itself: it takes the keyboard, and a ring round the whole game says nothing */
+html.ui :is(button, input, a, [tabindex]:not(canvas)):focus-visible { outline: 2px solid var(--fo); outline-offset: -2px; } html.ui canvas:focus-visible { outline: 0; }
 html.ui :is(#jl, .k-jl, #uiC, .cvo, #uiKit) { scrollbar-width: thin; scrollbar-color: var(--l3) transparent; }
 @media (prefers-reduced-motion: reduce) { html.ui *, html.ui *::before, html.ui *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }
 /* ---- UI 2: THE SHARED PANEL (#jp). Header, list and foot; the list scrolls, the other two stay put ---- */
@@ -706,6 +727,7 @@ html.ui.uikit body { overflow: hidden; }
 </head>
 <body class=l>
 <div id=ldsky></div>
+<div id=bt aria-hidden=true><div id=btn><i>The</i><b>Infinite</b><b>End</b></div><div id=btw><span id=bts></span></div><div id=btp><u id=bf></u></div></div>
 <div id=ver></div>
 <div id=tick><span id=tickT></span></div>
 <canvas id=c tabindex=0></canvas>
@@ -737,7 +759,6 @@ html.ui.uikit body { overflow: hidden; }
     <dl id=keyl></dl>
     <p id=keyn></p>
   </div>
-  <i id=bf></i>
 </div>
 <button id=o aria-label=Menu>MENU</button>
 <pre id=i></pre>
@@ -1022,7 +1043,7 @@ function bq(name, mk, front) { if (bqCur === name) return; const j = BQ.findInde
   if (front) BQ.unshift([name, mk]); else BQ.push([name, mk]); bqRun(); }
 function bqRun() { if (bqCur || !BQ.length || !bqGo || gl.isContextLost()) return; const [n, mk] = BQ.shift(), t0 = performance.now(); bqCur = n; bqT0 = t0;
   Promise.resolve().then(mk).catch((e) => console.error(n, e)).then(() => { evLog(`Load · ${n} built (${Math.round(performance.now() - t0)} ms)`); setTimeout(() => { bqCur = ''; bqRun(); }, 1500); }); }
-let ldP = 0, ldQ = 0, ldT = 0; const step = (p, t) => { $('bf').style.transform = `scaleX(${p})`; ldQ = p; if (!ldT) ldT = setInterval(() => { ldP += (ldQ - ldP) * .2; if (ldQ >= 1 && ldP > .985) { ldP = 1; clearInterval(ldT); } $('pc').textContent = Math.round(ldP * 100) + '%'; }, 40); { const e = $('st'); if (e.textContent !== t) { e.textContent = t; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = 'ldin .5s ease-out'; } } return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 16)))); };   // v1.71: wait for a real repaint, so the step's words are on screen before a long compile blocks the GPU
+let ldP = 0, ldQ = 0, ldT = 0; const step = (p, t) => { $('bf').style.transform = `scaleX(${p})`; ldQ = p; if (!ldT) ldT = setInterval(() => { ldP += (ldQ - ldP) * .2; if (ldQ >= 1 && ldP > .985) { ldP = 1; clearInterval(ldT); } $('pc').textContent = Math.round(ldP * 100) + '%'; }, 40); { const e = $('st'); if (e.textContent !== t) { e.textContent = $('bts').textContent = t; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = 'ldin .5s ease-out'; } } return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 16)))); };   // v1.71: wait for a real repaint, so the step's words are on screen before a long compile blocks the GPU
 
 // ---- integer hashing (the whole world is a pure function of these) ----
 const U = 1 / 4294967296;
@@ -9122,7 +9143,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.18';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.18.3';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -9164,7 +9185,7 @@ async function loadState() {
    (until now the money, the jobs and the people aboard were still there afterwards), and the next thing you see is the inside of your eyelids. ---- */
 const NUQ = { el: null, back: null };
 /* put the loading screen up, let it be drawn, then go. w: something to finish first, a second at most */
-function ldAgain(t, w) { try { for (const e of document.querySelectorAll('#ui-set,#ui-hold,#ui-map,#dg')) e.style.display = 'none'; const B = document.body; B.className = 'l'; $('st').textContent = t || 'Starting again'; $('pc').textContent = ''; $('bf').style.transform = 'scaleX(0)'; $('launch').blur(); } catch (e) {} const drawn = new Promise((ok) => { let d = 0; const f = () => { if (!d) { d = 1; ok(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 300); }), kept = Promise.race([Promise.resolve(w).catch(() => 0), new Promise((ok) => setTimeout(ok, 1000))]); Promise.all([drawn, kept]).then(() => location.reload()); }
+function ldAgain(t, w) { try { for (const e of document.querySelectorAll('#ui-set,#ui-hold,#ui-map,#dg')) e.style.display = 'none'; const B = document.body; document.documentElement.classList.add('lit'); try { sessionStorage.ieLit = '1'; } catch (q) {} B.className = 'l'; $('st').textContent = $('bts').textContent = t || 'Starting again'; $('pc').textContent = ''; $('bf').style.transform = 'scaleX(0)'; $('launch').blur(); } catch (e) {} const drawn = new Promise((ok) => { let d = 0; const f = () => { if (!d) { d = 1; ok(); } }; setTimeout(f, 280); }), kept = Promise.race([Promise.resolve(w).catch(() => 0), new Promise((ok) => setTimeout(ok, 1000))]); Promise.all([drawn, kept]).then(() => location.reload()); }
 function newUniverse() { if (NUQ.el) return; if (document.pointerLockElement) document.exitPointerLock(); NUQ.back = document.activeElement;
   const mk = (t, id, s) => { const e = document.createElement(t); if (id) e.id = id; if (s) e.textContent = s; return e; }, e = NUQ.el = mk('div', 'nuq'), b = mk('div', ''), h = mk('h2', 'nuh', 'Start a new universe?'), p = mk('p', '', 'You wake up in your berth, on a train you’ve never seen, with fresh charts and new people.'), w = mk('p', 'nuw', 'This erases your save: your pilot, your money, your jobs and everyone you know aboard. It can’t be undone. Your settings stay as they are.'), y = mk('button', 'nuy', 'Erase and start over'), n = mk('button', 'nun', 'Keep my universe'), r = mk('div', 'nub');
   e.setAttribute('role', 'alertdialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-labelledby', 'nuh'); e.setAttribute('aria-describedby', 'nuw'); y.type = n.type = 'button'; r.append(n, y); b.append(h, p, w, r); e.append(b); document.body.append(e);
@@ -9900,6 +9921,247 @@ const P_CAB = await pStep(.79, 'Warming the cab…', COCK_V, COCK_F.replace('#ve
 gl.useProgram(P_CAB.p); gl.uniform1i(P_CAB.u.uPip, 6);   // the aux screen's picture lives in texture slot 6
 gl.useProgram(P_SHIP.p); gl.uniform3fv(P_SHIP.u['uTier[0]'], TCOL); gl.uniform1i(P_SHIP.u.uKind, 4); gl.uniform1f(P_SHIP.u.uFlat, 0);
 gl.useProgram(P_ROCK.p); gl.uniform3fv(P_ROCK.u['uTier[0]'], TCOL);
+/* ======================================================================================================================
+   v2.60.18.3: TRACKSIDE. The title screen's own shot: you stand beside the line, low down, and the engine bears past. A fixed picture
+   with its own camera, its own sky, its own light and its own ground. Nothing of the game's sky, rocks or creatures is drawn for it, and
+   nothing it sets outlives the frame: eye() puts the camera, the lens and the sun back as it found them.
+   Places here: x across the line (the camera is at minus x), y up, z back along the train. The front plate of the engine is z 0.
+   ====================================================================================================================== */
+const TS_SHOT = {
+  /* every number of the shot. fov: the lens, degrees top to bottom. az: how far round from the nose you stand, degrees. tilt: how far the camera looks up, degrees. roll: degrees.
+     eye: how high you stand, as part of the engine's height. top, foot: where its roof and its foot come in the picture, 0 the top edge, 1 the bottom. hor: the horizon.
+     lamp: where the headlamp comes across the picture, if the menu leaves room; gap: how far the prow stays off the menu's words, as part of the width.
+     side: the furthest across that the near corner of the face may come: where the menu is wide the engine stands a little further off, so that you still see down the train */
+  1: { fov: 35, az: 34, tilt: 5, roll: 0, eye: .22, top: .01, foot: .905, hor: .72, lamp: .47, gap: .010, side: .725 },
+  2: { fov: 33, az: 31, tilt: 6, roll: .8, eye: .13, top: -.16, foot: .985, hor: .83, lamp: .5, gap: .004, side: .88 },
+  3: { fov: 28, az: 27, tilt: 4, roll: 0, eye: .24, top: .2, foot: .885, hor: .72, lamp: .47, gap: .02, side: .66 },
+  /* a phone held upright: the picture is the part above the menu; top, foot and hor are parts of that */
+  tall: { fov: 34, az: 30, tilt: 4, roll: 0, eye: .2, top: .1, foot: .93, hor: .76, lamp: .36, gap: 0, side: 1 },
+  /* the engine is built low and wide, a locomotive is tall and narrow. For this picture alone every hull is brought to the same height and half width; long: its length; nose: the prow's own length; side: how far the thrusters stand out of the flank; gear: the running gear's height; car: the cars, across, up, along */
+  size: { high: 3.7, half: 1.42, long: .76, nose: .42, side: .42, gear: 1.62, car: [.68, 1.24, .92] },
+  /* the light: where the great star stands in the picture (across the part right of the menu's scrim, and down), its half width as part of the height, how bright */
+  star: { x: .53, y: .165, half: .37, k: 1 },
+  /* pace: how fast the world goes by, in lengths a second. shake: in pixels of a 1080 line picture. throb: beats a second */
+  move: { pace: 34, shake: .45, throb: .42 }
+};
+const TKS = { k: (() => { const q = QS.get('shot'); return q === null ? 1 : [0, 1, 2, 3].includes(+q) && q !== '' ? +q : 1; })(), st: 0, P: {}, m: null, n: 0, ek: '', t: 20, lt: 0, C: null, ck: '', in: 1, S: null, still: 0 };
+try { const m = matchMedia('(prefers-reduced-motion: reduce)'); TKS.still = m.matches ? 1 : 0; if (m.addEventListener) m.addEventListener('change', () => { TKS.still = m.matches ? 1 : 0; }); } catch (e) {}
+if (TEST && !QS.has('shot') || dgOff('hull')) TKS.k = 0;
+/* is this frame the title's? 0: no, or not ready, or it could not be built: then the game draws what it always drew. hold: the last dark frames of the loading screen.
+   One start in five begins inside a planet's sky; the title still opens on the train */
+const tksOn = () => !TKS.k || TKS.st !== 2 || !TKS.go ? 0 : hulWay() === 3 || !started && !xr && !stereo && !WK.on && (TKS.hold || B.className[0] === 'm') ? 1 : 0;
+
+/* ---- how big everything is, from the engine you fly ---- */
+function tksSize(D) { const Z = TS_SHOT.size, { W, H, L } = ENGK.hull[D.hull], B = -1.35, sy = Z.high / (H - B), sx = Z.half / W, sz = Z.long, z0 = 8.9 - L, nose = ENGK.prow[D.prow][0] * L * Z.nose, [, pk] = ENGK.pods[D.pods], pr = (H - B - .78) / 2 * .94 * pk;
+  const S = { sx, sy, sz, z0, B: B * sy, H: H * sy, W: W * sx, nose, tail: (11.3 - z0) * sz, xo: (W + pr * 1.52 * Z.side) * sx, hw: W, zb: (3.35 - z0) * sz, ze: (8.55 - z0) * sz, car: Z.car }; S.g = S.B - Z.gear; S.top = S.H; S.zc = S.tail + .35; S.lamp = [0, S.g + (S.H - S.g) * .47, -nose * .62 - .5]; return S; }
+
+/* ---- the running gear: one still mesh, for this picture only. Bevelled like the hull, dark, dense, and only on the side you see ---- */
+function tksKit(D, S) { const V = [], I = [], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const face = (P, m, w, out) => { const n = [0, 0, 0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); }); let l = Math.hypot(...n); if (l < 1e-8) return; const c = P.reduce((s, p) => [s[0] + p[0] / P.length, s[1] + p[1] / P.length, s[2] + p[2] / P.length], [0, 0, 0]), d = sub(c, out); if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] < 0) l = -l; const k = V.length / 8; for (const p of P) V.push(p[0], p[1], p[2], n[0] / l, n[1] / l, n[2] / l, m, w); for (let i = 2; i < P.length; i++) I.push(k, k + i - 1, k + i); };
+  /* an outline pushed along an axis, its front edge cut (and its back edge, if you can see it). ax 0: outline is (z, y), pushed along x; 1: (x, z) along y; 2: (x, y) along z */
+  const at = (ax, u, v, c) => ax === 0 ? [c, v, u] : ax === 1 ? [u, c, v] : [u, v, c];
+  const push = (O, ax, a, b, m, o = {}) => { const bv = o.bv === undefined ? .05 : o.bv, w = o.w || 0, e = o.e === undefined ? 31 : o.e, n = O.length, cu = O.reduce((s, p) => s + p[0], 0) / n, cv = O.reduce((s, p) => s + p[1], 0) / n, ins = O.map(([u, v]) => { const r = Math.hypot(u - cu, v - cv) || 1, q = Math.max(0, 1 - bv * 1.3 / r); return [cu + (u - cu) * q, cv + (v - cv) * q]; }), s = b > a ? 1 : -1, mid = at(ax, cu, cv, (a + b) / 2), R = [[ins, a], [O, a + s * bv], [O, b - (o.back ? s * bv : 0)]]; if (o.back) R.push([ins, b]); const Q = R.map(([P, c]) => P.map((p) => at(ax, p[0], p[1], c)));
+    for (let k = 0; k + 1 < Q.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([Q[k][i], Q[k][j], Q[k + 1][j], Q[k + 1][i]], k === 1 ? m : e, w, mid); } face(Q[0], o.cap || m, w, mid); if (o.back) face(Q[3], m, w, mid); };
+  const rc = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], cut = (u, v, hu, hv, c) => [[hu, hv - c], [hu - c, hv], [c - hu, hv], [-hu, hv - c], [-hu, c - hv], [c - hu, -hv], [hu - c, -hv], [hu, c - hv]].map((p) => [u + p[0], v + p[1]]);
+  /* a box whose near side is x0 */ const bx = (x0, x1, y0, y1, z0, z1, m, o) => push(rc(z0, z1, y0, y1), 0, x0, x1, m, o);
+  /* a round bar through points */
+  const tube = (P, r, m, N = 8, w = 0) => { let a = null; for (let i = 0; i < P.length; i++) { const t = nrm(sub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), u = nrm(crs(Math.abs(t[1]) > .8 ? [1, 0, 0] : [0, 1, 0], t)), v = crs(t, u), k = V.length / 8; for (let j = 0; j <= N; j++) { const q = j / N * 6.28318, c = Math.cos(q), s = Math.sin(q), n = [0, 1, 2].map((e) => u[e] * c + v[e] * s); V.push(P[i][0] + n[0] * r, P[i][1] + n[1] * r, P[i][2] + n[2] * r, n[0], n[1], n[2], m, w); if (i && j) I.push(a + j - 1, a + j, k + j, a + j - 1, k + j, k + j - 1); } a = k; } };
+  const { B, g, W, xo, nose, tail, zb, ze } = S, X = -W, F = -nose * .55, y1 = B + .1, hub = g + .86, r = .74;
+  /* the dark heart: nothing shines through the middle of the machine */
+  bx(X * .62, W * .62, g + .3, y1, F + .5, tail - .3, 35, { bv: 0 }); bx(X * .9, X * .3, B - .5, y1, F + .3, tail - .2, 35, { bv: 0 });
+  bx(X * .92, W * .92, B - .3, B + .2, -nose * .86, 1.2, 30, { bv: .04 });
+  /* the main frame, a girder the whole length, and the running board above it */
+  bx(X * 1.0, X * .6, B - .52, B - .2, F + .1, tail - .4, 30, { bv: .06 }); for (let z = F + .8; z < tail - 1; z += .62) bx(X * 1.0 - .035, X * .9, B - .48, B - .24, z, z + .09, 31, { bv: .02 });
+  bx(-xo - .16, X * .7, B - .1, B + .02, .35, tail - .5, 30, { bv: .035, e: 37 });
+  /* field coils: heavy eight-sided housings that ride a hand's breadth over the line, linked by one long actuator */
+  const N = 6, z0 = .95, st = (tail - 1.5 - z0) / (N - 1), oct = (R, q = 1) => [...Array(8)].map((_, i) => { const a = (i + .5) * Math.PI / 4; return [Math.cos(a) * R * q, Math.sin(a) * R]; }), mv = (O, u, v) => O.map((p) => [p[0] + u, p[1] + v]);
+  for (let i = 0; i < N; i++) { const z = z0 + i * st, x = X * 1.0; push(mv(oct(r * 1.02), z, hub), 0, x - .1, X * .5, 30, { bv: .09 }); push(mv(oct(r * .74), z, hub), 0, x - .2, x - .05, 31, { bv: .05, cap: 30 }); push(mv(oct(r * .5), z, hub), 0, x - .205, x - .1, 34, { bv: .004, e: 34, w: 0 }); push(mv(oct(r * .36), z, hub), 0, x - .3, x - .1, 30, { bv: .06 });
+    /* the shoe under it, and the arm it hangs from */ bx(x - .06, X * .5, g + .07, g + .2, z - .5, z + .5, 31, { bv: .03 }); push([[z - .3, B - .3], [z + .3, B - .3], [z + .2, hub + r * .7], [z - .2, hub + r * .7]], 0, x - .14, X * .7, 30, { bv: .05 });
+    /* between two of them: a slatted cooler, or a block with a pipe out of it */
+    if (i < N - 1) { const c = z + st / 2; if (i % 2 === 0) { bx(X * .97, X * .6, g + .5, B - .55, c - .34, c + .34, 30, { bv: .05 }); for (let k = 0; k < 5; k++) bx(X * .97 - .05, X * .9, g + .62 + k * .17, g + .7 + k * .17, c - .28, c + .28, 31, { bv: .02 }); } else { bx(X * 1.02, X * .6, g + .74, B - .62, c - .26, c + .26, 30, { bv: .07 }); tube([[X * .98, B - .3, c], [X * 1.1, B - .55, c], [X * 1.1, g + .9, c], [X * .8, g + .55, c]], .07, 31); } } }
+  /* the actuator: it goes to and fro (w 1) */
+  bx(X - .4, X - .3, hub - .1, hub + .1, z0 - .1, z0 + st * (N - 1) + .1, 37, { bv: .03, w: 1, e: 37 }); for (let i = 0; i < N; i++) push(mv(oct(.19), z0 + i * st, hub), 0, X - .46, X - .28, 31, { bv: .03, w: 1 });
+  /* its cylinder, up front, where a steam engine has one: a drum on its side, ribbed, with the rod going in */
+  { const y = B - .62, z = -.1, x = X * 1.0; push(cut(x + .16, y, .46, .42, .16), 2, F + .35, z + .15, 30, { bv: .08, back: 1 }); for (const q of [.25, .55, .85]) push(cut(x + .16, y, .5, .46, .17), 2, F + .35 + (z - F - .2) * q - .05, F + .35 + (z - F - .2) * q + .05, 31, { bv: .02, back: 1 }); tube([[x - .1, y, z + .1], [x - .1, y, z0 + .3]], .06, 37, 8, 1); bx(x - .2, x, y - .13, y + .13, z0 + .1, z0 + .45, 31, { w: 1, bv: .03 }); push([[z0 + .16, y], [z0 + .34, y + .04], [z0 + st * .98, hub + .05], [z0 + st * .9, hub - .09]], 0, X - .36, X - .27, 37, { bv: .02, w: 1, e: 37 }); }
+  /* pipes along the flank, over the running board, up and over at the thruster */
+  { const y = B + .16, x = X - .1, e = zb + .1; for (const [dy, r0, m] of [[.02, .085, 31], [.24, .055, 30], [.38, .04, 31]]) tube([[x, y + dy, .5], [x, y + dy, e - .7], [-xo - .02 - r0, y + dy, e + .35], [-xo - .02 - r0, y + dy, ze - .2], [-xo + .2, y + dy, ze + .1]], r0, m); for (let z = .7; z < e - .7; z += .72) bx(x - .13, X, y - .1, y + .46, z, z + .07, 30, { bv: .02 }); for (let z = e + .5; z < ze - .3; z += .8) bx(-xo - .15, -xo, y - .1, y + .46, z, z + .07, 30, { bv: .02 }); }
+  /* the front: a buffer beam from side to side, two buffers, and the slatted ram that clears the line */
+  const by = B - .62, bz = -nose - .12, bw = W * 1.05; bx(-bw, bw, by - .24, by + .26, bz - .3, bz + .5, 30, { bv: .07, back: 1 }); push(rc(-bw * .97, bw * .97, by - .13, by + .15), 2, bz - .35, bz - .2, 32, { bv: .03 }); bx(-bw * .9, bw * .9, by + .2, B - .02, bz + .1, bz + 1.2, 35, { bv: 0 }); bx(X * .98, W * .98, B - .12, B - .02, bz - .05, bz + .9, 30, { bv: .04, e: 37 });
+  for (const s of [-1, 1]) { push(mv(oct(.23), s * bw * .7, by + .01), 2, bz - .62, bz - .3, 31, { bv: .05 }); push(mv(oct(.13), s * bw * .7, by + .01), 2, bz - .5, bz - .2, 30, { bv: .02 }); push(mv(oct(.062), s * bw * .9, by + .01), 2, bz - .39, bz - .3, 31, { bv: .01, cap: 36 }); }
+  { /* the ram: blades that lean forward, a rail above, a shoe below; its middle runs ahead of its ends */ const n = 11, yt = by - .22, yb = g + .16, P = (t, h) => { const a = Math.abs(t); return [t * bw * .97, h ? yt : yb, bz - (h ? .02 : .5) + a * .42]; }; for (let i = 0; i < n; i++) { const t = -1 + 2 * i / (n - 1), a = P(t, 1), b = P(t, 0), w = .085, q = [[a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w, b[1], b[2]], [b[0] - w, b[1], b[2]]], z = q.map((p) => [p[0], p[1], p[2] + .22]), mid = [a[0], (yt + yb) / 2, (a[2] + b[2]) / 2 + .11]; face(q, 30, 0, mid); for (let k = 0; k < 4; k++) face([q[k], q[(k + 1) % 4], z[(k + 1) % 4], z[k]], k === 3 || k === 1 ? 31 : 30, 0, mid); }
+    for (const [h, y0, y2, d] of [[1, -.1, .06, .1], [0, -.09, .1, .12]]) for (let i = 0; i < 6; i++) { const a = P(-1 + i / 3, h), b = P(-1 + (i + 1) / 3, h), q = [[a[0], a[1] + y0, a[2] - d], [b[0], b[1] + y0, b[2] - d], [b[0], b[1] + y2, b[2] - d], [a[0], a[1] + y2, a[2] - d]], z = q.map((p) => [p[0], p[1], p[2] + .3]), mid = [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2 + .1]; face(q, 30, 0, mid); face([q[2], q[3], z[3], z[2]], 37, 0, mid); face([q[0], q[1], z[1], z[0]], 30, 0, mid); face([q[0], q[3], z[3], z[0]], 30, 0, mid); face([q[1], q[2], z[2], z[1]], 30, 0, mid); } 
+    bx(X * .85, W * .85, g + .2, yt, bz + .32, bz + .5, 35, { bv: 0 }); }
+  /* the headlamp: a drum on a bracket at the head of the prow. The lens itself is material 33 */
+  { const [x, y, z] = S.lamp, o = (R, N = 16) => [...Array(N)].map((_, i) => { const a = (i + .5) * 2 * Math.PI / N; return [x + Math.cos(a) * R, y + Math.sin(a) * R]; }); push(o(.26), 2, z - .02, z + .85, 30, { bv: .04, back: 1 }); push(o(.285), 2, z - .06, z + .07, 37, { bv: .02, e: 37, cap: 35, back: 1 }); push(o(.21), 2, z - .08, z - .02, 33, { bv: .01, e: 33 }); bx(x - .3, x + .3, y - .62, y - .2, z + .06, z + .9, 30, { bv: .05 }); for (const s of [-1, 1]) bx(x + s * .36 - .045, x + s * .36 + .045, y - .5, y + .1, z + .1, z + .4, 30, { bv: .025 }); }
+  /* two small amber lights on the running board */
+  for (const z of [2.1, 4.6]) { const q = z > zb ? -xo - .2 : -xo - .2; bx(q, q + .1, B - .075, B - .01, z, z + .1, 36, { bv: .005, e: 36 }); }
+  /* under the first cars: bogies of the same kind, plainer the further back; one dark sill for all of them */
+  const cw = 1.72 * S.car[0], cy = -2.05 * S.car[1]; bx(-cw * .8, cw * .8, g + .34, cy + .3, S.zc, S.zc + 380, 35, { bv: 0 }); for (let c = 0; c < 7; c++) { const a = S.zc + (.6 + c * 9) * S.car[2], x = -cw * 1.0; bx(x, x * .6, cy - .16, cy + .16, a, a + 8.5 * S.car[2], 30, { bv: .05 }); for (const q of [1.1, 2.6, 5.9, 7.4]) { const z = a + q * S.car[2]; push(mv(oct(.62), z, g + .74), 0, x - .1, x * .5, 30, { bv: .07 }); if (c < 4) { push(mv(oct(.3), z, g + .74), 0, x - .2, x - .05, 31, { bv: .05 }); bx(x - .02, x * .5, g + .07, g + .18, z - .42, z + .42, 31, { bv: .03 }); } } if (c < 5) bx(x - .02, x * .6, g + .45, cy - .1, a + 3.5 * S.car[2], a + 4.8 * S.car[2], 30, { bv: .06 }); }
+  return { V, I }; }
+/* ---- the light of the place, the same for the sky, for what the hull mirrors and for the haze between: a great star low behind the train ---- */
+const TKS_H = HD + `
+uniform vec4 uL,uQ,uZ;uniform vec3 uCam;   /* uL: where the star stands, its half width. uQ: how far the picture has come up (light, lamp), ground, pixel size. uZ: nose, roof, half width, the line's x */
+vec3 glowT(vec3 d,float soft){float s=sqrt(max(0.,2.-2.*dot(d,uL.xyz))),R=uL.w,q=max(s-R,0.),up=d.y;
+ vec3 c=vec3(.95,.225,.045)*exp(-q*q*40./(1.+soft*3.))*.58+vec3(.80,.155,.038)*exp(-q*3.9)*.80+vec3(.20,.036,.028)*exp(-q*1.45)*.75;
+ float e=s/R,in_=smoothstep(1.+.035+soft*.5,1.-.035-soft*.5,e);
+ c=mix(c,mix(vec3(3.9,2.85,1.95),vec3(2.0,.34,.07),smoothstep(.60,.97,e)),in_);
+ c+=vec3(.50,.145,.050)*exp(-abs(up+.01)*10.)*exp(-q*2.2)*(.9-.6*in_);          /* dust lying along the horizon */
+ c*=mix(1.,smoothstep(-.9,.25,up),.6);return c+vec3(.016,.011,.015);}
+`;
+const TKS_BV = `#version 300 es
+out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,1.,1.);}`;
+/* the sky and the ground under the line, in one go */
+const TKS_BF = TKS_H + `
+in vec2 vU;out vec4 o;
+float nz(vec3 p,float l){return textureLod(uNz,p,l).r;}
+void main(){vec3 d=normalize(uFw.xyz+uRt.xyz*mix(uRt.w,uFw.w,vU.x)+uUp.xyz*mix(uUp.w,uVel.w,vU.y));float T=TIME;
+ /* the sky: the star's light on slow banks of dust, nothing finer */
+ float n=nz(vec3(d.x*.55+T*.0016,d.y*1.5,d.z*.5),1.)*.62+nz(vec3(d.x*1.2-T*.0022,d.y*3.1+.3,d.z*1.1+.6),1.)*.38,bank=smoothstep(.36,.70,n+.10*smoothstep(.0,.5,d.y));
+ vec3 c=glowT(d,0.);float s=sqrt(max(0.,2.-2.*dot(d,uL.xyz)))/uL.w;c*=mix(1.,mix(.40,1.10,1.-bank),smoothstep(.55,2.1,s)*.85+.12);{float k=smoothstep(.95,2.3,s)*smoothstep(-.02,.22,d.y)*smoothstep(-.35,.5,dot(d,uRt.xyz)-dot(uL.xyz,uRt.xyz)+.25);c*=1.-.62*k*smoothstep(.30,.62,n);}
+ float a=1.;
+ if(d.y<0.){ /* the ground: the dark shoulder of the line, polished by whatever has gone over it */
+  float t=max(0.,(uQ.z-uCam.y)/min(d.y,-1e-4));vec3 P=uCam+d*t;float gr=-d.y,far=pow(1.-exp(-t*.0045),1.4),px=uQ.w*t,dx=P.x-uZ.w;
+  float st=nz(vec3(P.x*.42,P.z*.011-T*.33,.31),clamp(log2(px*22.),0.,5.)),s2=nz(vec3(P.x*1.7,P.z*.02-T*.8,.77),clamp(log2(px*80.),0.,5.));
+  vec3 m=normalize(vec3(d.x,gr+.012+.012*(st-.5),d.z)),r=glowT(m,.55);float fr=.012+.50*pow(1.-min(gr,1.),24.);
+  /* does the train stand in the way of what this spot mirrors? */
+  float hx=-uZ.z,t2=(hx-P.x)/max(m.x,.02),y2=uQ.z+m.y*t2,z2=P.z+m.z*t2,bl=step(P.x,hx)*step(0.,m.x)*smoothstep(.5+t2*.06,-.5-t2*.06,y2-uZ.y)*smoothstep(-1.2-t2*.05,.6+t2*.05,z2-uZ.x);
+  float un=smoothstep(uZ.z+1.1,uZ.z-.4,abs(P.x))*smoothstep(uZ.x-1.2,uZ.x+.6,P.z);
+  vec3 g=vec3(.0062,.0058,.0072)*(.85+.3*st)+r*fr*(.60+.16*(st-.5)+.05*(s2-.5))*(1.-.93*bl);g*=1.-.90*un;
+  /* the line itself: one thread of light under the near side of the train, all the way to where everything meets */
+  float w=.035+px*.9,ln=exp(-dx*dx/(w*w))*.035/w*2.2,pu=.82+.18*sin(P.z*.35-T*3.1),lg=exp(-abs(dx)*2.6)*.085+exp(-abs(dx)*.75)*.022;ln=min(ln,1.6);
+  g+=(vec3(3.2,2.0,1.0)*ln*1.6+vec3(1.5,.62,.2)*lg*(.6+.8*st))*pu*uQ.x;
+  c=mix(g,c,far);
+  c*=mix(.42,1.,smoothstep(-.02,.20,vU.y));a=0.;}
+ c*=uQ.x;o=vec4(clamp(c,0.,64.),a);}`;
+/* everything solid. uKd 0: the engine, 1: the cars, 2: the running gear. No shadow maps, no second pass: what is dark is dark because of where it sits */
+const TKS_V = TKS_H + `
+layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;uniform vec3 uSc,uOf;uniform vec4 uMv,uFi;out vec3 vP,vN,vL,vM;out vec2 vU;
+void main(){vec3 q=aP;float sz=1.;if(uFi.w>0.){float x=abs(q.x);if(x>uFi.x)q.x=sign(q.x)*(uFi.x+(x-uFi.x)*uFi.y);if(q.z<uFi.z){float k=uFi.w;q.z=uFi.z+(q.z-uFi.z)*k;sz=k;}}vec3 p=q*uSc+uOf;if(aU.y>.5&&uMv.w>.5)p+=vec3(0.,uMv.y,uMv.x);vL=aP;vM=aN;vU=aU;vN=aN/(uSc*vec3(1.,1.,sz));vP=p-uCam;gl_Position=uVP*vec4(vP,1.);}`;
+const TKS_F = TKS_H + `
+in vec3 vP,vN,vL,vM;in vec2 vU;out vec4 o;uniform vec3 uLv[5],uLamp;uniform float uKd;uniform vec4 uGl;
+float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){int m=int(vU.x+.01);vec3 N=normalize(vN),V=normalize(-vP),W=vP+uCam;if(dot(N,V)<0.)N=-N;float d=length(vP),px=d*uQ.w,far=smoothstep(.02,.16,px),gy=W.y-uQ.z,G=uZ.y-uQ.z;
+ vec3 alb=vec3(.05),em=vec3(0.);float ro=.42,f0=.05,oc=1.,T=TIME;
+ float w1=texture(uNz,vL*.55+.3).r,w2=texture(uNz,vL*vec3(3.,3.,.4)).r;
+ if(uKd<.5){ /* the engine wears the player's own paint, held down so that every one of them stays a dark shape against the light */
+  vec3 a=m==0?mix(uLv[0],uLv[1],hh(floor(vec2(vL.z*.37,(abs(vM.y)>abs(vM.x)?vL.x:vL.y)*.62+.31)))):m==13?uLv[2]:m==9||m==14||m==16?mix(uLv[1],uLv[3],m==9?.6:.2)*1.25:m==1?vec3(.045,.046,.052):vec3(.03);
+  float l=dot(a,vec3(.3,.5,.2));alb=a*min(1.1,(.062+.055*l)/max(l,.02));f0=m==0||m==13||m==16?.055:.10;ro=m==1?.55:.34;
+  if(m==0){vec3 am=abs(vM);vec2 pg=vec2(vL.z*.37,(am.y>am.x?vL.x:vL.y)*.62+.31),pf=fract(pg);float sm=min(min(pf.x,1.-pf.x)/.37,min(pf.y,1.-pf.y)/.62);oc*=mix(.30,1.,smoothstep(.006,.016+px*1.4,sm));vec2 rq=vec2(min(pf.x,1.-pf.x)/.37-.09,abs(fract(pg.y*5.)-.5)/3.1);oc*=1.-.5*smoothstep(.024+px,.012,length(rq))*(1.-far);}
+  if(m==10)em=uLv[4]*.022*(.8+.2*sin(T*.9+vL.z));else if(m==11)em=uLv[4]*.050;else if(m==3||m==6||m==15||m==12)em=vec3(.9,.34,.1)*.10;
+ }else if(uKd<1.5){float z=vL.z-12.9,car=floor(z/9.),cz=fract(z/9.)*9.,an=atan(vL.x,vL.y),k=hh(vec2(car,7.));alb=vec3(.040,.040,.045)*(.8+.5*k);ro=.36;f0=.06;
+  if(m==9||m==14||m==2){alb=vec3(.075,.068,.06);f0=.12;}else if(m==1||m==4)alb=vec3(.026);
+  if(m==0){vec2 pg=vec2(vL.z*.72,an*2.6),pf=fract(pg);float sm=min(min(pf.x,1.-pf.x)/.72,min(pf.y,1.-pf.y)/1.4);oc*=mix(.4,1.,max(smoothstep(.006,.016+px*1.3,sm),far));
+   /* people live in there. The first two cars carry stores, like a tender */
+   if(car>1.5&&abs(vL.x)>1.05){vec2 w=vec2(fract((cz-.62)/1.1)*1.1-.55,vL.y-.42);float id=floor((cz-.62)/1.1),ok=step(.62,cz)*step(cz,8.32),hw=hh(vec2(id+car*9.,3.)),r=length(max(abs(w)-vec2(.24,.22),0.))-.12,aa=px*1.2+.01,in_=smoothstep(aa,-aa,r)*ok;alb=mix(alb,vec3(.01),in_);em+=mix(vec3(1.,.42,.12),vec3(1.,.62,.28),hw)*in_*(hw<.35?.03:.10+.75*hw*hw);}}
+  if(m==3)em=mix(vec3(.16,.62,1.25),vec3(1.2,.55,.18),.72)*.16;
+ }else{ /* the running gear */
+  oc*=mix(.34,1.,smoothstep(-uZ.z*.55,-uZ.z*1.02,W.x)*.9+.1*step(W.z,0.));if(W.z<.2)oc=1.;
+  if(m==30){alb=vec3(.034,.036,.042);ro=.46;f0=.06;}else if(m==31){alb=vec3(.066,.066,.070);ro=.36;f0=.13;}else if(m==37){alb=vec3(.075,.072,.07);ro=.28;f0=.20;}else if(m==32){alb=uLv[2]*.55+.012;ro=.4;}else if(m==35){alb=vec3(.008);f0=.012;ro=.7;}
+  else if(m==34){float b=pow(clamp(.5+.5*sin(T*uGl.y-W.z*.52),0.,1.),5.);em=vec3(1.5,.55,.13)*(.10+.75*b);alb=vec3(.02);}
+  else if(m==36)em=vec3(1.25,.26,.02);
+  else if(m==33){vec2 q=(W.xy-uLamp.xy)/.21;float r=length(q);em=mix(vec3(30.,24.,15.),vec3(14.,7.4,2.4),smoothstep(.1,1.,r))*(.9+.1*cos(r*26.))*uQ.y;}
+  alb*=.72+.56*w2;ro+=.16*(w1-.5);}
+ float so=smoothstep(.45,.75,w1);alb*=1.-.35*so;ro=clamp(ro+.12*so+.10*(w2-.5),.12,.9);
+ /* light: the star from behind, over the top; a wide cool sky at your back; the line's own warmth from below; the lamp's spill round the nose */
+ vec3 L=uL.xyz,R=reflect(-V,N);float nv=clamp(dot(N,V),0.,1.),nl=max(dot(N,L),0.),gz=smoothstep(.02,.16,nv),fr=f0+(1.-f0)*pow(1.-nv,5.)*(1.-ro*.55)*mix(.25,1.,gz),deep=mix(.10,1.,smoothstep(.05,G*.62,gy)),ab=deep*oc;
+ vec3 rf=glowT(R,.25+ro)*smoothstep(-.12,.12,R.y+.05)*smoothstep(-.35,.55,dot(R,L))*mix(.16,1.,smoothstep(.62,1.05,gy/G));rf=mix(rf,vec3(dot(rf,vec3(.3,.5,.2)))*vec3(1.08,1.,.93),.45)*.80;float bx=smoothstep(-.05,.75,R.y)*smoothstep(.35,-.5,dot(R,L));rf+=vec3(.56,.59,.65)*bx*bx*1.2;
+ vec3 c=alb*(vec3(3.,1.9,1.)*nl*.55+vec3(.34,.365,.42)*(.34+.66*max(N.y*.62-N.x*.52-N.z*.30,0.))*mix(.92,1.32,smoothstep(.45,.85,gy/G)))*ab+rf*fr*ab;
+ c+=vec3(2.6,1.5,.72)*pow(1.-nv,3.)*gz*smoothstep(-.15,.55,dot(N,L))*(m==14||m==16||m==31||m==37||m==9?.50:.16)*oc*smoothstep(.1,G*.5,gy);
+ if(uKd<1.5&&(m==14||m==16||m==9))c+=vec3(1.9,.86,.34)*smoothstep(.12,.62,N.y)*smoothstep(.70,.98,gy/G)*mix(.55,.22,step(15.5,float(m)))*smoothstep(-.6,.4,dot(N,L))*gz;
+ {vec3 H=normalize(L+V+vec3(0.,1e-4,0.));float nh=max(dot(N,H),0.),a2=ro*ro*ro*ro+4e-3;c+=vec3(2.6,1.5,.7)*nl*min(a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.)),9.)*fr*.55*oc;}
+ {float e=exp(-gy*1.5),q=exp(-abs(W.x-uZ.w)*.5);c+=(alb*1.5+.012*f0*10.)*vec3(1.35,.56,.18)*e*q*(.30+.70*max(-N.y,0.)+.35*max(-N.x,0.))*uGl.x*oc;}
+ {vec3 q=uLamp-W;float r=dot(q,q);if(m!=33)c+=alb*vec3(3.4,1.9,.75)*(.25+.75*max(dot(N,normalize(q)),0.))/(1.+r*9.)*2.1*uQ.y;}
+ c+=em*(m==33?1.:mix(.35,1.,uQ.x));
+ /* haze: further back it all sinks into the light it stands in */
+ float hz=1.-exp(-max(d-uGl.z,0.)*uGl.w);c=mix(c,glowT(normalize(vec3(-V.x,max(-V.y,.0)*.6+.01,-V.z)),.5)*.46,hz);
+ c*=m==33?max(uQ.x,min(uQ.y,1.)):uQ.x+uQ.y*.02;if(m!=33)c+=alb*vec3(3.4,1.9,.75)/(1.+dot(uLamp-W,uLamp-W)*3.)*uQ.y*(1.-uQ.x)*1.4;
+ o=vec4(clamp(c,0.,64.),0.);}`;
+/* light on top: stars going by, and the lamp's glare. No buffers: every corner is worked out from its number */
+const TKS_GV = TKS_H + `
+uniform vec4 uSt;uniform vec3 uLamp;out vec2 vQ;out vec3 vC;out float vK;
+float hs(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+void main(){int v=gl_VertexID%6,i=gl_VertexID/6;vec2 q=vec2(v==1||v==2||v==4?1.:0.,v==2||v==4||v==5?1.:-1.);if(v==3)q=vec2(0.,-1.);if(v==4)q=vec2(1.,1.);if(v==5)q=vec2(0.,1.);if(v==0)q=vec2(0.,-1.);if(v==1)q=vec2(1.,-1.);if(v==2)q=vec2(1.,1.);vQ=q;float f=float(i);
+ if(i>=int(uSt.x)){ /* the lamp: 0 a round glare, 1 a thin flat one, 2 the beam ahead of it */
+  int k=i-int(uSt.x);vK=10.+float(k);vec3 a=uLamp-uCam,F=normalize(a);vec3 X=uRt.xyz,Y=uUp.xyz;vec2 s=k==0?vec2(1.5):vec2(4.2,.075);vec3 p=a-F*.25+X*(q.x*2.-1.)*s.x+Y*q.y*s.y;
+  if(k==2){vec3 b=a+vec3(0.,-.02,-1.)*(q.x*16.);vec3 e=normalize(cross(vec3(0,0,-1),normalize(b)));p=b+e*q.y*(.32+q.x*2.4);}
+  vC=vec3(1.,.66,.30)*uQ.y;gl_Position=uVP*vec4(p,1.);return;}
+ /* a star: a long soft stroke along the line of travel. Near ones are broad and fast, far ones thin and slow; all of them run to the point the train runs to */
+ float h1=hs(f+1.),h2=hs(f+57.),h3=hs(f+113.),h4=hs(f+211.),nr=step(uSt.y,f);vK=nr;
+ float R=mix(230.,96.,nr),sp=uSt.z*mix(.55+.5*h4,1.25+.6*h4,nr),z=mod(h1*R+sp*uSt.w,R)-mix(18.,26.,nr),ln=mix(7.+26.*h3*h3,8.+12.*h3,nr);
+ vec3 p;if(nr<.5){float r=mix(5.5,70.,h2*h2),a=h3*6.2832;p=vec3(4.+abs(cos(a))*r,uCam.y+1.1+r*.62*h4*1.4,z);if(hs(f+7.)<.30)p.x=-p.x*.5-uZ.z-2.;}
+ else{float u=h4<.66?uQ.z+.06+h3*1.1:uZ.y+1.2+h3*4.;   /* under the train's flank or over its roof: never across its face */
+  p=vec3(mix(uCam.x-3.2,-uZ.z-1.1,h2),u,z);}
+ vec3 A=p-uCam,B=A+vec3(0,0,ln);vec3 c=mix(A,B,q.x),e=normalize(cross(vec3(0,0,1),normalize(c)));float dist=length(c),w0=mix(.016+.030*h4*h4,.016+.026*h4,nr),w=min(max(w0*(1.+.016*dist),uQ.w*dist*1.35),uQ.w*dist*mix(3.2,7.,nr)*540.*uQ.w*1.6);
+ p=c+e*q.y*w;vC=mix(vec3(.72,.82,1.),mix(vec3(1.,.80,.52),vec3(1.,.95,.88),h4),step(.38,h2))*(w0/w)*mix(1.5+2.4*h4*h4,.34*smoothstep(1.5,9.,dist),nr)*smoothstep(R-mix(18.,26.,nr),R*.55,z)*smoothstep(1.2,5.,c.z*uFw.z+c.x*uFw.x)*max(uQ.x,uQ.y*.30);gl_Position=uVP*vec4(p,1.);}`;
+const TKS_GF = `#version 300 es
+precision highp float;in vec2 vQ;in vec3 vC;in float vK;out vec4 o;
+void main(){vec3 c;if(vK<5.){float s=1.-vQ.y*vQ.y;c=vC*s*s*smoothstep(0.,.16,vQ.x)*pow(max(0.,1.-vQ.x),1.3)*1.6;}
+ else if(vK<10.5){float r=length(vec2(vQ.x*2.-1.,vQ.y)),k=max(0.,1.-r);c=(vC*1.9*exp(-r*r*34.)+vC*vec3(1.,.78,.55)*.42*exp(-r*5.2)+vC*vec3(1.,.6,.32)*.08*exp(-r*2.))*k*k;}
+ else if(vK<11.5){float x=abs(vQ.x*2.-1.);c=vC*vec3(1.,.8,.6)*exp(-x*5.5)*(1.-x)*exp(-vQ.y*vQ.y*7.)*.55;}
+ else{float s=1.-vQ.y*vQ.y;c=vC*vec3(1.,.82,.6)*s*s*exp(-vQ.x*3.)*(1.-vQ.x)*.085;}
+ o=vec4(c,0.);}`;
+/* built while the loading picture is up, so the shot is there when the menu is. If a driver won't have it, the old shot stays */
+const tksPre = () => { if (TKS.k && !TKS.q) try { TKS.q = [['b', progStart(TKS_BV, TKS_BF)], ['h', progStart(TKS_V, TKS_F)], ['g', progStart(TKS_GV, TKS_GF)]]; } catch (e) { TKS.k = 0; } };
+async function tksInit() { if (TKS.st || !TKS.k || xr) return; TKS.st = 1; try { tksPre(); for (const [k, q] of TKS.q) { if (PSC) while (!gl.isContextLost() && !gl.getProgramParameter(q.p, PSC.COMPLETION_STATUS_KHR)) await new Promise((ok) => setTimeout(ok, 16)); TKS.P[k] = progEnd(q); } if (!HUL.m) hulMesh(); TKS.st = 2; } catch (e) { TKS.st = -1; console.warn('title shot', e); } }
+/* the engine you fly has changed, or this is the first time: measure it and fit the running gear to it */
+function tksEng() { const k = HUL.ek; if (TKS.ek === k) return; TKS.ek = k; TKS.S = tksSize(HUL.D); if (TKS.m) gl.deleteVertexArray(TKS.m); const { V, I } = tksKit(HUL.D, TKS.S); TKS.m = mesh2(V, I); TKS.n = I.length; TKS.ck = ''; }
+/* how much of the picture the menu's words take: its right edge on a wide window, its top edge on a phone held upright. Measured on the page itself */
+function tksMenu(tall) { try { const pr = matchMedia('(orientation:portrait) and (pointer:coarse)').matches; /* a phone held upright: the page is turned on its side */ let r = 0, t = 1e9; for (const e of document.querySelectorAll('#col h1 span,#pitch,#tag,#fsn,#opts button')) { const R = document.createRange(); R.selectNodeContents(e); const b = (e.tagName === 'BUTTON' ? e : R).getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; r = Math.max(r, pr ? b.bottom : b.right); t = Math.min(t, b.top); } const w = pr ? innerHeight : innerWidth; if (r > 0 && r < w * 2) return tall ? Math.max(.3, Math.min(.75, t / innerHeight)) : Math.min(.6, r / w); } catch (e) {} return tall ? .5 : .4; }
+/* stand the camera where the shot wants it: turn, step back and shift until roof, foot, horizon, lamp and prow are where TS_SHOT says, for this hull in this window */
+function tksAim(a) { const S = TKS.S, tall = a < .9, q = tall ? TS_SHOT.tall : TS_SHOT[TKS.k], mn = TKS.mn, D2 = Math.PI / 180, key = [a.toFixed(3), mn.toFixed(3), TKS.ek].join(); if (TKS.ck === key) return; TKS.ck = key;
+  const fy = tall ? mn : 1, tt = Math.tan(q.fov * D2 / 2) * (tall ? 1.25 : 1), T = S.top - S.g, ey = S.g + T * q.eye, L = S.lamp; let lx = q.lamp, dn = 0, C = null;
+  for (let pass = 0; pass < 40; pass++) { let lo = 2, hi = 90;
+    const set = (R) => { const az = q.az * D2, P = [L[0] - Math.sin(az) * R, ey, L[2] - Math.cos(az) * R], tx = (2 * lx - 1) * tt * a, yw = az + Math.atan(tx), tl = q.tilt * D2, F = [Math.sin(yw) * Math.cos(tl), Math.sin(tl), Math.cos(yw) * Math.cos(tl)]; let X = nrm(crs(F, [0, 1, 0])), Y = crs(X, F); const c = Math.cos(q.roll * D2), s = Math.sin(q.roll * D2), X2 = X.map((v, i) => v * c + Y[i] * s); Y = Y.map((v, i) => v * c - X[i] * s); X = X2; const oy = -Math.tan(tl) - (1 - 2 * q.hor * fy) * tt; C = { P, F, X, Y, tt, oy, a }; return C; };
+    const pj = (p) => { const v = [p[0] - C.P[0], p[1] - C.P[1], p[2] - C.P[2]], f = v[0] * C.F[0] + v[1] * C.F[1] + v[2] * C.F[2], x = (v[0] * C.X[0] + v[1] * C.X[1] + v[2] * C.X[2]) / f, y = (v[0] * C.Y[0] + v[1] * C.Y[1] + v[2] * C.Y[2]) / f; return [x / (tt * a) * .5 + .5, .5 - (y - C.oy) / tt * .5, f]; }; TKS.pj = pj;
+    for (let i = 0; i < 26; i++) { const R = (lo + hi) / 2; set(R); const u = pj([-S.W * .6, S.H, .9])[1], d = pj([-S.W, S.g, -S.nose * .5])[1]; if (d - u > (q.foot - q.top - dn) * fy) lo = R; else hi = R; }
+    if (tall) break; /* the far corner of the prow and the buffer beam, against the menu */ const e = Math.min(pj([S.W * 1.05, S.B - .6, -S.nose - .74])[0], pj([S.W, S.B, -S.nose])[0], pj(L)[0] - .02), w = mn + q.gap - e; if (Math.abs(w) > .001 && (w > 0 || lx > q.lamp)) { lx = Math.max(q.lamp, Math.min(.8, lx + w * .8)); continue; } if (dn < .16 && pj([-S.W, S.B, 0])[0] > q.side) { dn += .02; continue; } break; }
+  C.lx = lx; C.dn = dn;
+  /* the star hangs in the picture, not in the world, so that it stands behind the engine in every window */
+  { const s = TS_SHOT.star, x0 = tall ? 0 : Math.min(.52, Math.max(.42, mn)), x = (x0 + (1 - x0) * s.x) * 2 - 1, y = 1 - 2 * s.y * fy, d = nrm([0, 1, 2].map((i) => C.F[i] + C.X[i] * x * tt * a + C.Y[i] * (y * tt + C.oy))); C.L = d; C.Lw = 2 * Math.sin(Math.atan(s.half * fy * 2 * tt * .97) / 2); }
+  TKS.C = C; }
+/* the words may change width while you look (a font arrives, the button's name changes): the camera drifts to its new place, it never jumps */
+function tksWait(a, dt) { const w = a < .9 ? 1 : 0, z = [w, innerWidth, innerHeight].join(), f = TKS.fr = (TKS.fr | 0) + 1; if (z !== TKS.wk || f % 30 === 1) TKS.mt = tksMenu(w); if (z !== TKS.wk || TKS.hold || TKS.still || TKS.mn === undefined) { TKS.wk = z; TKS.mn = TKS.mt; } else if (Math.abs(TKS.mt - TKS.mn) > .0005) TKS.mn += (TKS.mt - TKS.mn) * Math.min(1, dt * 3.5); }
+/* the lamp strikes, catches, holds; then the light comes up behind. s: seconds since the loading screen went. -1: no show, all on */
+const tksUp = (dt) => { if (TKS.hold) { TKS.li = TKS.la = 0; return; } if (!(TKS.s >= 0)) { TKS.li = TKS.la = 1; return; } TKS.s += dt * (LDS.skip ? 7 : 1); const s = TKS.s, q = (a, b) => sm(a, b, s); TKS.la = q(.42, .50) * .7 - q(.52, .60) * .5 + q(.64, .86) * 1.05 - q(.9, 1.6) * .25; TKS.li = Math.pow(q(1.0, 3.3), 1.35); if (s > 3.4) TKS.s = -1; };
+/* the frame. Called from eye() with the game's own camera put aside */
+function tksCam(tw, th) { if (HUL.kn === undefined || (HUL.kn = (HUL.kn | 0) + 1) % 30 === 0) { HUL.kn = HUL.kn | 0; if (JSON.stringify([engSpec(), engTier()]) !== HUL.ek) hulEngine(); } tksEng(); const now = performance.now() / 1000, dt = Math.min(.1, Math.max(0, now - TKS.lt)); TKS.lt = now; if (!TKS.still) TKS.t += dt; tksWait(tw / th, dt); tksUp(dt); tksAim(tw / th); const C = TKS.C; if (HUL.st === 0 && TKS.fr > 400) hulInit();   /* the train for the flight, once the title has settled */
+  TKS.keep = [eRx, eRy, eRz, eUx, eUy, eUz, eFx, eFy, eFz, tL, tR, tT, tB]; [eRx, eRy, eRz] = C.X; [eUx, eUy, eUz] = C.Y; [eFx, eFy, eFz] = C.F; tT = C.tt + C.oy; tB = -C.tt + C.oy; tR = C.tt * C.a; tL = -tR; }
+const tksBack = () => { if (TKS.keep) [eRx, eRy, eRz, eUx, eUy, eUz, eFx, eFy, eFz, tL, tR, tT, tB] = TKS.keep; TKS.keep = null; };
+/* if anything in here goes wrong, the old title is back in the next frame, with its menu */
+const tksOut = (e) => { console.warn('title shot', e); TKS.k = 0; tksBack(); document.documentElement.classList.remove('tki', 'tkr', 'tks'); return 0; };
+const tksTry = (tw, th) => { if (!tksOn()) return 0; try { tksCam(tw, th); return 1; } catch (e) { return tksOut(e); } };
+/* the numbers every shader reads: the title has its own sun and its own clock */
+const TKS_SUN = [0, 0, 1]; function tksG() { [TKS_SUN[0], TKS_SUN[1], TKS_SUN[2]] = TKS.C.L; G[16] = TKS_SUN[0]; G[17] = TKS_SUN[1]; G[18] = TKS_SUN[2]; G[19] = TKS.t; G[20] = 1.25; G[21] = .78; G[22] = .42; G[27] = 0; G[31] = 0; G[36] = G[37] = G[38] = 0; }
+function tksDraw(tw, th) { const S = TKS.S, C = TKS.C, M = TS_SHOT.move, t = TKS.t, li = TKS.li, la = TKS.la, sh = TKS.still ? 0 : M.shake * 2 * C.tt / 1080 * (Math.hypot(C.P[0], C.P[2]) || 1), jx = sh * Math.sin(t * 71) * .5, jy = sh * (Math.sin(t * 53) + .6 * Math.sin(t * 97)) * .7;
+  const set = (P) => { const u = P.u, q = TS_SHOT.star; gl.useProgram(P.p); gl.uniform4f(u.uL, ...TKS_SUN, C.Lw); gl.uniform4f(u.uQ, li * q.k, la, S.g, 2 * C.tt / th); gl.uniform4f(u.uZ, -S.nose - .8, S.top, S.W, -S.W * .93); if (u.uCam) gl.uniform3f(u.uCam, ...C.P); if (u.uLamp) gl.uniform3f(u.uLamp, S.lamp[0] + jx, S.lamp[1] + jy, S.lamp[2]); return u; };
+  gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); let u = set(TKS.P.h); gl.uniform3fv(u['uLv[0]'], HUL.lv); gl.uniform4f(u.uGl, 1, M.throb * 6.2832, 17, .0135); { const a = t * 5.2; gl.uniform4f(u.uMv, Math.sin(a) * .26, Math.cos(a) * .05, 0, TKS.still ? 0 : 1); }
+  const solid = (k, va, n, s, o) => { gl.uniform1f(u.uKd, k); gl.uniform4f(u.uFi, S.hw, TS_SHOT.size.side, S.z0, k ? 0 : TS_SHOT.size.nose / TS_SHOT.size.long); gl.uniform3f(u.uSc, ...s); gl.uniform3f(u.uOf, o[0] + jx, o[1] + jy, o[2]); gl.bindVertexArray(va); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, 0); frameDraws++; };
+  solid(0, HUL.e, HUL.en, [S.sx, S.sy, S.sz], [0, 0, -S.z0 * S.sz]); solid(2, TKS.m, TKS.n, [1, 1, 1], [0, 0, 0]); solid(1, HUL.m, HUL.n, S.car, [0, 0, S.zc - 12.9 * S.car[2]]);
+  u = set(TKS.P.b); gl.bindVertexArray(VA0); gl.drawArrays(gl.TRIANGLES, 0, 3); frameDraws++;
+  gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); u = set(TKS.P.g); const n = mob ? 130 : 290, nr = mob ? 16 : 40; gl.uniform4f(u.uSt, n, n - nr, M.pace, t); gl.drawArrays(gl.TRIANGLES, 0, (n + 3) * 6); frameDraws++; }
+/* ======================================================================================================================
+   v2.60.18.3: from the loading screen to the title without a cut. The name goes out, the headlamp strikes in the dark, the light rises
+   behind the engine and the menu comes in. It starts the moment the game is ready and never holds it up: any key or click ends it there and then.
+   ====================================================================================================================== */
+const LDS = { on: 0, s: 0, skip: 0, done: 0, heard: 0, ac: null, evs: ['keydown', 'pointerdown', 'touchstart'] };
+/* a press while it loads is remembered; a press while the light comes up ends that. Until the menu can be seen the press goes no further, so it can't start anything by accident */
+const ldsKey = (e) => { if (e.target && e.target.closest && e.target.closest('#dgp,#nuq') || e.type === 'keydown' && /^(F\d+|Tab|Shift\w*|Control\w*|Alt\w*|Meta\w*)$/.test(e.code || '')) return; ldsWake(); if (B.className === 'l') { LDS.skip = 1; return; } if (LDS.on) { ldsFast(); if (document.documentElement.classList.contains('tki')) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); LDS.eat = performance.now(); ldsMenu(); } } else if (LDS.heard) ldsOff(); };
+/* the click that belongs to the press just taken */
+const ldsClick = (e) => { if (LDS.eat && performance.now() - LDS.eat < 700) { LDS.eat = 0; e.stopImmediatePropagation(); e.preventDefault(); } };
+for (const k of LDS.evs) addEventListener(k, ldsKey, { capture: true, passive: false }); addEventListener('click', ldsClick, true);
+const ldsOff = () => { if (LDS.done) return; LDS.done = 1; for (const k of LDS.evs) removeEventListener(k, ldsKey, { capture: true }); setTimeout(() => removeEventListener('click', ldsClick, true), 800); };
+/* browsers keep quiet until the first press. The first one lets a far-off train horn through, once, very softly: five notes, made here, no file */
+function ldsWake() { if (LDS.ac || LDS.heard || TEST || !TKS.k) return; try { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; LDS.ac = new A(); if (LDS.ac.resume) { const p = LDS.ac.resume(); if (p && p.catch) p.catch(() => {}); } if (B.className !== 'l') ldsHorn(); } catch (e) { LDS.ac = null; } }
+function ldsHorn() { const A = LDS.ac; if (!A || LDS.heard) return; LDS.heard = 1; if (muted) { try { A.close(); } catch (e) {} return; } try { const t = A.currentTime + .06, out = A.createGain(), lp = A.createBiquadFilter(), dl = A.createDelay(1.5), fb = A.createGain(), dg = A.createGain(); out.gain.value = .5; lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.setValueAtTime(240, t); lp.frequency.linearRampToValueAtTime(980, t + .9); lp.frequency.exponentialRampToValueAtTime(220, t + 3.6); dl.delayTime.value = .47; fb.gain.value = .42; dg.gain.value = .5; lp.connect(out); lp.connect(dg).connect(dl).connect(fb).connect(dl); dl.connect(out); out.connect(A.destination);
+  for (const [f, v, d] of [[155.56, .06, 0], [185, .05, .03], [207.65, .05, .05], [246.94, .045, .04], [311.13, .03, .07]]) for (const c of [-5, 4]) { const o = A.createOscillator(), g = A.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .985, t + d); o.frequency.linearRampToValueAtTime(f, t + d + .35); o.frequency.setValueAtTime(f, t + 1.7); o.frequency.linearRampToValueAtTime(f * .98, t + 2.8); o.detune.value = c; g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(v, t + d + .4); g.gain.setValueAtTime(v, t + 1.7); g.gain.exponentialRampToValueAtTime(.0001, t + 3); o.connect(g).connect(lp); o.start(t + d); o.stop(t + 3.1); }
+  setTimeout(() => { try { A.close(); } catch (e) {} }, 7000); } catch (e) {} }
+/* the shaders were started while the crew was being counted (tksPre). Wait for them a little, at most, then let one dark frame of the shot go through the card so that nothing stumbles when the lamp comes on */
+const ldsFrames = (n) => new Promise((ok) => { const f = () => { if (n-- > 0) requestAnimationFrame(f); else ok(); }; f(); });
+async function ldsReady() { if (!TKS.k) return; const t0 = performance.now(), i = tksInit(); await Promise.race([i, new Promise((ok) => setTimeout(ok, 3500))]); if (TKS.st !== 2) { i.then(() => { if (TKS.st === 2) { TKS.s = TKS.still ? -1 : 1.1; TKS.go = 1; document.documentElement.classList.add('tks'); } }); return; } await ldsFrames(2); TKS.go = 1; TKS.s = TKS.still ? -1 : 0; TKS.hold = 1; document.documentElement.classList.add('tks'); evLog(`Load · the title shot, ${Math.round(performance.now() - t0)} ms more`); }
+function ldsGo() { const H = document.documentElement; TKS.hold = 0; if (!TKS.go || TKS.still || TEST) { B.className = 'm'; ldsLast(); return; } LDS.on = 1; H.classList.add('tkr'); if (LDS.skip) ldsFast(); else { H.classList.add('tki'); setTimeout(ldsMenu, 1750); } B.className = 'm'; ldsHorn(); setTimeout(ldsLast, 3600); }
+const ldsFast = () => { LDS.skip = 1; document.documentElement.classList.add('ldq'); };
+const ldsMenu = () => document.documentElement.classList.remove('tki'), ldsLast = () => { LDS.on = 0; document.documentElement.classList.remove('ldq', 'tki', 'tkr'); if (LDS.heard || TEST || !TKS.k) ldsOff(); };
+tksPre();
 await step(.8, 'Counting everyone aboard…');
 
 const LTi = Layer(26000, 4, 1, genTitan, 14), LH = Layer(1500, 10, 1, genHuge, 2), LB = Layer(230, 12, 1, genBig, 1), LS = Layer(48, 18, 1, genSmall, 3);
@@ -16632,7 +16894,7 @@ const snKey = (K, h) => { let i = 0; while (i < K.length - 2 && h >= K[i + 1][0]
 /* hour: how high the star stands (degrees), how far along the train, how strong */
 const SNK = [[0, -90, 0, 0], [5, -30, -.66, 0], [6.2, -14, -.6, .7], [8, 14, -.46, 1], [11, 40, -.22, 1], [13.5, 47, .05, 1], [16.5, 32, .36, 1], [18.8, 14, .62, .9], [20.4, -3, .7, .6], [21.2, -14, .7, 0], [24, -90, 0, 0]];
 const SNH = [[1, .34, .5], [.75, .32, 1], [1, .5, .22], [.3, .85, .9]], SNE = [[1, .27, .06], [1, .2, .26], [1, .38, .1], [.7, .2, .95]];
-const snHour = () => SNL.h !== undefined ? SNL.h : pplHour();
+const snHour = () => Number.isFinite(SNL.h) ? SNL.h : pplHour();
 /* the windows of a home, one by one */
 function snWins(P) { if (P.sn) return P.sn; const L = []; for (const q of P.win) { const n = q.n || 1, cw = q.w / 2 / n, hh = (q.y1 - q.y0) / 2; for (let i = 0; i < n; i++) { const a = q.port ? Math.min(cw - .26, hh - .24) : cw - .3, b = q.port ? a : hh - .3; L.push({ c: q.c - q.w / 2 + cw * (2 * i + 1), y: (q.y0 + q.y1) / 2, a, b, rad: q.port ? a : Math.min(1.35, b * .7), x: q.ax === 'x' ? 1 : 0, p: q.p, o: q.ax === 'z' ? 1 : Math.sign(q.p), r: P.rooms[q.r] }); } } let z = 0, x = 0; for (const w of L) if (w.x) x += w.o * w.a * w.b; else z += w.a * w.b; P.snOut = Math.abs(x) > z * 1.15 ? [Math.sign(x), 0, 0] : [0, 0, 1]; if (z && x) P.snOut = z >= Math.abs(x) ? [Math.sign(x) * .5, 0, .866] : [Math.sign(x) * .866, 0, .5]; return P.sn = L; }
 function snTick() { const S = SNL, B = CY.B, home = CY.on && GZ.k >= 20000 && B && B.P && B.P.hx; S.n = 0; S.roll = null; S.dim = 1; if (!home || !S.on || CFG.sun === 0) { if (!home && SNGO && S.on && CFG.sun !== 0 && snTrain(S, B)) return; S.az = null; S.k = 0; S.sec = 0; return; } S.sec = 0;
@@ -16666,7 +16928,7 @@ function snOpen(r) { if (r.sw && r.sw.C === r.C) return r.sw; const L = [], has 
     let x0 = c.X0, x1 = c.X1, z0 = c.Z0, z1 = c.Z1; for (let x = c.x - o; x >= 0 && x < 3; x -= o) { const q = has(x, c.y, c.z); if (!q) break; x0 = Math.min(x0, q.X0); x1 = Math.max(x1, q.X1); } for (const d of [-1, 1]) for (let z = c.z + d; z >= 0 && z < 3; z += d) { const q = has(c.x, c.y, z); if (!q) break; z0 = Math.min(z0, q.Z0); z1 = Math.max(z1, q.Z1); }
     for (const [a, b] of P) if (b - a > 1.5) L.push({ c: (a + b) / 2, y: c.F + (w.sl + w.hd) / 2, a: (b - a) / 2, b: (w.hd - w.sl) / 2, p: s.at - s.dir * .4, o, r: [x0, x1, z0, z1], h: [c.hole ? c.F - 14 : c.F, c.F + (c.up ? 27 : 13)], g: w.tube ? .82 : 1 }); }
   L.C = r.C; L.m = r.C.filter((q) => !q.hole).length; return r.sw = L; }
-const snNew = () => ({ a: new Float32Array(SNN * 4), b: new Float32Array(SNN * 4), r: new Float32Array(SNN * 4), h: new Float32Array(SNN * 2), n: 0, np: 0, L: [0, 1, 0], c: [0, 0, 0], k: 0, soft: 0, bn: 0, f: -1 });
+const snNew = () => ({ top: 0, a: new Float32Array(SNN * 4), b: new Float32Array(SNN * 4), r: new Float32Array(SNN * 4), h: new Float32Array(SNN * 2), n: 0, np: 0, L: [0, 1, 0], c: [0, 0, 0], k: 0, soft: 0, bn: 0, f: -1 });
 function snPut(o, w, g) { const i = o.n++ * 4; o.a[i] = w.c; o.a[i + 1] = w.y; o.a[i + 2] = w.a; o.a[i + 3] = w.b; o.b[i] = w.p; o.b[i + 1] = w.x === 0 ? 0 : 1; o.b[i + 2] = Math.min(.5, w.b * .2); o.b[i + 3] = g; o.r.set(w.r, i); o.h[i / 2] = w.h[0]; o.h[i / 2 + 1] = w.h[1]; }
 /* how much of the sun gets past what goes by outside: rock, struts, another train. A shadow that walks through the ship from end to end */
 const snPass = (z, k) => { const P = SNL.pass; return P ? 1 - .82 * Math.exp(-Math.pow((z + k * GZB - P.z) / 15, 2)) : 1; };
@@ -16705,9 +16967,38 @@ function dyAmb() { const n = Math.min(1, dyN()), g = SNL.sec ? SNL.gold || 0 : 0
 /* lamps go amber when the day is over, and at night they stand in pools with the dark between them */
 function dyUni(u) { if (!u.uDy) return; const r = dyR(), n = Math.min(1, dyN()), g = SNL.sec ? SNL.gold || 0 : 0, k = r && NTL[r.t] || .5, q = n * (1 - k), w = Math.min(1, q * 1.15); gl.uniform4f(u.uDy, .06 * g + .12 * q, -.03 * g - .1 * q, -.13 * g - .36 * q, w); }
 /* the sky turns, not the train: everything outside is seen from a ship rolled this far */
-let snSv = null; function snRoll(on) { if (on) { snTick(); const R = SNL.roll; if (!R) return; const s = snSv = [sRx, sRy, sRz, sUx, sUy, sUz, sFx, sFy, sFz], f = (u) => [s[0] * u[0] + s[3] * u[1] - s[6] * u[2], s[1] * u[0] + s[4] * u[1] - s[7] * u[2], s[2] * u[0] + s[5] * u[1] - s[8] * u[2]], a = f(R[0]), b = f(R[1]), c = f(R[2]); [sRx, sRy, sRz] = a; [sUx, sUy, sUz] = b; sFx = -c[0]; sFy = -c[1]; sFz = -c[2]; } else if (snSv) { [sRx, sRy, sRz, sUx, sUy, sUz, sFx, sFy, sFz] = snSv; snSv = null; } }
+/* ======================================================================================================================
+   v2.60.18.2: A WAY OUT OF THE DARK. v2.60.18 woke people up in a black picture: a number that was no number got into the light of a cabin, and one of those is enough to
+   put out every pixel. Two nets under that now.
+   1. The light is looked over once a frame. Anything in it that is no number is thrown away, and the room goes back to its own lamps.
+   2. The finished picture is looked at, a few rows of it, shortly after you stand up, board the train or walk into a cabin. If it is black through and through, whatever could cause it is
+      switched off one thing at a time: covers and the light from outside first, then the finish, and in the opening at last the opening itself. The console says what and why.
+   The picture is fetched a frame or two later, so nothing waits for it. One look is all it takes when things are well.
+   ====================================================================================================================== */
+const snBad = (v) => !(typeof v === 'number' ? Number.isFinite(v) : v && Array.prototype.every.call(v, Number.isFinite));
+function snSafe() { const S = SNL, w = []; for (const k of ['k', 'dim', 'sway', 'bn', 'soft', 'L', 'c', 'top', ...(S.sec ? ['L1', 'c1', 'k1', 'c2', 'k2', 'night', 'gold'] : [])]) if (S[k] !== undefined && snBad(S[k])) w.push(k); if (S.roll && S.roll.some(snBad)) w.push('roll'); if (S.az !== null && S.az !== undefined && snBad(S.az)) w.push('az'); for (const k of ['a', 'b', 'r']) if (S.n && snBad(S[k])) { w.push(k); S[k].fill(0); } if (!w.length) return 1;
+  if (!S.bad) console.warn('light: no number in ' + w.join(', ') + ' (hour ' + snHour() + ', section ' + (typeof GZ !== 'undefined' ? GZ.k : '') + '). The light from outside is left out of this frame'); S.bad = (S.bad || 0) + 1; S.k = 0; S.n = 0; S.dim = 1; S.sway = 0; S.bn = 0; S.soft = 0; S.top = 0; S.L = [0, .5, .8]; S.c = [0, 0, 0]; S.az = null; S.roll = null; S.rw = undefined; S.sec = 0; return 0; }
+const BLK = { key: '', t: 0, n: 0, st: 0, buf: null, f: null, w: 0, on: 1, said: '' };
+/* where you are, as far as it matters here: the lounge, the train, or one cabin */
+const blkKey = () => !WK.on ? '' : !CY.on ? 'lounge' : GZ.k >= 20000 ? 'cabin ' + GZ.k : 'train';
+const blkOld = (e) => !!e && e.style.opacity !== '0' && e.style.opacity !== '';
+/* called with the finished picture still bound: fb is null when it goes to the page */
+function blkLook(fb, w, h) { const S = BLK; if (!S.on || fb || xr || stereo || gl.isContextLost()) return; const now = performance.now(), key = flying() && !jpOpen && !invOpen && !PIP.big ? blkKey() : S.key;
+  if (key !== S.key) { S.key = key; S.t = now + 900; S.n = 0; S.ok = 0; S.st = 0; blkDrop(); return; } if (!key || S.ok || now < S.t) return;
+  if (S.f) { const q = gl.clientWaitSync(S.f, 0, 0); if (q === gl.TIMEOUT_EXPIRED && now - S.t < 4000) return; gl.deleteSync(S.f); S.f = null; if (q === gl.TIMEOUT_EXPIRED || q === gl.WAIT_FAILED) { S.t = now + 500; return; } const a = new Uint8Array(S.w * 12); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, S.buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); let m = 0; for (let i = 0; i < a.length; i += 4) m = Math.max(m, a[i], a[i + 1], a[i + 2]);
+    if (m > 3) { S.ok = 1; if (S.st) console.info('picture: back (' + S.key + ')'); blkDrop(); return; } S.t = now + 450; if (++S.n < 3) return; S.n = 0; S.t = now + 900; blkAct(); return; }
+  if (!S.buf || S.w !== w) { blkDrop(); S.w = w; S.buf = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, S.buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, w * 12, gl.STREAM_READ); } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, S.buf);
+  [.3, .5, .72].forEach((y, i) => gl.readPixels(0, Math.floor(h * y), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, w * 4 * i)); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); S.f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); }
+function blkDrop() { if (BLK.f) { gl.deleteSync(BLK.f); BLK.f = null; } if (BLK.buf) { gl.deleteBuffer(BLK.buf); BLK.buf = null; } BLK.w = 0; }
+/* three looks in a row found nothing: one step further each time */
+function blkAct() { const S = BLK, st = ++S.st, num = (v) => { try { return v && v.length ? Array.from(v).slice(0, 4).map((q) => +(+q).toFixed(3)).join('/') : String(typeof v === 'number' ? +v.toFixed(3) : v); } catch (e) { return '?'; } };
+  if (st > 3) { S.ok = 1; blkDrop(); return; } let why = ''; try { why = 'hour ' + num(snHour()) + ', sun ' + num(SNL.k) + ', lamps ' + num(SNL.dim) + ', rooms in view ' + (GZ.vis ? GZ.vis.length : 0) + ', section ' + (GZ.B.get(GZ.k) ? GZ.B.get(GZ.k).st : 'none') + ', eye ' + num([WK.x, WK.y, WK.z, WK.yaw]) + ', system ' + SYS.name + ', covers ' + (blkOld(CY.fe) ? 'train ' : '') + (blkOld(RSQ.bk) ? 'opening ' : '') + (blkOld(HG.fe) ? 'hangar' : ''); } catch (e) { why = String(e); }
+  const did = st === 1 ? 'the light from outside is off and every cover is lifted' : st === 2 ? 'the finish of the picture is off' : RSQ.on && RSQ.st !== 'load' ? 'the opening is skipped' : 'nothing is left to switch off'; S.said = did; console.error('picture: black on foot (' + S.key + '), step ' + st + ': ' + did + '. ' + why);
+  if (st === 1) { SNL.on = 0; SNL.roll = null; try { if (RSQ.st !== 'load') rsBlack(0); if (blkOld(CY.fe)) cyFade(0); if (blkOld(HG.fe) && !HG.land) hgFade(0); } catch (e) { console.warn(e); } }
+  else if (st === 2) FIN.k = 0; else if (RSQ.on && RSQ.st !== 'load') RSQ.stop('the picture stayed black', 1); }
+let snSv = null; function snRoll(on) { if (on) { snTick(); snSafe(); const R = SNL.roll; if (!R) return; const s = snSv = [sRx, sRy, sRz, sUx, sUy, sUz, sFx, sFy, sFz], f = (u) => [s[0] * u[0] + s[3] * u[1] - s[6] * u[2], s[1] * u[0] + s[4] * u[1] - s[7] * u[2], s[2] * u[0] + s[5] * u[1] - s[8] * u[2]], a = f(R[0]), b = f(R[1]), c = f(R[2]); [sRx, sRy, sRz] = a; [sUx, sUy, sUz] = b; sFx = -c[0]; sFy = -c[1]; sFz = -c[2]; } else if (snSv) { [sRx, sRy, sRz, sUx, sUy, sUz, sFx, sFy, sFz] = snSv; snSv = null; } }
 function snUni(u) { if (!u.uZn) return; const S = snAt(), h = S && S.k >= .004 ? S.n : 0; gl.uniform1i(u.uZn, h); if (!h) return; const sec = S !== SNL; if (u['uZh[0]']) gl.uniform2fv(u['uZh[0]'], sec ? S.h : snHm(S)); gl.uniform4fv(u['uZa[0]'], S.a); gl.uniform4fv(u['uZb[0]'], S.b); gl.uniform4fv(u['uZr[0]'], S.r); gl.uniform4f(u.uZl, S.L[0], S.L[1], S.L[2], S.top); gl.uniform4f(u.uZc, S.c[0], S.c[1], S.c[2], S.k); if (u.uZf) gl.uniform4f(u.uZf, S.soft, sec ? SNA : .06, sec ? 4.6 : 5.4, 0); }
-const SNA = .016, snHm = (S) => { const h = S.h || (S.h = new Float32Array(SNN * 2)); for (let i = 0; i < SNN; i++) { h[i * 2] = -9; h[i * 2 + 1] = S.top; } return h; };
+const SNA = .016, snHm = (S) => { const h = S.zh || (S.zh = new Float32Array(SNN * 2)); for (let i = 0; i < SNN; i++) { h[i * 2] = -9; h[i * 2 + 1] = S.top; } return h; };
 /* the panes themselves: the beam and the glare of the star go on in front of the open sky */
 let SNP = null; function snPanes() { if (!CY.B) return; const S = snAt(), np = !S ? 0 : S === SNL ? S.n : S.np; if (!np || S.k < .004) return; if (SNP === null) { SNP = 0; progA(HD + `uniform mat3 uShip;uniform vec3 uEye;uniform vec4 uMo;uniform vec4 uZa[10],uZb[10];out vec3 vL;flat out int vI;void main(){int i=gl_InstanceID;vI=i;vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec4 a=uZa[i],b=uZb[i];vec2 u=a.xy+q*(a.zw+.1);float s=b.x+sign(b.x-mix(20.5,0.,b.y))*.6;vec3 l=b.y>.5?vec3(s,u.y,u.x):vec3(u.x,u.y,s);vL=l;mat2 r=mat2(cos(uMo.w),-sin(uMo.w),sin(uMo.w),cos(uMo.w));l.xy=r*l.xy;l+=uMo.xyz;gl_Position=uVP*vec4(uShip*l-uEye,1);}`, HD + '#define CYN 2\n' + CYL + `in vec3 vL;flat in int vI;out vec4 o;void main(){vec3 d=vL-uCamL;float L=length(d);d/=L;float m=max(dot(d,uZl.xyz),0.);float sm=texture(uNz,vL*vec3(.5,.13,.5)+3.).r;vec3 c=zBeam(uCamL,d,L)+uZc.rgb*uZc.w*(pow(m,14.)*.22+pow(m,220.)*1.1+.012)*(.7+.6*sm);o=vec4(cyTone(c),0.);}`).then((p) => { SNP = p; }, (e) => { console.error('sun panes', e); SNP = 0; }); }
   if (!SNP) return; const C = SNP, u = C.u; gl.useProgram(C.p); gzWith(CY.B, 0, () => { gzBind(); cyUni(C); }); gl.bindVertexArray(VA0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, np); }
@@ -20170,7 +20461,7 @@ function engYard(back) { const sd = ((SYS.salt | 0) ^ 0x2f6b) & 0x7fffffff || 7,
 function hulEngine() { const sp = engSpec(), t = engTier(), E = engMesh(engDna(sp, t)); HUL.ek = JSON.stringify([sp, t]); if (HUL.e) gl.deleteVertexArray(HUL.e); HUL.D = E.D; HUL.e = E.va; HUL.en = E.n; HUL.ev = E.v; HUL.fit = E.fit; engPrint(E); HUL.lv = new Float32Array(ENGK.livery[E.D.livery].slice(0, 5).flat()); HUL.fl = ENGK.livery[E.D.livery][5] || null; const T = HUL.th = new Float32Array(32); E.th.forEach((t, i) => T.set(t, i * 4)); }
 function mesh2(V, I) { const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW);
   for (const [l, n, o] of [[0, 3, 0], [1, 3, 12], [2, 2, 24]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); } gl.bindVertexArray(null); return va; }
-async function hulInit() { if (HUL.st) return; HUL.st = 1; try { await new Promise((ok) => setTimeout(ok, 0)); HUL.P = await progA(HUV, HUF); HUL.R = await progA(HRV, HRF); hulMesh(); HUL.st = 2; } catch (e) { HUL.st = -1; console.warn('train outside', e); } }
+async function hulInit() { if (HUL.st) return; HUL.st = 1; try { await new Promise((ok) => setTimeout(ok, 0)); HUL.P = await progA(HUV, HUF); HUL.R = await progA(HRV, HRF); if (!HUL.m) hulMesh(); HUL.st = 2; } catch (e) { HUL.st = -1; console.warn('train outside', e); } }
 /* which way it is being looked at: 1 over its own roof, 2 from the nose looking back, 3 the title, 0 not at all */
 const hulWay = () => xr || stereo || WK.on || HGO || dgOff('hull') ? 0 : flying() ? (rearV ? 2 : cockpit ? 0 : 1) : B.className[0] === 'm' && !SYS.atm ? 3 : 0;
 function hulSet(P) { const H = HUL, u = P.u; gl.uniformMatrix3fv(u.uShip, false, H.M); if (u.uOf) gl.uniform3f(u.uOf, ...H.O); if (u.uEg) { gl.uniformMatrix3fv(u.uEg, false, H.R3); gl.uniform3f(u.uEo, ...H.Eo); gl.uniform1f(u.uWg, H.wg); } if (u.uEd) { gl.uniform3f(u.uEd, H.D.w, H.D.h, H.D.zz); gl.uniform3fv(u['uLv[0]'], H.lv); } if (u['uTh[0]']) gl.uniform4fv(u['uTh[0]'], H.th); return P; }
@@ -20530,7 +20821,7 @@ function hgNear() { const f = CY.B.P.hx.front; if (Math.hypot(WK.x - f[0], WK.z 
 /* the ships on their clamps */
 function hgRoomDraw(C) { const B = CY.B, r = B.P.rooms[0]; gzWith(B, 0, () => { gzBind(); CY.rT = r.T; CY.prm = r; gl.useProgram(C.p); cyUni(C); gl.uniform4f(C.u.uRd, 0, 0, 1, 0); gl.uniform4f(C.u.uTn, 0, 0, 0, 0); for (const S of HGS) { if (S.n === 3 || HG.gone.has(S.n)) continue; let m = HG.rm[S.p]; if (!m) { const F = HG.sf || (HG.sf = hgShip(mob)), M = cyB(); hgToRoom(M, F, hgRoomMat(HGP[S.p][0]), (p) => p.map((v) => v * HGU), 1); m = HG.rm[S.p] = cyMesh(M.out()); } const p = hgR([S.x, .95, -S.y]); gl.uniform4f(C.u.uOff, p[0], p[1], p[2], 0); gl.bindVertexArray(m.va); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); frameDraws++; } gl.uniform4f(C.u.uOff, 0, 0, 0, 0); gl.bindVertexArray(null); }); CY.prm = null; }
 
-function eye(fb, x, y, w, h, tw, th) {
+function eye(fb, x, y, w, h, tw, th) { const tks = tksTry(tw, th);   /* v2.60.18.3: the title has a camera of its own */
   ensureT(tw, th); if (T.swp) { const a = T.hdr; T.hdr = T.fin; T.fin = a; T.swp = 0; }
   // globals for every shader
   const zn = NO.includes('n') ? 6 : .4, zf = 4e5, Az = (zf + zn) / (zn - zf), p0 = 2 / (tR - tL), p8 = (tR + tL) / (tR - tL), p5 = 2 / (tT - tB), p9 = (tT + tB) / (tT - tB);
@@ -20545,7 +20836,7 @@ function eye(fb, x, y, w, h, tw, th) {
   G[32] = pal[6]; G[33] = pal[7]; G[34] = pal[8]; G[35] = SYS.moodFx || 0;   // v1.47: the system's sky effect (was a constant 0.85 exposure, now fixed in the composite)
   G[36] = vx + sFx * jk * 2500; G[37] = vy + sFy * jk * 2500; G[38] = vz + sFz * jk * 2500; G[39] = tT;
   G[40] = eRx; G[41] = eRy; G[42] = eRz; G[43] = tL; G[44] = eUx; G[45] = eUy; G[46] = eUz; G[47] = tB; G[48] = eFx; G[49] = eFy; G[50] = eFz; G[51] = tR;
-  gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, G);
+  if (tks) tksG(); gl.bindBuffer(gl.UNIFORM_BUFFER, ubo); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, G);
 
   // solid things
   gl.bindFramebuffer(gl.FRAMEBUFFER, T.ms || T.hdr.f); gl.viewport(0, 0, tw, th);
@@ -20553,6 +20844,7 @@ function eye(fb, x, y, w, h, tw, th) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   dgStage('cockpit');
   const dkV = !xr && flying() && cockpit && dkVis(), dkD = CY.on && !GZ.win, dkGl = dkV ? 1 - .93 * Math.max(0, Math.min(1, (WK.z - 4) / 3)) : 1;   /* indoors the star does not smear across the walls */
+  scene: { if (tks) { HUL.on = 0; try { tksDraw(tw, th); } catch (e) { tksOut(e); } break scene; }   /* v2.60.18.3: nothing of the game's own space is drawn behind the menu */
   if (cockpit && flying() && (!rearV || WK.on)) {                       // the cockpit goes in first, at the very front of the depth range
     const k = xr ? 1 / 6 : stereo ? .25 : 1, vib = (WK.on && TL.tk ? 0 : 1) * (.0015 + .004 * Math.abs(thr) + .012 * bst + trauma * .04), cg = (i) => Math.min(1, Math.log2(1 + cargo[i]) / 6);
     gl.depthRange(0, FIN_R()); pipTick(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, PIP.tex); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(VAC);
@@ -20658,7 +20950,7 @@ function eye(fb, x, y, w, h, tw, th) {
   if (cockpit && flying() && (!rearV || WK.on) && !dkD && !CY.on && !(WK.on && BDG.m && !DK.car)) {                       // the glass, over everything outside
     gl.depthRange(0, FIN_R()); gl.useProgram(P_COCK.p); gl.bindVertexArray(VAC); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);   // glass adds its reflections and takes a little light away
     gl.drawElements(gl.TRIANGLES, mCock.ng, gl.UNSIGNED_SHORT, (mCock.n - mCock.ng) * 2); gl.depthRange(0, 1);
-  }
+  } }
   gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(VA0);
   if (T.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.hdr.f);
@@ -20676,19 +20968,20 @@ function eye(fb, x, y, w, h, tw, th) {
   }
   // star shafts
   dgStage('rays');
-  const sw = G[3] * SUN[0] + G[7] * SUN[1] + G[11] * SUN[2], sx = G[0] * SUN[0] + G[4] * SUN[1] + G[8] * SUN[2], sy = G[1] * SUN[0] + G[5] * SUN[1] + G[9] * SUN[2];
+  const SN = tks ? TKS_SUN : SUN, sw = G[3] * SN[0] + G[7] * SN[1] + G[11] * SN[2], sx = G[0] * SN[0] + G[4] * SN[1] + G[8] * SN[2], sy = G[1] * SN[0] + G[5] * SN[1] + G[9] * SN[2];
   pass(P_RAY, T.ray, T.hdr);
   const sux = sw > .01 ? sx / sw * .5 + .5 : .5, suy = sw > .01 ? sy / sw * .5 + .5 : .5, sus = sm(.05, .5, sw);
-  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1) * dkGl * (SYS.atm ? 1 : (SYS.sunz || SPS1)[1]));   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
+  gl.uniform3f(P_RAY.u.uSunS, sux, suy, NO.includes('r') || dgOff('bloom') ? 0 : tks ? .34 : sus * Math.min(.9, .2 + fogD * 600) * (csU[0] ? .15 : 1) * dkGl * (SYS.atm ? 1 : (SYS.sunz || SPS1)[1]));   // a close star is a surface to look at, not a searchlight   // dustier space, stronger shafts
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   dgStage('composite');
   // tone-map into the destination
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(x, y, w, h);
-  gl.useProgram(P_COMP.p); gl.uniform1f(P_COMP.u.uFilm, WK.on && !xr ? .22 : 0); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA') * (WK.on ? .22 : 1), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * .7 : 0, v('fxGrain') * (WK.on ? .012 : .09), mbx * fb * (WK.on ? .3 : 1), mby * fb * (WK.on ? .3 : 1)); gl.uniform1f(P_COMP.u.uFs, WK.on ? 0 : fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, WK.on ? vig * .45 : vig, WK.on ? 0 : o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass') * (WK.on ? 0 : SYS.atm ? .25 : 1), xr || mob ? 0 : .3, 0, 0); } gl.uniform3f(P_COMP.u.uJ, WK.on ? 0 : Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, WK.on ? 0 : Math.max(tun, dbgT, hlFx * .26), jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
-    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, WK.on ? 0 : v126Heat * v126Heat, WK.on ? 0 : heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 ? sus * CFG.fxFlare * (SYS.atm ? 1 : (SYS.sunz || SPS1)[1]) * (csU[0] ? .2 : 1) * (CY.on && !GZ.win ? 0 : dkGl) : 0);
+  gl.useProgram(P_COMP.p); gl.uniform1f(P_COMP.u.uFilm, WK.on && !xr ? .22 : 0); gl.uniform2f(P_COMP.u.uPx, 1 / tw, 1 / th); { const v = (k) => xr ? 0 : CFG[k], fb = v('fxBlur') * 1.1, fc = v('fxCA') * (WK.on ? .22 : 1), vig = xr ? (CFG.vrVig || 0) * (.4 + .6 * Math.min(1, bst)) : v('fxVig'); gl.uniform4f(P_COMP.u.uFx, fc ? fc * (tks ? .2 : .7) : 0, v('fxGrain') * (WK.on ? .012 : .09), tks ? 0 : mbx * fb * (WK.on ? .3 : 1), tks ? 0 : mby * fb * (WK.on ? .3 : 1)); gl.uniform1f(P_COMP.u.uFs, WK.on || tks ? 0 : fb * mbs); gl.uniform4f(P_COMP.u.uFy, v('fxScan'), CFG.fxBloom, WK.on ? vig * .45 : vig, WK.on ? 0 : o2Hyp); gl.uniform4f(P_COMP.u.uFz, v('fxGlass') * (WK.on || tks ? 0 : SYS.atm ? .25 : 1), xr || mob ? 0 : .3, 0, 0); } gl.uniform3f(P_COMP.u.uJ, WK.on ? 0 : Math.max(jk, dbgJ, scE * .22, hlFx * .6) * .9, WK.on ? 0 : Math.max(tun, dbgT, hlFx * .26), tks && TKS.still ? 0 : jumpT + tm + hlT * 2.5); { const fx = sFx * eRx + sFy * eRy + sFz * eRz, fy = sFx * eUx + sFy * eUy + sFz * eUz, fz = Math.max(.15, sFx * eFx + sFy * eFy + sFz * eFz), cl = (v) => Math.max(-.5, Math.min(1.5, v));   // where the ship's nose falls in this eye's picture
+    gl.uniform2f(P_COMP.u.uJc, cl((fx / fz - tL) / (tR - tL)), cl((fy / fz - tB) / (tT - tB))); } if (P_COMP.u.uFc) gl.uniform3f(P_COMP.u.uFc, v126Fc[0], v126Fc[1], v126Fc[2]); if (P_COMP.u.uHt) gl.uniform4f(P_COMP.u.uHt, WK.on ? 0 : v126Heat * v126Heat, WK.on ? 0 : heatFlare * TUNE.heatPeak, P_PLS ? -TUNE.vigStr : TUNE.vigStr, tm); gl.uniform3f(P_COMP.u.uFl, sux, suy, sux > -.2 && sux < 1.2 && suy > -.2 && suy < 1.2 && !tks ? sus * CFG.fxFlare * (SYS.atm ? 1 : (SYS.sunz || SPS1)[1]) * (csU[0] ? .2 : 1) * (CY.on && !GZ.win ? 0 : dkGl) : 0);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, T.hdr.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, bl[0].t); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.ray.t);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
-  dgStage('hud');
+  blkLook(fb, w, h);
+  dgStage('hud'); if (tks) tksBack();
   hudDraw(xr ? 1 / 6 : stereo ? .25 : 1);                     // the display goes on last, over the finished picture, so blur, grain and fringing never touch its text
 }
 
@@ -21388,9 +21681,9 @@ if (typeof v122Hooks === 'function') v122Hooks();
 if (typeof v123Hooks === 'function') v123Hooks();
 requestAnimationFrame((t) => { last = t; frame(t); });
 await skyReady();
-RSQ.warm(); launchPrep();
+RSQ.warm(); launchPrep(); await ldsReady();
 await step(1, 'Your train is waiting');
-B.className = 'm';
+ldsGo();
 // Installed from the Meta Horizon Store (a packaged web app): open straight into the headset. Launching the app counts as the user's
 // tap, so the session is allowed without one. Ordinary website visits never auto-enter. If the headset won't start, the menu stays up.
 if (PWA && !TEST) (async () => { try { if (navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')) await vr(1); } catch {} })();
