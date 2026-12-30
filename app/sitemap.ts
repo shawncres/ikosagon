@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getLiveGames } from "@/lib/neogrounds/games";
 import { getProjects } from "@/lib/projects";
 import { SITE_URL } from "@/lib/site";
 
@@ -20,5 +21,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(),
   }));
 
-  return [...staticRoutes, ...projectRoutes, ...ikolearnRoutes];
+  const neogroundsGames = getLiveGames();
+  const neogroundsRoutes = [
+    { url: `${SITE_URL}/neogrounds`, lastModified: new Date() },
+    ...neogroundsGames.map((game) => ({
+      url: `${SITE_URL}/neogrounds/${game.slug}`,
+      lastModified: new Date(game.addedAt),
+    })),
+  ];
+
+  return [...staticRoutes, ...projectRoutes, ...ikolearnRoutes, ...neogroundsRoutes];
 }

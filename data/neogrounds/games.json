@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "infinite-end",
+    "title": "The Infinite End",
+    "url": "https://ikosagon.com/infiniteenddemo",
+    "creator": "Ikosagon / @IkosagonAI",
+    "creatorUrl": "https://ikosagon.com",
+    "description": "A solo-dev space RPG that runs in the browser. Fly a procedural galaxy, take jobs, and follow the story with no install.",
+    "tags": ["space", "rpg", "browser", "solo-dev"],
+    "tools": ["JavaScript", "HTML"],
+    "screenshot": "/infiniteendpromo/img/hero-warp.jpg",
+    "addedAt": "2026-12-20T00:00:00.000Z",
+    "source": "Ikosagon",
+    "status": "live"
+  },
+  {
+    "slug": "bezel-boy",
+    "title": "Bezel Boy",
+    "url": "https://ikosagon.com/bezel-boy",
+    "creator": "Ikosagon / @IkosagonAI",
+    "creatorUrl": "https://ikosagon.com",
+    "description": "A browser toy that turns a pocket e-reader sleep screen into a retro handheld bezel. Paste a screenshot, pick a shell, save the image.",
+    "tags": ["toy", "retro", "browser", "e-reader"],
+    "tools": ["JavaScript", "HTML"],
+    "screenshot": "/bezel-boy/og.png",
+    "addedAt": "2026-12-28T00:00:00.000Z",
+    "source": "Ikosagon",
+    "status": "live"
+  }
+]
