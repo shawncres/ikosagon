@@ -39,7 +39,7 @@
     "screenshot": "",
     "addedAt": "2026-12-30T04:40:00.000Z",
     "source": "X",
-    "status": "pending",
+    "status": "live",
     "category": "space",
     "firstSeenAt": "2026-12-30T04:26:53Z",
     "verified": {
@@ -92,7 +92,7 @@
     "screenshot": "",
     "addedAt": "2026-12-30T04:40:00.000Z",
     "source": "itch.io",
-    "status": "pending",
+    "status": "live",
     "category": "space",
     "firstSeenAt": "2026-12-28T15:24:00Z",
     "verified": {
@@ -136,7 +136,7 @@
     "screenshot": "https://canada1.discourse-cdn.com/flex035/uploads/threejs/optimized/3X/7/9/79f2ed2024fed86070fca53981a98fa7767013a9_2_1024x576.jpeg",
     "addedAt": "2026-12-30T04:40:00.000Z",
     "source": "three.js forum",
-    "status": "pending",
+    "status": "live",
     "category": "space",
     "firstSeenAt": "2026-12-04T16:56:00Z",
     "verified": {
@@ -192,7 +192,7 @@
     "screenshot": "",
     "addedAt": "2026-12-30T04:40:00.000Z",
     "source": "X",
-    "status": "pending",
+    "status": "live",
     "category": "space",
     "firstSeenAt": "2026-12-26T18:03:47Z",
     "verified": {
