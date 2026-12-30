@@ -373,3 +373,166 @@
   text-transform: uppercase;
   color: var(--ng-cyan);
 }
+
+.ng-today {
+  display: grid;
+  gap: 0.9rem;
+}
+
+@media (min-width: 900px) {
+  .ng-today {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ng-today-card {
+  display: grid;
+  gap: 0.8rem;
+  padding: 0.9rem;
+}
+
+.ng-today-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.ng-today-top h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.ng-today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.7rem 0;
+}
+
+.ng-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--ng-line);
+  color: var(--ng-soft);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.ng-chip:hover {
+  border-color: var(--ng-cyan);
+  color: var(--ng-cyan);
+}
+
+.ng-pop {
+  position: relative;
+}
+
+.ng-pop-badge {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--ng-cyan);
+  color: var(--ng-cyan);
+  padding: 0.25rem 0.55rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ng-pop-badge::-webkit-details-marker {
+  display: none;
+}
+
+.ng-pop-panel {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--ng-line);
+  background: var(--ng-inset);
+  color: var(--ng-soft);
+  font-size: 0.82rem;
+}
+
+.ng-pop-panel p {
+  margin: 0.2rem 0;
+}
+
+.ng-scout {
+  margin-top: 0.7rem;
+}
+
+.ng-scout-bars {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.28rem;
+}
+
+.ng-scout-bars li {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr 2.2rem;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ng-soft);
+}
+
+.ng-scout-track {
+  display: block;
+  height: 0.42rem;
+  background: var(--ng-inset);
+  border: 1px solid var(--ng-line);
+}
+
+.ng-scout-fill {
+  display: block;
+  height: 100%;
+  background: var(--ng-cyan);
+}
+
+.ng-buzz {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ng-buzz blockquote {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-left: 2px solid var(--ng-cyan);
+  color: var(--ng-soft);
+}
+
+.ng-buzz p {
+  margin: 0 0 0.3rem;
+}
+
+.ng-media-grid {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+@media (max-width: 420px) {
+  .ng-shell {
+    width: min(1120px, calc(100% - 1.1rem));
+  }
+
+  .ng-hero {
+    padding: 1.4rem 0.9rem 1.2rem;
+  }
+
+  .ng-today-card,
+  .ng-card {
+    padding: 0.7rem;
+  }
+}

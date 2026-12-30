@@ -2,7 +2,7 @@
 // Optional render pass: NEOGROUNDS_BASE_URL=http://127.0.0.1:3000 npm run check:neogrounds
 // Run: npx tsx --tsconfig tsconfig.json scripts/neogrounds-check.mjs
 import { ASPECT_IDS } from "../lib/neogrounds/aspects.ts";
-import { getLiveGames, parseGameList } from "../lib/neogrounds/games.ts";
+import { getAllGames, getLiveGames, getTodayLiveGames, parseGameList, validateCatalog } from "../lib/neogrounds/games.ts";
 import {
   applyVote,
   averageOf,
@@ -34,6 +34,25 @@ ok(liveSlugs.has("infinite-end") && liveSlugs.has("bezel-boy"), "seed slugs are 
 ok(
   live.every((game) => game.status === "live"),
   "seed entries are live",
+);
+
+const allGames = getAllGames();
+ok(allGames.length === 6, "catalog has two live seeds plus four pending scout rows", String(allGames.length));
+ok(
+  allGames.filter((game) => game.status === "pending").map((game) => game.slug).join(",") ===
+    "null-divinity-extended,nebula-x,apogee-keep,nostos-run",
+  "scout batch stays pending",
+);
+eq(validateCatalog(allGames), [], "catalog slugs, https urls, and scores validate");
+ok(getTodayLiveGames().length === 0, "Today strip stays empty while scout rows are pending");
+ok(
+  allGames.find((game) => game.slug === "null-divinity-extended")?.screenshot === undefined,
+  "null-divinity screenshot stays blank because the scout still was a video",
+);
+ok(
+  allGames.find((game) => game.slug === "nebula-x")?.description ===
+    "3D top-down arcade shooter in an asteroid field with splitting rocks, drone packs, mechanical worms and a recurring Leviathan boss.",
+  "nebula-x uses the cleaned description",
 );
 
 const pendingHidden = parseGameList([
@@ -176,6 +195,13 @@ async function renderPass() {
   const hub = await (await fetch(`${base}/neogrounds`)).text();
   ok(hub.includes("Rate the pieces. Crown the best. Build the ultimate game together."), "hub pitch is present");
   ok(hub.includes("Aspect lead: OPEN"), "ultimate board shows open leads");
+  ok(!hub.includes("null-divinity-extended") && !hub.includes("NULL//DIVINITY"), "pending scout games stay off the public hub");
+  if (process.env.NEOGROUNDS_EXPECT_TODAY === "1") {
+    ok(hub.includes(">Today<") || hub.includes("Today"), "Today strip renders when scout rows are live");
+    ok(hub.includes("Scout estimate"), "Today strip labels scout estimates");
+  } else {
+    ok(!hub.includes('id="today-heading"'), "Today strip hides when no live scout games exist");
+  }
   const game = await (await fetch(`${base}/neogrounds/infinite-end`)).text();
   ok(game.includes("https://ikosagon.com/infiniteenddemo"), "game page links out to the play URL");
   ok(!game.includes("<iframe"), "game page does not iframe the title");
