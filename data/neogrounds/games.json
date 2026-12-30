@@ -26,5 +26,205 @@
     "addedAt": "2026-12-28T00:00:00.000Z",
     "source": "Ikosagon",
     "status": "live"
+  },
+  {
+    "slug": "null-divinity-extended",
+    "title": "NULL//DIVINITY — EXTENDED",
+    "url": "https://astra-games.ycombinator.com/g/null-divinity-extended-2kj",
+    "creator": "Dhroom Patel / @DudeReld",
+    "creatorUrl": "https://x.com/DudeReld",
+    "description": "First-person sci-fi adventure as a cybernetic god manipulating gravity, time, black holes and frozen oceans across 20 chapters in a browser WebGL2 build.",
+    "tags": ["space", "sci-fi", "physics", "exploration", "ai-built"],
+    "tools": ["Three.js", "WebGL 2", "Astra 6.3", "OpenAI Codex", "TypeScript"],
+    "screenshot": "",
+    "addedAt": "2026-12-30T04:40:00.000Z",
+    "source": "X",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-30T04:26:53Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T04:40:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [
+      {
+        "type": "video",
+        "url": "https://video.twimg.com/amplify_video/2138124807132553216/vid/avc1/1280x720/-9-kBfjEpdxEgDiH.mp4",
+        "from": "https://x.com/DudeReld/status/2138129673133404459"
+      }
+    ],
+    "links": [
+      { "label": "Launch post", "url": "https://x.com/DudeReld/status/2138129673133404459" },
+      { "label": "Play", "url": "https://astra-games.ycombinator.com/g/null-divinity-extended-2kj" }
+    ],
+    "signals": {
+      "likes": 1,
+      "reposts": 1,
+      "replies": 0,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": 25,
+      "hoursSinceFirstPost": 1
+    },
+    "popularity": {
+      "score": 42,
+      "engagementNorm": 0.12,
+      "velocityNorm": 0.3,
+      "buzzQuality": 0.4,
+      "craft": 0.85,
+      "craftWhy": "Advanced spacetime and fluid simulations run locally in a dense 20-chapter campaign with clear novel loops."
+    },
+    "buzz": [],
+    "scoutAspects": { "core": 4, "feel": 4, "visuals": 5, "audio": 3, "story": 4, "ui": 3, "novelty": 5 },
+    "hook": "Record three seconds of movement and send it both ways around a Kerr black hole; the copies return nine seconds apart."
+  },
+  {
+    "slug": "nebula-x",
+    "title": "Nebula X",
+    "url": "https://rnb-games.itch.io/nebula-x",
+    "creator": "RNB Games / @roberbaca",
+    "creatorUrl": "https://rnb-games.itch.io",
+    "description": "3D top-down arcade shooter in an asteroid field with splitting rocks, drone packs, mechanical worms and a recurring Leviathan boss.",
+    "tags": ["space", "shmup", "arcade", "endless", "three.js"],
+    "tools": ["Three.js", "AI-assisted"],
+    "screenshot": "",
+    "addedAt": "2026-12-30T04:40:00.000Z",
+    "source": "itch.io",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-28T15:24:00Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T04:40:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [],
+    "links": [{ "label": "Play on itch.io", "url": "https://rnb-games.itch.io/nebula-x" }],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": 1,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 37
+    },
+    "popularity": {
+      "score": 28,
+      "engagementNorm": 0.08,
+      "velocityNorm": 0.05,
+      "buzzQuality": 0.3,
+      "craft": 0.7,
+      "craftWhy": "Classic asteroid loop with clear boost, laser and jump tools plus progressive boss returns; runs as HTML5 Three.js."
+    },
+    "buzz": [],
+    "scoutAspects": { "core": 4, "feel": 3, "visuals": 3, "audio": 3, "story": 1, "ui": 3, "novelty": 2 },
+    "hook": "Cut a mechanical worm in half and the tail keeps hunting you while the Leviathan returns tougher each cycle."
+  },
+  {
+    "slug": "apogee-keep",
+    "title": "APOGEE KEEP",
+    "url": "https://antgames.ai/play/apogee-keep/",
+    "creator": "Ant Games",
+    "creatorUrl": "https://antgames.ai/",
+    "description": "3D orbital station tower defense roguelite: place and upgrade 27 modules on an octagonal ring above Earth against continuous alien waves.",
+    "tags": ["space", "tower-defense", "roguelite", "strategy", "three.js"],
+    "tools": ["Three.js", "WebGL2", "TypeScript"],
+    "screenshot": "https://canada1.discourse-cdn.com/flex035/uploads/threejs/optimized/3X/7/9/79f2ed2024fed86070fca53981a98fa7767013a9_2_1024x576.jpeg",
+    "addedAt": "2026-12-30T04:40:00.000Z",
+    "source": "three.js forum",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-04T16:56:00Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T04:40:00Z",
+      "device": "desktop",
+      "mobileOk": true
+    },
+    "media": [
+      {
+        "type": "image",
+        "url": "https://canada1.discourse-cdn.com/flex035/uploads/threejs/optimized/3X/7/9/79f2ed2024fed86070fca53981a98fa7767013a9_2_1024x576.jpeg",
+        "from": "https://discourse.threejs.org/t/apogee-keep-3d-orbital-star-station-tower-defense-roguelite-in-three-js-webgl2/98426"
+      }
+    ],
+    "links": [
+      { "label": "Play", "url": "https://antgames.ai/play/apogee-keep/" },
+      {
+        "label": "Showcase",
+        "url": "https://discourse.threejs.org/t/apogee-keep-3d-orbital-star-station-tower-defense-roguelite-in-three-js-webgl2/98426"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 600
+    },
+    "popularity": {
+      "score": 22,
+      "engagementNorm": 0.0,
+      "velocityNorm": 0.0,
+      "buzzQuality": 0.5,
+      "craft": 0.75,
+      "craftWhy": "Clear module placement, energy states and stagger windows on a readable 3D station with local auto-saves."
+    },
+    "buzz": [],
+    "scoutAspects": { "core": 4, "feel": 3, "visuals": 4, "audio": 3, "story": 2, "ui": 4, "novelty": 3 },
+    "hook": "Focus fire during a boss cast to stagger it for 30% extra damage while reactors keep the octagonal ring powered."
+  },
+  {
+    "slug": "nostos-run",
+    "title": "Nostos Run",
+    "url": "https://nostos.run/",
+    "creator": "Omni Random / Deep Space Transfer",
+    "creatorUrl": "https://omnirandom.com/",
+    "description": "One-button space voyage where the ship flies itself and you collect light while carrying a Seed home through the Drift.",
+    "tags": ["space", "exploration", "casual", "one-button"],
+    "tools": [],
+    "screenshot": "",
+    "addedAt": "2026-12-30T04:40:00.000Z",
+    "source": "X",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-26T18:03:47Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-30T04:40:00Z",
+      "device": "desktop",
+      "mobileOk": true
+    },
+    "media": [],
+    "links": [
+      { "label": "Play", "url": "https://nostos.run/" },
+      { "label": "Launch post", "url": "https://x.com/dst_pod/status/2136885704374591942" }
+    ],
+    "signals": {
+      "likes": 0,
+      "reposts": 0,
+      "replies": 0,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": 13,
+      "hoursSinceFirstPost": 77
+    },
+    "popularity": {
+      "score": 18,
+      "engagementNorm": 0.0,
+      "velocityNorm": 0.0,
+      "buzzQuality": 0.2,
+      "craft": 0.6,
+      "craftWhy": "Simple autopilot collection loop with shared screen multiplayer and no fail state; loads instantly."
+    },
+    "buzz": [],
+    "scoutAspects": { "core": 3, "feel": 4, "visuals": 3, "audio": 4, "story": 3, "ui": 3, "novelty": 3 },
+    "hook": "The ship flies itself; one button collects light or beams in friends while you carry the Seed across the Drift."
   }
 ]

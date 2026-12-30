@@ -15,6 +15,13 @@ export function GameShot({ src, title }: Props) {
   return (
     // Remote or local catalog URLs; a plain img avoids next.config image host changes.
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="ng-shot" src={src} alt={`${title} screenshot`} />
+    <img
+      className="ng-shot"
+      src={src}
+      alt={`${title} screenshot`}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+    />
   );
 }

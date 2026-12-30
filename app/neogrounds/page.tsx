@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LeaderboardTabs, type LeaderboardTab } from "@/components/neogrounds/LeaderboardTabs";
 import { GameShot } from "@/components/neogrounds/GameShot";
+import { TodayStrip } from "@/components/neogrounds/TodayStrip";
 import { ASPECTS, ASPECT_IDS } from "@/lib/neogrounds/aspects";
-import { getLiveGames, getNewestLiveGames } from "@/lib/neogrounds/games";
+import { getLiveGames, getNewestLiveGames, getTodayLiveGames } from "@/lib/neogrounds/games";
 import {
   formatAverage,
   formatOverall,
@@ -49,6 +50,7 @@ const CLAIM_MAIL =
 export default async function NeogroundsPage() {
   const games = getLiveGames();
   const newest = getNewestLiveGames();
+  const today = getTodayLiveGames();
   const { enabled, byGame } = await loadAllAggregates();
 
   const aspectBoards = ASPECTS.map((aspect) => {
@@ -136,6 +138,8 @@ export default async function NeogroundsPage() {
           ))}
         </div>
       </section>
+
+      <TodayStrip games={today} />
 
       <section className="ng-section" aria-labelledby="boards-heading">
         <h2 id="boards-heading" className="ng-title">

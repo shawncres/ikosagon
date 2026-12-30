@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { GameShot } from "@/components/neogrounds/GameShot";
+import { GameMedia } from "@/components/neogrounds/GameMedia";
+import { GameScoutDetails } from "@/components/neogrounds/GameScoutDetails";
 import { RatingWidget } from "@/components/neogrounds/RatingWidget";
 import { ASPECT_IDS } from "@/lib/neogrounds/aspects";
 import { getLiveGameBySlug, getLiveGames } from "@/lib/neogrounds/games";
@@ -100,8 +101,10 @@ export default async function NeogroundsGamePage({ params }: { params: Promise<P
             Play
           </a>
         </div>
-        <GameShot src={game.screenshot} title={game.title} />
+        <GameMedia game={game} />
       </article>
+
+      <GameScoutDetails game={game} />
 
       <div style={{ marginTop: "1.2rem" }}>
         <RatingWidget slug={game.slug} enabled={enabled} aspects={aspectViews} yours={yours} />
