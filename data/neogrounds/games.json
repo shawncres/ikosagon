@@ -259,7 +259,7 @@
       "hoursSinceFirstPost": 24
     },
     "addedAt": "2026-12-31T14:30:00.000Z",
-    "status": "pending",
+    "status": "live",
     "category": "adjacent",
     "verified": {
       "playable": true,
@@ -302,7 +302,7 @@
       "hoursSinceFirstPost": 5
     },
     "addedAt": "2026-12-31T14:30:00.000Z",
-    "status": "pending",
+    "status": "live",
     "category": "adjacent",
     "verified": {
       "playable": true,
@@ -314,7 +314,7 @@
       {
         "type": "image",
         "url": "https://mtf-playground.pages.dev/games/war-of-giants/compartir.jpg",
-        "from": "game page"
+        "from": "https://mtf-playground.pages.dev/games/war-of-giants/"
       }
     ],
     "buzz": []
@@ -351,7 +351,7 @@
       "hoursSinceFirstPost": 23
     },
     "addedAt": "2026-12-31T14:30:00.000Z",
-    "status": "pending",
+    "status": "live",
     "category": "adjacent",
     "verified": {
       "playable": true,
@@ -363,7 +363,7 @@
       {
         "type": "image",
         "url": "https://shape-master-3d.contaf4k377.workers.dev/capa.jpg",
-        "from": "game page"
+        "from": "https://shape-master-3d.contaf4k377.workers.dev/"
       }
     ],
     "buzz": []
@@ -400,7 +400,7 @@
       "hoursSinceFirstPost": 9
     },
     "addedAt": "2026-12-31T14:30:00.000Z",
-    "status": "pending",
+    "status": "live",
     "category": "adjacent",
     "verified": {
       "playable": true,
@@ -443,7 +443,7 @@
       "hoursSinceFirstPost": null
     },
     "addedAt": "2026-12-31T14:30:00.000Z",
-    "status": "pending",
+    "status": "live",
     "category": "adjacent",
     "verified": {
       "playable": true,
@@ -455,7 +455,7 @@
       {
         "type": "image",
         "url": "https://gamedaily.ai/static/og/coral-codex.png",
-        "from": "game page"
+        "from": "https://gamedaily.ai/play/coral-codex/"
       }
     ],
     "buzz": []
