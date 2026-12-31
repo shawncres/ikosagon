@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ikosagon console · ROM engine test</title>
+<link rel="stylesheet" href="/rank/theme.css">
+<style>
+:root{--paper:#d1cdb7;--paper2:#dad4bb;--paper3:#e4dfc8;--ink:#4e4b42;--ink2:#6f6b5e;--line:#4e4b42;--accent:#8c3b2e;--gold:#9a7b2f;--shadow:4px 4px 0 #4e4b4255}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:14px "Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,#4e4b4200 0 2px,#4e4b4212 2px 3px);mix-blend-mode:multiply}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:51;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.shell{display:grid;grid-template-rows:48px 1fr;height:100dvh}
+header{display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--ink);background:var(--paper2);z-index:10}
+.logo{font-size:18px;letter-spacing:.22em;text-transform:uppercase;font-weight:700}
+.logo:before{content:"";display:inline-block;width:8px;height:8px;background:var(--ink);margin-right:8px;vertical-align:middle}
+.tag{font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.spacer{flex:1}
+a.barbtn,.barbtn{background:var(--paper3);border:1px solid var(--ink);padding:6px 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--ink);box-shadow:2px 2px 0 #4e4b4244}
+.barbtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.stage{position:relative;overflow:hidden;min-height:0;background:#111}
+iframe#rom{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#070b20}
+iframe#mini{position:absolute;left:-9999px;top:0;width:320px;height:240px;border:0}
+#overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#overlay .interactive{pointer-events:auto}
+.corner{position:absolute;right:14px;top:12px;background:var(--paper2);border:1px solid var(--ink);padding:6px 9px;font:11px ui-monospace,monospace;letter-spacing:.06em;box-shadow:var(--shadow)}
+.log{position:absolute;right:14px;bottom:14px;width:330px;background:var(--paper2);border:1px solid var(--ink);padding:9px;box-shadow:var(--shadow)}
+.loghead{display:flex;justify-content:space-between;align-items:center;font:11px ui-monospace,monospace;letter-spacing:.1em;margin-bottom:6px}
+.loghead button{background:none;border:0;font:11px ui-monospace,monospace;text-transform:uppercase}
+#lines{display:grid;gap:3px;font:10.5px/1.4 ui-monospace,monospace;max-height:120px;overflow:auto}
+#lines .line{overflow-wrap:anywhere;border-top:1px solid #4e4b4255;padding-top:2px}
+.line b{font-weight:700}
+.log.collapsed #lines{display:none}
+.controls{position:absolute;bottom:12px;left:14px;right:360px;display:flex;flex-wrap:wrap;gap:7px;align-items:end}
+.btn{border:1px solid var(--ink);background:var(--paper2);padding:9px 11px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;box-shadow:3px 3px 0 #4e4b4266;touch-action:manipulation;position:relative}
+.btn:hover,.btn:focus-visible{background:var(--ink);color:var(--paper)}
+.btn:hover:before,.menu .btn:before{content:""}
+.hype{background:var(--ink);color:var(--paper)}
+.start{background:var(--paper3)}
+kbd{font:10px ui-monospace,monospace;border:1px solid currentColor;padding:0 4px;margin-left:3px;opacity:.8}
+.status{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.pill{background:var(--paper2);border:1px solid var(--ink);padding:5px 9px;font:11px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+#badge{color:var(--accent)}
+.hint{position:absolute;left:14px;top:46px;font:11px/1.5 ui-monospace,monospace;color:#f1ecd8;text-shadow:0 1px 3px #000;max-width:520px}
+#round{position:absolute;inset:0}
+.host{position:absolute;left:18px;top:96px;width:350px;height:140px;display:flex;animation:slidein .38s cubic-bezier(.2,.9,.2,1) both;box-shadow:6px 6px 0 #0006}
+.host canvas{width:120px;height:100%;background:var(--paper);border:1px solid var(--ink);flex:none}
+.bubble{flex:1;background:var(--paper3);color:var(--ink);border:1px solid var(--ink);border-left:0;padding:12px}
+.bubble small{font:700 10px ui-monospace,monospace;letter-spacing:.16em}
+.bubble strong{display:block;font-size:28px;line-height:.95;text-transform:uppercase;letter-spacing:.04em;margin:8px 0 6px;font-weight:700}
+.bubble p{margin:0;font-size:12px}
+.wheel{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:6px 14px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.ab{position:absolute;right:18%;top:130px;display:flex;align-items:center;gap:12px;animation:swap .22s ease-out}
+.ab .letter{display:grid;place-items:center;width:84px;height:92px;background:var(--paper);color:var(--ink);font-size:64px;line-height:1;border:1px solid var(--ink);box-shadow:5px 5px 0 #0007}
+.ab.b .letter{background:var(--ink);color:var(--paper)}
+.ablabel{background:var(--paper2);padding:8px 12px;border:1px solid var(--ink);box-shadow:4px 4px 0 #0006}
+.ablabel b{display:block;font-size:22px;text-transform:uppercase;letter-spacing:.06em}.ablabel small{font:12px ui-monospace,monospace}
+.votes{position:absolute;left:18px;top:252px;width:280px;background:var(--paper2);border:1px solid var(--ink);padding:10px;font:12px ui-monospace,monospace;box-shadow:var(--shadow)}
+.voteline{display:flex;gap:8px;align-items:center;margin-top:7px}.voteline>span:first-child{width:16px}
+.meter{height:8px;background:#4e4b4233;flex:1;border:1px solid var(--ink)}.meter i{display:block;height:100%;width:0;background:var(--ink)}
+.meter.b i{background:var(--accent)}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#result{position:absolute;inset:0;display:grid;place-items:center;background:#4e4b4233}
+.resultcard{text-align:center;background:var(--paper2);color:var(--ink);border:1px solid var(--ink);padding:22px 30px;box-shadow:8px 8px 0 #4e4b4288;max-width:92%}
+.resultcard strong{display:block;font-size:clamp(24px,4.4vw,48px);line-height:1;text-transform:uppercase;letter-spacing:.04em}
+.resultcard p{margin:12px 0 0}
+.resultcard.slow strong{animation:tension 1.6s steps(8) both}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0}
+#flash.go{animation:flash .7s linear 1}
+#overlay.shake{animation:shake .32s linear}
+#overlay.hit{animation:hit .12s linear}
+@keyframes flash{0%,100%{opacity:0}30%{opacity:1;background:#f4efdcaa}}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,-2px)}}
+@keyframes hit{0%{transform:translate(0,0)}40%{transform:translate(3px,-2px)}100%{transform:translate(0,0)}}
+@keyframes slidein{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes swap{from{opacity:.2;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes tension{0%{letter-spacing:.4em;opacity:.2;filter:blur(3px)}100%{letter-spacing:.04em;opacity:1;filter:none}}
+.pin{position:absolute;width:18px;height:18px;background:var(--paper);border:1px solid var(--ink);transform:translate(-50%,-50%) rotate(45deg)}
+#markbox{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(410px,92%);padding:16px;background:var(--paper2);border:1px solid var(--ink);box-shadow:6px 6px 0 #4e4b4288}
+#markbox h2{font-size:18px;margin:0 0 8px;letter-spacing:.12em;text-transform:uppercase}#markbox p{margin:0 0 12px;font-size:12px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}.tags button{padding:8px 10px}
+.markcancel{margin-top:12px}
+#toast{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:7px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;z-index:6}
+#transit{position:absolute;inset:0;z-index:20;background:var(--paper);display:grid;place-items:center;pointer-events:auto}
+#transit .tcard{border:1px solid var(--ink);padding:22px 28px;background:var(--paper2);box-shadow:8px 8px 0 #4e4b4266;text-align:center;min-width:280px}
+#transit h2{margin:0 0 8px;letter-spacing:.18em;text-transform:uppercase;font-size:22px}
+#transit p{margin:0;font:12px ui-monospace,monospace;letter-spacing:.08em}
+#transit.go{animation:glitch .7s steps(6) both}
+@keyframes glitch{0%{clip-path:inset(0 0 80% 0);transform:translateX(-8px)}30%{clip-path:inset(30% 0 30% 0);transform:translateX(8px)}60%{clip-path:inset(70% 0 0 0);transform:translateX(-4px)}100%{clip-path:inset(0);transform:none}}
+#ticker{position:absolute;left:0;right:0;bottom:0;height:26px;overflow:hidden;background:var(--paper2);border-top:1px solid var(--ink);font:11px ui-monospace,monospace;letter-spacing:.06em;display:flex;align-items:center}
+#ticker .track{display:flex;gap:28px;white-space:nowrap;animation:tick 28s linear infinite;padding-left:100%}
+@keyframes tick{to{transform:translateX(-100%)}}
+#levelbar{position:absolute;left:14px;bottom:36px;width:250px;background:var(--paper2);border:1px solid var(--ink);padding:7px 9px;font:11px ui-monospace,monospace;letter-spacing:.06em;box-shadow:var(--shadow)}
+#levelbar .meter{margin-top:5px;height:8px}
+#levelbar .meter i{background:var(--accent);transition:width .4s}
+#teaser{position:absolute;right:14px;top:48px;background:var(--paper2);border:1px solid var(--ink);padding:6px 10px;font:12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;box-shadow:var(--shadow)}
+#bonus{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:7;perspective:800px}
+.fcard{width:190px;height:250px;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1);border:1px solid var(--ink);background:var(--paper3);box-shadow:6px 6px 0 #4e4b4288}
+.fcard.flip{transform:rotateY(180deg)}
+.fcard .face{position:absolute;inset:0;backface-visibility:hidden;padding:12px;display:flex;flex-direction:column;justify-content:space-between}
+.fcard .back{transform:rotateY(180deg);background:var(--ink);color:var(--paper)}
+.fcard h3{margin:0;font-size:16px;letter-spacing:.1em;text-transform:uppercase}
+.fcard small{font:11px ui-monospace,monospace;letter-spacing:.08em}
+.fcard.holo{background:linear-gradient(135deg,#f3e7c4,#d7c7f0,#c7e6e2,#f3e7c4);background-size:300% 300%;animation:holo 2.4s linear infinite}
+@keyframes holo{to{background-position:300% 300%}}
+#comboBig{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:42px;letter-spacing:.08em;color:#f4efdc;text-shadow:2px 2px 0 #000;pointer-events:none;opacity:0}
+#comboBig.pop{animation:cpop .5s ease-out}
+@keyframes cpop{0%{opacity:0;transform:translate(-50%,-40%) scale(.6)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+#cabnote{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);background:var(--paper2);border:1px solid var(--ink);padding:6px 10px;font:12px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:var(--shadow)}
+footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;letter-spacing:.08em}
+@media(max-width:1000px){.status{top:46px;left:auto;right:12px;transform:none;flex-wrap:wrap;justify-content:flex-end;max-width:70%}.hint{top:78px}.log{display:none}.controls{right:12px}}
+@media(max-width:700px){header{padding:0 8px;gap:6px;overflow:auto}.logo{font-size:14px;letter-spacing:.12em}.tag{display:none}.host{width:min(340px,94%);top:118px;height:120px}.ab{right:10px;top:250px}.votes{top:250px;width:46%;left:8px}.controls{bottom:34px}.btn{padding:8px}.status{top:44px}#levelbar{bottom:118px;width:200px}#teaser{top:auto;bottom:150px}.corner{display:none}}
+@media(prefers-reduced-motion:reduce){#overlay.shake,#overlay.hit,.host,.ab,.resultcard.slow strong,#transit.go,#ticker .track,.fcard.holo,#comboBig.pop{animation:none!important}.fcard{transition:none}#ticker .track{padding-left:8px}}
+
+/* Theme-aware console additions */
+:root[data-theme=dark] .hint{color:#e8e2cc}
+.controls .hype{min-width:120px;font-size:15px;padding:12px 16px}
+#stats{position:absolute;right:14px;top:44px;background:var(--paper2);border:1px solid var(--ink);padding:5px 8px;font:11px ui-monospace,monospace;letter-spacing:.05em;box-shadow:var(--shadow);z-index:4}
+#touch{position:absolute;inset:auto 0 30px 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 12px;pointer-events:none;z-index:5}
+#touch button{pointer-events:auto}
+.dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px}
+.dpad button{border:1px solid var(--ink);background:var(--paper2);color:var(--ink);font-size:20px;box-shadow:3px 3px 0 #4e4b4255;touch-action:none;opacity:.94}
+.dpad .l{grid-column:1;grid-row:2}.dpad .u{grid-column:2;grid-row:1}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:2}
+.touchright{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#touchHype{width:108px;height:108px;border-radius:50%;border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-size:16px;letter-spacing:.1em;text-transform:uppercase;box-shadow:4px 4px 0 #0005;touch-action:manipulation}
+#touchHype:active{transform:scale(.94)}
+.touchmini{display:flex;gap:6px}
+.touchmini button{border:1px solid var(--ink);background:var(--paper2);color:var(--ink);padding:10px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;touch-action:manipulation}
+@media (pointer:coarse),(max-width:700px){#touch{display:flex}.controls{display:none}.log{display:none}#levelbar{display:none}.hint{display:none}#cabnote{bottom:170px}#stats{top:auto;bottom:32px;right:8px}}
+:root[data-showcase] body{display:grid;place-items:center;background:#000}
+:root[data-showcase] .shell{width:min(100vw,177.777vh);height:min(100vh,56.25vw)}
+:root[data-showcase] .controls .btn{font-size:15px;padding:12px 14px}
+#attract{position:absolute;inset:0;z-index:15;display:grid;place-items:center;background:var(--paper);color:var(--ink);pointer-events:none}
+#attract .acard{border:1px solid var(--ink);background:var(--paper2);box-shadow:8px 8px 0 #4e4b4266;padding:26px 34px;text-align:center;max-width:80%}
+#attract h2{margin:0 0 10px;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(22px,3vw,44px)}
+#attract p{margin:6px 0;font-size:clamp(12px,1.2vw,18px)}
+#attract small{font:11px ui-monospace,monospace;letter-spacing:.14em}
+</style></head>
+<body><div class="shell">
+<header>
+<a class="barbtn" href="/rank" id="hubLink">◀ Cloud</a>
+<div class="logo">Ikosagon</div><div class="tag">Console · ROM engine test</div><div class="spacer"></div>
+<select class="barbtn" id="romPick" aria-label="Load ROM"><option value="star-lanes">Star Lanes</option><option value="station">Orbital Station</option><option value="orbit-pop">Orbit Pop</option></select>
+<select class="barbtn" id="entry" aria-label="Jump to entry"></select>
+<button class="barbtn" id="radio" aria-pressed="false">Radio: off</button>
+<button class="barbtn" id="mute" aria-pressed="false">Sound: on</button>
+<button class="barbtn" id="pause">Pause</button>
+<button class="barbtn" id="themeBtn" data-theme-toggle data-theme-label aria-pressed="false">Light</button>
+<button class="barbtn" id="fullBtn" aria-label="Fullscreen">⛶</button>
+<span class="demo hide-sm">DEMO · EXAMPLE DATA</span>
+</header>
+<main class="stage" id="stage">
+<iframe id="rom" title="ROM" sandbox="allow-scripts" allow="autoplay; gamepad"></iframe>
+<iframe id="mini" title="Arcade ROM" sandbox="allow-scripts" tabindex="-1" aria-hidden="true"></iframe>
+<div id="overlay">
+<canvas id="fx"></canvas>
+<div class="corner" id="size">ROM: …</div>
+<div id="stats">STATS …</div>
+<div class="status"><span class="pill" id="combo">COMBO ×0 · ×1.0</span><span class="pill" id="badge">TUNER · honorary 0.010%</span><span class="pill" id="timer"></span></div>
+<div class="hint" id="hint">← → / A D steer · ↑ boost · H hype · M mark · W who made this · R round</div>
+<div id="teaser" hidden></div>
+<div id="round" hidden>
+<div class="wheel" id="wheel"></div>
+<div class="host"><canvas id="portrait" width="266" height="310"></canvas><div class="bubble"><small id="hostsmall">MIRA · LIVE HOST</small><strong id="say">TUNE IT<br>OR LOSE IT!</strong><p id="hosthelp">Mash H or ♥ during the option you like.</p></div></div>
+<div class="ab" id="ab"><div class="letter" id="letter">A</div><div class="ablabel"><b id="abname"></b><small id="countdown"></small></div></div>
+<div class="votes"><div id="voteTitle"></div><div class="voteline"><span>A</span><div class="meter"><i id="ma"></i></div><span id="va">0</span></div><div class="voteline"><span>B</span><div class="meter b"><i id="mb"></i></div><span id="vb">0</span></div></div>
+</div>
+<div id="comboBig"></div>
+<div id="markPins"></div>
+<div id="markbox" class="interactive" role="dialog" aria-modal="true" aria-labelledby="markTitle" hidden><h2 id="markTitle">Mark this moment</h2><p>Game paused. Choose a tag to send feedback and resume.</p><div class="tags" id="tags"></div><button class="btn markcancel" id="cancelMark">Cancel <kbd>Esc</kbd></button></div>
+<div id="result" hidden><div class="resultcard" id="resultcard"><strong id="resultText"></strong><p id="resultDetail"></p></div></div>
+<div id="bonus" hidden></div>
+<div id="flash"></div>
+<div id="levelbar"><span id="levelText">LEVEL 1 · TUNER</span><div class="meter"><i id="levelFill"></i></div><span id="levelHint">3 rounds to level up</span></div>
+<div class="controls interactive">
+<button class="btn start" id="start">Start round <kbd>R</kbd></button>
+<button class="btn hype" id="hype">♥ Hype <kbd>H</kbd></button>
+<button class="btn" id="mark">◆ Mark it <kbd>M</kbd></button>
+<button class="btn" id="who">Who made this <kbd>W</kbd></button>
+<button class="btn" id="dock" hidden>Finish → Station</button>
+<button class="btn" data-steer="ArrowLeft" aria-label="Left">←</button><button class="btn" data-steer="ArrowRight" aria-label="Right">→</button>
+<button class="btn" data-steer="ArrowUp" aria-label="Up">↑</button>
+<button class="btn" id="act" data-steer="KeyE" hidden>E · Use</button>
+</div>
+<aside class="log interactive"><div class="loghead"><span>LIVE TUNING LOG · LOCAL ONLY</span><button id="logToggle" aria-expanded="true">Hide</button></div><div id="lines" aria-live="off"></div></aside>
+<div id="cabnote" hidden>Arcade live · inputs go to Orbit Pop</div>
+<div id="touch" aria-label="Touch controls">
+<div class="dpad"><button class="u" data-tsteer="ArrowUp" aria-label="Up">▲</button><button class="l" data-tsteer="ArrowLeft" aria-label="Left">◀</button><button class="d" data-tsteer="ArrowDown" aria-label="Down">▼</button><button class="r" data-tsteer="ArrowRight" aria-label="Right">▶</button></div>
+<div class="touchright"><div class="touchmini"><button id="touchMark">Mark</button><button id="touchWho">Who made this</button><button id="touchAct">E</button></div><button id="touchHype">♥ Hype</button></div>
+</div>
+<div id="attract" hidden><div class="acard"><small>ATTRACT MODE · EXAMPLE HIGHLIGHTS</small><h2 id="attractTitle">The crowd tunes the game</h2><p id="attractText"></p><small>Touch or press any key</small></div></div>
+<div id="ticker" aria-hidden="true"><div class="track" id="tickerTrack"></div></div>
+<div id="toast" hidden></div>
+<div id="transit" hidden><div class="tcard"><h2 id="transitTitle">Loading ROM</h2><p id="transitText"></p></div></div>
+</div></main></div>
+<script src="/rank/roms.js"></script>
+<script src="/rank/shell.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const frame=$("#rom"),mini=$("#mini");
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STORE_KEY="ikoRank.v1";
+function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"{}")||{};}catch(e){return {};}}
+function saveStore(patch){const s=Object.assign(loadStore(),patch);try{localStorage.setItem(STORE_KEY,JSON.stringify(s));}catch(e){}return s;}
+const saved=loadStore();
+const demo={logs:[],round:null,ownership:typeof saved.ownership==="number"?saved.ownership:.01,combo:0,mult:1,rom:"star-lanes",rounds:saved.rounds||0,level:saved.level||1,hypeTotal:saved.hype||0,muted:!!saved.muted,cards:saved.cards||{}};
+window.demo=demo;
+let ready=false,seq=0,playClock=0,userPaused=false,marking=false,radio=false,lastHype=0,roundCount=0,toastTimer=0,lastTick=performance.now();
+let pointer={x:.5,y:.72},marks=[],hitStop=0,transitioning=false,cabinetActive=false,miniReady=false,arcadeHi=saved.arcadeHi||0,currentCarry=null,revealTimer=0;
+const pending=new Map(),miniPending=new Map();
+const ROMS=window.IKO_ROMS||{};
+
+function rpcTo(win,map,method,...args){
+return new Promise((resolve,reject)=>{
+const id=++seq;map.set(id,{resolve,reject});
+win.postMessage({iko:1,id,method,args},"*");
+setTimeout(()=>{if(map.has(id)){map.delete(id);reject(new Error("ROM timeout"));}},4000);
+});
+}
+function rpc(method,...args){if(!ready)return Promise.reject(new Error("ROM not ready"));return rpcTo(frame.contentWindow,pending,method,...args);}
+function miniRpc(method,...args){if(!miniReady)return Promise.reject(new Error("mini not ready"));return rpcTo(mini.contentWindow,miniPending,method,...args);}
+demo.rpc=rpc;demo.miniRpc=miniRpc;
+function toast(msg){$("#toast").textContent=msg;$("#toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("#toast").hidden=true,1800);}
+function focusGame(){try{frame.contentWindow.focus();}catch(e){}}
+function log(type,data){
+const entry={type,...data};demo.logs.push(entry);if(demo.logs.length>200)demo.logs.shift();
+const div=document.createElement("div");div.className="line";
+const b=document.createElement("b");b.textContent=type.toUpperCase()+" ";
+div.append(b,document.createTextNode(JSON.stringify(data)));
+$("#lines").prepend(div);while($("#lines").children.length>5)$("#lines").lastChild.remove();
+const st=loadStore();const logs=(st.logs||[]).concat([entry]).slice(-80);saveStore({logs});
+}
+function compact(s){return {scene:s.scene,pos:s.pos,cam:s.cam,flags:s.flags,track:s.track,t:s.t};}
+function own(n){demo.ownership+=n;$("#badge").textContent="TUNER · honorary "+demo.ownership.toFixed(3)+"%";saveStore({ownership:demo.ownership});}
+$("#badge").textContent="TUNER · honorary "+demo.ownership.toFixed(3)+"%";
+$("#badge").title="Honorary, not equity or a profit right. Example data.";
+
+/* audio */
+let actx=null;
+function audio(){if(demo.muted)return null;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume().catch(()=>{});return actx;}catch(e){return null;}}
+function blip(freq,dur=.08,vol=.04,type="square"){
+const a=audio();if(!a)return;
+const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.02);
+}
+function setMute(m){demo.muted=m;saveStore({muted:m});$("#mute").setAttribute("aria-pressed",String(m));$("#mute").textContent="Sound: "+(m?"off":"on");}
+setMute(demo.muted);
+$("#mute").onclick=()=>setMute(!demo.muted);
+
+const fx=$("#fx"),fc=fx.getContext("2d");let particles=[];
+function burst(x,y,n=10,confetti=false){
+const colors=["#4e4b42","#8c3b2e","#9a7b2f","#f4efdc","#6f6b5e"];
+for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*(confetti?650:220),vy:confetti?-Math.random()*500-100:-Math.random()*180-60,life:1,rot:Math.random()*6,col:colors[i%colors.length],confetti});
+if(particles.length>450)particles.splice(0,particles.length-450);
+}
+function sizeFx(){const r=$("#stage").getBoundingClientRect();fx.width=r.width;fx.height=r.height;}
+addEventListener("resize",sizeFx);sizeFx();
+
+const ROM_META={
+"star-lanes":{title:"Star Lanes",entries:["Star lanes","Crystal rings","Red nebula"],cats:[{id:"handling",a:"drift",b:"grip"},{id:"palette",a:"neon",b:"noir"},{id:"camera",a:"chase",b:"low cinematic"},{id:"music",a:"synth A",b:"synth B"}],hint:"← → / A D steer · ↑ boost · H hype · M mark · W who made this · R round · race docks at the station"},
+"station":{title:"Orbital Station",entries:["dock","arcade"],cats:[{id:"lights",a:"warm",b:"cool"}],hint:"ARROWS / WASD walk · E use cabinet · walk into the hangar hatch to return · H hype · W credits"},
+"orbit-pop":{title:"Orbit Pop",entries:["start"],cats:[{id:"speed",a:"normal",b:"fast"}],hint:"← → move · catch gold, dodge red · H hype · W credits"},
+"drop":{title:"Dropped ROM",entries:[],cats:[],hint:"Dropped ROM · H hype · M mark · W credits"}
+};
+let categories=ROM_META["star-lanes"].cats;
+
+function romSource(id){
+if(id==="drop"){const d=loadStore().dropRom;return d&&d.html?d.html:null;}
+return ROMS[id]||null;
+}
+function fillEntries(id){
+const meta=ROM_META[id]||ROM_META.drop;const sel=$("#entry");sel.innerHTML="";
+(meta.entries.length?meta.entries:["start"]).forEach(e=>{const o=document.createElement("option");o.value=e;o.textContent=e;sel.append(o);});
+sel.hidden=!meta.entries.length;
+}
+function showTransit(title,text){$("#transit").hidden=false;$("#transitTitle").textContent=title;$("#transitText").textContent=text;$("#transit").classList.remove("go");void $("#transit").offsetWidth;if(!REDUCED)$("#transit").classList.add("go");}
+function hideTransit(){$("#transit").hidden=true;}
+
+async function loadRom(id,opts={}){
+const src=romSource(id);
+if(!src){toast("ROM not found");return;}
+transitioning=true;ready=false;cabinetActive=false;$("#cabnote").hidden=true;
+demo.round=null;$("#round").hidden=true;$("#result").hidden=true;
+showTransit(opts.title||"LOADING ROM",opts.text||((ROM_META[id]||{}).title||id));
+await new Promise(r=>setTimeout(r,REDUCED?60:650));
+demo.rom=id;currentCarry=opts.carry||null;
+categories=(ROM_META[id]||ROM_META.drop).cats;
+$("#hint").textContent=(ROM_META[id]||ROM_META.drop).hint;
+$("#dock").hidden=id!=="star-lanes";
+$("#act").hidden=id!=="station";
+$("#romPick").value=ROM_META[id]?id:"star-lanes";
+if(id==="drop"){if(![...$("#romPick").options].some(o=>o.value==="drop")){const o=document.createElement("option");o.value="drop";o.textContent=(loadStore().dropRom||{}).id||"Dropped ROM";$("#romPick").append(o);}$("#romPick").value="drop";}
+fillEntries(id);
+demo.pendingEntry=opts.entry||null;demo.pendingFlag=opts.flag||null;
+frame.srcdoc=src;
+demo.bytes=new TextEncoder().encode(src).length;
+$("#size").textContent=((ROM_META[id]||{}).title||"ROM").toUpperCase()+" · "+(demo.bytes/1024).toFixed(1)+" KB";
+if(id==="station")ensureMini();
+log("load",{rom:id,entry:opts.entry||null,carry:opts.carry||null});
+}
+demo.loadRom=loadRom;
+
+function ensureMini(){
+if(mini.srcdoc)return;
+mini.srcdoc=ROMS["orbit-pop"];
+}
+mini.addEventListener("load",()=>{});
+
+function setAB(side){
+const r=demo.round;if(!r)return;r.side=side;const c=categories.find(c=>c.id===r.cat);if(!c)return;
+const value=c[side===0?"a":"b"];
+rpc("setFlag",r.cat,value).catch(()=>{});
+$("#ab").className="ab"+(side?" b":"");
+$("#ab").style.animation="none";void $("#ab").offsetWidth;$("#ab").style.animation="";
+$("#letter").textContent=side?"B":"A";$("#abname").textContent=value;
+}
+function startRound(cat){
+if(!ready||demo.round||marking||userPaused||transitioning)return;
+if(!categories.length){toast("This ROM exposes no vote flags");return;}
+const c=categories.find(c=>c.id===cat)||categories[roundCount%categories.length];
+const r={cat:c.id,elapsed:0,side:0,taps:[0,0],intensity:[0,0],recent:[[],[]],phase:"vote",end:0,double:(roundCount%3===2)};
+roundCount++;demo.round=r;playClock=0;$("#teaser").hidden=true;
+$("#round").hidden=false;$("#result").hidden=true;$("#bonus").hidden=true;$("#start").disabled=true;
+$("#voteTitle").textContent=c.id.toUpperCase()+" · YOUR HYPE INTENSITY";
+$("#wheel").textContent="LIGHTNING ROUND · "+c.id.toUpperCase()+(r.double?" · DOUBLE OWNERSHIP":"");
+drawHost();setAB(0);renderVotes();blip(520,.1,.04,"sawtooth");
+focusGame();
+}
+function finishRound(){
+const r=demo.round;if(!r||r.phase!=="vote")return;
+r.phase="reveal";r.end=0;
+const c=categories.find(c=>c.id===r.cat);
+const crowd=r.cat==="palette"?[47,53]:r.cat==="camera"?[42,58]:r.cat==="music"?[55,45]:r.cat==="lights"?[51,49]:r.cat==="speed"?[58,42]:[65,35];
+const playerTotal=r.intensity[0]+r.intensity[1];
+let a=playerTotal?crowd[0]*.7+30*r.intensity[0]/playerTotal:crowd[0];
+/* Near-miss tension: sometimes the crowd lands within a couple of points. */
+const near=Math.random()<.45;
+if(near)a=50+(Math.random()<.5?1:-1)*(1+Math.floor(Math.random()*2));
+const pa=Math.round(a),win=pa>=50?0:1,pct=win===0?pa:100-pa;
+const winner=win===0?c.a:c.b;
+r.winner=winner;r.percent=pct;r.near=Math.abs(pa-50)<=3;r.pa=pa;
+$("#round").hidden=true;
+const card=$("#resultcard");card.classList.toggle("slow",!REDUCED);
+$("#resultText").textContent=r.near?(pa+"% VS "+(100-pa)+"%!"):("THE CROWD HAS SPOKEN");
+$("#resultDetail").textContent=r.near?"Too close to call…":"Counting the crowd…";
+$("#result").hidden=false;
+blip(220,.3,.03,"sine");
+clearTimeout(revealTimer);
+revealTimer=setTimeout(()=>revealResult(),REDUCED?200:r.near?1800:900);
+}
+function revealResult(){
+const r=demo.round;if(!r||r.phase!=="reveal")return;
+r.phase="result";r.end=0;
+rpc("setFlag",r.cat,r.winner).catch(()=>{});
+$("#resultText").textContent="THE CROWD HAS SPOKEN: "+r.winner.toUpperCase()+" WINS "+r.percent+"%";
+$("#resultDetail").textContent=(r.near?"Photo finish · ":"")+"Example crowd blended with your hype · "+(r.double?"double ownership round":"game resumes in a moment");
+$("#flash").className="";void $("#flash").offsetWidth;$("#flash").className="go";
+if(!REDUCED){$("#overlay").classList.remove("shake");void $("#overlay").offsetWidth;$("#overlay").classList.add("shake");}
+burst(fx.width*.3,fx.height*.55,90,true);burst(fx.width*.7,fx.height*.55,90,true);
+blip(660,.12,.05);setTimeout(()=>blip(880,.16,.05),120);
+const bonus=giveBonus(r);
+own((r.double?.004:.002)*(bonus==="double"?2:1));
+demo.rounds++;
+levelUpCheck();
+saveStore({rounds:demo.rounds,level:demo.level,votes:(loadStore().votes||0)+1});
+rpc("snapshot").then(s=>log("vote",{...compact(s),winner:r.winner,share:r.percent,taps:r.taps,bonus,crowd:"example"})).catch(()=>{});
+}
+const BONUSES=[
+{id:"double",label:"DOUBLE STAKE",sub:"Your round stake is doubled."},
+{id:"holo",label:"RARE HOLO CARD",sub:"A holo feature card joins your deck."},
+{id:"shout",label:"HOST SHOUT-OUT",sub:"MIRA: “That tuner is on fire!”"}
+];
+function giveBonus(r){
+const b=BONUSES[Math.floor(Math.random()*BONUSES.length)];
+const cardKey=demo.rom+":"+r.cat;
+const cards=demo.cards;const prev=cards[cardKey]||{level:1,xp:0,holo:false};
+prev.xp++;if(prev.xp>=2){prev.xp=0;prev.level++;}
+if(b.id==="holo")prev.holo=true;
+cards[cardKey]=prev;demo.cards=cards;saveStore({cards});
+const box=$("#bonus");
+box.innerHTML='<div class="fcard'+(prev.holo?" holo":"")+'"><div class="face"><small>FEATURE CARD</small><h3></h3><small class="lv"></small></div><div class="face back"><small>BONUS</small><h3 class="bl"></h3><small class="bs"></small></div></div>';
+box.querySelector("h3").textContent=r.cat+" = "+r.winner;
+box.querySelector(".lv").textContent="LV "+prev.level+(prev.holo?" · HOLO":"");
+box.querySelector(".bl").textContent=b.label;box.querySelector(".bs").textContent=b.sub;
+box.hidden=false;
+const el=box.querySelector(".fcard");
+setTimeout(()=>{el.classList.add("flip");blip(990,.1,.04,"triangle");},REDUCED?0:250);
+demo.lastBonus=b.id;
+return b.id;
+}
+function levelUpCheck(){
+const per=3;const lvl=1+Math.floor(demo.rounds/per);
+const up=lvl>demo.level;demo.level=lvl;
+const into=demo.rounds%per;const left=per-into;
+$("#levelText").textContent="LEVEL "+demo.level+" · "+(demo.level>3?"TESTER":demo.level>1?"VOTER":"TUNER");
+$("#levelFill").style.width=(into/per*100)+"%";
+$("#levelHint").textContent=left===1?"1 more round to level up":left+" rounds to level up";
+if(up){toast("LEVEL UP · "+demo.level);blip(740,.1,.05);setTimeout(()=>blip(1180,.18,.05),110);}
+}
+levelUpCheck();
+function endResult(){
+demo.round=null;$("#result").hidden=true;$("#bonus").hidden=true;$("#overlay").classList.remove("shake");$("#start").disabled=false;playClock=0;focusGame();
+}
+function renderVotes(){
+const r=demo.round;if(!r)return;
+["a","b"].forEach((k,i)=>{
+$("#m"+k).style.width=Math.min(100,r.intensity[i]/10*100)+"%";
+$("#v"+k).textContent=r.intensity[i].toFixed(1)+" ("+r.taps[i]+" taps)";
+});
+}
+function juiceTap(){
+const mult=1+Math.min(4,Math.floor(demo.combo/4))*0.5;
+demo.mult=mult;
+$("#combo").textContent="COMBO ×"+demo.combo+" · ×"+mult.toFixed(1);
+const big=$("#comboBig");big.textContent="×"+mult.toFixed(1)+"  COMBO "+demo.combo;big.classList.remove("pop");void big.offsetWidth;if(!REDUCED)big.classList.add("pop");
+blip(380+Math.min(demo.combo,16)*45,.07,.035,"square");
+if(!REDUCED){
+hitStop=0.07;
+$("#overlay").classList.remove("hit");void $("#overlay").offsetWidth;$("#overlay").classList.add("hit");
+}
+}
+async function hype(device="keyboard"){
+if(!ready||marking||userPaused||transitioning)return;
+const r=demo.round;
+if(r&&r.phase!=="vote")return;
+const now=performance.now();
+demo.combo=now-lastHype<2500?demo.combo+1:1;lastHype=now;
+juiceTap();
+let weight=1,option=null;
+if(r){
+const i=r.side,recent=r.recent[i];
+while(recent.length&&r.elapsed-recent[0]>5)recent.shift();
+weight=1/(1+recent.length*.35);
+weight=Math.min(weight,Math.max(0,10-r.intensity[i]));
+recent.push(r.elapsed);r.intensity[i]+=weight;r.taps[i]++;option=i?"B":"A";
+renderVotes();
+}
+own(weight*.0001*demo.mult*(r&&r.double?2:1));
+demo.hypeTotal++;saveStore({hype:demo.hypeTotal});
+const b=$("#hype").getBoundingClientRect(),st=$("#stage").getBoundingClientRect();
+burst(b.left-st.left+b.width/2,b.top-st.top,8);
+const roundId=roundCount;
+try{const s=await rpc("snapshot");log("hype",{...compact(s),weight:+weight.toFixed(2),mult:demo.mult,device,...(option?{option,round:roundId}:{})});}catch(e){}
+}
+let markSnapshot=null;
+async function openMark(){
+if(!ready||marking)return;
+if(demo.round&&demo.round.phase!=="vote")return;
+await rpc("pause").catch(()=>{});
+markSnapshot=await rpc("snapshot").catch(()=>({}));marking=true;
+const p=document.createElement("div");p.className="pin";p.id="pendingPin";p.style.left=pointer.x*100+"%";p.style.top=pointer.y*100+"%";$("#markPins").append(p);
+$("#markbox").hidden=false;$("#tags button").focus();
+}
+async function closeMark(tag){
+if(!marking)return;
+const p=$("#pendingPin");
+if(tag){p.removeAttribute("id");marks.push(p);if(marks.length>5)marks.shift().remove();
+log("mark",{...compact(markSnapshot||{}),tag,screen:{x:+pointer.x.toFixed(2),y:+pointer.y.toFixed(2)}});own(.001);toast("Mark saved locally");
+const st=loadStore();saveStore({marks:(st.marks||0)+1});
+}else if(p)p.remove();
+marking=false;$("#markbox").hidden=true;
+if(!userPaused)await rpc("resume").catch(()=>{});
+focusGame();
+}
+["Looks bad","Feels bad","Bug","Confusing","Love this"].forEach(tag=>{
+const b=document.createElement("button");b.className="btn";b.textContent=tag;b.onclick=()=>closeMark(tag);$("#tags").append(b);
+});
+async function togglePause(){
+if(!ready||marking)return;
+userPaused=!userPaused;await rpc(userPaused?"pause":"resume").catch(()=>{});
+$("#pause").textContent=userPaused?"Resume":"Pause";
+focusGame();
+}
+async function toggleRadio(){
+if(!ready)return;radio=!radio;
+const result=await rpc("radio",radio).catch(()=>({audio:"none"}));
+$("#radio").setAttribute("aria-pressed",String(radio));$("#radio").textContent="Radio: "+(radio?"on":"off");
+if(radio&&result.audio!=="running")toast("Click inside the game to enable audio");
+focusGame();
+}
+function openCredits(){
+const rom=demo.rom==="drop"?"star-lanes":demo.rom;
+location.href="/rank?focus="+encodeURIComponent(rom)+"&credits=1";
+}
+$("#who").onclick=openCredits;
+
+function key(code,repeat=false,pad=false){
+if(marking){if(code==="Escape")closeMark(null);return;}
+if(code==="KeyW"){if(!repeat)openCredits();return;}
+if(code==="KeyH"&&!repeat)hype(pad?"gamepad":"keyboard");
+else if(code==="KeyM"&&!repeat)openMark();
+else if(code==="KeyR"&&!repeat)startRound();
+else if((code==="KeyP"||code==="Escape")&&!repeat){
+ if(cabinetActive&&code==="Escape"){rpc("key","KeyE",true).then(()=>rpc("key","KeyE",false)).catch(()=>{});return;}
+ togglePause();
+}
+}
+const MOVE=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyA","KeyD","KeyW","KeyS","KeyE","Space","Enter"];
+function routeKey(code,down){
+if(!ready)return;
+if(cabinetActive&&demo.rom==="station"){
+ if(["KeyE","Escape"].includes(code)){rpc("key",code==="Escape"?"KeyE":code,down).catch(()=>{});return;}
+ miniRpc("key",code,down).catch(()=>{});
+ return;
+}
+rpc("key",code,down).catch(()=>{});
+}
+addEventListener("keydown",e=>{
+if(e.ctrlKey||e.metaKey||e.altKey)return;
+if(e.target.matches("select"))return;
+if(MOVE.includes(e.code)){e.preventDefault();routeKey(e.code,true);}
+if((e.code==="Space"||e.code==="Enter")&&e.target.matches("button"))return;
+key(e.code,e.repeat);
+});
+addEventListener("keyup",e=>{if(MOVE.includes(e.code))routeKey(e.code,false);});
+addEventListener("blur",()=>{if(ready)rpc("clear").catch(()=>{});});
+
+function onRomMessage(e,fromMini){
+const m=e.data;if(!m||m.iko!==1)return;
+const map=fromMini?miniPending:pending;
+if(m.type==="ready"){
+ if(fromMini){miniReady=true;miniRpc("stream",true).catch(()=>{});return;}
+ ready=true;transitioning=false;hideTransit();
+  rpc("display",{dpr:Math.min(devicePixelRatio||1,2),scale:1}).catch(()=>{});
+ (async()=>{
+  try{
+   if(currentCarry){await rpc("jump",demo.pendingEntry||defaultEntry(demo.rom),currentCarry);}
+   else if(demo.pendingEntry){await rpc("jump",demo.pendingEntry,null);}
+   if(demo.pendingFlag){const [k,v]=demo.pendingFlag.split(":");if(k&&v)await rpc("setFlag",k,v);}
+   const s=await rpc("snapshot");log("ready",{rom:demo.rom,...compact(s)});
+  }catch(err){log("ready",{rom:demo.rom,note:String(err.message||err)});}
+  focusGame();
+ })();
+ return;
+}
+if(m.type==="reply"){const p=map.get(m.id);if(p){map.delete(m.id);m.error?p.reject(new Error(m.error)):p.resolve(m.result);}return;}
+if(m.type==="key"&&!fromMini)key(m.code,!!m.repeat,!!m.pad);
+if(m.type==="pointer"&&!fromMini)pointer={x:m.x,y:m.y};
+if(m.type==="stats"&&!fromMini){demo.stats=m;$("#stats").textContent=(demo.bytes/1024).toFixed(1)+" KB · "+m.fps+" FPS · "+m.ms+" MS · DPR "+m.dpr+(m.scale<1?" · SCALE "+m.scale:"");}
+if(m.type==="exit"&&!fromMini&&!transitioning){handoff(m);}
+if(m.type==="cabinet"&&!fromMini){
+ cabinetActive=!!m.active;$("#cabnote").hidden=!cabinetActive;demo.cabinet=cabinetActive;
+ if(cabinetActive){ensureMini();miniRpc("stream",true).catch(()=>{});miniRpc("resume").catch(()=>{});}
+ else miniRpc("pause").catch(()=>{});
+ log("cabinet",{active:cabinetActive});
+}
+if(m.type==="frame"&&fromMini&&m.bitmap){
+ demo.frames=(demo.frames||0)+1;
+ try{frame.contentWindow.postMessage({iko:1,type:"screen",bitmap:m.bitmap},"*",[m.bitmap]);}catch(err){try{m.bitmap.close();}catch(e){}}
+}
+if(m.type==="arcade"&&fromMini){
+ if(m.score>arcadeHi){arcadeHi=m.score;saveStore({arcadeHi});}
+ demo.arcadeScore=m.score;
+ try{frame.contentWindow.postMessage({iko:1,type:"arcade",score:arcadeHi},"*");}catch(e){}
+}
+}
+function defaultEntry(id){return id==="station"?"dock":id==="star-lanes"?"Star lanes":"start";}
+window.addEventListener("message",e=>{
+if(e.source===frame.contentWindow)onRomMessage(e,false);
+else if(e.source===mini.contentWindow)onRomMessage(e,true);
+});
+async function handoff(m){
+const to=m.to;const entry=m.entry;const carry=m.carry||{};
+if(to==="star-lanes"&&carry.arcadeHi)carry.arcadeHi=Math.max(carry.arcadeHi,arcadeHi);
+if(arcadeHi)carry.arcadeHi=Math.max(carry.arcadeHi||0,arcadeHi);
+log("exit",{from:demo.rom,to,entry,carry});
+demo.lastHandoff={from:demo.rom,to,entry,carry};
+if(!ROMS[to]&&to!=="drop"){toast("Unknown ROM "+to);return;}
+await loadRom(to,{entry,carry,title:"ROM HANDOFF",text:(demo.rom+" → "+to+" · "+(entry||"")+(carry.score!=null?" · score "+carry.score:""))});
+}
+demo.handoff=handoff;
+
+$("#start").onclick=()=>startRound();
+$("#hype").onclick=()=>{hype("button");focusGame();};
+$("#mark").onclick=()=>openMark();
+$("#cancelMark").onclick=()=>closeMark(null);
+$("#radio").onclick=toggleRadio;
+$("#pause").onclick=togglePause;
+$("#dock").onclick=()=>rpc("exit","station").catch(()=>toast("This ROM has no exit"));
+$("#entry").onchange=async e=>{try{const s=await rpc("jump",e.target.value,null);log("jump",compact(s));}catch(err){toast(err.message);}focusGame();};
+$("#romPick").onchange=e=>loadRom(e.target.value,{});
+$("#logToggle").onclick=()=>{const c=$(".log").classList.toggle("collapsed");$("#logToggle").textContent=c?"Show":"Hide";$("#logToggle").setAttribute("aria-expanded",String(!c));};
+document.querySelectorAll("[data-steer]").forEach(b=>{
+const code=b.dataset.steer;
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);routeKey(code,true);};
+b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>routeKey(code,false);
+});
+
+/* crowd ticker, example data */
+const crowdLines=["@orbit_ana hyped DRIFT","@pixel_jo voted NOIR 53%","@wave_kit marked a lane","@test_mira passed review","@lumen backed CHASE","@kai_r hype x12 combo","@nova submitted a pack","@sable revote: KEEP synth B","@juno played Orbital Station","@moss caught 40 in Orbit Pop"];
+$("#tickerTrack").textContent=crowdLines.concat(crowdLines).map(s=>"▸ "+s+" · EXAMPLE").join("      ");
+
+function drawHost(){
+const c=$("#portrait"),x=c.getContext("2d"),w=c.width,h=c.height;
+x.fillStyle="#dad4bb";x.fillRect(0,0,w,h);
+x.strokeStyle="#4e4b42";x.lineWidth=2;
+for(let i=0;i<18;i++){const a=i*Math.PI*2/18;x.beginPath();x.moveTo(w/2+Math.cos(a)*70,h/2+Math.sin(a)*70);x.lineTo(w/2+Math.cos(a)*220,h/2+Math.sin(a)*220);x.stroke();}
+x.fillStyle="#4e4b42";x.beginPath();x.arc(w/2,h/2-10,62,0,7);x.fill();
+x.fillStyle="#e4dfc8";x.beginPath();x.arc(w/2,h/2,48,0,7);x.fill();
+x.fillStyle="#4e4b42";x.fillRect(w/2-28,h/2-8,16,8);x.fillRect(w/2+12,h/2-8,16,8);x.fillRect(w/2-16,h/2+22,32,5);
+}
+let lastFrame=performance.now();
+function tick(now){
+let dt=Math.min(.25,(now-lastTick)/1000);lastTick=now;
+if(hitStop>0){hitStop-=dt;dt=0;}
+if(ready&&!marking&&!userPaused&&!transitioning&&!document.hidden){
+const r=demo.round;
+if(r){
+if(r.phase==="vote"){
+r.elapsed+=dt;
+const side=Math.floor(r.elapsed/2.5)%2;
+if(r.elapsed>=10)finishRound();
+else if(side!==r.side)setAB(side);
+$("#countdown").textContent=Math.max(0,Math.ceil(10-r.elapsed))+"s LEFT · MASH H";
+}else if(r.phase==="result"){r.end+=dt;if(r.end>3.2)endResult();}
+}else{
+playClock+=dt;
+const left=25-playClock;
+if(left<=5&&left>0){$("#teaser").hidden=false;$("#teaser").textContent="NEXT ROUND IN "+Math.ceil(left)+"...";}
+else $("#teaser").hidden=true;
+if(playClock>=25)startRound();
+}
+}
+if(demo.combo&&now-lastHype>2500){demo.combo=0;demo.mult=1;$("#combo").textContent="COMBO ×0 · ×1.0";}
+$("#timer").textContent=marking?"MARKING · PAUSED":userPaused?"PAUSED":demo.round?"LIVE ROUND":cabinetActive?"ARCADE":"NEXT ROUND "+Math.max(0,Math.ceil(25-playClock))+"s";
+const fdt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+fc.clearRect(0,0,fx.width,fx.height);
+for(const p of particles){
+p.x+=p.vx*fdt;p.y+=p.vy*fdt;p.vy+=300*fdt;p.life-=fdt*(p.confetti?.65:1.25);p.rot+=fdt*5;
+fc.globalAlpha=Math.max(0,p.life);fc.fillStyle=p.col;
+if(p.confetti){fc.save();fc.translate(p.x,p.y);fc.rotate(p.rot);fc.fillRect(-3,-5,6,10);fc.restore();}
+else{fc.font="18px serif";fc.fillText("♥",p.x,p.y);}
+}
+fc.globalAlpha=1;particles=particles.filter(p=>p.life>0);
+requestAnimationFrame(tick);
+}
+const q=new URLSearchParams(location.search);
+const startRom=q.get("rom")||"star-lanes";
+const startEntry=q.get("entry")||null;
+const startFlag=q.get("flag")||null;
+loadRom(ROMS[startRom]||startRom==="drop"?startRom:"star-lanes",{entry:startEntry,flag:startFlag});
+requestAnimationFrame(tick);
+document.body.dataset.padNav="game";
+document.querySelectorAll("[data-tsteer]").forEach(b=>{
+const code=b.dataset.tsteer;
+b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);routeKey(code,true);});
+const up=()=>routeKey(code,false);
+b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("lostpointercapture",up);
+});
+$("#touchHype").addEventListener("pointerdown",e=>{e.preventDefault();hype("touch");});
+$("#touchMark").onclick=()=>openMark();
+$("#touchWho").onclick=()=>openCredits();
+$("#touchAct").onclick=()=>{routeKey("KeyE",true);setTimeout(()=>routeKey("KeyE",false),80);};
+const HL=[["THE CROWD HAS SPOKEN: DRIFT WINS 71%","Lightning round · handling · example"],["71% VS 69% · PHOTO FINISH","Near-miss reveal · palette · example"],["RARE HOLO CARD","Variable reward · camera = low cinematic · example"],["STAR LANES → ORBITAL STATION","ROM handoff · score carried · example"],["ARCADE CABINET · ORBIT POP LIVE","2D ROM drawn into the 3D station · example"]];
+let hlI=0,hlT=0;
+function showHL(){const v=HL[hlI++%HL.length];$("#attractTitle").textContent=v[0];$("#attractText").textContent=v[1];}
+addEventListener("ikoattract",e=>{$("#attract").hidden=!e.detail.on;if(e.detail.on){showHL();clearInterval(hlT);hlT=setInterval(showHL,4000);}else clearInterval(hlT);});
+</script></body></html>

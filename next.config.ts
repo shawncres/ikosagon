@@ -7,7 +7,15 @@ const nextConfig: NextConfig = {
   },
   // IkoReadTube is a standalone static page in public/ikoreadtube/ (no site nav/chrome). Make the bare folder URLs serve its index.
   async rewrites() {
-    return [
+    return { beforeFiles: [
+      /* Hidden ROM engine test: rank.ikosagon.com serves public/rank/. */
+      { source: "/", has: [{ type: "host", value: "rank.ikosagon.com" }], destination: "/rank/index.html" },
+      { source: "/play", has: [{ type: "host", value: "rank.ikosagon.com" }], destination: "/rank/play.html" },
+    ], afterFiles: [
+      // Hidden ROM engine test (noindex): public/rank/.
+      { source: "/rank", destination: "/rank/index.html" },
+      { source: "/rank/", destination: "/rank/index.html" },
+      { source: "/rank/play", destination: "/rank/play.html" },
       { source: "/ikoreadtube", destination: "/ikoreadtube/index.html" },
       { source: "/ikoreadtube/", destination: "/ikoreadtube/index.html" },
       { source: "/ikoreadtube/privacy", destination: "/ikoreadtube/privacy.html" },
@@ -37,7 +45,7 @@ const nextConfig: NextConfig = {
       // Bezel Boy: standalone static page in public/bezel-boy/.
       { source: "/bezel-boy", destination: "/bezel-boy/index.html" },
       { source: "/bezel-boy/", destination: "/bezel-boy/index.html" },
-    ];
+    ] };
   },
   async headers() {
     return [

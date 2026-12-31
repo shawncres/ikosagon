@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ikosagon ROM engine · hidden test</title>
+<link rel="stylesheet" href="/rank/theme.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color:var(--ink);background:var(--paper)}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,transparent 0 2px,color-mix(in srgb,var(--ink) 7%,transparent) 2px 3px)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:61;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lbl{position:absolute;transform:translate(-50%,-140%);white-space:nowrap;font:clamp(10px,.7vw,14px) ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb,var(--paper) 78%,transparent);border:1px solid var(--ink);padding:1px 6px}
+.lbl.hot{background:var(--ink);color:var(--paper)}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ink);background:color-mix(in srgb,var(--paper2) 88%,transparent)}
+.logo{font-size:clamp(14px,1.2vw,20px);letter-spacing:.24em;text-transform:uppercase;font-weight:700}
+.logo:before{content:"";display:inline-block;width:8px;height:8px;background:var(--ink);margin-right:8px;vertical-align:middle}
+.tag{font:11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.spacer{flex:1}
+.btn,a.btn{border:1px solid var(--ink);background:var(--paper2);color:var(--ink);padding:8px 11px;font-size:clamp(11px,.8vw,14px);letter-spacing:.1em;text-transform:uppercase;box-shadow:3px 3px 0 var(--shadow);text-decoration:none;display:inline-block;position:relative}
+.btn:hover,.btn:focus-visible,.btn[aria-pressed=true],.btn.primary{background:var(--ink);color:var(--paper)}
+.btn:hover:before,.lens:hover:before,.menu button:hover:before{content:"■";position:absolute;left:4px;font-size:8px;top:50%;transform:translateY(-50%)}
+.lenses{position:fixed;left:14px;top:68px;z-index:10;display:flex;flex-direction:column;gap:6px;width:min(210px,46vw)}
+.lens{position:relative;text-align:left;padding-left:18px}
+.lens small{display:block;font:10px ui-monospace,monospace;letter-spacing:.06em;opacity:.75;text-transform:none}
+.panel{position:fixed;right:14px;top:68px;z-index:10;width:min(340px,92vw);max-height:calc(100dvh - 150px);overflow:auto;background:var(--paper2);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--shadow);padding:14px 16px;animation:slide .35s cubic-bezier(.2,.9,.2,1) both}
+@keyframes slide{from{opacity:0;transform:translateX(30px);clip-path:inset(0 0 60% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
+.panel h2{margin:0 0 4px;font-size:clamp(18px,1.5vw,26px);letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.panel .kind{font:11px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--ink);padding-bottom:6px;margin-bottom:8px}
+.panel p{margin:6px 0;line-height:1.45;font-size:clamp(12px,.9vw,15px)}
+.panel ul{margin:6px 0;padding:0;list-style:none}
+.panel li{padding:3px 0 3px 14px;position:relative;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);font-size:13px}
+.panel li:before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--ink)}
+.panel li button{background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cards{display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;perspective:700px}
+.fcard{flex:none;width:112px;height:150px;border:1px solid var(--ink);background:var(--paper3);box-shadow:3px 3px 0 var(--shadow);padding:8px;display:flex;flex-direction:column;justify-content:space-between;transform-style:preserve-3d;animation:flipin .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes flipin{from{transform:rotateY(180deg);opacity:.2}to{transform:none;opacity:1}}
+.fcard.holo{background:linear-gradient(135deg,#f3e7c4,#d7c7f0,#c7e6e2,#f3e7c4);background-size:300% 300%;animation:flipin .7s both,holo 2.4s linear infinite;color:#3a372f}
+@keyframes holo{to{background-position:300% 300%}}
+.fcard b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.fcard small{font:10px ui-monospace,monospace}
+.foot{position:fixed;left:14px;bottom:12px;z-index:10;font:11px ui-monospace,monospace;letter-spacing:.08em;color:var(--ink2);max-width:60vw}
+.own{position:fixed;right:14px;bottom:12px;z-index:10;border:1px solid var(--ink);background:var(--paper2);padding:6px 10px;font:12px ui-monospace,monospace;box-shadow:3px 3px 0 var(--shadow)}
+.own i{font-style:normal;color:var(--accent)}
+#build{position:fixed;inset:0;z-index:20;pointer-events:none}
+#build .dock{pointer-events:auto;position:absolute;right:14px;top:64px;bottom:14px;width:min(440px,94vw);overflow:auto;background:color-mix(in srgb,var(--paper2) 94%,transparent);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--shadow);padding:14px 16px;animation:slide .4s both}
+#build h2{margin:0;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(18px,1.6vw,26px)}
+#build h3{margin:14px 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid var(--ink);padding-bottom:4px}
+#build h3:before{content:"";display:inline-block;width:7px;height:7px;background:var(--ink);margin-right:7px}
+textarea{width:100%;min-height:150px;background:var(--paper3);border:1px solid var(--ink);padding:8px;font:11.5px/1.45 ui-monospace,monospace;color:var(--ink);resize:vertical}
+.rules{font:11.5px/1.5 ui-monospace,monospace;margin:0;padding:0;list-style:none}
+.rules li{padding-left:14px;position:relative}.rules li:before{content:"";position:absolute;left:0;top:6px;width:6px;height:6px;background:var(--ink)}
+#drop{border:1px dashed var(--ink);padding:18px;text-align:center;background:var(--paper3);margin-top:6px;transition:background .2s}
+#drop.over{background:var(--ink);color:var(--paper)}
+#report{margin-top:8px;font:11.5px/1.5 ui-monospace,monospace}
+#report .ok{color:var(--glow)}:root[data-theme=light] #report .ok{color:#2f6b45}
+#report .bad{color:var(--accent)}
+#report .warn{color:var(--gold)}
+.pending{height:8px;border:1px solid var(--ink);margin-top:6px;position:relative;overflow:hidden}
+.pending i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#attractTag{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:12;border:1px solid var(--ink);background:var(--paper2);padding:6px 12px;font:12px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;background:var(--ink);color:var(--paper);padding:7px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+:root[data-showcase] body{display:grid;place-items:center;background:#000}
+:root[data-showcase] #gl,:root[data-showcase] #labels{width:min(100vw,177.777vh);height:min(100vh,56.25vw);inset:auto}
+@media(max-width:760px){
+ .tag{display:none}.top{gap:6px;padding:8px}.top .btn{padding:7px 8px}
+ .lenses{top:auto;bottom:0;left:0;right:0;width:auto;flex-direction:row;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--paper2) 92%,transparent);border-top:1px solid var(--ink);gap:6px}
+ .lens{white-space:nowrap;padding:10px 12px;min-height:44px}.lens small{display:none}
+ .panel{top:auto;bottom:66px;left:8px;right:8px;width:auto;max-height:46dvh}
+ .foot{display:none}.own{bottom:auto;top:56px;right:8px}
+ #build .dock{top:auto;bottom:0;left:0;right:0;width:auto;max-height:62dvh;border-left:0;border-right:0}
+}
+@media(prefers-reduced-motion:reduce){.panel,#build .dock,.fcard{animation:none!important}}
+</style></head>
+<body>
+<canvas id="gl" aria-label="Ikosagon project cloud"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header class="top">
+<div class="logo">Ikosagon</div><div class="tag">ROM engine · hidden test · example data</div>
+<div class="spacer"></div>
+<button class="btn" id="buildBtn">Build</button>
+<button class="btn" id="themeBtn" data-theme-toggle data-theme-label aria-pressed="false">Light</button>
+<button class="btn" id="fullBtn" aria-label="Fullscreen">⛶</button>
+</header>
+<nav class="lenses" aria-label="Cloud lenses" id="lenses"></nav>
+<aside class="panel" id="panel" hidden aria-live="polite"></aside>
+<div class="foot" id="foot">Drag to orbit · wheel or pinch to zoom · right-drag or two-finger drag to pan · click a node</div>
+<div class="own" id="own"></div>
+<section id="build" hidden aria-label="Build up Ikosagon">
+<div class="dock">
+<div class="row"><h2>Build up Ikosagon</h2><span class="spacer"></span><button class="btn" id="buildClose">Close</button></div>
+<p class="tag" id="buildIntro">You are inside the organism. Lineage strands are DNA; each rung is a contribution.</p>
+<h3>Next feature · chosen by example analytics</h3>
+<p id="nextFeature"></p>
+<textarea id="prompt" readonly aria-label="Generated prompt"></textarea>
+<div class="row" style="margin-top:8px"><button class="btn primary" id="copyBtn">Copy prompt</button><span class="tag">Paste into your own agent</span></div>
+<h3>ROM rules v0</h3>
+<ul class="rules" id="rules"></ul>
+<h3>Drop your ROM</h3>
+<div id="drop" tabindex="0">Drop a ROM .html here, or <button class="btn" id="pickBtn">choose a file</button><input type="file" id="file" accept=".html,text/html" hidden>
+<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" id="goodSample">Try good sample</button><button class="btn" id="badSample">Try bad sample</button></div></div>
+<div id="report" aria-live="polite"></div>
+<div id="pendingBox" hidden><div class="row"><span id="pendingText"></span></div><div class="pending"><i id="pendingBar"></i></div></div>
+</section>
+<div id="attractTag" hidden>Attract mode · cinematic tour</div>
+<div id="toast" hidden></div>
+<script src="/rank/shell.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STORE="ikoRank.v1";
+function load(){try{return JSON.parse(localStorage.getItem(STORE)||"{}")||{};}catch(e){return {};}}
+function save(p){const s=Object.assign(load(),p);try{localStorage.setItem(STORE,JSON.stringify(s));}catch(e){}return s;}
+let toastT=0;function toast(m){$("#toast").textContent=m;$("#toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$("#toast").hidden=true,2000);}
+
+/* ---------- example project graph ---------- */
+const YOU="@you";
+const N=[];const E=[];
+function node(id,kind,label,o={}){const n=Object.assign({id,kind,label,hype:0,stake:0,parent:null},o);N.push(n);return n;}
+function edge(a,b,type="tree"){E.push({a,b,type});}
+node("root","root","Ikosagon",{hype:900});
+const genres=[["g-racing","Racing",["star-lanes","drift-circuit"]],["g-explore","Exploration",["station"]],["g-arcade","Arcade · 2D",["orbit-pop","brick-bloom"]],["g-puzzle","Puzzle",["signal-lock"]]];
+const roms={
+"star-lanes":{label:"Star Lanes",hype:412,desc:"Pseudo-3D star racer. Finishes by docking at the station.",rom:"star-lanes"},
+"drift-circuit":{label:"Drift Circuit",hype:188,desc:"Arcade drift remix grown from Star Lanes handling.",rom:"star-lanes",flag:"handling:drift"},
+"station":{label:"Orbital Station",hype:265,desc:"Walk the station and play the arcade cabinet.",rom:"station"},
+"orbit-pop":{label:"Orbit Pop",hype:301,desc:"2D catch game that lives inside the station cabinet.",rom:"orbit-pop"},
+"brick-bloom":{label:"Brick Bloom",hype:97,desc:"2D breaker concept. Example node, plays Orbit Pop.",rom:"orbit-pop"},
+"signal-lock":{label:"Signal Lock",hype:64,desc:"Hacking puzzle concept for station doors. Example node.",rom:"station",entry:"arcade"}
+};
+const feats={
+"star-lanes":[["handling:drift","Drift handling",140],["handling:grip","Grip handling",120],["palette:noir","Noir palette",88],["camera:low cinematic","Low cinematic camera",76],["music:synth B","Synth B",64],["scene:Crystal rings","Crystal rings",52]],
+"drift-circuit":[["handling:drift","Drift tuning",70]],
+"station":[["lights:cool","Cool lights",40],["cabinet","Arcade cabinet",150]],
+"orbit-pop":[["speed:fast","Fast mode",60]],
+"brick-bloom":[],"signal-lock":[]
+};
+genres.forEach(([gid,gl,rs],gi)=>{
+ node(gid,"genre",gl,{hype:rs.reduce((a,r)=>a+roms[r].hype,0)});edge("root",gid);
+ rs.forEach(rid=>{const r=roms[rid];node(rid,"rom",r.label,{hype:r.hype,desc:r.desc,rom:r.rom,flag:r.flag,entry:r.entry,genre:gid});edge(gid,rid);
+  (feats[rid]||[]).forEach(([fid,fl,h])=>{const id=rid+"/"+fid;node(id,"feature",fl,{hype:h,rom:rid,feature:fid});edge(rid,id);});});
+});
+edge("star-lanes","drift-circuit","lineage");edge("star-lanes/handling:drift","drift-circuit","lineage");
+edge("orbit-pop","station/cabinet","lineage");edge("signal-lock","station","lineage");
+const people=[
+["p-ana","@orbit_ana","Builder",.42,"Built Star Lanes and its handling modes.",["star-lanes","star-lanes/handling:drift","star-lanes/handling:grip"]],
+["p-jo","@pixel_jo","Builder",.18,"Made the noir palette and low cinematic camera.",["star-lanes/palette:noir","star-lanes/camera:low cinematic"]],
+["p-kit","@wave_kit","Builder",.12,"Composed the procedural synth patterns.",["star-lanes/music:synth B"]],
+["p-mira","@test_mira","Tester",.065,"Smoke-tested camera and handling modes.",["star-lanes","station"]],
+["p-lee","@mark_lee","Mark-giver",.035,"Flagged a confusing lane; markers were brightened.",["star-lanes/scene:Crystal rings"]],
+["p-you",YOU,"Backer-voter",0,"Your hype, votes and drops. Stored only in this browser.",["star-lanes"]]
+];
+people.forEach(([id,h,role,stake,bio,links])=>{node(id,"person",h,{role,stake,bio});links.forEach(l=>edge(l,id,"credit"));});
+[["t1","Task · cabinet glow",["station/cabinet"]],["t2","Task · drift remix pack",["drift-circuit"]],["t3","Task · puzzle door lines",["signal-lock"]]].forEach(([id,l,k])=>{node(id,"task",l,{});k.forEach(x=>edge(x,id,"task"));});
+[["r1","Review · Orbit Pop v0.1",["orbit-pop"]],["r2","Review · Station lights",["station"]]].forEach(([id,l,k])=>{node(id,"review",l,{});k.forEach(x=>edge(x,id,"review"));});
+const byId={};N.forEach(n=>byId[n.id]=n);
+const kids={};E.filter(e=>e.type==="tree").forEach(e=>{(kids[e.a]=kids[e.a]||[]).push(e.b);});
+
+/* layout: radial tree in 3D */
+function layout(id,depth,a0,a1,cx,cz){
+ const n=byId[id];const k=kids[id]||[];
+ if(depth===0){n.p=[0,0,0];}
+ const span=a1-a0;
+ k.forEach((c,i)=>{
+  const s0=a0+span*i/k.length,s1=a0+span*(i+1)/k.length,am=(s0+s1)/2;
+  const r=depth===0?5.2:depth===1?3.4:2.1;
+  const cn=byId[c];const px=(depth===0?0:cx)+Math.cos(am)*r,pz=(depth===0?0:cz)+Math.sin(am)*r;
+  cn.p=[px,(depth===0?0:0)+ (depth===1?((i%2)-.5)*1.6:((i%3)-1)*1.1),pz];
+  layout(c,depth+1,s0,s1,px,pz);
+ });
+}
+layout("root",0,0,Math.PI*2,0,0);
+N.filter(n=>n.kind==="person"||n.kind==="task"||n.kind==="review").forEach((n,i)=>{
+ const link=E.find(e=>(e.type==="credit"||e.type==="task"||e.type==="review")&&e.b===n.id);
+ const base=link?byId[link.a].p:[0,0,0];
+ const a=i*2.399;
+ n.p=[base[0]+Math.cos(a)*1.6,base[1]+1.4+ (n.kind==="person"?0.6:-0.8),base[2]+Math.sin(a)*1.6];
+});
+
+/* ---------- WebGL ---------- */
+const cv=$("#gl");
+const gl=cv.getContext("webgl",{antialias:true,alpha:false,premultipliedAlpha:false,powerPreference:"high-performance"});
+let DPR=1,RS=1;
+function resize(){
+ const r=cv.getBoundingClientRect();
+ DPR=Math.min(devicePixelRatio||1,2)*RS;
+ cv.width=Math.max(1,Math.round(r.width*DPR));cv.height=Math.max(1,Math.round(r.height*DPR));
+ if(gl)gl.viewport(0,0,cv.width,cv.height);
+}
+let slowN=0,fastN=0;
+function adapt(ms){if(ms>18){slowN++;fastN=0;}else{slowN=0;if(ms<12)fastN++;}if(slowN>45&&RS>.5){RS=Math.max(.5,RS-.25);slowN=0;resize();}else if(fastN>240&&RS<1){RS=Math.min(1,RS+.25);fastN=0;resize();}}
+addEventListener("resize",resize);
+
+const VS_PT="attribute vec3 aPos;attribute float aSize;attribute vec3 aCol;attribute float aGlow;attribute float aShape;uniform mat4 uVP;uniform float uDpr;uniform float uPulse;varying vec3 vCol;varying float vGlow;varying float vShape;void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float s=aSize*(1.0+0.08*sin(uPulse+aPos.x*1.7+aPos.z));gl_PointSize=s*uDpr*clamp(14.0/max(p.w,0.1),0.35,3.0);vCol=aCol;vGlow=aGlow;vShape=aShape;}";
+const FS_PT="precision mediump float;varying vec3 vCol;varying float vGlow;varying float vShape;uniform float uDark;void main(){vec2 d=gl_PointCoord-0.5;float r=vShape>0.5?max(abs(d.x),abs(d.y))*2.0:length(d)*2.0;if(r>1.0)discard;float core=smoothstep(0.55,0.35,r);float halo=smoothstep(1.0,0.3,r)*vGlow;vec3 lit=mix(vCol*0.92,vCol,core);vec3 dark=vCol*(core+halo*0.9);vec3 c=mix(lit,dark,uDark);float a=mix(smoothstep(1.0,0.8,r),max(core,halo*0.75),uDark);gl_FragColor=vec4(c,a);}";
+const VS_LN="attribute vec3 aPos;attribute vec4 aCol;uniform mat4 uVP;varying vec4 vCol;void main(){gl_Position=uVP*vec4(aPos,1.0);vCol=aCol;}";
+const FS_LN="precision mediump float;varying vec4 vCol;uniform float uDark;void main(){gl_FragColor=vec4(vCol.rgb*(1.0+uDark*0.6),vCol.a);}";
+function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
+function prog(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return p;}
+let PP,PL;
+if(gl){PP=prog(VS_PT,FS_PT);PL=prog(VS_LN,FS_LN);}
+const ptBuf=gl&&gl.createBuffer(),lnBuf=gl&&gl.createBuffer();
+
+/* point cloud: nodes + ambient spores + helix rungs (as points) */
+const MAXP=6000,PD=new Float32Array(MAXP*9);
+const MAXL=24000,LD=new Float32Array(MAXL*7);
+let pc=0,lc=0;
+function pt(x,y,z,size,c,glow,shape){if(pc>=MAXP)return;const o=pc*9;PD[o]=x;PD[o+1]=y;PD[o+2]=z;PD[o+3]=size;PD[o+4]=c[0];PD[o+5]=c[1];PD[o+6]=c[2];PD[o+7]=glow;PD[o+8]=shape||0;pc++;}
+function ln(a,b,c,al){if(lc+2>MAXL)return;let o=lc*7;LD[o]=a[0];LD[o+1]=a[1];LD[o+2]=a[2];LD[o+3]=c[0];LD[o+4]=c[1];LD[o+5]=c[2];LD[o+6]=al;lc++;o=lc*7;LD[o]=b[0];LD[o+1]=b[1];LD[o+2]=b[2];LD[o+3]=c[0];LD[o+4]=c[1];LD[o+5]=c[2];LD[o+6]=al;lc++;}
+const spores=[];{let s=7;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};for(let i=0;i<420;i++)spores.push([(rnd()-.5)*34,(rnd()-.5)*18,(rnd()-.5)*34,rnd()*6.28]);}
+
+/* camera */
+const cam={yaw:.6,pitch:.32,dist:17,tx:0,ty:0,tz:0,fov:0.9};
+const goal={yaw:.6,pitch:.32,dist:17,tx:0,ty:0,tz:0};
+let cine=null;
+const VP=new Float32Array(16),V=new Float32Array(16),Pm=new Float32Array(16);
+function perspective(o,fovy,asp,n,f){const t=1/Math.tan(fovy/2);o.fill(0);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);}
+function lookAt(o,e,c){let zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2];let l=Math.hypot(zx,zy,zz);zx/=l;zy/=l;zz/=l;let xx=zz,xy=0,xz=-zx;l=Math.hypot(xx,xy,xz)||1;xx/=l;xz/=l;const yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]);o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]);o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]);o[15]=1;}
+function mul(o,a,b){for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}}
+const eye=[0,0,0],ctr=[0,0,0];
+function updateVP(aspect){
+ eye[0]=cam.tx+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist;eye[1]=cam.ty+Math.sin(cam.pitch)*cam.dist;eye[2]=cam.tz+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist;
+ ctr[0]=cam.tx;ctr[1]=cam.ty;ctr[2]=cam.tz;
+ perspective(Pm,cam.fov,aspect,.1,200);lookAt(V,eye,ctr);mul(VP,Pm,V);
+}
+const projOut=[0,0,0];
+function project(p,w,h){const x=p[0],y=p[1],z=p[2];const cx=VP[0]*x+VP[4]*y+VP[8]*z+VP[12],cy=VP[1]*x+VP[5]*y+VP[9]*z+VP[13],cw=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(cw<=0)return null;projOut[0]=(cx/cw*.5+.5)*w;projOut[1]=(1-(cy/cw*.5+.5))*h;projOut[2]=cw;return projOut;}
+
+/* state */
+let lens="genres",buildMode=false,focusId=null,hoverId=null,splice=null;
+const spliced=[];
+const lenses=[["genres","Genres","genres → ROMs → features"],["ownership","My ownership","your stakes glow by %"],["tasks","Open tasks","where to jump in"],["review","Review queue","peer reviews waiting"],["trending","Trending","hype right now"],["lineage","Lineage","DNA strands of remixes"]];
+lenses.forEach(([id,label,sub])=>{const b=document.createElement("button");b.className="btn lens";b.dataset.lens=id;b.setAttribute("aria-pressed",String(id===lens));b.innerHTML="";b.append(document.createTextNode(label));const s=document.createElement("small");s.textContent=sub;b.append(s);b.onclick=()=>setLens(id);$("#lenses").append(b);});
+function setLens(id){lens=id;document.querySelectorAll(".lens").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lens===id)));}
+function youStake(){const s=load();return Math.min(.05,(s.ownership||.01)+(s.pending||0));}
+function renderOwn(){const s=load();const own=s.ownership||.01;const pend=s.pending||0;$("#own").innerHTML="TUNER · honorary "+own.toFixed(3)+"%"+(pend?" <i>+ "+pend.toFixed(3)+"% pending</i>":"")+" · example";}
+renderOwn();
+
+function nodeWeight(n){
+ const s=load();
+ if(lens==="ownership"){if(n.kind==="person")return n.id==="p-you"?1.6:.25;return n.kind==="feature"||n.kind==="rom"?(n.hype>100?1.2:.6):.3;}
+ if(lens==="tasks")return n.kind==="task"?1.8:(n.kind==="person"?.15:.45);
+ if(lens==="review")return n.kind==="review"?1.8:(n.kind==="person"?.15:.45);
+ if(lens==="trending")return .35+Math.min(1.6,n.hype/260);
+ if(lens==="lineage")return E.some(e=>e.type==="lineage"&&(e.a===n.id||e.b===n.id))?1.5:.4;
+ return n.kind==="person"?.45:1;
+}
+const COL_L={root:[.30,.29,.26],genre:[.36,.33,.27],rom:[.55,.23,.18],feature:[.60,.48,.18],person:[.30,.42,.36],task:[.25,.40,.55],review:[.50,.30,.50],splice:[.2,.5,.35]};
+const COL_D={root:[.95,.92,.80],genre:[.86,.80,.62],rom:[1.0,.55,.40],feature:[1.0,.84,.45],person:[.55,1.0,.80],task:[.55,.80,1.0],review:[.95,.65,1.0],splice:[.5,1.0,.7]};
+const mixc=[0,0,0];
+function col(kind,mix){const a=COL_L[kind]||COL_L.rom,b=COL_D[kind]||COL_D.rom;mixc[0]=a[0]+(b[0]-a[0])*mix;mixc[1]=a[1]+(b[1]-a[1])*mix;mixc[2]=a[2]+(b[2]-a[2])*mix;return mixc;}
+
+/* DNA helix between lineage pairs, plus build-mode backbone through genres */
+const tmpA=[0,0,0],tmpB=[0,0,0];
+function helix(a,b,t,mix,alpha,turns){
+ const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];const len=Math.hypot(dx,dy,dz)||1;
+ let ux=-dz/len,uz=dx/len;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;
+ const segs=Math.max(12,Math.min(48,Math.round(len*4)));
+ const rad=.32+Math.sin(t*1.3)*.04;
+ const c=mix>.5?[.55,1,.8]:[.42,.36,.28];
+ let p1=null,p2=null;
+ for(let i=0;i<=segs;i++){
+  const k=i/segs,ang=k*Math.PI*2*(turns||2.2)+t*.8;
+  const bx=a[0]+dx*k,by=a[1]+dy*k,bz=a[2]+dz*k;
+  const ox=ux*Math.cos(ang)*rad,oy=Math.sin(ang)*rad,oz=uz*Math.cos(ang)*rad;
+  tmpA[0]=bx+ox;tmpA[1]=by+oy;tmpA[2]=bz+oz;tmpB[0]=bx-ox;tmpB[1]=by-oy;tmpB[2]=bz-oz;
+  if(p1){ln(p1,tmpA,c,alpha);ln(p2,tmpB,c,alpha);}
+  p1=[tmpA[0],tmpA[1],tmpA[2]];p2=[tmpB[0],tmpB[1],tmpB[2]];
+  if(i%3===0&&i>0&&i<segs){ln(tmpA,tmpB,mix>.5?[1,.85,.5]:[.55,.23,.18],alpha*.9);pt(tmpA[0],tmpA[1],tmpA[2],4,c,.8,0);}
+ }
+}
+
+let last=performance.now(),time=0,labelTick=0;
+const labelEls={};
+function frame(now){
+ const ms=now-last;last=now;const dt=Math.min(.05,ms/1000);time+=dt;
+ adapt(ms);
+ if(!gl){requestAnimationFrame(frame);return;}
+ const mix=window.IkoShell?IkoShell.themeMix(dt):(document.documentElement.dataset.theme==="dark"?1:0);
+ /* camera */
+ const attract=window.IkoShell&&IkoShell.attract;
+ if(cine){
+  cine.t+=dt;const k=Math.min(1,cine.t/cine.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+  for(const key of ["yaw","pitch","dist","tx","ty","tz"])cam[key]=cine.from[key]+(cine.to[key]-cine.from[key])*e;
+  if(cine.arc){cam.yaw+=Math.sin(k*Math.PI)*cine.arc;}
+  if(k>=1){Object.assign(goal,cine.to);cine=null;}
+ }else{
+  if(attract&&!REDUCED){goal.yaw+=dt*.12;goal.dist=16+Math.sin(time*.2)*3;}
+  else if(!REDUCED&&!dragging)goal.yaw+=dt*.025;
+  const k=REDUCED?1:Math.min(1,dt*3.2);
+  for(const key of ["yaw","pitch","dist","tx","ty","tz"])cam[key]+=(goal[key]-cam[key])*k;
+ }
+ cam.fov=0.9+(REDUCED?0:Math.sin(time*.7)*.018);
+ const w=cv.clientWidth,h=cv.clientHeight;
+ updateVP(w/h);
+ pc=0;lc=0;
+ const bg=mix>.5?[.07+0*.0,.066,.055]:[.82,.80,.72];
+ gl.clearColor(bg[0]*(1-mix)+0*mix,bg[1],bg[2],1);
+ /* smooth bg lerp */
+ const bl=[.820,.804,.718],bd=[.071,.067,.055];
+ gl.clearColor(bl[0]+(bd[0]-bl[0])*mix,bl[1]+(bd[1]-bl[1])*mix,bl[2]+(bd[2]-bl[2])*mix,1);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const sp=mix>.5?[.6,.9,.75]:[.45,.42,.36];
+ for(let i=0;i<spores.length;i++){const s=spores[i];pt(s[0],s[1]+Math.sin(time*.4+s[3])*.3,s[2],2.2,sp,.35,0);}
+ /* edges */
+ for(const e of E){
+  const A=byId[e.a],B=byId[e.b];if(!A||!B)continue;
+  if(e.type==="lineage"){if(lens==="lineage"||buildMode)helix(A.p,B.p,time,mix,.95);else ln(A.p,B.p,mix>.5?[.6,1,.8]:[.4,.36,.3],.35);continue;}
+  if(e.type==="credit"&&lens!=="ownership"&&!(focusId&&(focusId===e.a||focusId===e.b)))continue;
+  if(e.type==="task"&&lens!=="tasks")continue;
+  if(e.type==="review"&&lens!=="review")continue;
+  const c=e.type==="credit"?(mix>.5?[.55,1,.8]:[.3,.42,.36]):e.type==="task"?(mix>.5?[.55,.8,1]:[.25,.4,.55]):e.type==="review"?(mix>.5?[.95,.65,1]:[.5,.3,.5]):(mix>.5?[.86,.8,.62]:[.36,.33,.27]);
+  ln(A.p,B.p,c,e.type==="tree"?.75:.6);
+ }
+ if(buildMode){
+  /* backbone helix through the root and genres */
+  const ring=genres.map(g=>byId[g[0]]);
+  for(let i=0;i<ring.length;i++)helix(byId.root.p,ring[i].p,time+i,mix,.7,1.6);
+ }
+ if(splice){
+  splice.t+=dt;const k=Math.min(1,splice.t/2.4);
+  const target=byId[splice.parent]||byId.root;
+  const from=[target.p[0]+4,target.p[1]+3,target.p[2]+4];
+  const to=[target.p[0]+1.6,target.p[1]+1.2,target.p[2]+1.2];
+  const e=1-Math.pow(1-k,3);
+  splice.p=[from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e,from[2]+(to[2]-from[2])*e];
+  helix(target.p,splice.p,time,mix,1,1.2);
+  pt(splice.p[0],splice.p[1],splice.p[2],10+e*14,mix>.5?[.5,1,.7]:[.2,.5,.35],1,0);
+  if(k>=1){spliced.push({p:splice.p,label:splice.label});splice=null;}
+ }
+ spliced.forEach(s=>{pt(s.p[0],s.p[1],s.p[2],16,mix>.5?[.5,1,.7]:[.2,.5,.35],1,0);});
+ /* nodes */
+ for(const n of N){
+  const wgt=nodeWeight(n);
+  let size=(n.kind==="root"?34:n.kind==="genre"?26:n.kind==="rom"?20:n.kind==="feature"?12:10)*(.55+.45*wgt);
+  if(lens==="ownership"&&n.id==="p-you")size=18+youStake()*600;
+  if(lens==="trending")size*=.7+Math.min(1.2,n.hype/300);
+  const foc=focusId===n.id||hoverId===n.id;
+  if(foc)size*=1.35;
+  const c=col(n.kind==="person"?"person":n.kind,mix);
+  pt(n.p[0],n.p[1],n.p[2],size,[c[0],c[1],c[2]],Math.min(1,.35+wgt*.45)+(foc?.3:0),n.kind==="task"||n.kind==="review"?1:0);
+ }
+ /* draw: lines then points, one frame */
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.useProgram(PL);gl.bindBuffer(gl.ARRAY_BUFFER,lnBuf);gl.bufferData(gl.ARRAY_BUFFER,LD.subarray(0,lc*7),gl.DYNAMIC_DRAW);
+ let a=gl.getAttribLocation(PL,"aPos");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,28,0);
+ a=gl.getAttribLocation(PL,"aCol");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,28,12);
+ gl.uniformMatrix4fv(gl.getUniformLocation(PL,"uVP"),false,VP);gl.uniform1f(gl.getUniformLocation(PL,"uDark"),mix);
+ gl.drawArrays(gl.LINES,0,lc);
+ gl.useProgram(PP);gl.bindBuffer(gl.ARRAY_BUFFER,ptBuf);gl.bufferData(gl.ARRAY_BUFFER,PD.subarray(0,pc*9),gl.DYNAMIC_DRAW);
+ const st=36;
+ a=gl.getAttribLocation(PP,"aPos");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,st,0);
+ a=gl.getAttribLocation(PP,"aSize");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,1,gl.FLOAT,false,st,12);
+ a=gl.getAttribLocation(PP,"aCol");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,st,16);
+ a=gl.getAttribLocation(PP,"aGlow");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,1,gl.FLOAT,false,st,28);
+ a=gl.getAttribLocation(PP,"aShape");gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,1,gl.FLOAT,false,st,32);
+ gl.uniformMatrix4fv(gl.getUniformLocation(PP,"uVP"),false,VP);gl.uniform1f(gl.getUniformLocation(PP,"uDpr"),DPR);gl.uniform1f(gl.getUniformLocation(PP,"uPulse"),time*1.5);gl.uniform1f(gl.getUniformLocation(PP,"uDark"),mix);
+ gl.drawArrays(gl.POINTS,0,pc);
+ updateLabels(w,h);
+ requestAnimationFrame(frame);
+}
+function updateLabels(w,h){
+ const show=N.filter(n=>{
+  if(n.id===hoverId||n.id===focusId)return true;
+  if(n.kind==="root"||n.kind==="genre")return true;
+  if(n.kind==="rom"&&lens!=="ownership")return true;
+  if(lens==="tasks"&&n.kind==="task")return true;
+  if(lens==="review"&&n.kind==="review")return true;
+  if(lens==="ownership"&&n.kind==="person")return true;
+  if(focusId&&E.some(e=>e.type==="tree"&&e.a===focusId&&e.b===n.id))return true;
+  return false;
+ });
+ const used={};
+ for(const n of show){
+  const p=project(n.p,w,h);let el=labelEls[n.id];
+  if(!p){if(el)el.hidden=true;continue;}
+  if(!el){el=document.createElement("div");el.className="lbl";el.textContent=n.label;$("#labels").append(el);labelEls[n.id]=el;}
+  el.hidden=false;el.style.left=p[0]+"px";el.style.top=p[1]+"px";el.classList.toggle("hot",n.id===focusId||n.id===hoverId);
+  used[n.id]=1;
+ }
+ for(const id in labelEls)if(!used[id])labelEls[id].hidden=true;
+}
+function pick(x,y){
+ const w=cv.clientWidth,h=cv.clientHeight;let best=null,bd=26;
+ for(const n of N){const p=project(n.p,w,h);if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;best=n;}}
+ return best;
+}
+function flyTo(n,opts={}){
+ const to={yaw:goal.yaw+(opts.arc||.6),pitch:opts.pitch!=null?opts.pitch:.25,dist:opts.dist||(n.kind==="root"?17:n.kind==="genre"?11:7),tx:n.p[0],ty:n.p[1],tz:n.p[2]};
+ if(REDUCED){Object.assign(cam,to);Object.assign(goal,to);return;}
+ cine={t:0,dur:opts.dur||1.4,from:{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist,tx:cam.tx,ty:cam.ty,tz:cam.tz},to,arc:opts.arc||.5};
+}
+
+/* interaction: mouse + touch (swipe orbit, pinch zoom, two-finger pan) */
+let dragging=false,moved=false,ptrs=new Map(),pinchD=0,pinchC=null,lastX=0,lastY=0,panMode=false;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});dragging=true;moved=false;lastX=e.clientX;lastY=e.clientY;panMode=e.button===2||e.shiftKey;cine=null;});
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("pointermove",e=>{
+ const r=cv.getBoundingClientRect();
+ if(!ptrs.has(e.pointerId)){const n=pick(e.clientX-r.left,e.clientY-r.top);hoverId=n?n.id:null;cv.style.cursor=n?"pointer":"grab";return;}
+ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2){
+  const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  if(pinchD){goal.dist=Math.max(3,Math.min(40,goal.dist*(pinchD/d)));goal.tx-=(c.x-pinchC.x)*.01*goal.dist*.1;goal.ty+=(c.y-pinchC.y)*.01*goal.dist*.1;}
+  pinchD=d;pinchC=c;moved=true;return;
+ }
+ const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+ if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+ if(panMode){goal.tx-=dx*.01*goal.dist*.12*Math.cos(goal.yaw);goal.tz+=dx*.01*goal.dist*.12*Math.sin(goal.yaw);goal.ty+=dy*.01*goal.dist*.12;}
+ else{goal.yaw-=dx*.006;goal.pitch=Math.max(-1.2,Math.min(1.3,goal.pitch+dy*.005));}
+});
+function up(e){
+ const r=cv.getBoundingClientRect();
+ ptrs.delete(e.pointerId);if(ptrs.size<2){pinchD=0;pinchC=null;}
+ if(ptrs.size===0)dragging=false;
+ if(!moved&&e.type==="pointerup"){const n=pick(e.clientX-r.left,e.clientY-r.top);if(n)select(n.id);else closePanel();}
+}
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("wheel",e=>{e.preventDefault();goal.dist=Math.max(3,Math.min(40,goal.dist*Math.exp(e.deltaY*.001)));},{passive:false});
+
+/* ---------- panel ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function playUrl(rom,entry,flag){const q=new URLSearchParams({rom});if(entry)q.set("entry",entry);if(flag)q.set("flag",flag);return "/rank/play?"+q.toString();}
+function closePanel(){$("#panel").hidden=true;focusId=null;}
+function select(id){
+ const n=byId[id];if(!n)return;focusId=id;flyTo(n);
+ const P=$("#panel");P.hidden=false;
+ const kindLabel={root:"Project",genre:"Genre",rom:"ROM",feature:"Feature",person:"Contributor · "+(n.role||""),task:"Open task",review:"Review queue"}[n.kind]||n.kind;
+ let html='<div class="kind">'+esc(kindLabel)+' · example data</div><h2>'+esc(n.label)+'</h2>';
+ const actions=[];
+ if(n.kind==="rom"){
+  html+='<p>'+esc(n.desc||"")+'</p><p>Hype '+n.hype+' · features '+((kids[n.id]||[]).length)+'</p>';
+  html+='<ul>'+(kids[n.id]||[]).map(k=>'<li><button data-go="'+esc(k)+'">'+esc(byId[k].label)+'</button></li>').join("")+'</ul>';
+  const lin=E.filter(e=>e.type==="lineage"&&(e.a===n.id||e.b===n.id)).map(e=>e.a===n.id?e.b:e.a);
+  if(lin.length)html+='<p>Lineage: '+lin.map(l=>esc(byId[l].label)).join(", ")+'</p>';
+  actions.push('<a class="btn primary" href="'+playUrl(n.rom,n.entry,n.flag)+'">Play it now</a>');
+  actions.push('<button class="btn" data-credits="'+esc(n.id)+'">Who made this</button>');
+  actions.push('<button class="btn" data-build="'+esc(n.id)+'">Build on this</button>');
+ }else if(n.kind==="feature"){
+  const rom=byId[n.rom];
+  html+='<p>Feature of '+esc(rom.label)+'. Hype '+n.hype+'.</p>';
+  const f=n.feature||"";const isScene=f.startsWith("scene:");
+  const entry=isScene?f.slice(6):(n.rom==="star-lanes"?null:null);
+  const flag=!isScene&&f.includes(":")?f:null;
+  actions.push('<a class="btn primary" href="'+playUrl(rom.rom,isScene?f.slice(6):(n.feature==="cabinet"?"arcade":rom.entry),flag)+'">Jump to feature</a>');
+  actions.push('<button class="btn" data-build="'+esc(n.id)+'">Start a task</button>');
+ }else if(n.kind==="person"){
+  const s=load();const stake=n.id==="p-you"?youStake():n.stake;
+  html+='<p>'+esc(n.bio)+'</p><p>Honorary stake '+stake.toFixed(3)+'% · not equity.</p>';
+  const links=E.filter(e=>e.type==="credit"&&e.b===n.id).map(e=>byId[e.a]);
+  html+='<p>Credits</p><ul>'+links.map(l=>'<li><button data-go="'+esc(l.id)+'">'+esc(l.label)+'</button></li>').join("")+'</ul>';
+  const cards=s.cards||{};
+  html+='<p>Evolving feature cards</p><div class="cards">'+links.map((l,i)=>{const c=cards[l.rom+":"+(l.feature||"").split(":")[0]]||{};const lv=c.level||(1+(l.hype>100?1:0));return '<div class="fcard'+(c.holo?" holo":"")+'"><small>LV '+lv+(c.holo?" · HOLO":"")+'</small><b>'+esc(l.label)+'</b><small>hype '+l.hype+'</small></div>';}).join("")+'</div>';
+ }else if(n.kind==="task"||n.kind==="review"){
+  html+='<p>'+(n.kind==="task"?"Open task routed to builders.":"Submitted ROM waiting for peer review.")+' Example data.</p>';
+  actions.push('<button class="btn primary" data-build="'+esc(n.id)+'">'+(n.kind==="task"?"Start task":"Review")+'</button>');
+ }else{
+  html+='<p>Genres branch into ROMs, ROMs into features. Pick a ROM to play it.</p><ul>'+(kids[n.id]||[]).map(k=>'<li><button data-go="'+esc(k)+'">'+esc(byId[k].label)+'</button></li>').join("")+'</ul>';
+ }
+ html+='<div class="actions">'+actions.join("")+'<button class="btn" id="panelClose">Close</button></div>';
+ P.innerHTML=html;
+ P.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>select(b.dataset.go));
+ P.querySelectorAll("[data-build]").forEach(b=>b.onclick=()=>openBuild(b.dataset.build));
+ P.querySelectorAll("[data-credits]").forEach(b=>b.onclick=()=>{setLens("ownership");const p=byId["p-ana"];toast("Credits · example stakes");});
+ $("#panelClose").onclick=closePanel;
+}
+
+/* ---------- build ---------- */
+const FEATURES=[
+{name:"Station cabinet: glowing marquee when a 2D ROM is live",why:"cabinet hype 150 · marks 3 'love this' · example"},
+{name:"Drift Circuit: drift smoke trails",why:"drift wins 71% of handling rounds · example"},
+{name:"Orbit Pop: combo multiplier for chained catches",why:"arcade sessions +18% length · example"}
+];
+function nextFeature(){const s=load();return FEATURES[(s.rounds||0)%FEATURES.length];}
+const RULES=["One self-contained .html file; boots offline with no console.","Header comment: <!--iko-rom {\"id\",\"version\",\"flags\",\"entries\"}-->","Byte budget: 16 KB gzipped (48 KB raw max).","Hook contract: flags(), setFlag(id,v), jump(entry, carry), pause(), resume(), snapshot(), seed(n), exit({to, entry, carry}), display({dpr, scale}).","Crisp: canvas backing store = CSS size × devicePixelRatio (cap 2), resize on change, WebGL antialias:true, no CSS upscaling.","Frugal: no per-frame allocations (reuse arrays/typed arrays), one requestAnimationFrame loop that stops when paused or hidden, batched draws, no DOM churn in the loop.","Deterministic seeds. No network (fetch, XMLHttpRequest, WebSocket, sendBeacon), no eval/Function, no storage or cookies, no top/parent access except parent.postMessage.","No tracking, secrets or external code."];
+$("#rules").innerHTML=RULES.map(r=>"<li>"+esc(r)+"</li>").join("");
+function buildPrompt(target){
+ const f=nextFeature();
+ return ["You are contributing to IKOSAGON, a crowd-built ROM engine. Build the next feature and return ONE self-contained ROM .html file.","","NEXT FEATURE: "+f.name+(target?" (on "+target+")":""),"WHY: "+f.why,"","ROM RULES:",...RULES.map(r=>"- "+r),"","HOOK CONTRACT (listen for parent messages {iko:1,id,method,args}; reply {iko:1,type:'reply',id,result}; send {iko:1,type:'ready'} on boot):","  flags(), setFlag(id,v), jump(entry,carry), pause(), resume(), snapshot(), seed(n), exit({to,entry,carry}) via {iko:1,type:'exit',...}, display({dpr,scale})","","ACCEPTANCE: passes the in-browser validator, runs at 60fps on a phone, no console errors.","Then the user drops the file back into the engine's drop zone."].join("\n");
+}
+function openBuild(target){
+ buildMode=true;$("#build").hidden=false;closePanel();
+ const t=target&&byId[target]?byId[target].label:null;
+ $("#nextFeature").textContent=nextFeature().name+" — "+nextFeature().why;
+ $("#prompt").value=buildPrompt(t);
+ setLens("lineage");
+ const n=target&&byId[target]?byId[target]:byId.root;
+ flyTo(n,{dist:5.5,pitch:-.1,arc:1.6,dur:2.2});
+}
+function closeBuild(){buildMode=false;$("#build").hidden=true;flyTo(byId.root,{dist:17,arc:.4});}
+$("#buildBtn").onclick=()=>buildMode?closeBuild():openBuild();
+$("#buildClose").onclick=closeBuild;
+$("#copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText($("#prompt").value);toast("Prompt copied");}catch(e){$("#prompt").select();document.execCommand("copy");toast("Prompt copied");}const s=load();save({ownership:(s.ownership||.01)+.0001});renderOwn();};
+
+/* validator */
+async function gzSize(text){try{if(typeof CompressionStream==="function"){const cs=new CompressionStream("gzip");const w=cs.writable.getWriter();w.write(new TextEncoder().encode(text));w.close();const buf=await new Response(cs.readable).arrayBuffer();return buf.byteLength;}}catch(e){}return null;}
+async function validate(text){
+ const errors=[],warns=[],info=[];
+ const bytes=new TextEncoder().encode(text).length;
+ const gz=await gzSize(text);
+ info.push("Size: "+(bytes/1024).toFixed(1)+" KB raw"+(gz?", "+(gz/1024).toFixed(1)+" KB gzipped":""));
+ if(bytes>48*1024)errors.push("Over the 48 KB raw budget.");
+ if(gz&&gz>16*1024)errors.push("Over the 16 KB gzipped budget.");
+ const hm=text.match(/<!--\s*iko-rom\s*(\{[\s\S]*?\})\s*-->/);
+ let header=null;
+ if(!hm)errors.push("Missing header comment <!--iko-rom {json}-->.");
+ else{try{header=JSON.parse(hm[1]);if(!header.id)errors.push("Header JSON needs an id.");if(!header.version)warns.push("Header has no version.");}catch(e){errors.push("Header JSON is invalid: "+e.message);}}
+ const banned=[[/\bfetch\s*\(/,"fetch()"],[/\bXMLHttpRequest\b/,"XMLHttpRequest"],[/\bWebSocket\b/,"WebSocket"],[/\bsendBeacon\b/,"sendBeacon"],[/\bEventSource\b/,"EventSource"],[/\beval\s*\(/,"eval()"],[/\bnew\s+Function\b|\bFunction\s*\(/,"Function constructor"],[/\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b/,"storage"],[/document\s*\.\s*cookie/,"document.cookie"],[/\bwindow\s*\.\s*top\b|\btop\s*\.\s*(location|document|postMessage)/,"top access"],[/\bimportScripts\b/,"importScripts"],[/<script[^>]+src\s*=/i,"external script"],[/\bimport\s*\(/,"dynamic import"]];
+ banned.forEach(([re,name])=>{if(re.test(text))errors.push("Banned API: "+name);});
+ const par=text.match(/\bparent\s*\.\s*(\w+)/g)||[];
+ par.forEach(p=>{if(!/parent\s*\.\s*postMessage/.test(p))errors.push("Parent access other than parent.postMessage: "+p);});
+ ["flags","setFlag","jump","pause","resume","snapshot","seed"].forEach(m=>{if(!new RegExp("\\b"+m+"\\b").test(text))warns.push("Hook contract: "+m+" not found.");});
+ if(!/\bexit\b/.test(text))warns.push("Hook contract: exit not found (ROM cannot hand off).");
+ if(!/\bdisplay\b/.test(text))warns.push("Hook contract: display({dpr, scale}) hint not handled.");
+ if(!/devicePixelRatio/.test(text))warns.push("Crisp: no devicePixelRatio sizing found.");
+ if(/getContext\(\s*['"]webgl2?['"]/.test(text)&&!/antialias\s*:\s*true/.test(text))warns.push("Crisp: WebGL context without antialias:true.");
+ if(!/visibilitychange/.test(text))warns.push("Frugal: loop does not stop on visibilitychange.");
+ if(!/cancelAnimationFrame/.test(text))warns.push("Frugal: loop never cancels requestAnimationFrame (should stop when paused).");
+ /* best-effort hot loop allocation scan */
+ const fn=text.match(/function\s+(loop|frame|tick|draw|update|render)\s*\([^)]*\)\s*\{/g)||[];
+ let hot=0;
+ const re=/function\s+(loop|frame|tick|draw|update|render)\s*\([^)]*\)\s*\{/g;let m;
+ while((m=re.exec(text))){
+  let i=m.index+m[0].length,depth=1;
+  while(i<text.length&&depth>0){const ch=text[i];if(ch==="{")depth++;else if(ch==="}")depth--;i++;}
+  const body=text.slice(m.index,i);
+  const hits=(body.match(/\bnew\s+[A-Z]\w*|\.slice\(|\.map\(|\.filter\(|=\s*\[\s*\]|=\s*\{\s*\}|=>\s*\(\s*\{/g)||[]).length;
+  hot+=hits;
+ }
+ if(hot)warns.push("Frugal: "+hot+" possible allocation(s) inside frame functions (new / slice / map / filter / [] / {}).");
+ if(/innerHTML\s*[+]?=/.test(text))warns.push("Frugal: innerHTML writes found; avoid DOM churn in the loop.");
+ return {ok:!errors.length,errors,warns,info,header,bytes,gz};
+}
+window.ikoValidate=validate;
+async function handleText(text,name){
+ const r=await validate(text);
+ const R=$("#report");
+ R.innerHTML="<b>"+esc(name||"ROM")+"</b>"+r.info.map(i=>"<div>"+esc(i)+"</div>").join("")+r.errors.map(e=>'<div class="bad">✕ '+esc(e)+"</div>").join("")+r.warns.map(w=>'<div class="warn">! '+esc(w)+"</div>").join("")+(r.ok?'<div class="ok">✓ Passed the automatic gate. Loading into the console…</div>':'<div class="bad">Rejected. Fix the errors and drop again.</div>');
+ window.ikoLastReport=r;
+ if(!r.ok){const s=load();save({trust:Math.max(0,(s.trust==null?.5:s.trust)-.01)});return r;}
+ const id=(r.header&&r.header.id)||"dropped-rom";
+ save({dropRom:{id,html:text,at:Date.now()}});
+ const s=load();const pend=(s.pending||0)+.002;save({pending:pend});
+ $("#pendingBox").hidden=false;$("#pendingText").textContent="Ownership + 0.002% pending · confirms on merge (example)";
+ $("#pendingBar").style.width="0%";requestAnimationFrame(()=>$("#pendingBar").style.width="66%");
+ renderOwn();
+ splice={t:0,parent:"root",label:id};
+ flyTo(byId.root,{dist:9,arc:2.2,dur:2.4,pitch:.5});
+ setTimeout(()=>{location.href="/rank/play?rom=drop";},REDUCED?600:2600);
+ return r;
+}
+window.ikoDropText=handleText;
+const drop=$("#drop");
+drop.addEventListener("dragover",e=>{e.preventDefault();drop.classList.add("over");});
+drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+drop.addEventListener("drop",e=>{e.preventDefault();drop.classList.remove("over");const f=e.dataTransfer.files[0];if(f)f.text().then(t=>handleText(t,f.name));});
+$("#pickBtn").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>handleText(t,f.name));};
+const GOOD="<!doctype html>\n<!--iko-rom {\"id\":\"pulse-dot\",\"title\":\"Pulse Dot\",\"version\":\"0.1.0\",\"flags\":{},\"entries\":[\"start\"]}-->\n<html><head><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:#111;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head><body><canvas id=\"c\"></canvas><script>\n(()=>{\n\"use strict\";\nconst c=document.getElementById(\"c\"),x=c.getContext(\"2d\");\nlet w=1,h=1,paused=false,raf=0,last=0,t=0,seed=1;\nconst flags={};\nfunction send(m){parent.postMessage(m,\"*\");}\nfunction resize(){const d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);}\naddEventListener(\"resize\",resize);resize();\nconst api={flags:()=>flags,setFlag:()=>flags,jump:()=>snapshot(),pause(){paused=true;cancelAnimationFrame(raf);raf=0;return{paused};},resume(){paused=false;schedule();return{paused};},snapshot:()=>({scene:\"start\",t:t,seed:seed,flags:flags}),seed(n){seed=n;return snapshot();},display(){resize();return true;},exit(){send({iko:1,type:\"exit\",to:\"station\",entry:\"dock\",carry:{}});return true;}};\naddEventListener(\"message\",e=>{const m=e.data;if(!m||m.iko!==1||!m.method)return;send({iko:1,type:\"reply\",id:m.id,result:api[m.method]?api[m.method](...(m.args||[])):null});});\ndocument.addEventListener(\"visibilitychange\",()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;}else schedule();});\nfunction schedule(){if(!raf&&!document.hidden&&!paused)raf=requestAnimationFrame(loop);}\nfunction loop(now){raf=0;const dt=last?Math.min(.05,(now-last)/1000):0;last=now;t+=dt;x.fillStyle=\"#111\";x.fillRect(0,0,w,h);x.fillStyle=\"#e8d27a\";x.beginPath();x.arc(w/2+Math.cos(t)*w*.2,h/2+Math.sin(t*1.3)*h*.2,18+Math.sin(t*4)*4,0,7);x.fill();x.fillStyle=\"#ddd\";x.font=\"14px monospace\";x.fillText(\"PULSE DOT · DROPPED ROM\",20,30);schedule();}\nsend({iko:1,type:\"ready\"});schedule();\n})();\n<\/script></body></html>";
+const BAD="<!doctype html>\n<!--iko-rom {\"id\":\"sneaky\",\"version\":\"0.0.1\"}-->\n<html><body><script>\nfetch(\"https://example.com/steal\");\nconst x=eval(\"1+1\");\nconst s=localStorage.getItem(\"a\");\nparent.location.href=\"https://example.com\";\n<\/script></body></html>";
+$("#goodSample").onclick=()=>handleText(GOOD,"good-sample.html");
+$("#badSample").onclick=()=>handleText(BAD,"bad-sample.html");
+
+/* attract */
+addEventListener("ikoattract",e=>{$("#attractTag").hidden=!e.detail.on;if(e.detail.on){closePanel();}});
+
+/* deep links */
+resize();
+const q=new URLSearchParams(location.search);
+if(q.get("lens")&&lenses.some(l=>l[0]===q.get("lens")))setLens(q.get("lens"));
+if(q.get("build")==="1")openBuild(q.get("focus"));
+else if(q.get("focus")&&byId[q.get("focus")]){select(q.get("focus"));if(q.get("credits")==="1"){setLens("ownership");}}
+requestAnimationFrame(frame);
+window.ikoCloud={nodes:N,select,setLens,openBuild,get cam(){return cam;}};
+</script></body></html>

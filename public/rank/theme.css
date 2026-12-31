@@ -1,0 +1,14 @@
+/* Shared NieR-inspired theme for the hidden /rank engine test. */
+:root{--paper:#d1cdb7;--paper2:#dad4bb;--paper3:#e4dfc8;--ink:#4e4b42;--ink2:#6f6b5e;--accent:#8c3b2e;--gold:#9a7b2f;--glow:#7fa38a;--shadow:4px 4px 0 #4e4b4255;--ui:1;--fs:clamp(12px,0.35vw + 9px,22px)}
+:root[data-theme=dark]{--paper:#12110e;--paper2:#1b1914;--paper3:#24211a;--ink:#d8d2b8;--ink2:#a39c86;--accent:#d98a6a;--gold:#d8b86a;--glow:#8fe3c0;--shadow:4px 4px 0 #0008}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-size:var(--fs)}
+:root[data-tv]{--ui:1.35}
+:root[data-showcase]{--ui:1.25}
+#wipe{position:fixed;inset:0;pointer-events:none;z-index:90;opacity:0;background:repeating-linear-gradient(0deg,var(--ink) 0 2px,transparent 2px 6px)}
+#wipe.on{animation:wipe .55s steps(7) both}
+@keyframes wipe{0%{opacity:0;clip-path:inset(0 0 100% 0)}35%{opacity:.85;clip-path:inset(0)}70%{opacity:.6;transform:translateX(6px)}100%{opacity:0;transform:none}}
+#showcaseFrame{position:fixed;inset:0}
+:root[data-showcase] body{background:#000}
+.hide-cursor,.hide-cursor *{cursor:none!important}
+@media(prefers-reduced-motion:reduce){#wipe.on{animation:none}}
