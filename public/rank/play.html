@@ -2,6 +2,7 @@
 <html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ikosagon console · ROM engine test</title>
 <link rel="stylesheet" href="/rank/theme.css">
+<link rel="stylesheet" href="/rank/os.css">
 <style>
 :root{--paper:#d1cdb7;--paper2:#dad4bb;--paper3:#e4dfc8;--ink:#4e4b42;--ink2:#6f6b5e;--line:#4e4b42;--accent:#8c3b2e;--gold:#9a7b2f;--shadow:4px 4px 0 #4e4b4255}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -157,7 +158,7 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
 .pmcard .small{font-size:11px;color:var(--ink2)}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:none;box-shadow:inset 5px 0 0 var(--accent),3px 3px 0 var(--shadow)}
 </style></head>
-<body><div class="shell">
+<body data-page="play"><div class="shell">
 <header>
 <a class="barbtn" href="/rank" id="hubLink">◀ Cloud</a>
 <div class="logo">Ikosagon</div><div class="tag">Console · ROM engine test</div><div class="spacer"></div>
@@ -573,7 +574,7 @@ if(m.type==="ready"){
  return;
 }
 if(m.type==="reply"){const p=map.get(m.id);if(p){map.delete(m.id);m.error?p.reject(new Error(m.error)):p.resolve(m.result);}return;}
-if(m.type==="key"&&!fromMini)key(m.code,!!m.repeat,!!m.pad);
+if(m.type==="key"&&!fromMini){if(m.code==="Escape"&&!m.repeat&&window.IkoOS){if(IkoOS.menuOpen)IkoOS.closeMenu();else IkoOS.openMenu();return;}key(m.code,!!m.repeat,!!m.pad);}
 if(m.type==="pointer"&&!fromMini)pointer={x:m.x,y:m.y};
 if(m.type==="stats"&&!fromMini){demo.stats=m;$("#stats").textContent=(demo.bytes/1024).toFixed(1)+" KB · "+m.fps+" FPS · "+m.ms+" MS · DPR "+m.dpr+(m.scale<1?" · SCALE "+m.scale:"");}
 if(m.type==="exit"&&!fromMini&&!transitioning){handoff(m);}
@@ -725,4 +726,67 @@ $("#pmLegend").onclick=()=>{toggleLegend(true);};
 $("#pmLeave").onclick=()=>{location.href="/rank";};
 $("#legendClose").onclick=()=>toggleLegend(false);
 addEventListener("keydown",e=>{if(pauseOpen&&e.code==="Escape"){e.preventDefault();e.stopImmediatePropagation();closePauseMenu(true);}},true);
-</script></body></html>
+</script><script src="/rank/os.js"></script>
+<script>
+
+/* Console OS in play: screenshot capture via ROM shot(), quick resume, player/builder split, system menu button. */
+(()=>{
+"use strict";
+const OS=window.IkoOS;if(!OS)return;
+const q=new URLSearchParams(location.search);
+const RESUME_KEY="ikoRank.resume.";
+let shotTimer=0,lastShot=0;
+async function capture(kind="play"){
+ if(!ready||!window.IkoOS)return null;
+ try{
+  const url=await rpc("shot");
+  if(!url)return null;
+  let score=0;try{const s=await rpc("snapshot");score=s.score||0;}catch(e){}
+  await OS.addShot(demo.rom,url,{score,kind});
+  demo.lastShotAt=Date.now();
+  return url;
+ }catch(e){return null;}
+}
+demo.capture=capture;
+async function saveResume(){
+ if(!ready)return;
+ try{const s=await rpc("snapshot");const st=OS.load();const r=Object.assign({},st.resume||{});r[demo.rom]={snap:s,at:Date.now()};OS.save({resume:r});}catch(e){}
+}
+demo.saveResume=saveResume;
+function applyBuilder(){
+ const b=OS.builder;
+ document.body.dataset.builder=b?"1":"0";
+ ["#start","#who","#touchWho"].forEach(sel=>{const el=$(sel);if(el)el.hidden=!b;});
+ const lv=$("#levelbar");if(lv&&!b)lv.hidden=true;else if(lv)lv.hidden=false;
+}
+applyBuilder();
+addEventListener("ikolib",applyBuilder);
+addEventListener("storage",applyBuilder);
+
+const sysBtn=document.createElement("button");sysBtn.className="barbtn";sysBtn.id="sysBtn";sysBtn.textContent="Menu";sysBtn.onclick=()=>OS.openMenu();
+const full=$("#fullBtn");if(full)full.after(sysBtn);else document.querySelector("header").append(sysBtn);
+
+/* on ready: resume if asked, record play, capture after a few seconds and periodically */
+const origReadyCheck=setInterval(()=>{
+ if(!ready)return;
+ clearInterval(origReadyCheck);
+ OS.recordPlay(demo.rom,(ROM_META[demo.rom]||{}).title||demo.rom);
+ OS.countPlay(demo.rom);
+ let ptLast=performance.now();
+ setInterval(()=>{const now=performance.now();if(!document.hidden&&!userPaused)OS.addPlaytime(demo.rom,now-ptLast);ptLast=now;},5000);
+ addEventListener("pagehide",()=>{if(!document.hidden)OS.addPlaytime(demo.rom,performance.now()-ptLast);});
+ if(q.get("resume")==="1"){
+  const r=(OS.load().resume||{})[demo.rom];
+  if(r&&r.snap){rpc("restore",r.snap).then(()=>toast("Resumed where you left off")).catch(()=>{});}
+ }
+ setTimeout(()=>capture("play"),3500);
+ shotTimer=setInterval(()=>{if(!document.hidden&&!userPaused)capture("play");saveResume();},12000);
+},200);
+addEventListener("pagehide",()=>{saveResume();capture("exit");});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){saveResume();capture("exit");}});
+/* capture on round result and handoff */
+const obs=new MutationObserver(()=>{const r=$("#result");if(r&&!r.hidden&&Date.now()-lastShot>2500){lastShot=Date.now();capture("round");}});
+if($("#result"))obs.observe($("#result"),{attributes:true,attributeFilter:["hidden"]});
+})();
+</script>
+</body></html>
