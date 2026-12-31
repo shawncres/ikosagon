@@ -226,5 +226,238 @@
     "buzz": [],
     "scoutAspects": { "core": 3, "feel": 4, "visuals": 3, "audio": 4, "story": 3, "ui": 3, "novelty": 3 },
     "hook": "The ship flies itself; one button collects light or beams in friends while you carry the Seed across the Drift."
+  },
+  {
+    "slug": "level-minus-two",
+    "title": "Level Minus Two",
+    "url": "https://levelminustwo.vercel.app/",
+    "creator": "@thenuridev",
+    "creatorUrl": "https://x.com/thenuridev",
+    "description": "A first-person heist in a near-photoreal underground car park at 3 a.m., where you slip past masked guards to steal a hypercar through a body-cam view.",
+    "tags": ["heist", "stealth", "3d", "first-person"],
+    "tools": ["Claude Opus 5.6", "three.js"],
+    "screenshot": "",
+    "source": "https://x.com/thenuridev/status/2138288986720497794",
+    "firstSeenAt": "2026-12-30T14:59:56Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://levelminustwo.vercel.app/"
+      },
+      {
+        "label": "Launch post",
+        "url": "https://x.com/thenuridev/status/2138288986720497794"
+      }
+    ],
+    "signals": {
+      "likes": 30,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 24
+    },
+    "addedAt": "2026-12-31T14:30:00.000Z",
+    "status": "live",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-31T14:30:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [],
+    "buzz": []
+  },
+  {
+    "slug": "war-of-giants",
+    "title": "War of Giants",
+    "url": "https://mtf-playground.pages.dev/games/war-of-giants/",
+    "creator": "@matthiastf_ai",
+    "creatorUrl": "https://x.com/matthiastf_ai",
+    "description": "Pilot a flying mech low through storms and alpine valleys to take down a towering stone golem with rockets and missiles in this free demo.",
+    "tags": ["mech", "boss-fight", "flight", "3d", "sci-fi"],
+    "tools": ["Claude", "three.js"],
+    "screenshot": "https://mtf-playground.pages.dev/games/war-of-giants/compartir.jpg",
+    "source": "https://x.com/matthiastf_ai/status/2138575863491014824",
+    "firstSeenAt": "2026-12-31T09:59:53Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://mtf-playground.pages.dev/games/war-of-giants/"
+      },
+      {
+        "label": "Launch post",
+        "url": "https://x.com/matthiastf_ai/status/2138575863491014824"
+      }
+    ],
+    "signals": {
+      "likes": 0,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 5
+    },
+    "addedAt": "2026-12-31T14:30:00.000Z",
+    "status": "live",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-31T14:30:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [
+      {
+        "type": "image",
+        "url": "https://mtf-playground.pages.dev/games/war-of-giants/compartir.jpg",
+        "from": "https://mtf-playground.pages.dev/games/war-of-giants/"
+      }
+    ],
+    "buzz": []
+  },
+  {
+    "slug": "shape-master-3d",
+    "title": "Shape Master 3D",
+    "url": "https://shape-master-3d.contaf4k377.workers.dev/",
+    "creator": "@geniaxdan77",
+    "creatorUrl": "https://x.com/geniaxdan77",
+    "description": "Face-wearing cubes battle in crumbling arenas with a big arsenal of weapons and powers, playable solo or online.",
+    "tags": ["arena", "action", "multiplayer", "3d"],
+    "tools": ["Claude Opus 5.6"],
+    "screenshot": "https://shape-master-3d.contaf4k377.workers.dev/capa.jpg",
+    "source": "https://x.com/geniaxdan77/status/2138302305032175992",
+    "firstSeenAt": "2026-12-30T15:52:51Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://shape-master-3d.contaf4k377.workers.dev/"
+      },
+      {
+        "label": "Post",
+        "url": "https://x.com/geniaxdan77/status/2138302305032175992"
+      }
+    ],
+    "signals": {
+      "likes": 1,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 23
+    },
+    "addedAt": "2026-12-31T14:30:00.000Z",
+    "status": "live",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-31T14:30:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [
+      {
+        "type": "image",
+        "url": "https://shape-master-3d.contaf4k377.workers.dev/capa.jpg",
+        "from": "https://shape-master-3d.contaf4k377.workers.dev/"
+      }
+    ],
+    "buzz": []
+  },
+  {
+    "slug": "eternal-egg-raiders",
+    "title": "Eternal Egg Raiders",
+    "url": "https://eternal-egg-raiders.naturalemery13.chatgpt.site/",
+    "creator": "@Shubhamm488",
+    "creatorUrl": "https://x.com/Shubhamm488",
+    "description": "Sneak around guardian-patrolled islands to snatch rare eggs, dodge pursuers and grow a hatchery between day and night cycles.",
+    "tags": ["3d", "stealth", "collecting", "casual"],
+    "tools": ["ChatGPT (GPT-6.3 Astra)", "three.js"],
+    "screenshot": "",
+    "source": "https://x.com/Shubhamm488/status/2138501770402017488",
+    "firstSeenAt": "2026-12-31T05:05:28Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://eternal-egg-raiders.naturalemery13.chatgpt.site/"
+      },
+      {
+        "label": "Launch post",
+        "url": "https://x.com/Shubhamm488/status/2138501770402017488"
+      }
+    ],
+    "signals": {
+      "likes": 0,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": 9
+    },
+    "addedAt": "2026-12-31T14:30:00.000Z",
+    "status": "live",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-31T14:30:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [],
+    "buzz": []
+  },
+  {
+    "slug": "coral-codex",
+    "title": "Coral Codex",
+    "url": "https://gamedaily.ai/play/coral-codex/",
+    "creator": "GameDaily.ai",
+    "creatorUrl": "https://gamedaily.ai/",
+    "description": "A pressure puzzle where you mirror glowing glyphs onto a grid to fill an archive before a rising murk swallows it.",
+    "tags": ["puzzle", "survival", "symmetry"],
+    "tools": [],
+    "screenshot": "https://gamedaily.ai/static/og/coral-codex.png",
+    "source": "https://gamedaily.ai/game/coral-codex/",
+    "firstSeenAt": "2026-12-31T00:00:00Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://gamedaily.ai/play/coral-codex/"
+      },
+      {
+        "label": "Game page",
+        "url": "https://gamedaily.ai/game/coral-codex/"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "addedAt": "2026-12-31T14:30:00.000Z",
+    "status": "live",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2026-12-31T14:30:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [
+      {
+        "type": "image",
+        "url": "https://gamedaily.ai/static/og/coral-codex.png",
+        "from": "https://gamedaily.ai/play/coral-codex/"
+      }
+    ],
+    "buzz": []
   }
 ]
