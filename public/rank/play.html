@@ -726,7 +726,7 @@ $("#pmLegend").onclick=()=>{toggleLegend(true);};
 $("#pmLeave").onclick=()=>{location.href="/rank";};
 $("#legendClose").onclick=()=>toggleLegend(false);
 addEventListener("keydown",e=>{if(pauseOpen&&e.code==="Escape"){e.preventDefault();e.stopImmediatePropagation();closePauseMenu(true);}},true);
-</script><script src="/rank/os.js"></script>
+</script><link rel="stylesheet" href="/rank/extras.css"><script src="/rank/os.js"></script>
 <script>
 
 /* Console OS in play: screenshot capture via ROM shot(), quick resume, player/builder split, system menu button. */
@@ -789,4 +789,5 @@ const obs=new MutationObserver(()=>{const r=$("#result");if(r&&!r.hidden&&Date.n
 if($("#result"))obs.observe($("#result"),{attributes:true,attributeFilter:["hidden"]});
 })();
 </script>
+<script src="/rank/extras.js"></script>
 </body></html>

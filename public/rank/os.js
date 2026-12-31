@@ -18,13 +18,55 @@ const SQ=squirclePoints();
 document.documentElement.style.setProperty("--squircle",SQ);
 
 /* ---------- profile ---------- */
+let profileCache=null,profileReady=null;
 function profile(){
  const s=load();
- const p=Object.assign({handle:"@you",level:1,history:[],last:null,builder:false},{...(s.profile||{})});
+ const p=Object.assign({handle:"@you",level:1,history:[],last:null,builder:false},{...(profileCache||s.profile||{})});
  p.level=s.level||p.level||1;
  return p;
 }
-function saveProfile(patch){const p=Object.assign(profile(),patch);save({profile:p});return p;}
+function saveProfile(patch){const p=Object.assign(profile(),patch);profileCache=p;save({profile:p});idbPut("profile",p);return p;}
+async function kvGet(k){try{const d=await db();return await new Promise(res=>{const tx=d.transaction("kv","readonly");const r=tx.objectStore("kv").get(k);r.onsuccess=()=>res(r.result?r.result.v:undefined);r.onerror=()=>res(undefined);});}catch(e){return undefined;}}
+async function idbPut(k,v){try{const d=await db();await new Promise(res=>{const tx=d.transaction("kv","readwrite");tx.objectStore("kv").put({k,v,at:Date.now()});tx.oncomplete=res;tx.onerror=res;});}catch(e){}}
+/* Profile lives in IndexedDB; localStorage mirrors it and is the fallback when IDB is unavailable. */
+profileReady=(async()=>{
+ const v=await kvGet("profile");
+ if(v&&typeof v==="object"){profileCache=v;save({profile:v});}
+ else{const s=load();if(s.profile){profileCache=s.profile;idbPut("profile",s.profile);}}
+ dispatchEvent(new CustomEvent("ikolib"));
+ return profile();
+})();
+
+/* ---------- runs (seed + input log) and forks ---------- */
+const RUN_CAP_EVENTS=1500, RUNS_PER_ROM=3;
+async function saveRun(run){
+ if(!run||!run.rom||!Array.isArray(run.log))return false;
+ const log=run.log.slice(0,RUN_CAP_EVENTS).map(e=>[e[0]|0,String(e[1]).slice(0,16),typeof e[2]==="number"?e[2]:(e[2]?1:0)]);
+ if(JSON.stringify(log).length>24000)return false;
+ const rec={rom:run.rom,fork:run.fork||null,seed:run.seed>>>0,log,score:run.score|0,steps:run.steps|0,tune:run.tune||null,flags:run.flags||null,bot:!!run.bot,at:Date.now()};
+ try{
+  const d=await db();
+  await new Promise((res,rej)=>{const tx=d.transaction("runs","readwrite");tx.objectStore("runs").add(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});
+  const all=await runsFor(run.rom);
+  const same=all.filter(r=>(r.fork||null)===(run.fork||null));
+  same.sort((a,b)=>(b.score-a.score)||(b.at-a.at));
+  const drop=same.slice(RUNS_PER_ROM);
+  if(drop.length)await new Promise(res=>{const tx=d.transaction("runs","readwrite");drop.forEach(r=>tx.objectStore("runs").delete(r.id));tx.oncomplete=res;tx.onerror=res;});
+  return true;
+ }catch(e){return false;}
+}
+async function runsFor(rom){
+ try{const d=await db();return await new Promise(res=>{const tx=d.transaction("runs","readonly");const r=rom?tx.objectStore("runs").index("rom").getAll(rom):tx.objectStore("runs").getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([]);});}catch(e){return [];}
+}
+async function listForks(){try{const d=await db();return await new Promise(res=>{const tx=d.transaction("forks","readonly");const r=tx.objectStore("forks").getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([]);});}catch(e){return [];}}
+async function getFork(id){try{const d=await db();return await new Promise(res=>{const tx=d.transaction("forks","readonly");const r=tx.objectStore("forks").get(id);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null);});}catch(e){return null;}}
+async function saveFork(f){
+ const d=await db();
+ await new Promise((res,rej)=>{const tx=d.transaction("forks","readwrite");tx.objectStore("forks").put(f);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});
+ const p=profile();const forks=Object.assign({},p.forks||{});forks[f.base]=1;saveProfile({forks});libChanged();return f;
+}
+function recordVote(forkId,base){const p=profile();const votes=Object.assign({},p.votes||{});votes[base||forkId]=(votes[base||forkId]||0)+1;const fv=Object.assign({},p.forkVotes||{});fv[forkId]=(fv[forkId]||0)+1;saveProfile({votes,forkVotes:fv});libChanged();}
+
 function recordPlay(rom,title){
  const p=profile();
  p.history=[{rom,title,at:Date.now()}].concat((p.history||[]).filter(h=>h.rom!==rom)).slice(0,20);
@@ -43,7 +85,8 @@ function attractOrder(ids,rnd){
  rnd=rnd||Math.random;
  const p=profile();const st=p.stats||{};const forks=p.forks||{};const votes=p.votes||{};
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
- const personal=ids.filter(id=>st[id]||forks[id]||votes[id]);
+ const fv=p.forkVotes||{};
+ const personal=ids.filter(id=>{const base=String(id).split("~")[0];return st[id]||st[base]||forks[id]||forks[base]||votes[id]||votes[base]||fv[id];});
  if(!personal.length)return {returning:false,order:shuffle(ids)};
  const disc=ids.filter(id=>!personal.includes(id));
  const P=shuffle(personal),D=shuffle(disc),out=[];let pi=0,di=0;
@@ -60,8 +103,11 @@ function db(){
  if(dbP)return dbP;
  dbP=new Promise((res,rej)=>{
   if(!window.indexedDB){rej(new Error("no idb"));return;}
-  const r=indexedDB.open("ikoRankShots",1);
-  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("shots"))d.createObjectStore("shots",{keyPath:"id",autoIncrement:true}).createIndex("rom","rom");};
+  const r=indexedDB.open("ikoRankShots",2);
+  r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("shots"))d.createObjectStore("shots",{keyPath:"id",autoIncrement:true}).createIndex("rom","rom");
+   if(!d.objectStoreNames.contains("kv"))d.createObjectStore("kv",{keyPath:"k"});
+   if(!d.objectStoreNames.contains("runs"))d.createObjectStore("runs",{keyPath:"id",autoIncrement:true}).createIndex("rom","rom");
+   if(!d.objectStoreNames.contains("forks"))d.createObjectStore("forks",{keyPath:"id"});};
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
  });
  return dbP;
@@ -211,5 +257,5 @@ function boot(){
 }
 
 document.addEventListener("DOMContentLoaded",()=>{document.body.append(menu);boot();});
-window.IkoOS={load,save,profile,saveProfile,recordPlay,addPlaytime,countPlay,attractOrder,addShot,shotsFor,openMenu,closeMenu,blip,libChanged,squirclePoints,get builder(){return builder();},get menuOpen(){return menuOpen;}};
+window.IkoOS={load,save,profile,saveProfile,recordPlay,addPlaytime,countPlay,attractOrder,addShot,saveRun,runsFor,listForks,getFork,saveFork,recordVote,get profileReady(){return profileReady;},shotsFor,openMenu,closeMenu,blip,libChanged,squirclePoints,get builder(){return builder();},get menuOpen(){return menuOpen;}};
 })();
