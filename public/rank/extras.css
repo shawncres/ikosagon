@@ -1,0 +1,29 @@
+#reel{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden}
+#reel[hidden]{display:none}
+.reelstage,.reelframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.reelframe{transition:opacity .25s linear;background:#000}
+.reelwipe{position:absolute;left:50%;top:50%;width:10vmax;height:10vmax;margin:-5vmax 0 0 -5vmax;background:var(--paper,#dad6c6);clip-path:var(--squircle);opacity:0;pointer-events:none}
+.reelwipe.go{animation:reelwipe .8s ease-in-out}
+@keyframes reelwipe{0%{transform:scale(0) rotate(0);opacity:1}45%{transform:scale(40) rotate(20deg);opacity:1}55%{transform:scale(40) rotate(20deg);opacity:1}100%{transform:scale(0) rotate(40deg);opacity:0}}
+.reelcard{position:absolute;left:4vmin;bottom:6vmin;padding:1.2vmin 2vmin;background:color-mix(in srgb,var(--paper,#dad6c6) 88%,transparent);color:var(--ink,#3b3930);border:1px solid var(--ink,#3b3930);clip-path:var(--squircle);display:flex;flex-direction:column;gap:.3em;font:14px ui-monospace,monospace;letter-spacing:.12em;min-width:28vmin}
+.reelcard.in{animation:cardin .6s ease-out}
+@keyframes cardin{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+.reelcard b{font-size:1.6em;text-transform:uppercase}
+.reelcard small{opacity:.7}
+.reelcard span{display:inline-block;align-self:flex-start;padding:.15em .6em;border:1px solid currentColor;clip-path:var(--squircle);font-size:.85em}
+.reelcard span.you{background:var(--ink,#3b3930);color:var(--paper,#dad6c6)}
+.reelhud{position:absolute;right:3vmin;top:3vmin;color:#fff;font:12px ui-monospace,monospace;letter-spacing:.16em;opacity:.75;mix-blend-mode:difference}
+#tunePanel{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:rgba(0,0,0,.35)}
+#tunePanel[hidden],#voteBar[hidden],#forkBadge[hidden]{display:none}
+.tcard{width:min(460px,92vw);background:var(--paper2,var(--paper,#dad6c6));color:var(--ink,#3b3930);border:1px solid var(--ink,#3b3930);padding:18px 20px;clip-path:var(--squircle);font:13px ui-monospace,monospace}
+.tcard h2{margin:0 0 4px;font-size:18px;letter-spacing:.1em;text-transform:uppercase}
+.trow{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.trow>span:first-child{min-width:90px}
+.trow input[type=range]{flex:1}
+.trow input[type=text],#forkName{flex:1;font:inherit;background:transparent;color:inherit;border:1px solid currentColor;padding:4px 8px}
+.tchoices{display:flex;gap:6px;flex-wrap:wrap}
+.tchoice[aria-pressed=true]{background:var(--ink,#3b3930);color:var(--paper,#dad6c6)}
+#voteBar{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;padding:8px 12px;background:var(--paper2,var(--paper,#dad6c6));color:var(--ink,#3b3930);border:1px solid var(--ink,#3b3930);clip-path:var(--squircle);font:12px ui-monospace,monospace;letter-spacing:.08em}
+#forkBadge{position:fixed;left:12px;bottom:12px;z-index:20;padding:4px 10px;border:1px solid var(--ink,#3b3930);background:var(--paper2,var(--paper,#dad6c6));clip-path:var(--squircle);font:11px ui-monospace,monospace;letter-spacing:.1em}
+.tile.fork .forkbadge{background:var(--ink,#3b3930);color:var(--paper,#dad6c6)}
+@media (prefers-reduced-motion:reduce){.reelwipe.go,.reelcard.in{animation:none}}

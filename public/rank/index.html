@@ -2,6 +2,7 @@
 <html lang="en"><head><meta name="robots" content="noindex,nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ikosagon ROM engine · hidden test</title>
 <link rel="stylesheet" href="/rank/theme.css">
+<link rel="stylesheet" href="/rank/os.css">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;color:var(--ink);background:var(--paper)}
@@ -84,7 +85,7 @@ textarea{width:100%;min-height:150px;background:var(--paper3);border:1px solid v
 button:focus-visible,a:focus-visible,select:focus-visible{outline:none;box-shadow:inset 5px 0 0 var(--accent),3px 3px 0 var(--shadow)}
 #gl:focus-visible{outline:none}
 </style></head>
-<body>
+<body data-page="hub">
 <canvas id="gl" aria-label="Ikosagon project cloud"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header class="top">
@@ -205,7 +206,7 @@ function adapt(ms){if(ms>18){slowN++;fastN=0;}else{slowN=0;if(ms<12)fastN++;}if(
 addEventListener("resize",resize);
 
 const VS_PT="attribute vec3 aPos;attribute float aSize;attribute vec3 aCol;attribute float aGlow;attribute float aShape;uniform mat4 uVP;uniform float uDpr;uniform float uPulse;varying vec3 vCol;varying float vGlow;varying float vShape;void main(){vec4 p=uVP*vec4(aPos,1.0);gl_Position=p;float s=aSize*(1.0+0.08*sin(uPulse+aPos.x*1.7+aPos.z));gl_PointSize=s*uDpr*clamp(14.0/max(p.w,0.1),0.35,3.0);vCol=aCol;vGlow=aGlow;vShape=aShape;}";
-const FS_PT="precision mediump float;varying vec3 vCol;varying float vGlow;varying float vShape;uniform float uDark;void main(){vec2 d=gl_PointCoord-0.5;float r=vShape>0.5?max(abs(d.x),abs(d.y))*2.0:length(d)*2.0;if(r>1.0)discard;float core=smoothstep(0.55,0.35,r);float halo=smoothstep(1.0,0.3,r)*vGlow;vec3 lit=mix(vCol*0.92,vCol,core);vec3 dark=vCol*(core+halo*0.9);vec3 c=mix(lit,dark,uDark);float a=mix(smoothstep(1.0,0.8,r),max(core,halo*0.75),uDark);gl_FragColor=vec4(c,a);}";
+const FS_PT="precision mediump float;varying vec3 vCol;varying float vGlow;varying float vShape;uniform float uDark;void main(){vec2 d=gl_PointCoord-0.5;vec2 q=abs(d)*2.0;float r=pow(pow(q.x,5.0)+pow(q.y,5.0),0.2);if(r>1.0)discard;float core=smoothstep(0.55,0.35,r);float halo=smoothstep(1.0,0.3,r)*vGlow;vec3 lit=mix(vCol*0.92,vCol,core);vec3 dark=vCol*(core+halo*0.9);vec3 c=mix(lit,dark,uDark);float a=mix(smoothstep(1.0,0.8,r),max(core,halo*0.75),uDark);gl_FragColor=vec4(c,a);}";
 const VS_LN="attribute vec3 aPos;attribute vec4 aCol;uniform mat4 uVP;varying vec4 vCol;void main(){gl_Position=uVP*vec4(aPos,1.0);vCol=aCol;}";
 const FS_LN="precision mediump float;varying vec4 vCol;uniform float uDark;void main(){gl_FragColor=vec4(vCol.rgb*(1.0+uDark*0.6),vCol.a);}";
 function sh(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s;}
@@ -647,4 +648,144 @@ lg.innerHTML='<div class="pmcard"><h2>Keys</h2><ul><li><kbd>W A S D</kbd> / <kbd
 document.body.append(lg);lg.querySelector("#legendClose").onclick=()=>hubLegend(false);
 window.ikoHubKeys={cycleLens,cycleNode};
 })();
-</script></body></html>
+</script><link rel="stylesheet" href="/rank/extras.css"><script src="/rank/roms.js"></script><script src="/rank/os.js"></script>
+<script>
+
+/* Library home: iOS-style squircle icon grid fed by screenshots captured in the console. */
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const lib=document.createElement("section");
+lib.id="library";lib.hidden=true;lib.setAttribute("aria-label","Game library");
+lib.innerHTML='<div class="libhead"><h1>Library</h1><span class="tag" id="libMode">Player · example data</span><span class="spacer"></span><button class="btn" id="libCloud">Cloud</button><button class="btn" id="libSys">Menu <kbd>Esc</kbd></button></div><div class="grid" id="libGrid" role="list"></div><p class="libnote">Tile pictures are screenshots captured automatically while ROMs play. They are stored in this browser (IndexedDB) and refresh as you play. Hold an icon or press Enter for options.</p>';
+document.body.append(lib);
+const menu=document.createElement("div");menu.id="tileMenu";menu.hidden=true;menu.setAttribute("role","menu");document.body.append(menu);
+const BASE=[
+ {id:"star-lanes",title:"Star Lanes",kind:"Racing"},
+ {id:"station",title:"Orbital Station",kind:"Exploration"},
+ {id:"orbit-pop",title:"Orbit Pop",kind:"Arcade · 2D"}
+];
+function romList(){
+ const s=IkoOS.load();const list=BASE.slice();
+ if(s.dropRom&&s.dropRom.html)list.push({id:"drop",title:s.dropRom.id||"Dropped ROM",kind:"Dropped"});
+ const prof=IkoOS.profile();const st=prof.stats||{};const last=prof.last;
+ const played=list.some(r=>st[r.id]||r.id===last);
+ if(played){
+  /* returning user: Continue (last played) first, then by recency blended with playtime */
+  const score=r=>{const s=st[r.id];if(!s)return -1;const ageH=(Date.now()-(s.lastAt||0))/36e5;return Math.log1p((s.ms||0)/60000)+2/(1+ageH/24);};
+  list.sort((a,b)=>score(b)-score(a));
+  list.sort((a,b)=>(b.id===last)-(a.id===last));
+ } else list.sort((a,b)=>(b.id===last)-(a.id===last));
+ return list;
+}
+let view="library";
+function setView(v){
+ view=v;
+ const cloud=v==="cloud";
+ lib.hidden=v!=="library";
+ ["#gl","#labels",".lenses",".foot",".own"].forEach(sel=>document.querySelectorAll(sel).forEach(el=>{el.style.visibility=cloud?"":"hidden";}));
+ if(v==="build"){lib.hidden=true;if(window.ikoCloud)ikoCloud.openBuild();}
+ if(v!=="build"&&window.ikoCloud&&!document.getElementById("build").hidden&&v==="library"){document.getElementById("build").hidden=true;}
+ document.body.dataset.view=v;
+ if(v==="library"){render();const t=lib.querySelector(".tile");if(t)t.focus();}
+}
+window.ikoSetView=setView;
+const previews=new Map();
+async function render(){
+ const grid=$("#libGrid");
+ const list=romList();
+ const prof=IkoOS.profile();
+ $("#libMode").textContent=(IkoOS.builder?"Builder":"Player")+" · example data";
+ const existing=new Map([...grid.children].map(t=>[t.dataset.rom,t]));
+ const frag=document.createDocumentFragment();
+ for(const r of list){
+  let t=existing.get(r.id);
+  if(!t){t=makeTile(r);}
+  t.querySelector(".last")&&t.querySelector(".last").remove();
+  if(prof.last===r.id){const b=document.createElement("span");b.className="last";b.textContent=Object.keys(prof.stats||{}).length?"CONTINUE":"LAST PLAYED";t.querySelector(".icon").append(b);}
+  frag.append(t);
+  updateTile(t,r);
+ }
+ grid.innerHTML="";grid.append(frag);
+}
+function makeTile(r){
+ const t=document.createElement("button");t.className="tile";t.dataset.rom=r.id;t.setAttribute("role","listitem");
+ t.innerHTML='<span class="icon"><span class="ph">No screenshot yet<br>play to capture</span></span><span class="name"></span><span class="sub"></span>';
+ t.querySelector(".name").textContent=r.title;t.querySelector(".sub").textContent=r.kind;
+ let holdT=0,held=false;
+ t.addEventListener("pointerdown",()=>{held=false;t.classList.add("press");holdT=setTimeout(()=>{held=true;openTileMenu(t,r);},550);});
+ const clear=()=>{clearTimeout(holdT);t.classList.remove("press");};
+ t.addEventListener("pointerup",clear);t.addEventListener("pointerleave",clear);t.addEventListener("pointercancel",clear);
+ t.addEventListener("click",e=>{if(held){held=false;return;}launch(r.id,false);});
+ t.addEventListener("contextmenu",e=>{e.preventDefault();openTileMenu(t,r);});
+ t.addEventListener("focus",()=>startPreview(t,r.id));
+ t.addEventListener("mouseenter",()=>startPreview(t,r.id));
+ t.addEventListener("blur",()=>stopPreview(t));
+ t.addEventListener("mouseleave",()=>stopPreview(t));
+ t.addEventListener("keydown",e=>{
+  if(e.code==="ContextMenu"||(e.shiftKey&&e.code==="Enter")){e.preventDefault();openTileMenu(t,r);}
+  const grid=$("#libGrid");const tiles=[...grid.children];const i=tiles.indexOf(t);
+  const cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  let j=-1;
+  if(e.code==="ArrowRight"||e.code==="KeyD")j=i+1;
+  else if(e.code==="ArrowLeft"||e.code==="KeyA")j=i-1;
+  else if(e.code==="ArrowDown"||e.code==="KeyS")j=i+cols;
+  else if(e.code==="ArrowUp"||e.code==="KeyW")j=i-cols;
+  if(j>=0){e.preventDefault();e.stopPropagation();if(tiles[j])tiles[j].focus();}
+ });
+ return t;
+}
+async function updateTile(t,r){
+ const shots=await IkoOS.shotsFor(r.id);
+ const icon=t.querySelector(".icon");
+ let img=icon.querySelector("img");
+ t._shots=shots;
+ if(shots.length){
+  if(!img){img=document.createElement("img");img.alt=r.title+" gameplay screenshot";icon.prepend(img);icon.querySelector(".ph").hidden=true;}
+  const best=shots[0];
+  if(img.dataset.at!==String(best.at)){img.src=best.dataUrl;img.dataset.at=String(best.at);t.classList.remove("fresh");void t.offsetWidth;t.classList.add("fresh");}
+  t.querySelector(".sub").textContent=r.kind+" · "+shots.length+" shot"+(shots.length>1?"s":"");
+ }else if(img){img.remove();icon.querySelector(".ph").hidden=false;}
+}
+function startPreview(t,rom){
+ stopPreview(t);
+ const shots=t._shots||[];if(shots.length<2||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ let i=0;const img=t.querySelector("img");
+ t._pv=setInterval(()=>{i=(i+1)%Math.min(shots.length,6);if(img)img.src=shots[i].dataUrl;},420);
+}
+function stopPreview(t){if(t._pv){clearInterval(t._pv);t._pv=0;const img=t.querySelector("img");if(img&&t._shots&&t._shots[0])img.src=t._shots[0].dataUrl;}}
+function launch(rom,resume){location.href="/rank/play?rom="+encodeURIComponent(rom)+(resume?"&resume=1":"");}
+function openTileMenu(t,r){
+ const rect=t.getBoundingClientRect();
+ menu.innerHTML="";
+ const add=(label,fn)=>{const b=document.createElement("button");b.className="btn";b.textContent=label;b.onclick=()=>{menu.hidden=true;fn();};menu.append(b);};
+ if(IkoOS.profile().last===r.id||true)add("Resume",()=>launch(r.id,true));
+ add("Play from start",()=>launch(r.id,false));
+ if(IkoOS.builder)add("Build on this",()=>{setView("cloud");if(window.ikoCloud)ikoCloud.openBuild(r.id);});
+ add("Close",()=>{});
+ menu.hidden=false;
+ menu.style.left=Math.min(innerWidth-190,rect.left)+"px";menu.style.top=Math.min(innerHeight-180,rect.bottom-10)+"px";
+ menu.querySelector("button").focus();
+ IkoOS.blip(700,.05,.02);
+}
+addEventListener("pointerdown",e=>{if(!menu.hidden&&!menu.contains(e.target)&&!e.target.closest(".tile"))menu.hidden=true;});
+$("#libCloud").onclick=()=>setView("cloud");
+$("#libSys").onclick=()=>IkoOS.openMenu();
+addEventListener("ikoshots",()=>{if(!lib.hidden)render();});
+addEventListener("ikolib",()=>{if(!lib.hidden)render();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!lib.hidden)render();});
+addEventListener("pageshow",()=>{if(!lib.hidden)render();});
+/* view routing */
+const q=new URLSearchParams(location.search);
+let start="library";
+if(q.get("view")==="cloud"||q.get("focus")||q.get("build")==="1"||q.get("credits")==="1")start=q.get("build")==="1"?"build":"cloud";
+if(q.get("view")==="library")start="library";
+setView(start);
+/* keyboard on library: Esc handled by OS menu; B toggles cloud? no */
+})();
+</script>
+<script>/* builderGate: Build is Builder-mode only */
+(()=>{function g(){const b=window.IkoOS&&IkoOS.builder;const el=document.getElementById("buildBtn");if(el)el.hidden=!b;}document.addEventListener("DOMContentLoaded",g);addEventListener("ikolib",g);setTimeout(g,0);})();
+</script>
+<script src="/rank/extras.js"></script>
+</body></html>
