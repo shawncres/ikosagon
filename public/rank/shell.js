@@ -75,7 +75,7 @@ function pollPad(){
   const dir=[p.buttons[14]?.pressed||ax<-.5?-1:p.buttons[15]?.pressed||ax>.5?1:0,p.buttons[12]?.pressed||ay<-.5?-1:p.buttons[13]?.pressed||ay>.5?1:0];
   const inMenu=!document.activeElement||document.activeElement===document.body||document.activeElement.matches("button,select,a,input");
   if((dir[0]||dir[1])&&now-lastNav>220&&document.body.dataset.padNav!=="game"){moveFocus(dir[0],dir[1]);lastNav=now;activity();}
-  const map=[[0,"Enter"],[1,"Escape"],[9,"KeyF"],[8,"KeyT"],[3,"KeyS"]];
+  const map=[[0,"Enter"],[1,"Escape"],[9,"Escape"],[8,"Slash"],[4,"KeyQ"],[5,"KeyE"]];/* A confirm, B back, Start back/pause, Back/Select legend, bumpers cycle */
   for(const [i,code] of map){const pr=!!p.buttons[i]?.pressed;if(pr&&!padPrev[i]){activity();
     if(code==="Enter"&&document.activeElement&&document.activeElement.matches("button,a"))document.activeElement.click();
     else dispatchEvent(new KeyboardEvent("keydown",{code,key:code,bubbles:true}));}
@@ -90,7 +90,7 @@ addEventListener("keydown",e=>{
  if(e.target.matches&&e.target.matches("input,textarea,select")&&e.code!=="Escape")return;
  if(e.code==="KeyT"&&!e.repeat)applyTheme(theme==="dark"?"light":"dark",true);
  else if(e.code==="KeyF"&&!e.repeat)toggleFull();
- else if(e.code==="KeyS"&&!e.repeat&&document.body.dataset.sKey!=="off")setShowcase(!showcase);
+ /* S is a movement key (WASD): showcase only via ?showcase=1 or its button. */
  else if(e.code==="KeyV"&&!e.repeat&&e.shiftKey)setTv(!tv);
  if(root.dataset.tv&&["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)&&document.body.dataset.padNav!=="game"){
   const ae=document.activeElement;
