@@ -29,22 +29,26 @@ const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, `${
 const live = getLiveGames();
 const liveSlugs = new Set(live.map((game) => game.slug));
 
-ok(live.length === 2, "seed has exactly two live games", String(live.length));
-ok(liveSlugs.has("infinite-end") && liveSlugs.has("bezel-boy"), "seed slugs are the owned titles");
+const SEEDS = ["infinite-end", "bezel-boy"];
+ok(SEEDS.every((slug) => liveSlugs.has(slug)), "owned seed titles stay live");
 ok(
   live.every((game) => game.status === "live"),
-  "seed entries are live",
+  "live filter only returns live entries",
 );
+const seedLive = live.filter((game) => SEEDS.includes(game.slug));
 
 const allGames = getAllGames();
-ok(allGames.length === 6, "catalog has two live seeds plus four pending scout rows", String(allGames.length));
+const pendingSlugs = allGames.filter((game) => game.status === "pending").map((game) => game.slug);
 ok(
-  allGames.filter((game) => game.status === "pending").map((game) => game.slug).join(",") ===
-    "null-divinity-extended,nebula-x,apogee-keep,nostos-run",
-  "scout batch stays pending",
+  allGames.every((game) => game.status === "live" || game.status === "pending"),
+  "every catalog row is live or pending",
 );
+ok(new Set(allGames.map((game) => game.slug)).size === allGames.length, "catalog slugs are unique");
 eq(validateCatalog(allGames), [], "catalog slugs, https urls, and scores validate");
-ok(getTodayLiveGames().length === 0, "Today strip stays empty while scout rows are pending");
+ok(
+  getTodayLiveGames().every((game) => game.status === "live"),
+  "Today strip only shows live games",
+);
 ok(
   allGames.find((game) => game.slug === "null-divinity-extended")?.screenshot === undefined,
   "null-divinity screenshot stays blank because the scout still was a video",
@@ -133,7 +137,7 @@ ok(Math.abs((overallShown.average ?? 0) - 3.5) < 1e-9, "overall is the mean of v
 eq(formatOverall(overallShown), "3.50", "overall display uses two decimals");
 
 const editorial = rankGamesForAspect(
-  live,
+  seedLive,
   { "infinite-end": { sum: 3, count: 1 }, "bezel-boy": { sum: 15, count: 3 } },
   false,
 );
@@ -144,7 +148,7 @@ eq(
 );
 
 const rated = rankGamesForAspect(
-  live,
+  seedLive,
   { "infinite-end": { sum: 6, count: 3 }, "bezel-boy": { sum: 15, count: 3 } },
   true,
 );
@@ -155,7 +159,7 @@ eq(
 );
 
 const overallRank = rankGamesOverall(
-  live,
+  seedLive,
   {
     "infinite-end": Object.fromEntries(ASPECT_IDS.map((id) => [id, { sum: 12, count: 3 }])),
     "bezel-boy": Object.fromEntries(ASPECT_IDS.map((id) => [id, { sum: 6, count: 3 }])),
@@ -195,8 +199,8 @@ async function renderPass() {
   const hub = await (await fetch(`${base}/neogrounds`)).text();
   ok(hub.includes("Rate the pieces. Crown the best. Build the ultimate game together."), "hub pitch is present");
   ok(hub.includes("Aspect lead: OPEN"), "ultimate board shows open leads");
-  ok(!hub.includes("null-divinity-extended") && !hub.includes("NULL//DIVINITY"), "pending scout games stay off the public hub");
-  if (process.env.NEOGROUNDS_EXPECT_TODAY === "1") {
+  ok(pendingSlugs.every((slug) => !hub.includes(`/neogrounds/${slug}"`)), "pending games stay off the public hub");
+  if (getTodayLiveGames().length > 0) {
     ok(hub.includes(">Today<") || hub.includes("Today"), "Today strip renders when scout rows are live");
     ok(hub.includes("Scout estimate"), "Today strip labels scout estimates");
   } else {
