@@ -149,6 +149,13 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
  #touchAct{display:none}body[data-rom="station"] #touchAct{display:block}
  .status{top:8px}
 }
+
+#pauseMenu,#legend{position:absolute;inset:0;z-index:25;display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 55%,transparent);pointer-events:auto}
+.pmcard{background:var(--paper2);border:1px solid var(--ink);box-shadow:8px 8px 0 var(--shadow);padding:20px 24px;min-width:min(360px,90vw);display:flex;flex-direction:column;gap:8px}
+.pmcard h2{margin:0;letter-spacing:.18em;text-transform:uppercase}
+.pmcard ul{list-style:none;margin:0;padding:0;font-size:13px}.pmcard li{padding:3px 0 3px 14px;position:relative}.pmcard li:before{content:"";position:absolute;left:0;top:9px;width:6px;height:6px;background:var(--ink)}
+.pmcard .small{font-size:11px;color:var(--ink2)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:none;box-shadow:inset 5px 0 0 var(--accent),3px 3px 0 var(--shadow)}
 </style></head>
 <body><div class="shell">
 <header>
@@ -171,7 +178,7 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
 <div class="corner" id="size">ROM: …</div>
 <div id="stats">STATS …</div>
 <div class="status"><span class="pill" id="combo">COMBO ×0 · ×1.0</span><span class="pill" id="badge">TUNER · honorary 0.010%</span><span class="pill" id="timer"></span></div>
-<div class="hint" id="hint">← → / A D steer · ↑ boost · H hype · M mark · W who made this · R round</div>
+<div class="hint" id="hint">← → / A D steer · ↑ / Shift boost · H hype · M mark · C who made this · R round</div>
 <div id="teaser" hidden></div>
 <div id="round" hidden>
 <div class="wheel" id="wheel"></div>
@@ -190,7 +197,7 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
 <button class="btn start" id="start">Start round <kbd>R</kbd></button>
 <button class="btn hype" id="hype">♥ Hype <kbd>H</kbd></button>
 <button class="btn" id="mark">◆ Mark it <kbd>M</kbd></button>
-<button class="btn" id="who">Who made this <kbd>W</kbd></button>
+<button class="btn" id="who">Who made this <kbd>C</kbd></button>
 <button class="btn" id="dock" hidden>Finish → Station</button>
 <button class="btn" data-steer="ArrowLeft" aria-label="Left">←</button><button class="btn" data-steer="ArrowRight" aria-label="Right">→</button>
 <button class="btn" data-steer="ArrowUp" aria-label="Up">↑</button>
@@ -203,6 +210,21 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
 <div class="touchright"><div class="touchmini"><button id="touchMark">Mark</button><button id="touchWho">Who made this</button><button id="touchAct">E</button></div><button id="touchHype">♥ Hype</button></div>
 </div>
 <div id="attract" hidden><div class="acard"><small>ATTRACT MODE · EXAMPLE HIGHLIGHTS</small><h2 id="attractTitle">The crowd tunes the game</h2><p id="attractText"></p><small>Touch or press any key</small></div></div>
+<div id="pauseMenu" class="interactive" role="dialog" aria-modal="true" aria-label="Paused" hidden><div class="pmcard"><h2>Paused</h2><p>Example data · progress stays in this browser.</p>
+<button class="btn" id="pmResume">Resume <kbd>Esc</kbd></button>
+<button class="btn" id="pmLegend">Key legend <kbd>?</kbd></button>
+<button class="btn" id="pmLeave">Leave to cloud</button>
+<p class="small">Leaving asks here first, so a stray key never drops you out of a ROM.</p></div></div>
+<div id="legend" class="interactive" role="dialog" aria-label="Key legend" hidden><div class="pmcard"><h2>Keys</h2><ul>
+<li><kbd>W A S D</kbd> / <kbd>Arrows</kbd> move, steer, orbit</li>
+<li><kbd>Shift</kbd> boost / sprint</li>
+<li><kbd>Enter</kbd> / <kbd>Space</kbd> confirm, use</li>
+<li><kbd>Esc</kbd> back, pause menu (leave to cloud from there)</li>
+<li><kbd>1</kbd> <kbd>2</kbd> quick-pick vote option A / B during a round, else jump entry</li>
+<li><kbd>H</kbd> hype · <kbd>M</kbd> mark · <kbd>R</kbd> round · <kbd>C</kbd> who made this</li>
+<li><kbd>T</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>?</kbd> this legend</li>
+<li>Gamepad: A hype/confirm · B back · Start pause · stick move</li>
+</ul><button class="btn" id="legendClose">Close</button></div></div>
 <div id="ticker" aria-hidden="true"><div class="track" id="tickerTrack"></div></div>
 <div id="toast" hidden></div>
 <div id="transit" hidden><div class="tcard"><h2 id="transitTitle">Loading ROM</h2><p id="transitText"></p></div></div>
@@ -273,7 +295,7 @@ function sizeFx(){const r=$("#stage").getBoundingClientRect();fx.width=r.width;f
 addEventListener("resize",sizeFx);sizeFx();
 
 const ROM_META={
-"star-lanes":{title:"Star Lanes",entries:["Star lanes","Crystal rings","Red nebula"],cats:[{id:"handling",a:"drift",b:"grip"},{id:"palette",a:"neon",b:"noir"},{id:"camera",a:"chase",b:"low cinematic"},{id:"music",a:"synth A",b:"synth B"}],hint:"← → / A D steer · ↑ boost · H hype · M mark · W who made this · R round · race docks at the station"},
+"star-lanes":{title:"Star Lanes",entries:["Star lanes","Crystal rings","Red nebula"],cats:[{id:"handling",a:"drift",b:"grip"},{id:"palette",a:"neon",b:"noir"},{id:"camera",a:"chase",b:"low cinematic"},{id:"music",a:"synth A",b:"synth B"}],hint:"← → / A D steer · ↑ / Shift boost · H hype · M mark · C who made this · R round · race docks at the station"},
 "station":{title:"Orbital Station",entries:["dock","arcade"],cats:[{id:"lights",a:"warm",b:"cool"}],hint:"ARROWS / WASD walk · E use cabinet · walk into the hangar hatch to return · H hype · W credits"},
 "orbit-pop":{title:"Orbit Pop",entries:["start"],cats:[{id:"speed",a:"normal",b:"fast"}],hint:"← → move · catch gold, dodge red · H hype · W credits"},
 "drop":{title:"Dropped ROM",entries:[],cats:[],hint:"Dropped ROM · H hype · M mark · W credits"}
@@ -502,16 +524,16 @@ $("#who").onclick=openCredits;
 
 function key(code,repeat=false,pad=false){
 if(marking){if(code==="Escape")closeMark(null);return;}
-if(code==="KeyW"){if(!repeat)openCredits();return;}
+if(code==="KeyC"){if(!repeat)openCredits();return;}
+if(code==="Slash"&&!repeat){toggleLegend();return;}
+if(code==="Escape"&&!repeat&&!marking){if(legendOpen){toggleLegend(false);return;} if(cabinetActive){rpc("key","KeyE",true).then(()=>rpc("key","KeyE",false)).catch(()=>{});return;} openPauseMenu();return;}
 if(code==="KeyH"&&!repeat)hype(pad?"gamepad":"keyboard");
 else if(code==="KeyM"&&!repeat)openMark();
 else if(code==="KeyR"&&!repeat)startRound();
-else if((code==="KeyP"||code==="Escape")&&!repeat){
- if(cabinetActive&&code==="Escape"){rpc("key","KeyE",true).then(()=>rpc("key","KeyE",false)).catch(()=>{});return;}
- togglePause();
+else if(code==="KeyP"&&!repeat)togglePause();
+else if(/^Digit[1-4]$/.test(code)&&!repeat)quickPick(+code.slice(5));
 }
-}
-const MOVE=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyA","KeyD","KeyW","KeyS","KeyE","Space","Enter"];
+const MOVE=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyA","KeyD","KeyW","KeyS","KeyE","Space","Enter","ShiftLeft","ShiftRight"];
 function routeKey(code,down){
 if(!ready)return;
 if(cabinetActive&&demo.rom==="station"){
@@ -523,7 +545,8 @@ rpc("key",code,down).catch(()=>{});
 }
 addEventListener("keydown",e=>{
 if(e.ctrlKey||e.metaKey||e.altKey)return;
-if(e.target.matches("select"))return;
+if(e.target.matches("select,input,textarea"))return;
+if(pauseOpen)return;
 if(MOVE.includes(e.code)){e.preventDefault();routeKey(e.code,true);}
 if((e.code==="Space"||e.code==="Enter")&&e.target.matches("button"))return;
 key(e.code,e.repeat);
@@ -671,4 +694,35 @@ const HL=[["THE CROWD HAS SPOKEN: DRIFT WINS 71%","Lightning round · handling �
 let hlI=0,hlT=0;
 function showHL(){const v=HL[hlI++%HL.length];$("#attractTitle").textContent=v[0];$("#attractText").textContent=v[1];}
 addEventListener("ikoattract",e=>{$("#attract").hidden=!e.detail.on;if(e.detail.on){showHL();clearInterval(hlT);hlT=setInterval(showHL,4000);}else clearInterval(hlT);});
+
+/* Keyboard: contextual pause menu (Esc), legend (?), quick-pick votes (1-4). W never leaves the screen. */
+let pauseOpen=false,legendOpen=false;
+function openPauseMenu(){
+ if(pauseOpen){closePauseMenu(true);return;}
+ pauseOpen=true;
+ if(ready&&!userPaused){userPaused=true;rpc("pause").catch(()=>{});$("#pause").textContent="Resume";}
+ if(cabinetActive)miniRpc("pause").catch(()=>{});
+ $("#pauseMenu").hidden=false;$("#pmResume").focus();
+}
+function closePauseMenu(resume=true){
+ if(!pauseOpen)return;pauseOpen=false;$("#pauseMenu").hidden=true;
+ if(resume&&userPaused){userPaused=false;rpc("resume").catch(()=>{});$("#pause").textContent="Pause";}
+ if(resume&&cabinetActive)miniRpc("resume").catch(()=>{});
+ focusGame();
+}
+function toggleLegend(force){legendOpen=force!=null?force:!legendOpen;$("#legend").hidden=!legendOpen;}
+function quickPick(n){
+ const r=demo.round;
+ if(r&&r.phase==="vote"){
+  if(n>2)return;
+  const want=n-1;
+  if(r.side!==want){toast("Option "+(want?"B":"A")+" is showing in a moment");return;}
+  hype("quick-pick");
+ }else if(n<=$("#entry").options.length){$("#entry").selectedIndex=n-1;$("#entry").dispatchEvent(new Event("change"));}
+}
+$("#pmResume").onclick=()=>closePauseMenu(true);
+$("#pmLegend").onclick=()=>{toggleLegend(true);};
+$("#pmLeave").onclick=()=>{location.href="/rank";};
+$("#legendClose").onclick=()=>toggleLegend(false);
+addEventListener("keydown",e=>{if(pauseOpen&&e.code==="Escape"){e.preventDefault();e.stopImmediatePropagation();closePauseMenu(true);}},true);
 </script></body></html>
