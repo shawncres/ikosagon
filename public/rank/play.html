@@ -21,7 +21,7 @@ a.barbtn,.barbtn{background:var(--paper3);border:1px solid var(--ink);padding:6p
 .barbtn[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .stage{position:relative;overflow:hidden;min-height:0;background:#111}
 iframe#rom{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#070b20}
-iframe#mini{position:absolute;left:-9999px;top:0;width:320px;height:240px;border:0}
+iframe#mini{position:absolute;left:0;top:0;width:320px;height:240px;border:0;opacity:0;pointer-events:none;z-index:-1}
 #overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #overlay .interactive{pointer-events:auto}
 .corner{position:absolute;right:14px;top:12px;background:var(--paper2);border:1px solid var(--ink);padding:6px 9px;font:11px ui-monospace,monospace;letter-spacing:.06em;box-shadow:var(--shadow)}
@@ -136,6 +136,19 @@ footer.demo{color:var(--ink2);font-size:10px;font-family:ui-monospace,monospace;
 #attract h2{margin:0 0 10px;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(22px,3vw,44px)}
 #attract p{margin:6px 0;font-size:clamp(12px,1.2vw,18px)}
 #attract small{font:11px ui-monospace,monospace;letter-spacing:.14em}
+
+/* Mobile polish: keep touch controls clear of notes and stats, compact header */
+#comboBig{opacity:0}
+@media (pointer:coarse),(max-width:700px){
+ header{overflow-x:auto;scrollbar-width:none}
+ #radio,#pause,.demo{display:none}
+ #stats{bottom:auto;top:auto;left:8px;right:auto;bottom:236px;font-size:10px}
+ #cabnote{bottom:250px;max-width:92vw;text-align:center}
+ #touch{bottom:32px}
+ .touchmini button{padding:10px 9px;font-size:11px}
+ #touchAct{display:none}body[data-rom="station"] #touchAct{display:block}
+ .status{top:8px}
+}
 </style></head>
 <body><div class="shell">
 <header>
@@ -286,7 +299,7 @@ transitioning=true;ready=false;cabinetActive=false;$("#cabnote").hidden=true;
 demo.round=null;$("#round").hidden=true;$("#result").hidden=true;
 showTransit(opts.title||"LOADING ROM",opts.text||((ROM_META[id]||{}).title||id));
 await new Promise(r=>setTimeout(r,REDUCED?60:650));
-demo.rom=id;currentCarry=opts.carry||null;
+demo.rom=id;document.body.dataset.rom=id;currentCarry=opts.carry||null;
 categories=(ROM_META[id]||ROM_META.drop).cats;
 $("#hint").textContent=(ROM_META[id]||ROM_META.drop).hint;
 $("#dock").hidden=id!=="star-lanes";
