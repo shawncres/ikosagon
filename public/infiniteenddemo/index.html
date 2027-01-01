@@ -3582,6 +3582,35 @@ function genWisp(L, wx, wy, wz, sx, sy, sz) {
 function genDust(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 9); const r = hx(5); put(L, sx, sy, sz, .025 + .11 * r * r, gj0, gj1, gj2, gsd, hx(6), 0, 0, 0); }
 function genSpore(L, wx, wy, wz, sx, sy, sz) { cellRnd(wx, wy, wz, 10); if (hx(1) < .2) put(L, sx, sy, sz, .5 + 1.4 * hx(5), gj0, gj1, gj2, gsd, .4 + .6 * hx(6), 0, 0, 0); }
 
+/* v2.60.34: asteroid smash. Above a speed threshold the train breaks through small and big asteroids instead of bouncing: the rock is hidden, debris chunks come from the existing crumb pool and shrink away over about 2 to 3 seconds, sparks, dust and a short flash, camera trauma scaled by size, a short hitstop and a small speed loss. Huge asteroids and titans keep the old bounce and hull damage, and so do slow contacts. No material absorption. */
+const SMASH = { stop: 0, n: 0, live: 0 };
+function smashScan(L, at, salt) {
+  const C = L.C, cx = Math.floor(px / C), cy = Math.floor(py / C), cz = Math.floor(pz / C), spd = Math.hypot(vx, vy, vz);
+  if (spd < 45 || !flying() || footOn() || SYS.atm) return;
+  const reach = trnOn() ? 16 : 6;
+  for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+    const wx = cx + i, wy = cy + j, wz = cz + k, sz = at(C, wx, wy, wz); if (!sz) continue;
+    const id = gh, hx0 = px - (wx + gj0) * C, hy0 = py - (wy + gj1) * C, hz0 = pz - (wz + gj2) * C;
+    let best = 1e9, bt = 0;
+    for (let t = 0; t <= reach; t += 4) { const x = hx0 - sFx * t, y = hy0 - sFy * t, z = hz0 - sFz * t, d = Math.hypot(x, y, z); if (d < best) { best = d; bt = t; } }
+    const rad = sz * .93 + (trnOn() ? 5 : 2.4);
+    if (!(best < rad && best > 0)) continue;
+    const rx = (wx + gj0) * C, ry = (wy + gj1) * C, rz = (wz + gj2) * C;
+    dead.add(id); ST.dead.push(id); if (ST.dead.length > 6000) ST.dead.splice(0, 1000); L.root.cx = 1e9;
+    const big = sz > 18, n = Math.min(big ? 22 : sz > 6 ? 14 : 8, 96);
+    let live = 0; for (let q = 0; q < ND; q++) if (dKind[q] === 3) live++;
+    const room = Math.max(0, 96 - live), use = Math.min(n, room);
+    for (let q = 0; q < use; q++) { rdir(); const out = 8 + Math.random() * (big ? 46 : 26), cs = Math.max(.18, Math.min(big ? 7 : 2.4, sz * (.08 + .1 * Math.random())));
+      spawnD(3, rx + rd[0] * sz * .45, ry + rd[1] * sz * .45, rz + rd[2] * sz * .45, vx * .35 + rd[0] * out + sFx * spd * .12, vy * .35 + rd[1] * out + sFy * spd * .12, vz * .35 + rd[2] * out + sFz * spd * .12, cs, .5, 0, 0, 2 + Math.random()); }
+    for (let q = 0, m = big ? 28 : 16; q < m; q++) { rdir(); const sp = 20 + Math.random() * 70; spark(rx, ry, rz, vx * .2 + rd[0] * sp, vy * .2 + rd[1] * sp, vz * .2 + rd[2] * sp, .25 + Math.random() * .45, .12 + .28 * Math.random(), 0, 3.6, 2.1, .7, 0); }
+    for (let q = 0, m = big ? 10 : 6; q < m; q++) { rdir(); spark(rx + rd[0] * sz * .3, ry + rd[1] * sz * .3, rz + rd[2] * sz * .3, rd[0] * 6, rd[1] * 6, rd[2] * 6, 1.4 + Math.random() * 1.2, sz * (.35 + .4 * Math.random()), sz * .35, .05, .045, .04, 1); }
+    flash = Math.max(flash, big ? .22 : .12);
+    trauma = Math.min(1, trauma + (big ? .55 : .18 + Math.min(.25, sz * .02)));
+    SMASH.stop = Math.max(SMASH.stop, big ? .058 : .042); SMASH.n++;
+    const loss = big ? .9 : .96; vx *= loss; vy *= loss; vz *= loss;
+    if (typeof thud === 'function') thud(big ? 80 : 40);
+  }
+}
 let cHit = 0, cNx = 0, cNy = 0, cNz = 0;                         // the last contact, and its surface normal
 // keep the camera outside the solid asteroids of a layer
 function collide(L, at) {
@@ -9344,7 +9373,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.33';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.34';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -22306,6 +22335,22 @@ function hulSet(P) { const H = HUL, u = P.u; gl.uniformMatrix3fv(u.uShip, false,
 /* where the engine is on the screen, how it leans, and where every car is. x right, y up, z back, all as the ship has them.
    Steering throws the engine to that side of the picture and rolls it into the turn, on a spring; the cars point where it pointed a moment ago,
    so a turn runs down the train from front to back */
+/* v2.60.34: chase camera rig. Centred behind the ship. Offsets follow critically damped springs (exact solution, no overshoot at any frame rate), the view looks a little into turns, roll follows more slowly than position, distance pulls back and the lens widens with speed and briefly on boost, and shake uses smooth noise scaled by trauma squared. Cockpit, rear, glance and on-foot views do not use it. */
+const CHC = { on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0, vr: 0, ly: 0, lp: 0, vly: 0, vlp: 0, pull: 0, vpull: 0, fov: 0, vfov: 0, kick: 0, pb: 0, lt: 0 };
+function chcDamp(x, v, to, w, dt) { const y = x - to, e = Math.exp(-w * dt), tt = (v + w * y) * dt; return [to + (y + tt) * e, (v - w * tt) * e]; }
+function chcNoise(t, s) { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f), h = (n) => { const v = Math.sin(n * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }; return (h(i) * (1 - u) + h(i + 1) * u) * 2 - 1; }
+function chcLen(H) { if (H.lenFor !== H.pts || !H.len) { H.lenFor = H.pts; let a = Infinity, b = -Infinity; for (const q of H.pts || []) { a = Math.min(a, q[2]); b = Math.max(b, q[2]); } H.len = H.pts && H.pts.length ? b - a : 17; } return H.len; }
+const chcChase = () => !(xr || stereo || WK.on || HGO || dgOff('hull')) && flying() && !rearV && !cockpit;
+function chcEye() { if (!chcChase()) { CHC.on = 0; return; } if (!CHC.on) return; if (Math.abs(hlY) + Math.abs(hlP) > .002) return;
+  const sh = trauma * trauma, tn = performance.now() / 1000;
+  const yw = CHC.ly + sh * .045 * chcNoise(tn * 22, 1), pt = CHC.lp + sh * .035 * chcNoise(tn * 19, 2), rl = sh * .05 * chcNoise(tn * 25, 3);
+  if (!yw && !pt && !rl) return;
+  const cy = Math.cos(yw), sy = Math.sin(yw), cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(rl), sr = Math.sin(rl);
+  const R0 = [sRx, sRy, sRz], U0 = [sUx, sUy, sUz], F0 = [sFx, sFy, sFz];
+  const F1 = [0, 1, 2].map((i) => F0[i] * cy * cp + R0[i] * sy * cp + U0[i] * sp), R1 = [0, 1, 2].map((i) => R0[i] * cy - F0[i] * sy), U1 = [0, 1, 2].map((i) => U0[i] * cp - (F0[i] * cy + R0[i] * sy) * sp);
+  const R2 = [0, 1, 2].map((i) => R1[i] * cr + U1[i] * sr), U2 = [0, 1, 2].map((i) => U1[i] * cr - R1[i] * sr);
+  eRx = R2[0]; eRy = R2[1]; eRz = R2[2]; eUx = U2[0]; eUy = U2[1]; eUz = U2[2]; eFx = F1[0]; eFy = F1[1]; eFz = F1[2];
+}
 function hulMove(w) { const H = HUL, f = w === 3 ? -1 : 1, M = H.M || (H.M = new Float32Array(9)); M[0] = f * sRx; M[1] = f * sRy; M[2] = f * sRz; M[3] = sUx; M[4] = sUy; M[5] = sUz; M[6] = -f * sFx; M[7] = -f * sFy; M[8] = -f * sFz;
   const sw = Math.sin(tm * .23) * .12, bo = Math.sin(tm * .31) * .1, F = [sFx, sFy, sFz], U = [sUx, sUy, sUz], S = H.S || (H.S = { x: 0, y: 0, z: 0, r: 0, vx: 0, vy: 0, vz: 0, vr: 0, g: 0, vg: 0, wx: 0, wy: 0, lb: 0 }), first = H.lt === undefined || tm - H.lt > .5 || tm < H.lt;
   if (first) { H.H.length = 0; Object.keys(S).forEach((k) => { S[k] = 0; }); S.lb = bst; }
@@ -22315,8 +22360,24 @@ function hulMove(w) { const H = HUL, f = w === 3 ? -1 : 1, M = H.M || (H.M = new
     /* springs that go a little too far and come back */
     for (let n = Math.ceil(dt / .017), h = dt / n; n > 0; n--) { const sp = (p, v, to, k, d) => { S[v] += ((to - S[p]) * k - S[v] * d) * h; S[p] += S[v] * h; }; sp('x', 'vx', lim(S.wx * 17 + side * 8, 14), 26, 6.4); sp('y', 'vy', lim(S.wy * 10 + lift * 4.5, 6.5), 26, 6.8); sp('z', 'vz', bst * 5 + Math.min(1, hlFx || 0) * 5, 11, 5); sp('r', 'vr', lim(S.wx * 1.05 + side * .5, .95), 34, 7); sp('g', 'vg', bst * .5, 60, 5); }
     H.wg = H.wg === undefined ? .3 : H.wg + ((hl === 2 ? .07 : bst > .3 ? .44 : .27) - H.wg) * Math.min(1, dt * 2.6); }
+  if (w === 1) { const C = CHC, now = tm, fresh = !C.on || now - C.lt > 1.5 || now < C.lt; C.on = 1; const cdt = fresh ? 0 : Math.min(.1, Math.max(0, now - C.lt)); C.lt = now;
+    const spd = Math.hypot(vx, vy, vz), sp = Math.min(1, spd / 420), tr = trnOn();
+    const len = chcLen(H) * 2.15, cars = tr ? Math.max(0, TRAIN_FX.first - 3) * 2.15 + TRAIN_FX.pitch * 4 * TRAIN_FX.chase.scale : 0;
+    const fit = tr ? Math.max(0, len * .35 + cars * .22 - 18) : Math.max(0, (len - 34) * .7);
+    if (bst > .3 && C.pb <= .3) C.kick = 1; C.pb = bst; C.kick *= Math.exp(-cdt * 3.2);
+    const pullTo = sp * sp * (tr ? 14 : 9) + C.kick * (tr ? 11 : 7), fovTo = Math.min(.15, sp * .08 + C.kick * .06);
+    const tx = S.x, ty = S.y, trr = S.r, tz = -fit - S.z;
+    if (fresh) { C.x = tx; C.y = ty; C.z = tz; C.vx = C.vy = C.vz = 0; C.r = trr; C.vr = 0; C.ly = C.lp = C.vly = C.vlp = 0; C.pull = C.vpull = 0; C.fov = C.vfov = 0; }
+    else {
+      [C.x, C.vx] = chcDamp(C.x, C.vx, tx, 7.5, cdt); [C.y, C.vy] = chcDamp(C.y, C.vy, ty, 6.5, cdt); [C.z, C.vz] = chcDamp(C.z, C.vz, tz, 5, cdt);
+      [C.r, C.vr] = chcDamp(C.r, C.vr, trr, 3.4, cdt);
+      [C.pull, C.vpull] = chcDamp(C.pull, C.vpull, pullTo, 3.2, cdt); [C.fov, C.vfov] = chcDamp(C.fov, C.vfov, fovTo, 3.4, cdt);
+      const lyTo = Math.max(-.15, Math.min(.15, S.wx * .1)), lpTo = Math.max(-.09, Math.min(.09, S.wy * .07));
+      [C.ly, C.vly] = chcDamp(C.ly, C.vly, lyTo, 4.2, cdt); [C.lp, C.vlp] = chcDamp(C.lp, C.vlp, lpTo, 4.2, cdt);
+    }
+  } else CHC.on = 0;
   if (TRN.k) trnCount(); if (w === 3 && TKS.k && HUL.pts) { tksPose(H); if (!TRN.k) TRN.N = 25; { const R = H.R3, z = TRAIN_FX.first - 3; tksCars([H.Eo[0] + R[6] * z, H.Eo[1] + R[7] * z, H.Eo[2] + R[8] * z], R); } trnPack(1); return; }
-  if (w === 1) { const ch = TRAIN_FX.chase, tu = trnOn() ? Math.min(1, Math.hypot(S.wx, S.wy)) * ch.turn : 0, O = H.O = trnOn() ? [-ch.side + S.x + sw, -ch.down + S.y + bo - tu * .16, -ch.back - S.z - tu] : [-1.6 + S.x + sw, -7.6 + S.y + bo, -50 - S.z], ld = -S.wx * .42, cy = Math.cos(ld), sy = Math.sin(ld), pt = .13 - bst * .05 + S.wy * .32, cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(S.r), sr = Math.sin(S.r);
+  if (w === 1) { const ch = TRAIN_FX.chase, tu = trnOn() ? Math.min(1, Math.hypot(S.wx, S.wy)) * ch.turn : 0, O = H.O = trnOn() ? [CHC.x + sw, -ch.down + CHC.y + bo - tu * .16, -ch.back + CHC.z - CHC.pull - tu] : [CHC.x + sw, -7.6 + CHC.y + bo, -50 + CHC.z - CHC.pull], ld = -S.wx * .42, cy = Math.cos(ld), sy = Math.sin(ld), pt = .13 - bst * .05 + S.wy * .32, cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(CHC.r), sr = Math.sin(CHC.r);
     /* roll into it, nose a little further round than the picture has turned */
     const Z = [sy * cp, -sp, cy * cp], X0 = [cy, 0, -sy], Y0 = [Z[1] * X0[2] - Z[2] * X0[1], Z[2] * X0[0] - Z[0] * X0[2], Z[0] * X0[1] - Z[1] * X0[0]], X = [0, 1, 2].map((i) => X0[i] * cr - Y0[i] * sr), Y = [0, 1, 2].map((i) => X0[i] * sr + Y0[i] * cr); H.R3 = new Float32Array([...X, ...Y, ...Z].map((v) => v * 2.15)); H.Eo = O;
     if (trnOn()) { const e = 17.85 + 2.7 + (TRAIN_FX.first - 13.1) * 2.15 + Math.max(-1.2, Math.min(2.6, S.g)); if (SYS.atm) trnShort(); trnWake(O[0] + Z[0] * e, O[1] + Z[1] * e, O[2] + Z[2] * e, Z[0], Z[1], Z[2], TRAIN_FX.chase.scale); return; }
@@ -22991,7 +23052,7 @@ function frame(now, xf) {
   const rdt = Math.min(.05, Math.max(.001, raw)); btT = Math.max(0, btT - rdt); try { wkTick(rdt); } catch (e) { console.warn('walk', e); } try { lvTick(rdt); } catch (e) { console.warn('living', e); }
   btMan = SPX && flying() && !WK.on && !jpOpen && !PIP.big && (CFG.ctl === 2 ? K.KeyG : K.KeyY) && (ST.spice || 0) > 0 ? 1 : 0; if (btMan) ST.spice = Math.max(0, ST.spice - rdt * 10);
   slow += ((PIP.big && flying() ? .0001 : (jpOpen || invOpen) && flying() ? .12 : footOn() ? 1 : btMan ? .3 : btT > 0 ? .14 + .86 * Math.pow(1 - btT / btMax, 2.4) : 1) - slow) * Math.min(1, rdt * (btT > 0 || btMan ? 14 : 4));
-  const dt = rdt * slow; tm += dt;                             // with a panel open the world all but stops, and eases back when it closes
+  let dt = rdt * slow; if (SMASH.stop > 0) { SMASH.stop = Math.max(0, SMASH.stop - raw); dt = 1e-4; } tm += dt;                             // with a panel open the world all but stops, and eases back when it closes
   acc += raw; nf++;
   if (nf >= 40) {                                            // hold the frame rate by trading resolution
     const a = acc / nf * 1000; fps = 1000 / a; acc = 0; nf = 0;
@@ -23135,6 +23196,7 @@ function frame(now, xf) {
       const g2 = tGround(px, pz); if (py < g2 + 1) { py = g2 + 1; if (gvVy < 0) gvVy = 0; }
     }
   } else if (gvOn) gvOn = 0;
+  smashScan(LB, bigAt, 1); smashScan(LS, smallAt, 3);
   cHit = 0; collide(LTi, titanAt); collide(LH, hugeAt); collide(LB, bigAt); if (gaOn && !SYS.atm) { gaHit(); gaDoor(); } if (footOn()) cHit = 0;
   if (cHit && trkOn && trkLat < trkW * 1.8) { const vn = vx * cNx + vy * cNy + vz * cNz; if (vn < 0) { vx -= cNx * vn; vy -= cNy * vn; vz -= cNz * vn; } px += cNx * 2; py += cNy * 2; pz += cNz * 2; cHit = 0; }   // v1.95.65: on the Star Path you are safe: a rock only slides you past it, no knock, no damage
   if (cHit) {                                                // a real knock: the ship rebounds, shakes, and above a gentle touch the hull pays for it
@@ -23176,7 +23238,7 @@ function frame(now, xf) {
 
   // views
   snRoll(1);
-  const fov = footOn() ? Math.tan((CFG.ffov || .52) + (GZM.kick || 0) + AX.kick * .55 - CV.z * .17) : Math.tan((64 + 6 * Math.abs(thr) * (1 - bst) + 30 * bst * bst + 22 * hlFx + 6 * bRamp + 34 * jk) * Math.PI / 360);
+  const fov = footOn() ? Math.tan((CFG.ffov || .52) + (GZM.kick || 0) + AX.kick * .55 - CV.z * .17) : Math.tan((64 + 6 * Math.abs(thr) * (1 - bst) + 30 * bst * bst + 22 * hlFx + 6 * bRamp + 34 * jk) * Math.PI / 360) * (chcChase() && CHC.on ? 1 + CHC.fov : 1);
   if (xr) {
     const pose = xf.getViewerPose(xrRef), bl = xr.renderState.baseLayer;
     if (pose) for (const v of pose.views) {
@@ -23204,6 +23266,7 @@ function frame(now, xf) {
         eFx = sFx * cy2 * cp2 + sRx * sy2 * cp2 + sUx * sp2; eFy = sFy * cy2 * cp2 + sRy * sy2 * cp2 + sUy * sp2; eFz = sFz * cy2 * cp2 + sRz * sy2 * cp2 + sUz * sp2;
         eRx = sRx * cy2 - sFx * sy2; eRy = sRy * cy2 - sFy * sy2; eRz = sRz * cy2 - sFz * sy2;
         eUx = eRy * eFz - eRz * eFy; eUy = eRz * eFx - eRx * eFz; eUz = eRx * eFy - eRy * eFx; } if (WK.on && AN.on && !stereo) anEye(rdt); /* AN */ }
+    chcEye();
     if (stereo) {
       const hw = W >> 1, a = hw / H, t = Math.tan(45 * Math.PI / 180); tT = t; tB = -t; tR = t * a; tL = -t * a;
       for (let e = 0; e < 2; e++) { const o = (e ? .25 : -.25); eox = sRx * o; eoy = sRy * o; eoz = sRz * o; eye(null, e * hw, 0, hw, H, Math.round(hw * S), Math.round(H * S)); }
