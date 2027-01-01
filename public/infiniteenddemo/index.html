@@ -1169,7 +1169,8 @@ const NM = {
     'Samarkand', 'Lisbon', 'Hanoi', 'Tangier', 'Bergen', 'Zanzibar', 'Santiago', 'Aberdeen', 'Accra', 'Kampala', 'Osaka', 'Seville', 'Napoli', 'Krakow', 'Tallinn', 'Montreal', 'Sudbury', 'Avalon', 'Calgary', 'Memphis',
     'Savannah', 'Petra', 'Timbuktu', 'Lhasa', 'Ushuaia', 'Tasmania', 'Caspian', 'Hudson', 'Labrador', 'Orkney', 'Cornwall', 'Brittany', 'Sicily', 'Crete', 'Malta', 'Bermuda', 'Havana', 'Manaus', 'Macau', 'Busan',
     'Sapporo', 'Okinawa', 'Fiji', 'Tonga', 'Samoa', 'Tahiti', 'Kodiak', 'Sitka', 'Nome', 'Yukon', 'Dublin', 'Oslo', 'Porto', 'Riga', 'Cork', 'Muscat', 'Agra', 'Goa', 'Medina', 'Antigua'],
-  pre: ['New', 'Port', 'Far', 'Upper', 'Outer', 'Fort', 'Nova'], suf: ['Reach', 'Drift', 'Verge', 'Deep', 'Crossing', 'Expanse', 'Haven', 'Terminus', 'Sound', 'Marches'],
+  pre: ['New', 'Port', 'Far', 'Upper', 'Outer', 'Fort', 'Nova', 'High', 'Low', 'Old', 'East', 'West', 'North', 'South', 'Deep', 'Iron', 'Amber', 'Ashen', 'Gilded', 'Quiet', 'Sunken', 'Cinder', 'Glass', 'Salt', 'Frost', 'Red', 'Pale', 'Drift', 'Star', 'Long'],
+  cityX: ['Valdivia', 'Kotor', 'Baku', 'Arequipa', 'Inverness', 'Siena', 'Toledo', 'Oaxaca', 'Luang', 'Kandy', 'Brest', 'Gdansk', 'Trieste', 'Cadiz', 'Salalah', 'Fez', 'Kigali', 'Windhoek', 'Dunedin', 'Nanaimo', 'Stavanger', 'Aarhus', 'Lubeck', 'Bruges', 'Ghent', 'Nantes', 'Bordeaux', 'Bilbao', 'Faro', 'Pula', 'Split', 'Varna', 'Batumi', 'Yerevan', 'Almaty', 'Bishkek', 'Kashgar', 'Urumqi', 'Harbin', 'Dalian', 'Sendai', 'Nagasaki', 'Kobe', 'Tainan', 'Cebu', 'Davao', 'Makassar', 'Surabaya', 'Penang', 'Kuching', 'Honiara', 'Suva', 'Noumea', 'Papeete', 'Iquique', 'Antofagasta', 'Punta Arenas', 'Bariloche', 'Mendoza', 'Salta', 'Sucre', 'Potosi', 'Cartagena', 'Merida', 'Veracruz', 'Mazatlan', 'Ensenada', 'Astoria', 'Bellingham', 'Skagway', 'Whitehorse', 'Yellowknife', 'Iqaluit', 'Churchill', 'Gaspé', 'Yarmouth', 'Lunenburg', 'St. Johns', 'Nuuk', 'Torshavn', 'Akureyri', 'Kiruna', 'Narvik', 'Oulu', 'Turku', 'Tartu', 'Kaunas', 'Vilnius', 'Lviv', 'Plovdiv', 'Thessaloniki', 'Izmir', 'Antalya', 'Trabzon', 'Aqaba', 'Eilat', 'Luxor', 'Aswan', 'Sfax', 'Oran', 'Essaouira', 'Mindelo', 'Banjul', 'Conakry', 'Freetown', 'Abidjan', 'Douala', 'Libreville', 'Luanda', 'Maputo', 'Beira', 'Toliara', 'Moroni', 'Victoria', 'Male', 'Kochi', 'Calicut', 'Puducherry', 'Jodhpur', 'Udaipur', 'Shimla', 'Leh', 'Thimphu', 'Chittagong', 'Mandalay'],
   world: ['Shackleton', 'Amundsen', 'Magellan', 'Kepler', 'Hypatia', 'Galileo', 'Tycho', 'Banneker', 'Lovelace', 'Curie', 'Zheng He', 'Battuta', 'Earhart', 'Gagarin', 'Tereshkova', 'Herschel', 'Halley', 'Cassini',
     'Huygens', 'Persephone', 'Freya', 'Anansi', 'Maui', 'Quetzal', 'Inti', 'Osiris', 'Brigid', 'Selene', 'Atlas', 'Tethys', 'Calypso', 'Nansen', 'Cook', 'Tasman', 'Bering', 'Hudson', 'Franklin', 'Peary', 'Henson', 'Sacagawea'],
   place: [
@@ -1189,7 +1190,9 @@ const NM = {
   raider: ['Black Dog', 'Jackal', 'Red Mary', 'Grim Harvest', 'Rattlesnake', 'Bad Penny', 'Barracuda', 'Coyote', 'Hellcat', 'Scrapjack', 'Vandal', 'Carrion Crow', 'Mongrel', 'Widowmaker', 'Copperhead', 'Stray Bullet'],
   navy: ['Resolute', 'Valiant', 'Intrepid', 'Magellan', 'Discovery', 'Vanguard', 'Orion', 'Concord', 'Sovereign', 'Tenacity', 'Meridian', 'Steadfast'],
 };
+const NM_SEEN = new Map(), NM_ROOTS = new Set();
 const pickN = (R, list) => list[R() * list.length | 0];
+function nmUniq(id, R, build) { const key = MASTER + ':' + id; if (NM_SEEN.has(key)) return NM_SEEN.get(key); let best = build(R); for (let t = 0; t < 16; t++) { const root = best.toLowerCase().replace(/^(new|port|far|upper|outer|fort|nova|high|low|old|east|west|north|south|deep|iron|amber|haul|lantern of)\s+/i, '').split(/[\s·-]+/)[0]; if (!NM_ROOTS.has(root)) { NM_ROOTS.add(root); NM_SEEN.set(key, best); return best; } best = build(R); } NM_SEEN.set(key, best); return best; }
 const personName = (R) => pickN(R, NM.first) + ' ' + pickN(R, NM.last);
 const nameRng = (id, k) => { const r = mulberry32(Math.imul((id ^ k) >>> 0, 2654435761) >>> 0); r(); r(); return r; };   // well stirred: neighbouring systems' seeds are related
 // The seed hierarchy. MASTER + sector coordinates give a system's seed; the system seed and a place's index give
@@ -1270,7 +1273,7 @@ function fillWorld(s, id, R) {
   for (let i = 0; i < 3; i++) s.pal[9 + i] = s.pal[9 + i] * .25 + bb[i] * .75;
   const em = dead ? [.2, .62, .7] : rogue ? [.28, .16, .42] : young ? [.9, .28, .48] : Z > .62 ? [.78, .5, .2] : [bb[2] * .8, bb[0] * .45, bb[1] * .7];
   s.neb = [bb[0] * .55, bb[1] * .4, bb[2] * .45, em[0], em[1], em[2]];
-  const nr = nameRng(id, 0x4E414D45), city = pickN(nr, NM.city);
+  const nr = nameRng(id, 0x4E414D45), _cities = NM.city.concat(NM.cityX), city = nmUniq('c:' + id, nr, (r) => pickN(r, _cities));
   if (s.fac === 0) s.name = nr() < .45 ? 'MC ' + city : city + (nr() < .5 ? ' Charter' : ' Annex');
   else if (s.fac === 1) s.name = nr() < .5 ? 'Lantern of ' + pickN(nr, NM.world) : city + ' Shrine';
   else if (s.fac === 2) s.name = nr() < .5 ? pickN(nr, NM.ship) + ' Road' : 'Haul ' + city;
@@ -4503,6 +4506,7 @@ const HCOL = [['Ice', ['#e6f6ff', 'rgba(160,210,240,.62)', '#ffb44a', '#63e2ff']
 const ACTS = [['KeyW', 'Throttle up'], ['KeyS', 'Throttle down'], ['KeyA', 'Strafe left'], ['KeyD', 'Strafe right'], ['KeyE', 'Rise'], ['KeyQ', 'Sink'], ['ShiftLeft', 'Boost'], ['Space', 'Fire'], ['KeyX', 'Zero throttle'], ['KeyT', 'Next target'], ['KeyF', 'Interact / hail / hold: get up'], ['KeyJ', 'Warp gate'], ['KeyB', 'Journal'], ['KeyL', 'Log'], ['KeyC', 'Cockpit on / off'], ['Comma', 'Glance left'], ['Period', 'Glance right'], ['Slash', 'Glance behind'], ['KeyR', 'Radio on / off'], ['BracketRight', 'Radio: skip to another song'], ['KeyI', 'Cargo hold'], ['Tab', 'Aux display (full screen)'], ['KeyN', 'Star map'], ['KeyM', 'Mute'], ['KeyV', 'VR / 3D']];
 const CFG = { anime: 1, hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
 const pct = (v) => v ? Math.round(v * 100) + '%' : 'off', LV3 = (v) => !v ? 'off' : v < .75 ? 'subtle' : 'full';
+let cfgFresh = false; try { cfgFresh = localStorage.getItem('ibCfg') === null; } catch {}
 try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
 if (!(CFG.hud >= 0 && CFG.hud < HCOL.length)) CFG.hud = 1;   /* v2.58.01: 25 HUD colours; an unknown saved one falls back to Amber */
 // v1.82: the pilot scheme (mouse to steer, A D roll, right click boost, wheel weapons) becomes the default on mouse and keyboard
@@ -4511,6 +4515,7 @@ if ((CFG.fxMig || 0) < 3) { for (const k of ['fxCA', 'fxGrain', 'fxBloom', 'fxFl
 if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 0; CFG.fxMig = 4; }
 if (!CFG.fx98) { CFG.fxScan = 0; CFG.fxGrain = Math.min(CFG.fxGrain, .5); CFG.fx98 = 1; }   /* v1.95.98: a clean picture by default; both are still in Options */
 if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
+if (cfgFresh) { CFG.fxScan = 1; CFG.fxGrain = .5; CFG.cin = 1; }   /* v2.60.30: new saves only; existing settings are left as they were */
 let wipeArm = 0;
 let hostLv = CFG.host, hudOp = CFG.op, cinOn = !!CFG.cin, rebind = null, mbx = 0, mby = 0, mbs = 0;
 const IY = () => CFG.inv ? -1 : 1;
@@ -5667,6 +5672,7 @@ let plA = null, plOn = 0, plNext = 75, plEnd = 0, plVol = 0, plBad = 0, plWant =
 let plLocal = null; const plLoadLocal = () => { if (plLocal || location.protocol === 'file:') return; plLocal = []; try { fetch('music/tracks.json').then((r) => r.ok ? r.json() : []).then((a) => { plLocal = Array.isArray(a) ? a : []; }).catch(() => {}); } catch {} };   // looked for only when the fallback playlist is actually needed
 const plLevel = (v) => { plWant = Math.max(0, Math.min(1, v)); };   // the one place the game sets how loud the stream is: it dips for hails and fights and comes back
 function playlistTick(dt, fly) {
+  if (auPaused()) return;
   plLoadLocal();
   if (!CFG.pl || !fly || plBad > 3 || !AC || AC.state !== 'running') return;
   if (!plOn) {
@@ -5772,6 +5778,7 @@ function radioTick(dt) {
   if (!rdA) { rdA = new Audio(); rdA.preload = 'auto'; rdA.addEventListener('playing', rdCount); rdA.onended = () => radioNext(0); rdA.onerror = () => { rdBad++; if (rdBad < 14) setTimeout(() => radioNext(0), 2500); }; radioNext(0); }   // on the air from the loading screen
   if (fly && !rdWas) rdWas = 1;                                   // once, at the first launch: pausing and resuming leaves the song alone
   /* v2.58.00: once the game has started, the pause is on the air too. A song you can hear carries on; if none was playing (aboard, for example) a new random one starts. */
+  if (auPauseSync()) { rdAirT = performance.now(); return; }
   const pz = !fly && started; if (pz && !rdPz && (WK.on ? !(TS.rad > .01) : performance.now() - rdHrT > 1500)) { rdPz = 1; rdVol = 0; rdK = 1; radioNext(1); } rdPz = pz ? 1 : 0;
   rdHold = !fly && !started || !!(SETM && SETM.want === 'con');   /* v1.95.87: the radio waits in menus and in the console, where their own tracks play */                                                           // paused: the song waits where it is
   if (rdHold) { if (!rdA.paused) rdA.pause(); rdAirT = performance.now(); return; }
@@ -5786,8 +5793,37 @@ let rdAirT = -1e9;
 const radioAir = () => (!!CFG.radio && performance.now() - rdAirT < 8000) || !!(SETM && SETM.want);
 /* v1.95.87: set music. "Higher Than" plays in the menus (title screen and pause), from the very first visit and always; "Pale Horizon"
    plays while the console is open (the game is paused there). Both loop, fade in and out, follow the radio volume and the Sound switch. */
+var AUP = { on: 0, pl: 0 };
+function auPaused() {
+  if (!started) return false;
+  const c = document.body.className[0];
+  return c === 'm' || (typeof setP !== 'undefined' && setP.style.display !== 'none') || (!!jpOpen && !!document.getElementById('jh') && document.getElementById('jh').textContent === 'Paused');
+}
+function auPauseSync() {
+  const pz = auPaused();
+  if (AC && AG && AG.pauseGain && !!AUP.on !== pz) {
+    const g = AG.pauseGain.gain, t = AC.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(pz ? 0 : 1, t, .04);
+  }
+  if (pz) {
+    if (rdA && !rdA.paused) rdA.pause();
+    rdHold = true;
+    if (plA && !plA.paused) { AUP.pl = 1; plA.pause(); }
+    if (!AUP.on) try { muHush(); } catch (e) {}
+  } else if (AUP.on) {
+    if (document.body.className[0] === 'g') rdHold = !!(SETM && SETM.want === 'con');
+    if (AUP.pl) {
+      AUP.pl = 0;
+      if (plA && CFG.pl && !(rdA && !rdA.paused && CFG.radio && rdOn)) { const pr = plA.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      else plOn = 0;
+    }
+  }
+  AUP.on = pz ? 1 : 0;
+  return pz;
+}
 var SETM = { menu: null, con: null, want: '', ask: 0 };
 function setMusic() {
+  try { auPauseSync(); } catch (e) {}
   try { if (document.body.className[0] !== 'g' || PIP.big || !CY.on || !footOn()) muHush(); } catch (e) {}
   if (!rdList) { if (!SETM.ask) { SETM.ask = 1; try { radioLoad(); } catch (e) {} setTimeout(() => { SETM.ask = 0; }, 8000); } return; }
   const c = document.body.className[0], want = c === 'm' && !started ? 'menu' : c === 'g' && PIP.big ? 'con' : ''; let on = '';
@@ -5799,10 +5835,11 @@ function setMusic() {
     if (me && a.paused) { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } else if (!me && !a.paused && a.volume < .02) a.pause();
     if (me && !a.paused) on = k; }
   SETM.want = on; }
+new MutationObserver(() => { try { auPauseSync(); } catch (e) {} }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 setInterval(setMusic, 120);   // true while a song is playing, and through the moment between songs
 let bootOK = 0;
 setInterval(() => { if (bootOK) radioTick(.25); }, 250);   // v1.41: the radio waited for nothing and ran into the sound system before it existed, 4 times a second while loading
-for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { if (CFG.radio && rdA && rdA.paused && !rdHold) { const p = rdA.play(); if (p && p.catch) p.catch(() => {}); } }, true);   // browsers hold sound until the first tap or key
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { if (CFG.radio && rdA && rdA.paused && !rdHold && !auPaused()) { const p = rdA.play(); if (p && p.catch) p.catch(() => {}); } }, true);   // browsers hold sound until the first tap or key
 
 // ---- solar flares: a warning, then a wash of light that strips shields. Getting behind something big is not modelled; riding it out is. ----
 let flT = 140 + Math.random() * 160, flW = 0;
@@ -7132,7 +7169,7 @@ function setUi() {
   if (tab === 'Comfort') {
     body = row('vrTurn', 'Turning', turnN) + row('vrVig', 'Comfort vignette', vigN) + row('vrHz', 'Refresh', hzN) + row('vrSeat', 'Posture', CFG.vrSeat ? 'standing' : 'seated') + row('vrH', 'Seat height', VRH[vrHi()][0]) + row('vrIpd', 'View scale', scaleN) + row('vrHand', 'Throttle hand', CFG.vrHand ? 'left' : 'right') + row('vrHap', 'Touch haptics', hapN) + row('ck', 'Cockpit', cockpit ? 'on' : 'off');
   } else if (tab === 'Display') {
-    body = (headset || touch ? '' : row('hudFull', 'HUD', CFG.hudFull ? 'full' : 'clean')) + row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', relSet(CFG.op, .7)) + row('size', 'HUD size', relSet(CFG.size, .85));
+    body = (headset || touch ? '' : row('hudFull', 'Legacy HUD', CFG.hudFull ? 'on' : 'off')) + row('hud', 'HUD colour', HCOL[CFG.hud][0]) + row('op', 'HUD brightness', relSet(CFG.op, .7)) + row('size', 'HUD size', relSet(CFG.size, .85));
     if (headset) body += row('vrRs', 'Render scale', rsN + ' · next entry') + row('vrFov', 'Fixed foveation', fovN) + row('ck', 'Cockpit', cockpit ? 'on' : 'off') + `<p style="color:rgb(var(--hcr) / .8);margin:14px 0 0">Quest 3 budget is 13.9 ms at 72 Hz, 11.1 ms at 90, 8.3 ms at 120. A steady 72 is kinder than a 120 that drops frames. Foveation cheapens the edge of each eye. This game draws the world to an offscreen buffer first, so the foveation mostly helps the final pass. Drop the render scale if the frame time slips. Quest 3S has no 120 Hz mode.</p>`;
     else body += row('det', 'Detail (the game loads again)', LVN[LV] || LVN[0]) + row('ck', 'Cockpit', cockpit ? 'on' : 'off') + row('ffov', 'Field of view on foot', Math.round((CFG.ffov || .52) * 114.6) + '°') + row('shp', 'Picture', CFG.shp ? 'always sharp' : 'keeps it smooth') + row('cin', 'Cinematic bars', CFG.cin ? 'on' : 'off') + row('fs', 'Full screen on launch', CFG.fs === 0 ? 'off' : 'on') + row('fxVisor', 'Curved visor', LV3(CFG.fxVisor)) + row('fxGlass', 'Visor glass', LV3(CFG.fxGlass)) + row('fxBlur', 'Motion blur', LV3(CFG.fxBlur)) + row('fxCA', 'Colour fringing', LV3(CFG.fxCA)) + row('fxGrain', 'Film grain', LV3(CFG.fxGrain)) + row('fxBloom', 'Glow', LV3(CFG.fxBloom)) + row('fxFlare', 'Lens flare', LV3(CFG.fxFlare)) + row('fxScan', 'Scanlines', CFG.fxScan ? 'on' : 'off') + row('fxVig', 'Darkened corners', CFG.fxVig ? 'on' : 'off');
   } else if (tab === 'Audio') {
@@ -9181,7 +9218,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.24';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.30';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -10535,7 +10572,7 @@ function audio() {
   const pre = AC.createGain(), lm = AC.createDynamicsCompressor(), og = AC.createGain(); pre.gain.value = .55; og.gain.value = .8;
   lm.threshold.value = -9; lm.knee.value = 6; lm.ratio.value = 8; lm.attack.value = .003; lm.release.value = .15;
   const ws = AC.createWaveShaper(), wc = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; wc[i] = Math.tanh(x * 1.1) / Math.tanh(1.1); } ws.curve = wc; ws.oversample = '2x';
-  AG.connect(pre).connect(lm).connect(ws).connect(og).connect(AC.destination);
+  AG.pauseGain = AC.createGain(); AG.connect(AG.pauseGain).connect(pre).connect(lm).connect(ws).connect(og).connect(AC.destination);
   AG.sx = AC.createGain(); AG.sx.gain.value = .9; AG.sx.connect(ws);                      // effects that must always be heard join after the limiter
   DL = AC.createDelay(2); const fb = AC.createGain(), lp = AC.createBiquadFilter();
   DL.delayTime.value = .36; fb.gain.value = .55; lp.frequency.value = 1800; DL.connect(lp).connect(fb).connect(DL); DL.connect(AG);
@@ -12489,7 +12526,7 @@ ${ANGL}void main(){int k=vK.y,reg=0;if(uAn>.5){o=anime(k,vK.x);return;}bool card
  vec4 hs=texture(uCH,vU);
  float lc_=uLa[reg&3],ln_=uLn[reg&3];bool hat=reg==5;if(hat){lc_=uLa.w+1.;ln_=uLn.w+1.;}vec4 tcA=texture(uCT,vec3(vU,lc_)),tcB=texture(uCU,vec3(vU,lc_)),tq=(reg&1)==0?tcA:tcB;vec3 tc=tq.rgb,tn=texture(uCN,vec3(vU,ln_)).rgb;
  if(k==2){alpha=hs.a;if(!card)alpha*=smoothstep(1.,.93,vU.y)*mix(1.,1.15,hs.r);else alpha=clamp(alpha*uSu.y,0.,1.);if(uHP<.5){if(alpha<.42)discard;}else if(uHP<1.5){if(alpha>=.42||alpha<.02)discard;}}
- if(skin){alb=pow(tc,vec3(2.2))*uCC[0].rgb;rough=tn.b;F0=.028;if(reg==0){float hm=tq.a;alb=mix(alb,uCC[1].rgb*.75,hm);rough=mix(rough,.62,hm);}else alb*=uNt.rgb;
+ if(skin){alb=pow(tc,vec3(2.2))*uCC[0].rgb;rough=tn.b;F0=.028;if(reg==0){float hm=tq.a;alb=mix(alb,uCC[1].rgb*.75,hm);rough=mix(rough,.62,hm);}/* unified skin tone: use the same per-character colour for face and body */
   vec3 t=cross(py,Ng)*ux.x+cross(Ng,px)*uy.x,b=cross(py,Ng)*ux.y+cross(Ng,px)*uy.y;float im=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-20));vec2 g=(tn.xy*2.-1.)*uSt.x*(reg==0?1.7:1.2);N=normalize(Ng+t*im*g.x+b*im*g.y);Nr=normalize(mix(Ng,N,.35));
   rough=min(1.,sqrt(rough*rough*.82+min(.10,fd*1.2)));
   if(k==12){float nv0=max(dot(Ng,V),0.),den=1.-pow(1.-uSu.x,1./max(nv0,.12));alb=mix(alb,uCC[5].rgb,den);rough=.55;F0=.03;N=Ng;Nr=Ng;cloth=den*.4;}}
@@ -12598,8 +12635,10 @@ function pePerson(C, D, who) { const T = PE.T, w = D.w || PEW[C.H.who] || {}, H 
   const e = PEK.eye[D.eye || 'brown'], c4 = (a) => [...a, 1]; P.cc = new Float32Array([...c4((who && who.seed && !w.main ? peTone(who.seed, fm) : [1, 1, 1]).map((v, j) => v * (w.tan ? w.tan[j] : 1))), ...c4(D.hair ? PEK.hair[D.hair] || D.hair : PEK.hair.brown), ...c4(e[0]), ...c4(e[1]), ...c4(D.a || [.05, .05, .06]), ...c4(D.leg || [.012, .010, .011]), ...c4(D.b || [.74, .69, .60]), ...c4(D.boot || [.02, .014, .012])]); { const q = C.H.eye[0]; P.fe = [q[0] * sc, q[1] * sc, q[2] * sc, who && who.seed ? 1 : 0]; P.fc = P.fe[3] ? peFace(who.seed, fm) : new Float32Array(16); } P.ja = new Float32Array(12); if (C.H.anime) { P.an = 1; P.fe[3] = 0; P.heel = C.H.anime.heel || (Object.keys(PE.C).find((k) => PE.C[k] === C) || '').match(/^an_(w02|w06|w08|w12|dress1|s[1-4])$/) ? 1 : 0; } return P; }
 const ANH = {"ink": ["#2f3760", "#171a38", "#7c96d6"], "black": ["#2b2630", "#17131d", "#6a5c78"], "brown": ["#5a382f", "#372024", "#a8705a"], "auburn": ["#8c3a2e", "#562234", "#d97a58"], "copper": ["#c65f32", "#863544", "#f7a868"], "honey": ["#cf9a55", "#94605a", "#f6d592"], "ash": ["#a8a6b4", "#73708e", "#e2e6f2"], "teal": ["#236b74", "#17405a", "#63c3b8"], "plum": ["#5c3260", "#351d46", "#b06fae"], "silver": ["#c9c6d0", "#8a869e", "#f4f4fa"]}, ANS = [["#c9473f", "#7c2440", "#ffd9c8"], ["#2f7f86", "#1d4660", "#b9f0e4"], ["#3b4a86", "#232a58", "#bcd0ff"], ["#ece6da", "#a59cae", "#ffffff"], ["#e2902f", "#96452f", "#ffe6a8"], ["#3c3a48", "#211f2e", "#a9a6c2"], ["#6b7458", "#3a4038", "#c2caa4"], ["#8a4a34", "#4e2430", "#e8a98a"], ["#7a2f48", "#3f1636", "#e098b4"], ["#5a7f9c", "#33466e", "#cfe6fa"]], ANK = [["#23263a", "#12131f", "#8a90b8"], ["#3a1c28", "#1e0d1a", "#b88a98"], ["#1f3330", "#0f1c20", "#8ab8a8"], ["#33302c", "#1b181c", "#b0a898"]], ANT = [["#4a4652", "#2a2634", "#8f8aa0"], ["#3a4a6a", "#202a48", "#8fa4cc"], ["#7a4a34", "#46262a", "#c89a7a"], ["#7a6a4a", "#43363a", "#c8b890"], ["#4b4f5a", "#2a2c3a", "#9aa0b4"], ["#55604a", "#2e3634", "#aab890"]], ANG = [["#5a1f4a", "#2c1030", "#d08ac0"], ["#1f4a4a", "#102830", "#8ad0c0"], ["#7a1f2c", "#3e0f24", "#e08a90"], ["#23264a", "#10122a", "#8a90d0"], ["#b8903a", "#6e4a30", "#ffe8a8"]];
 /* each passenger's own colours. Main people and crew stay as they were made; everyone else gets their own hair and cloth */
+const AN_SKINS = [['#f7dfd0','#d4a890','#784e42'],['#f3d5be','#cca084','#6e463a'],['#ecc7aa','#c49272','#664032'],['#e2b794','#b88462','#5d392a'],['#d5a37b','#a6724e','#523122'],['#c68f66','#945f3d','#48281b'],['#b07850','#7e4e2e','#3d2114'],['#945f3e','#683d24','#321a0f'],['#76482f','#502d1b','#26140c'],['#593422','#3a2015','#1c0e09']];
+const AN_XHAIR = [['#16171f','#0c0d13','#2d3242'],['#2e1c14','#1c100b','#523326'],['#5a2f1e','#3a1c12','#8a4d32'],['#8c5c32','#5d3a1e','#be8954'],['#c49c5e','#8b6938','#e6c588'],['#d6d2cc','#9b9791','#f2efe9'],['#354252','#1e2733','#5c718a'],['#4d2238','#2e1222','#7a395b'],['#1c3d3b','#102625','#336662'],['#6e2620','#451512','#a33e34']];
 function anPal(P) { const H = P.cast.H, A = H.anime, p = [...H.pal], D = P.D || {}, put = (i, c) => { p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; }, nm = Object.keys(ANH), r = fgRnd((D.seed || 1) ^ 0x51a7), pk = (a) => a[r() * a.length | 0], hair = (c) => { put(3, c); if (!A.neckwear) put(12, c); };
-  const tw = D.kin !== undefined && CRW && CRW.P && CRW.P.some((q) => q.crw === D.kin && q.look.an2); if (D.base && !tw) { if (D.hairn === 'silver') hair(ANH.silver); } else if (D.seed) { if (r() < .75) { let h = pk(nm); if ((h === 'teal' || h === 'plum') && r() < .6) h = 'brown'; hair(ANH[h]); if (A.two && !A.neckwear) put(12, ANH[pk(nm)]); } if (A.cut) { const c = pk(ANS), t = pk(ANT); if (A.fab === 10) p[9] = c[0]; else if (r() < .8) put(6, A.cut === 'jacket' ? t : A.cut === 'gown' ? pk(ANG) : c); if (A.knot) { put(12, [p[6], p[7], p[8]]); p[9] = c[0]; } else if (r() < .7) put(12, pk(ANT)); } else if (r() < .8) put(6, pk(A.outfit === 'coat' ? ANK : ANS)); }
+  const tw = D.kin !== undefined && CRW && CRW.P && CRW.P.some((q) => q.crw === D.kin && q.look.an2);  if (D.seed && (!D.base || tw)) { const sk = AN_SKINS[Math.max(0, Math.min(AN_SKINS.length - 1, Math.floor((D.mel != null ? D.mel : fgRnd((D.seed || 1) ^ 0x63b1)()) * AN_SKINS.length)))]; put(0, sk); } /* Unified skin tone for face, neck, chest and hands */ if (D.base && !tw) { if (D.hairn === 'silver') hair(ANH.silver); } else if (D.seed) { if (r() < .75) { let h = pk(nm); if ((h === 'teal' || h === 'plum') && r() < .6) h = 'brown'; const hv = fgRnd((D.seed || 1) ^ 0x27a3)(); hair(hv < .42 ? AN_XHAIR[Math.floor(hv / .42 * AN_XHAIR.length)] : ANH[h]); if (A.two && !A.neckwear) put(12, ANH[pk(nm)]); } if (A.cut) { const c = pk(ANS), t = pk(ANT); if (A.fab === 10) p[9] = c[0]; else if (r() < .8) put(6, A.cut === 'jacket' ? t : A.cut === 'gown' ? pk(ANG) : c); if (A.knot) { put(12, [p[6], p[7], p[8]]); p[9] = c[0]; } else if (r() < .7) put(12, pk(ANT)); } else if (r() < .8) put(6, pk(A.outfit === 'coat' ? ANK : ANS)); }
   return new Float32Array(p.flatMap(anLin)); }
 /* the crew: every body once, uniforms to the officers */
 function anCrew(D) { const G = CRW && CRW.P; if (!G) return null; if (G.anf !== G.length) { G.anf = G.length; const used = {}; for (const p of G) { const q = p.look, f = q.sex === 'f', w = q.wear || '', pool = (f ? (/tailored|gown/.test(w) ? AND : ANW) : /tailored|gown/.test(w) ? ANU : ANO).concat(f ? ANW : ANM); const s0 = CRW.ab && CRW.ab[p.crw]; q.anb = s0 && PE.C[s0] ? s0 : pool.find((n) => !used[n] && PE.C[n]) || (q.an2 = 1, pool[p.crw % pool.length]); if (used[q.anb]) q.an2 = 1; used[q.anb] = 1; } if (!CRW.ab && !PE.half) { CRW.ab = {}; for (const p of G) CRW.ab[p.crw] = p.look.anb; crwSave(); } } const p = G.find((q) => q.crw === D.kin); return p ? p.look.anb : null; }
@@ -15324,7 +15363,7 @@ const hxClear = (r, w, a, b, y0, y1, pil = 1) => a > -w.h + .25 && b < w.h - .25
 function hxFit(G, r, hw, y0, y1, f, o = {}) { const L = []; for (const w of r.W) { if (o.w && w !== o.w) continue; for (let x = -w.h + hw + .3; x <= w.h - hw - .3; x += .35) L.push([w, x, G.R() + (o.like ? o.like(w, x) : 0)]); } L.sort((a, b) => b[2] - a[2]); for (const [w, x] of L) if (hxClear(r, w, x - hw, x + hw, y0, y1)) { G.room = r; G.at(w.x, 0, w.z, w.a, () => G.at(x, 0, .14, 0, () => f(w, x))); w.used.push([x - hw - .1, x + hw + .1, y0, y1]); return [w, x]; } return null; }
 /* ---- front doors, inside and out: a hatch with a porthole, and what the person did to it ---- */
 function hxHatch(G, W, H, c, o = {}) { const S = hxRR(0, H / 2 + .03, W, H / 2 - .03, .95, W, H / 2), m = 12, dk = hxM(c, .62), py = H * .72, z = o.z || 0; hxPanel(G, S, z + .02, c, m, .1); hxMould(G, S, -.16, z + .02, .06, dk, m, 0, 3); const I = hxRR(0, H * .27, W - .42, H * .17, .45, W, 1); hxPanel(G, I, z + .03, hxM(c, .88), m); hxMould(G, I, .1, z + .02, .06, dk, m, 0, 3);
-  /* the porthole */ G.disc(0, py, z + .06, .66, [0, 0, 1], o.lit ? hxMix(G.LC, o.cloth || G.LC, .3) : [.012, .02, .035], 6, o.lit ? -.36 : -.5, 24); if (o.lit && o.who) { G.disc(.12, py - .02, z + .066, .24, [0, 0, 1], [.1, .045, .03], 0, 0, 14, 1.15); G.disc(.12, py - .5, z + .064, .3, [0, 0, 1], [.1, .045, .03], 0, 0, 14, .5); } const ring = hxRR(0, py, .62, .62, .619, 1, 1); hxMould(G, ring, .2, z + .04, .13, G.brass, 1, .9); if (!G.low) for (let i = 0; i < 8; i++) { const g = i * .7854 + .39; G.ball(Math.cos(g) * .72, py + Math.sin(g) * .72, z + .17, .035, G.brass, 1, .9, 6); }
+  /* frosted cabin glass: soft warm corridor glow */ G.disc(0, py, z + .06, .66, [0, 0, 1], o.lit ? hxMix([.52, .44, .36], G.LC, .38) : [.045, .06, .085], 6, o.lit ? -.24 : -.45, 24); G.disc(-.1, py + .14, z + .064, .36, [0, 0, 1], o.lit ? hxMix(G.LC, [.95, .92, .85], .35) : [.09, .12, .16], 6, o.lit ? -.16 : -.35, 18); const ring = hxRR(0, py, .62, .62, .619, 1, 1); hxMould(G, ring, .2, z + .04, .13, G.brass, 1, .9); if (!G.low) for (let i = 0; i < 8; i++) { const g = i * .7854 + .39; G.ball(Math.cos(g) * .72, py + Math.sin(g) * .72, z + .17, .035, G.brass, 1, .9, 6); }
   /* the lever, the hinges, the kick plate */ const s = o.s || 1; G.ball(s * (W - .3), H * .47, z + .1, .15, G.brass, 1, .9, 10); G.t([s * (W - .3), H * .47, z + .2], [s * (W - .98), H * .47 - .06, z + .2], .055, G.brass); for (const y of [H * .2, H * .8]) G.b(-s * W - .1, -s * W + .3, y - .2, y + .2, z + .02, z + .1, G.brass, 1, .9); G.b(-W + .3, W - .3, .1, .55, z + .03, z + .06, G.brass, 1, .9); }
 function hxFront(G, h) { G.sd('front'); const { T, o } = G, c = o.door || (o.door = o.tier === 0 ? hxM(G.ac(), .7) : G.ac()), H = h.y1 - .05; G.at(h.x, 0, .02, 0, () => { G.b(-h.w, h.w, 0, h.y1, -.12, -.02, G.dk, 1, .3); hxHatch(G, h.w - .1, H, c, { s: 1 }); }); G.ob(h.x - h.w, h.x + h.w, -.2, .12, h.y1); G.b(h.x - 1.5, h.x + 1.5, .01, .07, .5, 2.4, G.P(T.c), 25, .1); }
 /* ---- windows: portholes in a row, or wide bays with round corners. No pane is drawn: what is outside is really there ---- */
@@ -15489,7 +15528,7 @@ function hxFace(G, o, w) { const { R, T, b } = G, t = o.tier, c = o.free ? [.2, 
   if (!o.free) { /* a name on brass, a slot for letters, and usually a letter */ b(-.72, .72, 3.6, 3.98, .055, .1, G.brass, 1, .9); for (let i = 0, x = -.56; x < .5; i++) { const l = R.u(.05, .12); b(x, Math.min(.56, x + l), 3.71, 3.87, .1, .106, G.dk, 0, 0, 16); x += l + (i === 4 ? .16 : .04); } b(-.5, .5, 2.72, 2.96, .07, .13, G.brass, 1, .9); b(-.4, .4, 2.81, 2.87, .13, .134, G.dk, 0, 0, 16); if (R() < .4) G.at(R.u(-.1, .1), 2.84, .1, 0, () => G.fl([[-.24, 0, 0], [-.28, -.02, .34], [.2, -.06, .36], [.24, 0, 0]], [0, 9, 0], G.cream)); if (k === 2 && t) { /* a wreath that never came down */ for (let i = 0; i < 12; i++) { const g = i * .5236; G.ball(Math.cos(g) * .98, H * .72 + Math.sin(g) * .98, .14, .17, i % 3 ? [.05, .16, .05] : G.ac(), 0, 0, 7); } } }
   /* the lamp, the mat, the number */ const sd = w.side; if (t) { G.t([sd * 2.35, 6.1, 0], [sd * 2.35, 6.1, .4], .05, G.brass); G.l(sd * 2.35, .5, [[.26, 5.8], [.2, 6.3], [.08, 6.4]], G.ac(), 12, 0, 12); G.ball(sd * 2.35, 5.85, .5, .15, G.LC, 6, .8, 8); } else { G.ball(sd * 2.3, 6.6, .25, .17, G.LC, 6, .8, 8); b(sd * 2.3 - .22, sd * 2.3 + .22, 6.4, 6.8, .02, .12, G.steel, 1, .3); } if (w.lit) G.lamp(sd * 1.6, 6.2, 1.7, 11, .75);
   if (o.free) { b(-.55, .55, 3.42, 4.5, .1, .11, [.66, .62, .5], 0, 0, 16); b(-.4, .4, 4.05, 4.25, .11, .115, G.dk, 0, 0, 16); b(-.4, .3, 3.75, 3.82, .11, .115, G.dk, 0, 0, 16); return; } b(-1.35, 1.35, .01, .05, .35, 1.9, G.P(T.c), 25, .1); if (R() < .4) b(-1.15, 1.15, .05, .055, .5, 1.75, G.ac(), 25, .1, 4);
-  /* a window on the corridor, because people like to see who is coming */ if (w.room > 5.2 && t) { const x = -sd * 3.35, a = .95, lit = R() < .75; const Q = hxRR(x, 4.95, a, 1.62, .5, a + .1, 1.7); hxPanel(G, Q, .04, lit ? hxMix(G.LC, G.P(T.c), .35) : [.02, .025, .04], 6, lit ? -.38 : -.5); const cc = G.P(T.c); if (lit && R() < .5) G.disc(x + .2, 4.9, .05, .32, [0, 0, 1], [.12, .06, .04], 0, 0, 14, 1.2), b(x - .3, x + .7, 3.6, 4.55, .045, .05, [.12, .06, .04], 0, 0, 16); for (const e of [-1, 1]) b(x + e * a * .93 - (e > 0 ? .45 : 0), x + e * a * .93 + (e < 0 ? .45 : 0), 3.42, 6.48, .055, .075, cc, 8, .4, 16); hxMould(G, Q, .26, .02, .18, G.brass, 1, .9, 4, -.03); b(x - a - .25, x + a + .25, 3, 3.16, .1, .5, T.wd, 9); for (let i = 0; i < 3; i++) if (R() < .7) G.at(x - .65 + i * .65, 3.16, .3, 0, () => HXO.plant(G, .24)); }
+  /* a window on the corridor, because people like to see who is coming */ if (w.room > 5.2 && t) { const x = -sd * 3.35, a = .95, lit = R() < .75; const Q = hxRR(x, 4.95, a, 1.62, .5, a + .1, 1.7); hxPanel(G, Q, .04, lit ? hxMix([.48, .42, .35], G.LC, .36) : [.045, .06, .085], 6, lit ? -.22 : -.45); const cc = G.P(T.c); if (lit) R(); b(x - a + .08, x + a - .08, 4.92, 4.99, .045, .065, G.brass, 1, .85, 16); for (const e of [-1, 1]) b(x + e * a * .93 - (e > 0 ? .45 : 0), x + e * a * .93 + (e < 0 ? .45 : 0), 3.42, 6.48, .055, .075, cc, 8, .4, 16); hxMould(G, Q, .26, .02, .18, G.brass, 1, .9, 4, -.03); b(x - a - .25, x + a + .25, 3, 3.16, .1, .5, T.wd, 9); for (let i = 0; i < 3; i++) if (R() < .7) G.at(x - .65 + i * .65, 3.16, .3, 0, () => HXO.plant(G, .24)); }
   /* what will not fit indoors, or is not allowed to */ const L = o.love, put = (x, z, f, a = 0, q = 1) => G.at(x, 0, z, a, f, q); if (R() < .75) put(sd * 2.5, .7, () => HXO.shoes(G), Math.PI); if (o.with !== 'alone' && R() < .7) put(sd * 3.15, .75, () => HXO.shoes(G), Math.PI + .2); if (L.includes('plants') || R() < .7) { put(-sd * (w.room > 5.2 ? 2.3 : 2.5), .75, () => HXO.bigplant(G, L.includes('plants') ? .85 : .6)); G.ob(-sd * 2.4 - .4, -sd * 2.4 + .4, .3, 1.1, 1.4); } if (L.includes('cats') && R() < .8) put(sd * .9, 1.2, () => HXO.cat(G), 0); if (L.includes('bike') && w.room > 5.2) { G.at(sd * 3.9, -2.9, 0, 0, () => HXB.bicycle.f(G), .9); } if (L.includes('books')) put(sd * 3.3, .6, () => HXC.pile[2](G)); if (L.includes('gin')) for (let i = 0; i < 4; i++) put(sd * (3 + i * .25), .4 + (i % 2) * .25, () => HXC.bottle[2](G)); if (o.with === 'child') { put(sd * 3.4, 1, () => HXC.toy[2](G), .5, 1.4); if (R() < .6) put(-sd * 2.9, 1.3, () => HXC.toytrain[2](G), .6, 1.4); } if (L.includes('pray')) for (let i = 0; i < 3; i++) put(sd * (2.2 + i * .3), .35, () => HXC.candle[2](G)); if (o.yrs < 2) put(sd * 3.2, .7, () => { b(-.6, .6, 0, .95, -.4, .4, [.36, .24, .13]); b(-.08, .08, .95, .96, -.4, .4, [.5, .42, .28]); }, .15); if (R() < .16) { const x = R.u(-1, -.6), y = R.u(4.5, 4.9); b(x, x + .42, y, y + .5, .1, .105, R.p([[.5, .47, .36], [.55, .45, .2], [.45, .3, .28]]), 0, 0, 16); for (let i = 0; i < 4; i++) b(x + .05, x + R.u(.2, .37), y + .1 + i * .09, y + .12 + i * .09, .105, .107, [.05, .05, .09], 0, 0, 16); } }
 /* one stretch of the street */
 function hxStreet(K, c, r) { const { M, F, T, sc, O } = K, X = c.cx, Z = c.cz, tr = r.tr, HW = 5.3, H = 9.4, HC = 13.05, R = K.R, L = c.Z1 - c.Z0, h = L / 2; const W = K.wall, dk = W[0] + W[1] + W[2] < .5, C = dk ? sc(W, 1.5) : sc(W, .92), base = tr === 0 ? [.11, .1, .09] : tr === 3 ? sc(K.wood, .5) : sc(T.trim, .9); r.hn = r.hn || 0;
@@ -18285,7 +18324,7 @@ function gzPlace(o, q, vol, t) { const dx = q.x - WK.x, dz = q.z - WK.z, dy = q.
 function gzTune(key, t) { let s = GZSO.L.get(key); if (s) return s; const a = new Audio(); if (GZSO.cors) a.crossOrigin = 'anonymous'; a.preload = 'auto'; a.loop = true; a.src = t.url; s = { a, t, key, v: 0, ok: 0, fx: null, u: 0 }; const seek = () => { try { if (a.duration > 20) a.currentTime = (Date.now() / 1000 + key * 37) % a.duration; } catch (e) {} s.ok = 1; }; a.addEventListener('loadedmetadata', seek); a.addEventListener('error', () => { if (GZSO.cors && !s.ok) { /* the songs may be kept somewhere that will not let the page process them: then only the level follows you */ GZSO.cors = 0; for (const q of GZSO.L.values()) { q.a.pause(); q.a.removeAttribute('src'); } GZSO.L.clear(); } else s.bad = 1; }); if (GZSO.cors) try { s.fx = gzPan(); AC.createMediaElementSource(a).connect(s.fx.in); a.volume = 1; } catch (e) { s.fx = null; } else a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); GZSO.L.set(key, s); return s; }
 function gzHush() { muHush(); return; for (const s of GZSO.L.values()) { s.a.pause(); if (s.fx) try { s.fx.g.gain.setTargetAtTime(0, AC.currentTime, .1); } catch (e) {} } GZSO.now = ''; }
 /* the whole sound of the place, twenty times a second */
-function cySound(dt) { if (!footOn() || !tsInit()) { gzHush(); return; } const A = AC, now = A.currentTime, set = (p, v, tc) => p.setTargetAtTime(v, now, tc || .4); if (!TS.was) { TS.was = 1; TS.out.gain.setTargetAtTime(1, now, .5); } TS.rad = 0; if (CY.sn && now - CY.sn < .05) return; CY.sn = now;
+function cySound(dt) { if (typeof auPaused === 'function' && started && auPaused()) { gzHush(); return; } if (!footOn() || !tsInit()) { gzHush(); return; } const A = AC, now = A.currentTime, set = (p, v, tc) => p.setTargetAtTime(v, now, tc || .4); if (!TS.was) { TS.was = 1; TS.out.gain.setTargetAtTime(1, now, .5); } TS.rad = 0; if (CY.sn && now - CY.sn < .05) return; CY.sn = now;
   const P = GZ.pod, mv = P && /go|in/.test(P.p) ? P.str * .6 + .4 : 0, r = gzHere(); if (!r) return; const st = r.T ? r.T.st : 'deco', t = r.t, me = /engine|foundry|works/.test(t) ? 1 : /pump|servers|cargo/.test(t) ? .45 : st === 'corr' ? .25 : 0;
   set(TS.b.rum.g.gain, .1 + mv * .4 + me * .24); set(TS.sub.gain, .035 + mv * .06 + me * .03); set(TS.b.air.g.gain, .014 + mv * .05); set(TS.b.wind.g.gain, mv * .05 + (/garden/.test(t) ? .01 : .003)); set(TS.b.hiss.g.gain, me * .008 + .002); set(TS.b.water.g.gain, /pool|pump/.test(t) ? .03 : /garden|mall/.test(t) ? .012 : .0015); set(TS.b.roar.g.gain, t === 'foundry' ? .1 : 0); set(TS.mach.gain, me * .035); set(TS.ins.gain, t === 'garden' && pplHour() > 20 ? .02 : 0); set(TS.buzz.gain, st === 'corr' || st === 'soft' ? .002 : 0); set(TS.rev.gain, st === 'deco' || st === 'soft' ? .3 : /tile|panel/.test(st) ? .8 : .6);
   if (!GZ.hr || TL.f % 4 === 0) GZ.hr = gzHear(); const H = GZ.hr, vol = (q) => q.op * (q.here ? 1 : .8) / (1 + Math.pow(q.d / 17, 2)), k = CFG.vRad == null ? 1 : CFG.vRad; for (const q of H) q.v = vol(q); if (CY.mus && CY.t > CY.mus.t) CY.mus = null; for (const o of TS.st) { set(o.g.gain, 0); if (o !== TS.st[0]) set(o.cr.g.gain, 0); } if (GZ.k >= 20000) { GZ.hr = null; muHush(); } else muTick(H, now, k, mv);
