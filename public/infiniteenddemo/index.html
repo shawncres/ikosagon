@@ -9344,7 +9344,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.32';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.33';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -10173,7 +10173,8 @@ function tksTurn(O, az, low, roll) { const D = Math.PI / 180, r0 = Math.cos(roll
 const TKS_MID = [0, .15, 2.4];   /* the engine's middle, in its own measure */
 /* step back and sideways until the whole engine lies in the part of the picture left for it. tx, ty: the game's own lens; mn: the menu's edge.
    The cars swing out to the menu's side before they come round, so where the window is small the engine gives way until the bend of the train is clear of the words too */
-function tksAim(tx, ty, tall, mn) { const q = TS_SHOT, key = [tx.toFixed(3), ty.toFixed(3), tall, mn.toFixed(3), HUL.ek].join(); if (TKS.ck === key) return; TKS.ck = key; const l0 = tall ? .04 : mn + q.gap, r = tall ? .96 : q.right, y0 = tall ? .10 : q.top, y1 = tall ? Math.max(.3, mn - .03) : q.foot; let O = [4, -1, -24], l = l0, R = null;
+function tksAim(tx, ty, tall, mn) { const actual=HUL.pts; if(HUL.pts0)HUL.pts=HUL.pts0; try{return tksAim0(tx,ty,tall,mn);}finally{HUL.pts=actual;} }
+function tksAim0(tx, ty, tall, mn) { const q = TS_SHOT, key = [tx.toFixed(3), ty.toFixed(3), tall, mn.toFixed(3), HUL.ek].join(); if (TKS.ck === key) return; TKS.ck = key; const l0 = tall ? .04 : mn + q.gap, r = tall ? .96 : q.right, y0 = tall ? .10 : q.top, y1 = tall ? Math.max(.3, mn - .03) : q.foot; let O = [4, -1, -24], l = l0, R = null;
   for (let n = 0; n < 6; n++) { const w = Math.min(r - l, q.wide * ty / tx), x0 = l + (r - l - w) * .6, x1 = x0 + w;
     for (let i = 0; i < 90; i++) { R = tksTurn(O, q.az, q.low, q.roll); let a = 9, b = -9, c = 9, d = -9; for (const p of HUL.pts) { const u = p[0] - TKS_MID[0], v = p[1] - TKS_MID[1], w = p[2] - TKS_MID[2], z = Math.min(-1, O[2] + R[2] * u + R[5] * v + R[8] * w), x = (O[0] + R[0] * u + R[3] * v + R[6] * w) / -z / tx * .5 + .5, y = .5 - (O[1] + R[1] * u + R[4] * v + R[7] * w) / -z / ty * .5; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
       const k = Math.max((b - a) / (x1 - x0), (d - c) / (y1 - y0)), z = O[2] * Math.max(.7, Math.min(1.4, 1 + (k - 1) * .45)), wx = x1 - (b - a) / 2, wy = tall ? (y0 + y1) / 2 : Math.min(y1 - (d - c) / 2, .60); O = [O[0] / O[2] * z + (wx - (a + b) / 2) * 2 * tx * -z * .45, O[1] / O[2] * z - (wy - (c + d) / 2) * 2 * ty * -z * .45, z]; TKS.box = [a, c, b, d]; }
@@ -10187,7 +10188,7 @@ function tksUp(dt) { if (TKS.hold) { TKS.li = TKS.la = 0; return; } if (!(TKS.s 
 /* where the engine is and how it lies, this frame. Called where the flight's own places are worked out */
 function tksPose(H) { const now = performance.now() / 1000, dt = Math.min(.1, Math.max(0, now - TKS.lt)), q = TS_SHOT, tx = (tR - tL) / 2, ty = (tT - tB) / 2, tall = tx / ty < .9 ? 1 : 0; TKS.lt = now; if (!TKS.still) TKS.t += dt; tksWait(tall, dt); tksUp(dt); tksAim(tx, ty, tall, TKS.mn); const t = TKS.t, d = TKS.still ? 0 : q.drift, O = TKS.C, s = -O[2];
   H.M.set([eRx, eRy, eRz, eUx, eUy, eUz, -eFx, -eFy, -eFz]); H.O = O; const R = H.R3 = tksTurn(O, q.az + 1.1 * d * Math.sin(t * .071), q.low + .5 * d * Math.sin(t * .053 + 1), q.roll + .55 * d * Math.sin(t * .089 + 2));
-  const c = [TKS_MID[0], TKS_MID[1], TKS_MID[2] - 3], x = O[0] + s * .0035 * d * Math.sin(t * .061 + .7), y = O[1] + s * .005 * d * Math.sin(t * .097); H.Eo = [x - R[0] * c[0] - R[3] * c[1] - R[6] * c[2], y - R[1] * c[0] - R[4] * c[1] - R[7] * c[2], O[2] - R[2] * c[0] - R[5] * c[1] - R[8] * c[2]];
+  const c = [TKS_MID[0], TKS_MID[1], TKS_MID[2] - 3], x = O[0] + s * .0035 * d * Math.sin(t * .061 + .7), y = O[1] + s * .005 * d * Math.sin(t * .097); H.Eo = [x - R[0] * c[0] - R[3] * c[1] - R[6] * c[2] - s * tx * .085, y - R[1] * c[0] - R[4] * c[1] - R[7] * c[2] + s * ty * .025, O[2] - R[2] * c[0] - R[5] * c[1] - R[8] * c[2]];
   /* the lamps stand where you stand: a firm one over your left shoulder, and one behind the ship, high on the far side */
   const W = (v) => { const l = Math.hypot(...v), M = H.M; return [0, 1, 2].map((i) => (M[i] * v[0] + M[3 + i] * v[1] + M[6 + i] * v[2]) / l); }, tn = (a, b, c, w) => { const m = Math.max(a, b, c, .01); return [a, b, c].map((v) => 1 + (v / m - 1) * w); }; TKS.K = W([-.62, .62, .62]); TKS.Rm = W([.35, .62, -.72]); TKS.Kc = tn(pal[9], pal[10], pal[11], .35); const i = Math.max(pal[0], pal[1], pal[2]) > Math.max(pal[3], pal[4], pal[5]) ? 0 : 3; TKS.Rc = tn(pal[i], pal[i + 1], pal[i + 2], .72); }
 /* one broad arc, away from the stern and round behind the engine, a little upward */
@@ -21816,13 +21817,14 @@ function finPass() { if (!finOn()) return; finT(); const w = T.w, h = T.h, zn = 
    ====================================================================================================================== */
 /* v2.47: three ways to place a point. uMk 0: the long bend (rear view, title). 1: cars on a chain of joints, each pointing where the engine pointed a moment ago.
    2: the engine, stiff, with pods that slide out and a ram that pushes forward (aU.y says which) */
-const HUG = `uniform vec4 uJ[26],uK[26];uniform mat3 uEg;uniform vec3 uEo;uniform float uWg;
+const HUG = `uniform vec4 uStretch; uniform vec4 uJ[26],uK[26];uniform mat3 uEg;uniform vec3 uEo;uniform float uWg;
 vec3 wing(vec3 p,float w){return p;}
+vec3 stretchTap(vec3 p,vec4 c,float f){if(c.w<.5)return p;return vec3(p.x*f,c.x+(p.y-c.x)*1.30,c.y+(p.z-c.y)*1.10);}
 mat3 carF(int c){vec3 T=normalize(uJ[c+1].xyz-uJ[c].xyz),X=normalize(cross(uK[c].xyz,T));return mat3(X,cross(T,X),T);}`;
 const HUV = HD + `
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aU;uniform mat3 uShip;uniform vec3 uOf;uniform vec4 uBd;uniform int uMk;out vec3 vP,vN,vL,vM;out vec2 vU;out vec3 vX,vY,vZ;` + HUG + `
 void main(){vec3 p,n;mat3 F;vU=aU;vL=aP;vM=aN;vec3 aQ=aP;if(uMk!=2){float z=max(aP.z-12.9,0.);aQ.xy*=1.+.3*exp(-z*z/90.);}
- if(uMk==2){p=uEo+uEg*(wing(aP,aU.y)-vec3(0,0,3));F=uEg;n=F*aN;}
+ if(uMk==2){p=uEo+uEg*(wing(aP,aU.y)-vec3(0,0,3));F=uEg;n=F*aN;if(uStretch.w>.5){float oy=uStretch.x+(aP.y-uStretch.x)/1.30,oz=uStretch.y+(aP.z-uStretch.y)/1.10;float tk=oz<9.2?clamp((-.75-oy)/.60,0.,1.):0.;vL=vec3(aP.x/(1.-.08*tk),oy,oz);vM=normalize(vec3(aN.x,aN.y*1.30,aN.z*1.10));float kk=tk*(1.-tk)>0.?1.:0.;float f=1.-.08*tk;float dxdy=(.08/.60)*vL.x*kk;p=uEo+uEg*(stretchTap(vL,uStretch,f)-vec3(0,0,3));n=F*normalize(vec3(vM.x/f,-vM.x*dxdy/f/1.30+vM.y/1.30,vM.z/1.10));} }
  else if(uMk==1){int c=int(floor((aP.z-12.9)/9.));if(c>23){gl_Position=vec4(0,0,2,1);return;}c=max(c,0);F=carF(c);p=uJ[c].xyz+F*vec3(aQ.xy,aP.z-13.-float(c)*9.);n=F*aN;}
  else{float q=max(aP.z-uBd.w,0.),W=62.,A=uBd.z,w2=W*W,qq=q*q+w2;vec2 b=uBd.xy;
  /* it swings out to one side and then runs straight again, so far off it closes on the point it came from */
@@ -21835,7 +21837,7 @@ vec3 ttl(vec3 N,vec3 V,vec3 a,float ro){if(uTk.w<=0.)return vec3(0);float k=max(
  return (a*k+(a*.6+.03)*pow(max(dot(N,H),0.),mix(70.,10.,clamp(ro,0.,1.)))*.6*k)*uTkC*uTk.w+uTrC*uTr.w*(a*.5+.05)*(r*r*3.2*smoothstep(-.35,.5,dot(N,uTr.xyz))+.16*max(dot(N,uTr.xyz),0.));}
 `;
 const HUF = HD + `
-in vec3 vP,vN,vL,vM,vX,vY,vZ;in vec2 vU;out vec4 o;uniform vec4 uMd;uniform vec3 uKg,uEd,uLv[5];uniform float uBn,uEr;` + TRN_T + `
+uniform vec4 uStretch;in vec3 vP,vN,vL,vM,vX,vY,vZ;in vec2 vU;out vec4 o;uniform vec4 uMd;uniform vec3 uKg,uEd,uLv[5];uniform float uBn,uEr;` + TRN_T + `
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 /* what the metal sees: the real sky, stretched and brightened, a warm and a violet side from the Abyss, a dark belly */
 vec3 env(vec3 R,float l){vec3 c=neb(R,l)*3.4*NEBR+glow(R)*.8;float m=max(dot(R,uMd.xyz),0.);c+=(vec3(.34,.12,.62)*pow(m,2.)+vec3(1.,.36,.08)*pow(m,7.)*.8)*uMd.w*.42;
@@ -21885,9 +21887,25 @@ void hull(){int m=int(vU.x+.01);vec3 N=normalize(vN),V=normalize(-vP);if(dot(N,V
  else if(m==7){alb=vec3(.95,.5,.1)*(.75+.4*n2);ro=.34;}
  else{alb=vec3(.05,.055,.065);ro=.6;}
  if(vL.z<12.4&&(m==0||m==1||m==9||m==13||m==14)){vec3 sc=uLv[4]*.55;float up=max(vM.y,0.),zz=smoothstep(2.4,3.2,vL.z)*smoothstep(8.,7.2,vL.z);em+=alb*sc*zz*(exp(-abs(vL.y-uEd.y)*3.)*step(abs(vL.x),uEd.x)*(1.2-up*.6)*.32*uEd.z+exp(-abs(vL.y-.12)*2.4)*smoothstep(.35,.0,abs(abs(vL.x)-uEd.x)-.15)*.2);}
- float soot=smoothstep(.45,.8,texture(uNz,vL*vec3(.5,.5,.07)).r)*smoothstep(.6,-1.6,ay);alb*=1.-.55*soot;ro+=.25*soot;
+ if(uStretch.w>.5&&vL.z<9.1&&(m==0||m==1||m==13||m==14||m==16)){
+  float aa=max(px,1e-4)*1.5+.012;
+  float range=smoothstep(-5.6,-4.8,vL.z)*(1.-smoothstep(8.3,9.0,vL.z));
+  float flank=1.-smoothstep(.65,.9,abs(vM.y));
+  float bottom=smoothstep(.45,.8,-vM.y);
+  float gold=1.-smoothstep(.025,.025+aa,abs(vL.y+.90));
+  float seam=1.-smoothstep(.018,.018+aa,abs(vL.y+1.12));
+  float crossLine=1.-smoothstep(.015,.015+aa,abs(fract((vL.z+.4)/2.4+.5)-.5)*2.4);
+  float lower=1.-smoothstep(-.72,-.55,vL.y);
+  alb=mix(alb,alb*.48,range*flank*clamp(seam+crossLine*lower*.65,0.,1.));
+  alb=mix(alb,uLv[3]*1.15,range*flank*gold*.85);
+  float underSeam=max(1.-smoothstep(.02,.02+aa,abs(abs(vL.x)-1.45)),1.-smoothstep(.018,.018+aa,abs(fract((vL.z+.4)/2.4+.5)-.5)*2.4));
+  alb=mix(alb,alb*.55,range*bottom*underSeam*.7);
+  float gx=(abs(vL.x)-.72)/.20,gz=(vL.z-3.0)/5.2;
+  em+=uLv[4]*exp(-gx*gx)*exp(-gz*gz)*bottom*range*.075;
+ }
+ float soot=smoothstep(.45,.8,texture(uNz,vL*vec3(.5,.5,.07)).r)*smoothstep(.6,-1.6,ay);alb*=1.-.55*soot*(uStretch.w>.5&&vL.z<12.4?.45:1.);ro+=.25*soot;
  vec3 R=reflect(-V,N),L=uSun.xyz,H=normalize(L+V);float nl=max(dot(N,L),0.),nh=max(dot(N,H),0.),a2=ro*ro*ro*ro+2e-4,D=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.)),fr=pow(1.-max(dot(N,V),0.),5.);vec3 F0=mix(alb,vec3(1.),fr*(vL.z<12.4?.45:1.));if(vL.z<12.4&&m!=4)F0+=.03;
- float belly=mix(.35,1.,smoothstep(-2.1,.4,ay));
+ float belly=mix(uStretch.w>.5&&vL.z<12.4?.72:.35,1.,smoothstep(-2.1,.4,ay));
  vec3 ev=env(R,1.+ro*7.);if(vL.z<12.4)ev=mix(ev,vec3(dot(ev,vec3(.35,.45,.2)))*vec3(1.08,.98,.92),.62);if(vL.z<12.4&&m!=14&&m!=9&&m!=16)ev/=1.+1.6*dot(ev,vec3(.33));
  vec3 col=(ev*F0*(1.15-.5*ro)+uSunC.rgb*min(D,14.)*.16*nl*F0+alb*uSunC.rgb*nl*.1+alb*vec3(.02,.018,.035))*g*belly+em;
  if(vL.z<12.4&&m!=4){vec3 K=normalize(vec3(-.45,.8,.4)),W=normalize(vP-vec3(0,60,0));col+=alb*(vec3(.15,.138,.135)*pow(max(dot(N,K)*.5+.5,0.),2.5)+vec3(.05,.022,.06)*pow(max(dot(N,-K)*.5+.5,0.),3.))*g;}
@@ -21903,8 +21921,8 @@ void main(){hull();int m=int(vU.x+.01);o.rgb*=m==3||m==6||m==10||m==11||m==15?uL
    ====================================================================================================================== */
 const TRAIN_FX = {
   near: 16, far: 48,          /* cars with all their detail, then plain ones; half as many on phones and on low detail */
-  R: 2.12, pitch: 9,          /* half their width, and from one front to the next; the old ones were 1.72 wide */
-  first: 13.1,                /* where the first one hangs behind the engine, along the engine's own length */
+  R: 2.12, pitch: 9.9,          /* half their width, and from one front to the next; the old ones were 1.72 wide */
+  get first() { const S=typeof HUL!=='undefined'&&HUL.stretch; return S?S.cz+(13.1-S.cz)*S.sz:13.1; }, /* first car behind the engine */
   glow: .5, light: .62,       /* couplings and sheen; windows and running light. The engine is 1 */
   /* in flight. chase: how large the cars are drawn beside an engine drawn 2.15 times its size, how far to your left it flies, how far ahead and how far below, and how much further back you fall in a turn */
   chase: { scale: 1.5, side: 7.5, back: 63, down: 10.4, turn: 9 },
@@ -21931,7 +21949,7 @@ uniform mat3 uShip;out vec3 vP,vN,vL,vM,vY,vZ;out vec2 vU;flat out vec4 vI;
 void main(){float sd=fract(iC.w*.61803+.13);vI=vec4(iC.w,sd,iB.w,iA.w);
  /* which of the extras this one wears */
  if(aU.y>.5&&fract(sd*(7.31+aU.y*3.77)+aU.y*.27)>.5||iB.w==0.){gl_Position=vec4(0,0,2,1);return;}
- vec3 T=normalize(iB.xyz),X=normalize(cross(iC.xyz,T));mat3 F=mat3(X,cross(T,X),T);vU=aU;vL=aP;vM=aN;vP=uShip*(iA.xyz+F*(aP*iA.w));vN=uShip*(F*aN);vY=uShip*F[1];vZ=uShip*F[2];gl_Position=uVP*vec4(vP,1.);}`;
+ vec3 T=normalize(iB.xyz),X=normalize(cross(iC.xyz,T));mat3 F=mat3(X,cross(T,X),T);vU=aU;vL=vec3(aP.x,aP.y/1.30,aP.z/1.10);vM=normalize(vec3(aN.x,aN.y*1.30,aN.z*1.10));vP=uShip*(iA.xyz+F*(aP*iA.w));vN=uShip*(F*aN);vY=uShip*F[1];vZ=uShip*F[2];gl_Position=uVP*vec4(vP,1.);}`;
 const TRN_F = HD + `
 in vec3 vP,vN,vL,vM,vY,vZ;in vec2 vU;flat in vec4 vI;out vec4 o;uniform vec4 uMd,uQ,uPu,uAim,uNr;uniform vec3 uKg,uLv[5];` + TRN_T + `
 float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -21985,7 +22003,8 @@ function trnMesh(l) { const V = [], I = [], SEG = l ? 12 : 24, E = 3.1, Q = [...
   return { V, I }; }
 /* a mesh and a place to put its cars. Twelve numbers each: where, how large; which way back, how much of it shows; which way is up, its number */
 function trnVA(M, n) { const va = mesh2(M.V, M.I), d = new Float32Array(n * 12), b = gl.createBuffer(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(3 + i); gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(3 + i, 1); } gl.bindVertexArray(null); return { va, b, d, n: M.I.length, max: n, k: 0 }; }
-function trnInit() { const q = TRAIN_FX; TRN.L = [trnVA(trnMesh(0), q.near), trnVA(trnMesh(1), q.far + 2)]; TRN.B = trnStrip(q.ribbon + q.over + 4); TRN.T = trnStrip(q.near + q.far + 1); TRN.st = 2; }
+function trnMesh3(l) { const M=trnMesh(l),V=M.V; for(let i=0;i<V.length;i+=8){V[i+1]*=1.30;V[i+2]*=1.10;const x=V[i+3],y=V[i+4]/1.30,z=V[i+5]/1.10,k=Math.hypot(x,y,z)||1;V[i+3]=x/k;V[i+4]=y/k;V[i+5]=z/k;}return M; }
+function trnInit() { const q = TRAIN_FX; TRN.L = [trnVA(trnMesh3(0), q.near), trnVA(trnMesh3(1), q.far + 2)]; TRN.B = trnStrip(q.ribbon + q.over + 4); TRN.T = trnStrip(q.near + q.far + 1); TRN.st = 2; }
 /* how many of each: half on a phone, and when the picture has been turned down */
 function trnCount() { const h = mob || LV > 1 ? .5 : 1; TRN.n[0] = Math.round(TRAIN_FX.near * h); TRN.n[1] = Math.round(TRAIN_FX.far * h); TRN.N = TRN.n[0] + TRN.n[1]; if (TRN.B) TRN.B.pts = Math.round(TRAIN_FX.ribbon * h); }
 /* a train hung on an arc: from p0 along the engine's own back, turned by A (columns: right, up, back); yw, pt: how far it has swung sideways and up after s units, in radians */
@@ -22071,10 +22090,10 @@ layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;uniform mat3 uShip;uni
 float hs(float a){return fract(sin(a*127.1)*43758.55);}
 void main(){float k=aP.y,t=aP.z,s=aN.x;vec3 p,q;vK=vec3(aP.x,t,s);
  if(aP.x<.5){float a=.785+floor(mod(k,4.))*1.5708,st=floor(TIME*17.+k*3.7),r0=1.75,a2=a+(hs(st+k)-.5)*1.1;
-  vec3 A=uEo+uEg*(vec3(cos(a)*r0,sin(a)*r0,11.25)-vec3(0,0,3)),D=uCe+uCf*vec3(cos(a2)*1.5,sin(a2)*1.5,-.05);
+  vec3 A=uEo+uEg*(stretchTap(vec3(cos(a)*r0,sin(a)*r0,11.25),uStretch,1.)-vec3(0,0,3)),D=uCe+uCf*vec3(cos(a2)*1.5,sin(a2)*1.5,-.05);
   float ta=min(t+.07,1.),w=sin(t*3.1416);vec3 j=vec3(hs(st+t*91.+k)-.5,hs(st+t*57.+k*2.)-.5,hs(st+t*23.+k*5.)-.5);
   p=mix(A,D,t)+uCf*vec3(cos(a),sin(a),0.)*w*.55+j*w*.9;vec3 e=normalize(cross(uShip*(D-A),uShip*p));vS=vec2(hs(st*1.7+k*9.),0.);p=uShip*p+e*s*.12;gl_Position=uVP*vec4(p,1.);return;}
- if(aP.x<1.5){float a=t*6.28318,f=fract(k*.25+TIME*.55);vec3 A=uEo+uEg*(vec3(cos(a),sin(a),0.)*(1.55+.25*s)+vec3(0,0,8.2)),D=uCe+uCf*vec3(cos(a)*(1.6+.25*s),sin(a)*(1.6+.25*s),0.);
+ if(aP.x<1.5){float a=t*6.28318,f=fract(k*.25+TIME*.55);vec3 A=uEo+uEg*(stretchTap(vec3(cos(a)*(1.55+.25*s),sin(a)*(1.55+.25*s),8.2),uStretch,1.)-vec3(0,0,3)),D=uCe+uCf*vec3(cos(a)*(1.6+.25*s),sin(a)*(1.6+.25*s),0.);
   p=mix(A,D,f)+uCf*vec3(cos(a),sin(a),0.)*sin(f*3.1416)*.35;vS=vec2(sin(f*3.1416),a);gl_Position=uVP*vec4(uShip*p,1.);return;}
  if(aP.x>2.5){vec4 T=uTh[int(mod(k,8.)+.1)];float g=floor(k/8.);if(T.w<=0.){gl_Position=vec4(0,0,2,1);return;}
   /* strands of the flare that lie down on the train and become it */
@@ -22248,7 +22267,20 @@ function engMesh(D) { const V = [], I = [], th = [], tier = D.tier, BV = .1, { W
   for (let w = 1; w < 5; w++) { const a = .785 + (w - 1) * 1.5708, c = Math.cos(a), q = Math.sin(a), P = (r, o, z) => [c * r - q * o, q * r + c * o, z]; for (const [R0, k] of [[[[1.1, 8.4], [1.5, 8.2], [2.45, 9.5], [2.1, 9.8]], .32], [[[2.1, 9.6], [2.45, 9.5], [2.1, 11.2], [1.75, 11.2]], .24]]) pris(R0, -k, k, 0, 0, (r, z, o) => P(r, o, z)); quad([P(1.62, -.22, 11.22), P(1.98, -.22, 11.22), P(1.98, .22, 11.22), P(1.62, .22, 11.22)], 3, 0); }
   /* what it came out as, measured on the finished shape */
   const fit = engMeasure(), n = V.length / 8;
-  return { va: mesh2(V, I), n: I.length, v: n, th: th.slice(0, 8), D: { ...D, w: W, h: ry, zz: D.spine === 'radiator' ? 1 : 0 }, fit, pts: hulPts(V) }; }
+  const pts0 = hulPts(V);
+  let y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity;
+  for(let i=0;i<V.length;i+=8){y0=Math.min(y0,V[i+1]);y1=Math.max(y1,V[i+1]);z0=Math.min(z0,V[i+2]);z1=Math.max(z1,V[i+2]);}
+  const cy=(y0+y1)/2,cz=(z0+z1)/2,sy=1.30,sz=1.10;
+  for(let i=0;i<V.length;i+=8){
+    const y=V[i+1],k=V[i+2]<9.2?Math.max(0,Math.min(1,(-.75-y)/.60)):0;
+    V[i]*=1-.08*k;
+    V[i+1]=cy+(y-cy)*sy; V[i+2]=cz+(V[i+2]-cz)*sz;
+    const nx=V[i+3],ny=V[i+4]/sy,nz=V[i+5]/sz,l=Math.hypot(nx,ny,nz)||1;
+    V[i+3]=nx/l;V[i+4]=ny/l;V[i+5]=nz/l;
+  }
+  const th3=th.map(t=>[t[0],cy+(t[1]-cy)*sy,cz+(t[2]-cz)*sz,t[3]]);
+  const stretch={cy,cz,sy,sz,before:[y0,y1,z0,z1]};
+  return { va: mesh2(V, I), n: I.length, v: n, th: th3.slice(0, 8), D: { ...D, w: W, h: ry, zz: D.spine === 'radiator' ? 1 : 0 }, fit, pts: hulPts(V), pts0, stretch }; }
 /* the points of a shape that stick out furthest, in forty-two directions: enough to know how much room it takes in a picture */
 function hulPts(V) { const D = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) D.push([x, y, z]); for (const [a, b, c] of [[2, 1, 0], [0, 2, 1], [1, 0, 2], [2, 0, 1]]) for (const s of [-1, 1]) for (const q of [-1, 1]) D.push([a * s, b * (a ? q : s), c * q]); return D.map((d) => { let m = -1e9, k = 0; for (let i = 0; i < V.length; i += 8) { const v = V[i] * d[0] + V[i + 1] * d[1] + V[i + 2] * d[2]; if (v > m) { m = v; k = i; } } return [V[k], V[k + 1], V[k + 2]]; }); }
 /* the rules, each with its limits: what the console prints */
@@ -22264,13 +22296,13 @@ const engText = (D) => D.livery + '. ' + { single_heavy: 'One heavy thruster a s
 /* rows for the shipyard: this yard's own engine, and the ones you have */
 function engYard(back) { const sd = ((SYS.salt | 0) ^ 0x2f6b) & 0x7fffffff || 7, out = [], row = (seed, own) => { const D = engDna(seed), on = SHP.cur === seed; out.push({ name: engName(D), kind: on ? 'fitted' : own ? 'yours' : '700 cr', desc: (own ? '' : 'Built in this yard and nowhere else. ') + engText(D), run: on ? undefined : () => { if (!own) { if (ST.credits < 700) return tip('The yard wants 700 credits', 3000); ST.credits -= 700; showCargo(); } shpPut({ cur: seed }); saveNow(); tip('She wears a new engine. Press C to look at her.', 4000); back(); } }); }; if (!SHP.own.includes(sd)) row(sd, 0); for (const q of SHP.own) row(q, 1); if (SHP.cur) out.push({ name: 'Her own engine', kind: 'yours', desc: 'The one that came with the ship.', run: () => { shpPut({ cur: 0 }); back(); } }); return out; }
 const hulSame = () => { if (HUL.sp !== engSpec() || HUL.tr !== engTier()) hulEngine(); };
-function hulEngine() { const sp = HUL.sp = engSpec(), t = HUL.tr = engTier(), E = engMesh(engDna(sp, t)); HUL.ek = JSON.stringify([sp, t]); if (HUL.e) gl.deleteVertexArray(HUL.e); HUL.D = E.D; HUL.e = E.va; HUL.en = E.n; HUL.ev = E.v; HUL.fit = E.fit; HUL.pts = E.pts; engPrint(E); HUL.lv = new Float32Array(ENGK.livery[E.D.livery].slice(0, 5).flat()); HUL.fl = ENGK.livery[E.D.livery][5] || null; const T = HUL.th = new Float32Array(32); E.th.forEach((t, i) => T.set(t, i * 4)); }
+function hulEngine() { const sp = HUL.sp = engSpec(), t = HUL.tr = engTier(), E = engMesh(engDna(sp, t)); HUL.ek = JSON.stringify([sp, t]); if (HUL.e) gl.deleteVertexArray(HUL.e); HUL.D = E.D; HUL.e = E.va; HUL.en = E.n; HUL.ev = E.v; HUL.fit = E.fit; HUL.pts = E.pts; HUL.pts0 = E.pts0; HUL.stretch = E.stretch; engPrint(E); HUL.lv = new Float32Array(ENGK.livery[E.D.livery].slice(0, 5).flat()); HUL.fl = ENGK.livery[E.D.livery][5] || null; const T = HUL.th = new Float32Array(32); E.th.forEach((t, i) => T.set(t, i * 4)); }
 function mesh2(V, I) { const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW);
   for (const [l, n, o] of [[0, 3, 0], [1, 3, 12], [2, 2, 24]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); } gl.bindVertexArray(null); return va; }
 async function hulInit() { if (HUL.st) return; HUL.st = 1; try { await new Promise((ok) => setTimeout(ok, 0)); const L = await Promise.all([progA(HUV, HUF), progA(HRV, HRF), TRN.k ? progA(TRN_V, TRN_F) : 0, TRN.k ? progA(TRW_V, TRW_F) : 0]); [HUL.P, HUL.R, TRN.P, TRN.Q] = L; hulMesh(); if (TRN.k) trnInit(); HUL.st = 2; } catch (e) { HUL.st = -1; console.warn('train outside', e); } }
 /* which way it is being looked at: 1 over its own roof, 2 from the nose looking back, 3 the title, 0 not at all */
 const hulWay = () => xr || stereo || WK.on || HGO || dgOff('hull') ? 0 : flying() ? (rearV ? 2 : cockpit ? 0 : 1) : (B.className[0] === 'm' || TKS.hold) && !SYS.atm ? 3 : 0;
-function hulSet(P) { const H = HUL, u = P.u; gl.uniformMatrix3fv(u.uShip, false, H.M); if (u.uOf) gl.uniform3f(u.uOf, ...H.O); if (u.uEg) { gl.uniformMatrix3fv(u.uEg, false, H.R3); gl.uniform3f(u.uEo, ...H.Eo); gl.uniform1f(u.uWg, H.wg); } if (u.uEd) { gl.uniform3f(u.uEd, H.D.w, H.D.h, H.D.zz); gl.uniform3fv(u['uLv[0]'], H.lv); } if (u['uTh[0]']) gl.uniform4fv(u['uTh[0]'], H.th); return P; }
+function hulSet(P) { const H = HUL, u = P.u; gl.uniformMatrix3fv(u.uShip, false, H.M); if(u.uStretch) gl.uniform4f(u.uStretch,H.stretch.cy,H.stretch.cz,0,1); if (u.uOf) gl.uniform3f(u.uOf, ...H.O); if (u.uEg) { gl.uniformMatrix3fv(u.uEg, false, H.R3); gl.uniform3f(u.uEo, ...H.Eo); gl.uniform1f(u.uWg, H.wg); } if (u.uEd) { gl.uniform3f(u.uEd, H.D.w, H.D.h, H.D.zz); gl.uniform3fv(u['uLv[0]'], H.lv); } if (u['uTh[0]']) gl.uniform4fv(u['uTh[0]'], H.th); return P; }
 /* where the engine is on the screen, how it leans, and where every car is. x right, y up, z back, all as the ship has them.
    Steering throws the engine to that side of the picture and rolls it into the turn, on a spring; the cars point where it pointed a moment ago,
    so a turn runs down the train from front to back */
@@ -22287,7 +22319,7 @@ function hulMove(w) { const H = HUL, f = w === 3 ? -1 : 1, M = H.M || (H.M = new
   if (w === 1) { const ch = TRAIN_FX.chase, tu = trnOn() ? Math.min(1, Math.hypot(S.wx, S.wy)) * ch.turn : 0, O = H.O = trnOn() ? [-ch.side + S.x + sw, -ch.down + S.y + bo - tu * .16, -ch.back - S.z - tu] : [-1.6 + S.x + sw, -7.6 + S.y + bo, -50 - S.z], ld = -S.wx * .42, cy = Math.cos(ld), sy = Math.sin(ld), pt = .13 - bst * .05 + S.wy * .32, cp = Math.cos(pt), sp = Math.sin(pt), cr = Math.cos(S.r), sr = Math.sin(S.r);
     /* roll into it, nose a little further round than the picture has turned */
     const Z = [sy * cp, -sp, cy * cp], X0 = [cy, 0, -sy], Y0 = [Z[1] * X0[2] - Z[2] * X0[1], Z[2] * X0[0] - Z[0] * X0[2], Z[0] * X0[1] - Z[1] * X0[0]], X = [0, 1, 2].map((i) => X0[i] * cr - Y0[i] * sr), Y = [0, 1, 2].map((i) => X0[i] * sr + Y0[i] * cr); H.R3 = new Float32Array([...X, ...Y, ...Z].map((v) => v * 2.15)); H.Eo = O;
-    if (trnOn()) { const e = 17.85 + 2.7 + Math.max(-1.2, Math.min(2.6, S.g)); if (SYS.atm) trnShort(); trnWake(O[0] + Z[0] * e, O[1] + Z[1] * e, O[2] + Z[2] * e, Z[0], Z[1], Z[2], TRAIN_FX.chase.scale); return; }
+    if (trnOn()) { const e = 17.85 + 2.7 + (TRAIN_FX.first - 13.1) * 2.15 + Math.max(-1.2, Math.min(2.6, S.g)); if (SYS.atm) trnShort(); trnWake(O[0] + Z[0] * e, O[1] + Z[1] * e, O[2] + Z[2] * e, Z[0], Z[1], Z[2], TRAIN_FX.chase.scale); return; }
     let p = [0, 1, 2].map((i) => O[i] + Z[i] * (17.85 + 2.7 + Math.max(-1.2, Math.min(2.6, S.g)))), pd = Z; const loc = (v, o) => [v[o] * sRx + v[o + 1] * sRy + v[o + 2] * sRz, v[o] * sUx + v[o + 1] * sUy + v[o + 2] * sUz, -(v[o] * sFx + v[o + 1] * sFy + v[o + 2] * sFz)]; let j = 0;
     for (let c = 0; c < 26; c++) { H.J.set(p, c * 4); const t = tm - .1 - c * .22; while (j < H.H.length - 2 && H.H[j + 1][0] > t) j++; const a = H.H[j], b = H.H[Math.min(j + 1, H.H.length - 1)], q = Math.max(0, Math.min(1, (a[0] - t) / Math.max(1e-4, a[0] - b[0]))), m = (o) => [0, 1, 2].map((i) => a[o + i] + (b[o + i] - a[o + i]) * q), d0 = loc(m(1), 0), up = loc(m(4), 0);
       let d = [-d0[0] + Math.sin(tm * .9 - c * .62) * .06, -d0[1] * .6 + Math.sin(tm * .7 - c * .5) * .018, -d0[2]]; const wh = c < 7 ? 1 - c / 7 : 0; d[0] += -S.vx * .012 * wh - .05 * wh; d[1] -= .15 * wh; { const x = d[0] * cy + d[2] * sy, z = d[2] * cy - d[0] * sy; d[0] = x; d[2] = z; } d = nrm(d);
@@ -22471,7 +22503,7 @@ function hgPit() { const K = hgPoly(), a = 4.6, F = []; const q = (P, m, c) => K
 function hgMeshes() { if (HG.m.ship) return 1; const m = HG.m; m.ship = hgToSpace(hgShip(mob)); m.hull = hgToSpace(hgHull()); m.l = hgToSpace(hgLeaf(-1)); m.r = hgToSpace(hgLeaf(1)); m.pit = hgToSpace(hgPit()); return 1; }
 const hgMat = (a) => new Float32Array([...a[0], ...a[1], ...a[2]]), HGI = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 /* one solid thing in space. A: its axes, w: where it is from your eye, k: how big its drawing is */
-function hgSolid(M, A, w, k, paint, glow = 0, warm = 1) { const u = HUL.P.u, d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]), C = HGP[paint] || HGP.amber; gl.uniformMatrix3fv(u.uShip, false, hgMat(A)); gl.uniformMatrix3fv(u.uEg, false, HGI.map((v) => v * k)); gl.uniform3f(u.uEo, d(A[0]), d(A[1]), d(A[2]) + 3 * k); gl.uniform1f(u.uBn, glow); const l = C[2]; gl.uniform3fv(u['uLv[0]'], new Float32Array([.052, .062, .088, .1, .118, .155, ...C[1], .62, .37, .17, l[0] * warm, l[1] * warm, l[2] * warm])); gl.bindVertexArray(M.va); gl.drawElements(gl.TRIANGLES, M.n, gl.UNSIGNED_INT, 0); frameDraws++; }
+function hgSolid(M, A, w, k, paint, glow = 0, warm = 1) { const u = HUL.P.u; if (u.uStretch) gl.uniform4f(u.uStretch, 0, 0, 0, 0); const d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]), C = HGP[paint] || HGP.amber; gl.uniformMatrix3fv(u.uShip, false, hgMat(A)); gl.uniformMatrix3fv(u.uEg, false, HGI.map((v) => v * k)); gl.uniform3f(u.uEo, d(A[0]), d(A[1]), d(A[2]) + 3 * k); gl.uniform1f(u.uBn, glow); const l = C[2]; gl.uniform3fv(u['uLv[0]'], new Float32Array([.052, .062, .088, .1, .118, .155, ...C[1], .62, .37, .17, l[0] * warm, l[1] * warm, l[2] * warm])); gl.bindVertexArray(M.va); gl.drawElements(gl.TRIANGLES, M.n, gl.UNSIGNED_INT, 0); frameDraws++; }
 function hgBegin() { const P = HUL.P, u = P.u; gl.useProgram(P.p); gl.uniform1i(u.uMk, 2); if (u.uOf) gl.uniform3f(u.uOf, 0, 0, 0); if (u.uWg) gl.uniform1f(u.uWg, .3); if (u.uEd) gl.uniform3f(u.uEd, 99, 99, 0); const D = mwDir(); gl.uniform4f(u.uMd, D[0], D[1], D[2], mwOn ? Math.min(1.6, .5 + mwOn * 1.6) : .2); gl.uniform3f(u.uKg, 1.9, 1.05, .32); }
 /* the hangar car takes one ordinary car's place: the triangles of that one go to the end of the list, where they can be left out */
 function hgSort(V, I) { const a = [], b = []; for (let i = 0; i < I.length; i += 3) (Math.max(0, Math.floor((V[I[i] * 8 + 2] - 12.9) / 9)) === HGC.hc ? b : a).push(I[i], I[i + 1], I[i + 2]); HGC.n = a.length; for (let i = 0; i < a.length; i++) I[i] = a[i]; for (let i = 0; i < b.length; i++) I[a.length + i] = b[i]; }
@@ -22483,17 +22515,17 @@ function hgList() { const L = []; for (const o of HG.q) { const f = o.f, u = o.u
 function hgDraw() { if (HG.q.length && Math.abs(tm - HG.qt) > .12) HG.q.length = 0; if (WK.on && !HG.q.length && !HGO || !HGO && !HG.q.length || HUL.st < 0) return; if (HUL.st !== 2) { hulInit(); return; } hgMeshes(); hgBegin(); const cf = gl.isEnabled(gl.CULL_FACE); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); const ow = HGO && !cockpit && !xr && !rearV && !WK.on; HG.own = ow ? hgOwn() : null;
   for (const o of HG.L = hgList()) hgSolid(HG.m.ship, o.A, o.w, 1, o.paint, .2 + o.eng, .15 + .85 * o.lamp);
   if (HGO && HG.T && !HG.lost && hgSeen()) { const T = HG.T, A = hgAx(T.q), P = HUL.P, u = P.u, at = (l) => { const p = hgAt(T, l); return [p[0] - px, p[1] - py, p[2] - pz]; }, c = at([0, 0, HGZ]);
-    /* the engine, painted as you know it */ const s = HGC.s, w = [T.p[0] - px, T.p[1] - py, T.p[2] - pz], d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]) / s; T.E = [d(A[0]), d(A[1]), d(A[2])]; gl.uniformMatrix3fv(u.uShip, false, hgMat(A).map((v) => v * s)); gl.uniformMatrix3fv(u.uEg, false, HGI.map((v) => v * 2.15)); gl.uniform3f(u.uEo, ...T.E); gl.uniform3f(u.uEd, HUL.D.w, HUL.D.h, HUL.D.zz); gl.uniform3fv(u['uLv[0]'], HUL.lv); gl.uniform1f(u.uBn, .1); gl.bindVertexArray(HUL.e); gl.drawElements(gl.TRIANGLES, HUL.en, gl.UNSIGNED_INT, 0); gl.uniform3f(u.uEd, 99, 99, 0); frameDraws++;
+    /* the engine, painted as you know it */ if (u.uStretch) gl.uniform4f(u.uStretch, HUL.stretch.cy, HUL.stretch.cz, 0, 1); const s = HGC.s, w = [T.p[0] - px, T.p[1] - py, T.p[2] - pz], d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]) / s; T.E = [d(A[0]), d(A[1]), d(A[2])]; gl.uniformMatrix3fv(u.uShip, false, hgMat(A).map((v) => v * s)); gl.uniformMatrix3fv(u.uEg, false, HGI.map((v) => v * 2.15)); gl.uniform3f(u.uEo, ...T.E); gl.uniform3f(u.uEd, HUL.D.w, HUL.D.h, HUL.D.zz); gl.uniform3fv(u['uLv[0]'], HUL.lv); gl.uniform1f(u.uBn, .1); gl.bindVertexArray(HUL.e); gl.drawElements(gl.TRIANGLES, HUL.en, gl.UNSIGNED_INT, 0); gl.uniform3f(u.uEd, 99, 99, 0); frameDraws++;
     hgSolid(HG.m.hull, A, c, 2.5, 'amber', .1); const open = HG.dr || 0; for (const n of [1, 3]) { const S = HGS[n - 1], o = n === 1 ? open : HG.gone.has(3) ? 1 : 0, g = -1.62 * o; hgSolid(HG.m.pit, A, at([S.x, HGY, HGZ - S.y]), 1, 'amber', .1); for (const [M, e] of [[HG.m.l, 1], [HG.m.r, -1]]) { const cs = Math.cos(g * e), sn = Math.sin(g * e), X = [0, 1, 2].map((i) => A[0][i] * cs + A[1][i] * sn), Y = [0, 1, 2].map((i) => A[1][i] * cs - A[0][i] * sn); hgSolid(M, [X, Y, A[2]], at([S.x - e * 4.62, HGY - .02, HGZ - S.y]), 1, 'amber', .1); } } }
   if (ow) { gl.depthRange(0, .05); hgSolid(HG.m.ship, HG.own.A, HG.own.w, 1, 'amber', .25 + bst); gl.depthRange(0, 1); }
   if (cf) gl.enable(gl.CULL_FACE); }
 /* fire: out of the ships' motors, and all of the train's light */
 const HGT = new Float32Array(32); for (const [i, s] of [[0, -1], [1, 1]]) HGT.set([s * 2.42, 0, 4.9, .62], i * 4);
-function hgFlame(A, w, eng, col) { const u = HUL.R.u, d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]); gl.uniformMatrix3fv(u.uShip, false, hgMat(A)); gl.uniformMatrix3fv(u.uEg, false, HGI); gl.uniform3f(u.uEo, d(A[0]), d(A[1]), d(A[2]) + 3); gl.uniform4fv(u['uTh[0]'], HGT); gl.uniform4f(u.uRg, 1.4 + eng * 6, Math.min(1.4, eng), 1, 1); gl.uniform3f(u.uKg, ...col); gl.drawElements(gl.TRIANGLES, 192 * 3, gl.UNSIGNED_INT, 1968 * 4); frameDraws++; }
+function hgFlame(A, w, eng, col) { const u = HUL.R.u; if (u.uStretch) gl.uniform4f(u.uStretch, 0, 0, 0, 0); const d = (a) => (a[0] * w[0] + a[1] * w[1] + a[2] * w[2]); gl.uniformMatrix3fv(u.uShip, false, hgMat(A)); gl.uniformMatrix3fv(u.uEg, false, HGI); gl.uniform3f(u.uEo, d(A[0]), d(A[1]), d(A[2]) + 3); gl.uniform4fv(u['uTh[0]'], HGT); gl.uniform4f(u.uRg, 1.4 + eng * 6, Math.min(1.4, eng), 1, 1); gl.uniform3f(u.uKg, ...col); gl.drawElements(gl.TRIANGLES, 192 * 3, gl.UNSIGNED_INT, 1968 * 4); frameDraws++; }
 function hgRing() { if (!HGO && !HG.q.length || HUL.st !== 2 || !HG.L) return; const cf = gl.isEnabled(gl.CULL_FACE), R = HUL.R; gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   if (HGO && HG.T && !HG.lost && hgSeen() && HG.T.E) { const T = HG.T, s = HGC.s, S = hgMat(hgAx(T.q)).map((v) => v * s), J = HG.J || (HG.J = new Float32Array(104)), Q = HG.Q || (HG.Q = new Float32Array(104)), P = HUL.P, u = P.u; for (let c = 0; c < 26; c++) { const b = Math.max(0, c - 4); J.set([T.E[0] + Math.sin(tm * .16 - c * .16) * b * b * .05, T.E[1] + Math.sin(tm * .11 - c * .12) * b * b * .03, T.E[2] + 20.55 + c * 9], c * 4); Q.set([0, 1, 0, 0], c * 4); }
     gl.useProgram(P.p); gl.uniform1i(u.uMk, 1); gl.uniformMatrix3fv(u.uShip, false, S); gl.uniform4fv(u['uJ[0]'], J); gl.uniform4fv(u['uK[0]'], Q); gl.uniform1f(u.uBn, .1); gl.uniform3f(u.uKg, 1.9, 1.05, .32); gl.bindVertexArray(HUL.m); gl.depthMask(true); gl.colorMask(false, false, false, false); gl.drawElements(gl.TRIANGLES, HGC.n, gl.UNSIGNED_INT, 0); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.drawElements(gl.TRIANGLES, HGC.n, gl.UNSIGNED_INT, 0); frameDraws += 2;
-    const v = R.u; gl.useProgram(R.p); gl.uniformMatrix3fv(v.uShip, false, S); gl.uniformMatrix3fv(v.uEg, false, HGI.map((q) => q * 2.15)); gl.uniform3f(v.uEo, ...T.E); if (v.uWg) gl.uniform1f(v.uWg, .27); gl.uniform4fv(v['uTh[0]'], HUL.th); gl.uniform4fv(v['uJ[0]'], J); gl.uniform4fv(v['uK[0]'], Q); gl.uniformMatrix3fv(v.uCf, false, HGI); gl.uniform3f(v.uCe, J[0], J[1], J[2]); gl.uniform4f(v.uRg, 2.6, .15, 1, 3.2); gl.uniform3f(v.uKg, 1.9, 1.05, .32); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(HUL.r); gl.drawElements(gl.TRIANGLES, HUL.rn, gl.UNSIGNED_INT, 0); frameDraws++; }
+    const v = R.u; gl.useProgram(R.p); if (v.uStretch) gl.uniform4f(v.uStretch, HUL.stretch.cy, HUL.stretch.cz, 0, 1); gl.uniformMatrix3fv(v.uShip, false, S); gl.uniformMatrix3fv(v.uEg, false, HGI.map((q) => q * 2.15)); gl.uniform3f(v.uEo, ...T.E); if (v.uWg) gl.uniform1f(v.uWg, .27); gl.uniform4fv(v['uTh[0]'], HUL.th); gl.uniform4fv(v['uJ[0]'], J); gl.uniform4fv(v['uK[0]'], Q); gl.uniformMatrix3fv(v.uCf, false, HGI); gl.uniform3f(v.uCe, J[0], J[1], J[2]); gl.uniform4f(v.uRg, 2.6, .15, 1, 3.2); gl.uniform3f(v.uKg, 1.9, 1.05, .32); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(HUL.r); gl.drawElements(gl.TRIANGLES, HUL.rn, gl.UNSIGNED_INT, 0); frameDraws++; }
   gl.useProgram(R.p); if (R.u.uWg) gl.uniform1f(R.u.uWg, .3); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.bindVertexArray(HUL.r); for (const o of HG.L) if (o.eng > .02) hgFlame(o.A, o.w, o.eng, [1.9, 1, .3]);
   if (HG.own && HGO === 2) { gl.depthRange(0, .05); hgFlame(HG.own.A, HG.own.w, Math.max(.12, Math.min(1, Math.abs(thr)) * .45 + bst), [1.9, 1, .3]); gl.depthRange(0, 1); } hgBeam(); if (cf) gl.enable(gl.CULL_FACE); }
 
