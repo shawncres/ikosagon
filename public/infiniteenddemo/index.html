@@ -4592,7 +4592,7 @@ function keysShow() {
     [['Middle click', 0], 'Look behind (hold)'], ...(SPX ? [[['G (hold)', 0], 'Bullet time: slows time, uses red spice (from broken rocks)']] : []), [['Q', 0], 'Hyperlight: to a READY target, or straight ahead · Q again cancels'], [['E · Shift E', 0], 'Next target · previous target · hold E to lock the target until you reach it'],
     [kk('KeyF'), 'Hail, dock or open what you point at · hold it to get up from the controls'], [kk('Tab'), 'Console: status, cargo, missions, gate, map, log, comms (Q E switch tabs)'], [['I · B · J · N · L', 0], 'Console straight to cargo, missions, gate, map, log'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [kk('KeyC', 'KeyV'), 'Cockpit view (off: a screen HUD) · VR'], [['H', 0], 'HUD on / off'],
-    [[kk('Comma')[0] + '  ' + kk('Period')[0], 0], 'Glance left, right'], [['On foot', 0], 'W A S D or hold right click to run · Shift switches between running and walking · Space jumps · Space again, or a double right click, fires the jet pack · C ducks · X or the mouse wheel takes out your multitool · M map'], [['M · F3 · Esc', 0], 'Mute · stats · menu']] : [
+    [[kk('Comma')[0] + '  ' + kk('Period')[0], 0], 'Glance left, right'], [['On foot', 0], 'W A S D or hold right click to walk · hold Shift to run · Space jumps · Space again, or a double right click, fires the jet pack · C ducks · X or the mouse wheel takes out your multitool · M map'], [['M · F3 · Esc', 0], 'Mute · stats · menu']] : [
     [['Mouse', 0], 'Look and steer'],
     [kk('KeyW', 'KeyS'), sim ? 'Pitch down / up' : 'Throttle up / down (or the wheel)'],
     [kk('KeyA', 'KeyD'), sim ? 'Roll left / right' : 'Slide left / right'],
@@ -4605,7 +4605,7 @@ function keysShow() {
     [kk('KeyB', 'KeyN'), 'Journal · star map'], [kk('KeyL'), 'Log: task here, signal, hold, places visited'],
     [kk('KeyR', 'BracketRight'), 'Radio on / off · skip song'], [[kk('Comma')[0] + '  ' + kk('Period')[0] + '  ' + kk('Slash')[0], kk('Comma', 'Period', 'Slash')[1]], 'Glance left, right, behind'],
     [kk('KeyC', 'KeyV'), 'Cockpit · VR'], [[kk('KeyM')[0] + ' · H · Esc', kk('KeyM')[1]], 'Mute · stats · menu'],
-    [['On foot', 0], 'W A S D or hold right click to run · Shift switches between running and walking · Space jumps · Space again, or a double right click, fires the jet pack · C ducks · X or the mouse wheel takes out your multitool · M map'], 
+    [['On foot', 0], 'W A S D or hold right click to walk · hold Shift to run · Space jumps · Space again, or a double right click, fires the jet pack · C ducks · X or the mouse wheel takes out your multitool · M map'], 
     [['Swarms', 0], 'Slow down inside one and it works your ore: silver menders turn Ferrite into hull, yellow siphons turn Pyrite into fuel, red sparks turn Cinnabar into weapons energy'],
     [['Spice', 0], 'Fly through crimson blooms while boosting, skim rocks, or linger near living things. Boosting into a near-certain crash spends some to slow time']];
   $('keyl').innerHTML = rows.map(([[k, ch], d]) => `<dt${ch ? ' class=ch' : ''}>${k.replace(/</g, '&lt;')}</dt><dd>${d}</dd>`).join('');
@@ -5702,7 +5702,7 @@ function lifeScan(N) {
 const RADIO = 'https://ikosagon.com/api/radio';
 /* every song the site lists is on the air again. What has words: the songs that are not by The Infinite End, but for the ones named in
    RDINS; and of The Infinite End's own, the ones in RDSUNG. With the switch off only those leave; the instrumentals always play. */
-const RDINS = /\/after-the-chaos-distress-signal\./i, RDSUNG = /\/higher-than\./i;
+const RDINS = /\/(after-the-chaos-distress-signal|YouSeemLike|Glitchradiov|FretboardSqueaks|Regg|seedlings|refrain)\./i,   /* v2.60.28: six more instrumentals found by Demucs separation */ RDSUNG = /\/higher-than\./i;
 const rdOst = (t) => /the infinite end/i.test(t.artist || ''), rdSung = (t) => !t.mine && (rdOst(t) ? RDSUNG : { test: (u) => !RDINS.test(u) }).test(String(t.url));
 let VOCAL = 1, rdAll = null; try { if (localStorage.ieVocal === '0') VOCAL = 0; } catch {}
 function rdMix() { if (!rdAll) return; const l = VOCAL ? rdAll : rdAll.filter((t) => !rdSung(t)); if (l.length) rdList = l; }
@@ -6018,114 +6018,238 @@ function mslTick(dt) {
 // One seed per star system (tempo, key, mode, progression), varied per place (patterns, motif, colours).
 // Speed drives the arrangement: drifting holds the ambient sections, cruising grooves, boosting brings the full section.
 // ============================================================================
-const SC = { bus: null, trk: null, key: '', bar: 0, step: 0, t: 0, sec: 'intro', secBar: 0, secLen: 8, drops: 0 };
-const MODES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10] };
-const PROGS2 = [[0, 5, 2, 6], [0, 4, 5, 6], [0, 5, 0, 5], [0, 6, 0, 6], [0, 3, 0, 3], [5, 6, 0, 0], [0, 5, 3, 6], [0, 2, 6, 5]];
-function scNote(T, deg, oct) { const sc = T.scale, o = Math.floor(deg / 7), d = deg - o * 7; return T.root + sc[d] + 12 * (o + oct); }
+const SC = { bus: null, trk: null, key: '', bar: 0, step: 0, t: 0, sec: 'intro', secBar: 0, secLen: 8, drops: 0, form: 0 };
+const MODES = { minor: [0, 2, 3, 5, 7, 8, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], ionian: [0, 2, 4, 5, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10], minorPent: [0, 3, 5, 7, 10, 12, 15] };
+const RADIO_STYLES = {
+  dark_ambient: { w: .20, bpm: [62, 74], scales: { aeolian: .6, dorian: .25, phrygian: .15 }, progs: [[0, 6, 5, 4], [0, 4, 5, 6], [0, 3, 5, 3]], hrb: [1, 2], swing: 0,
+    kick: { 0: .5, 8: .6, 12: .3 }, snare: {}, hat: { 0: .3, 4: .3, 8: .3, 12: .3 }, drumsP: .25, step: .75, rest: .55, lp: 5200, rev: 5.5, wet: .45,
+    duck: { bass: -1.0, pad: -1.0, rel: '1/4' }, eq: { low: 3, peak: -3, peakF: 1500, high: -8, highF: 4000 }, glue: 2.0, sat: 1.3, lead: 'bell', keys: 'ep' },
+  soft_downtempo: { w: .30, bpm: [68, 96], scales: { aeolian: .55, dorian: .35, minorPent: .10 }, progs: [[0, 3, 0, 3], [0, 3, 0, 5], [0, 5, 3, 0]], hrb: [1], swing: 0,
+    kick: { 0: .7, 6: .25, 8: .55, 10: .35, 14: .3 }, snare: { 4: .55, 8: .6, 12: .6 }, hat: { 0: .6, 2: .5, 4: .6, 6: .5, 8: .6, 10: .5, 12: .6, 14: .5 }, drumsP: .9, step: .70, rest: .35, lp: 17000, rev: 3.2, wet: .32,
+    duck: { bass: -1.5, pad: -2.0, rel: '1/8' }, eq: { low: 4, lowF: 60, peak: 1, peakF: 2000, high: -2, highF: 10000 }, glue: 2.5, sat: 1.3, lead: 'ep', keys: 'pluck' },
+  bright_flowing: { w: .20, bpm: [84, 100], scales: { ionian: .35, mixolydian: .2, dorian: .25, aeolian: .2 }, progs: [[5, 6, 3, 0], [0, 2, 6, 3], [0, 4, 5, 3]], hrb: [1, 2], swing: .08,
+    kick: { 0: .8, 4: .85, 8: .85, 12: .85 }, snare: { 4: .5, 12: .5 }, hat: { 0: .4, 4: .45, 8: .4, 12: .45 }, drumsP: .7, step: .65, rest: .25, lp: 14000, rev: 4.5, wet: .38,
+    duck: { bass: -1.0, pad: -1.5, rel: '1/4' }, eq: { low: 1.5, peak: -1, peakF: 3000, high: -4, highF: 8000 }, glue: 2.5, sat: 1.6, lead: 'bell', keys: 'pluck' },
+  driving_groove: { w: .30, bpm: [100, 129], scales: { aeolian: .5, dorian: .2, mixolydian: .15, ionian: .15 }, progs: [[0, 5, 2, 6], [0, 2, 6, 0], [5, 3, 0, 4]], hrb: [.5, 1], swing: 0,
+    kick: { 0: .9, 4: .8, 8: .85, 10: .3, 12: .85, 14: .3 }, snare: { 4: .8, 12: .8 }, hat: { 0: .8, 2: .55, 4: .8, 6: .6, 8: .8, 10: .5, 12: .85, 14: .55 }, drumsP: 1, step: .60, rest: .20, lp: 16500, rev: 2.4, wet: .26,
+    duck: { bass: -2.0, pad: -2.5, rel: '1/8' }, eq: { low: 2, peak: 1, peakF: 2500, high: -3, highF: 10000 }, glue: 3.0, sat: 1.6, lead: 'pluck', keys: 'ep' },
+};
+const CLUB_OK = (place) => place === 'club' || place === 'bar';   /* electro and house only in club or bar rooms */
+const RS_ORDER = ['dark_ambient', 'soft_downtempo', 'bright_flowing', 'driving_groove'];
+function rsPick(R, w) { let x = R(), s = 0; for (const k in w) { s += w[k]; if (x < s) return k; } return Object.keys(w)[0]; }
+function scNote(T, deg, oct) { const sc = T.scale, n = sc.length, o = Math.floor(deg / n), d = deg - o * n; return T.root + sc[d] + 12 * (o + oct); }
+/* ---- sample bank: every instrument rendered once at load with OfflineAudioContext, no downloads ---- */
+const SB = { ok: 0, ms: 0, b: {} };
+function sbPut(O, data, sr) { const b = O.createBuffer(1, data.length, sr); b.copyToChannel(data, 0); return b; }
+function sbKS(sr, f, sec, damp) {   /* Karplus-Strong: a noise burst round a damped delay line */
+  const n = Math.floor(sr * sec), N = Math.max(2, Math.round(sr / f - .5)), d = new Float32Array(N), out = new Float32Array(n); let s = 22222;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2147483648 - 1; };
+  for (let i = 0; i < N; i++) d[i] = rnd();
+  let i0 = 0, lp = 0; for (let i = 0; i < n; i++) { const c = d[i0], nx = d[(i0 + 1) % N]; lp += .6 * (c - lp); out[i] = lp; d[i0] = damp * .5 * (c + nx); i0 = (i0 + 1) % N; }
+  return out;
+}
+function sbFM(sr, f, sec, ratio, index, mdec, adec, bell) {   /* FM: electric piano (ratio 1) or bell (ratio 3.5) */
+  const n = Math.floor(sr * sec), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const t = i / sr, mi = index * Math.exp(-t / mdec), env = Math.min(1, t / .003) * (bell ? Math.exp(-t / adec) : .25 + .75 * Math.exp(-t / adec));
+    out[i] = Math.sin(2 * Math.PI * f * t + mi * Math.sin(2 * Math.PI * f * ratio * t)) * env * Math.min(1, (sec - t) / .05); }
+  return out;
+}
+function sbPad(sr, f, sec) {   /* supersaw: seven detuned saws */
+  const n = Math.floor(sr * sec), out = new Float32Array(n), det = [-14, -8, -3, 0, 3, 8, 14];
+  for (const c of det) { const ff = f * Math.pow(2, c / 1200); let ph = Math.random(); for (let i = 0; i < n; i++) { ph += ff / sr; if (ph >= 1) ph -= 1; out[i] += (2 * ph - 1) / det.length; } }
+  let lp = 0; for (let i = 0; i < n; i++) { lp += .35 * (out[i] - lp); out[i] = lp * Math.min(1, i / (sr * .01)) * Math.min(1, (n - i) / (sr * .05)); }
+  const la = Math.floor(sr * .2), lb = Math.floor(sr * 2.8), lx = Math.floor(sr * .1); for (let j = 0; j < lx; j++) { const u = (j + 1) / lx; out[lb - lx + j] = out[lb - lx + j] * (1 - u) + out[la - lx + j] * u; }   /* crossfade the loop seam */
+  return out;
+}
+function sbDrum(sr, kind) {
+  const sec = kind === 'kick' ? .5 : kind === 'snare' ? .3 : .12, n = Math.floor(sr * sec), out = new Float32Array(n); let ph = 0, lp = 0;
+  for (let i = 0; i < n; i++) { const t = i / sr, x = Math.random() * 2 - 1;
+    if (kind === 'kick') { const fr = 45 + 65 * Math.exp(-t / .08); ph += fr / sr; out[i] = Math.sin(2 * Math.PI * ph) * Math.min(1, t / .004) * Math.exp(-t / .16); }
+    else if (kind === 'snare') { lp += .25 * (x - lp); const body = Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t / .05) * .25; out[i] = (x - lp) * .8 * Math.min(1, t / .01) * Math.exp(-t / .07) + body; }
+    else { lp += .5 * (x - lp); out[i] = (x - lp) * Math.min(1, t / .002) * Math.exp(-t / .018); } }
+  return out;
+}
+function sbBank() {
+  if (SB.ok || typeof OfflineAudioContext === 'undefined') return;
+  SB.ok = 1; const t0 = performance.now(), sr = 32000;
+  try {
+    const O = new OfflineAudioContext(1, sr, sr), mk = (d) => sbPut(O, d, sr), base = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    SB.b.pluck = [48, 55, 62, 69].map((m) => ({ m, b: mk(sbKS(sr, base(m), 1.6, .994)) }));
+    SB.b.ep = [48, 55, 62, 69].map((m) => ({ m, b: mk(sbFM(sr, base(m), 2.2, 1, 2.2, .6, 1.2, false)) }));
+    SB.b.bell = [60, 67, 74].map((m) => ({ m, b: mk(sbFM(sr, base(m), 3.2, 3.5, 4, 1.5, 1.6, true)) }));
+    SB.b.pad = [48, 55, 62].map((m) => ({ m, b: mk(sbPad(sr, base(m), 3.0)) }));
+    SB.b.kick = mk(sbDrum(sr, 'kick')); SB.b.snare = mk(sbDrum(sr, 'snare')); SB.b.hat = mk(sbDrum(sr, 'hat'));
+    SB.ok = 2;
+  } catch (e) { SB.ok = -1; }
+  SB.ms = performance.now() - t0;
+}
+function sbNear(list, m) { let best = list[0]; for (const q of list) if (Math.abs(q.m - m) < Math.abs(best.m - m)) best = q; return best; }
+function sbPlay(kind, t, m, dur, v, dst, send, delay) {   /* plays a bank sample pitched to m; returns false if the bank is not ready */
+  const L = SB.b[kind]; if (SB.ok !== 2 || !L) return false;
+  const q = Array.isArray(L) ? sbNear(L, m) : { m, b: L }, s = AC.createBufferSource(), g = AC.createGain();
+  s.buffer = q.b; s.playbackRate.value = Math.pow(2, (m - q.m) / 12);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (kind === 'pad' ? Math.min(1.8, dur * .4) : .004));
+  g.gain.setTargetAtTime(.0001, t + dur, kind === 'pad' ? .9 : .12);
+  s.connect(g).connect(dst); const isDrum = dst === SC.drumIn; if (delay) { const d=AC.createGain(); d.gain.value=1.8; g.connect(d).connect(SC.dlyIn); } if (send) { const w = AC.createGain(); w.gain.value = send * (isDrum ? 4 : 1.8); g.connect(w).connect(SC.revIn); }
+  s.onended = () => { s.disconnect(); g.disconnect(); }; s.start(t); s.stop(t + dur + (kind === 'pad' ? 4 : .8)); return true;
+}
+function scIR(A, rt) {   /* procedural stereo impulse: darkened decaying noise, a few early reflections, 25 ms pre-delay */
+  const sr = A.sampleRate, len = Math.floor(sr * rt), ir = A.createBuffer(2, len, sr), pre = Math.floor(sr * .025);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0;
+    for (let i = pre; i < len; i++) { const k = (i - pre) / (len - pre), a = .55 - .42 * k; lp += a * (Math.random() * 2 - 1 - lp); d[i] = lp * Math.exp(-6.9 * k) * Math.min(1, (i - pre) / (sr * .01)); }
+    for (let q = 0; q < 8; q++) { const i = Math.floor((.007 + q * .0066 + Math.random() * .003) * sr); if (i < len) d[i] += (q & 1 ? -1 : 1) * (.6 - q * .06) * .5; }
+    let e = 0; for (let i = 0; i < len; i++) e += d[i] * d[i]; const g = 1 / Math.sqrt(e || 1); for (let i = 0; i < len; i++) d[i] *= g; }
+  return ir;
+}
+function scSatCurve(k) { const n = 2049, c = new Float32Array(n), m = Math.tanh(k); for (let i = 0; i < n; i++) { const x = i / ((n - 1) / 2) - 1; c[i] = Math.tanh(k * x) / m; } return c; }
 function scInit() {
   if (SC.bus) return;
-  const A = AC;
-  SC.lim = A.createDynamicsCompressor(); SC.lim.threshold.value = -4; SC.lim.knee.value = 10; SC.lim.ratio.value = 4; SC.lim.attack.value = .03; SC.lim.release.value = .3;   // slow enough not to grind on the sub
-  SC.out = A.createGain(); SC.out.gain.value = 0; SC.lim.connect(SC.out).connect(AG);
-  // reverb: a 4.5 s tail with a little pre-delay, darkening as it fades
-  const len = A.sampleRate * 4.5 | 0, ir = A.createBuffer(2, len, A.sampleRate), pre = A.sampleRate * .05 | 0;
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = pre; i < len; i++) { const k = (i - pre) / (len - pre); lp += (Math.random() * 2 - 1 - lp) * (.85 - .7 * k); d[i] = lp * Math.pow(1 - k, 2); } }
-  SC.rev = A.createConvolver(); SC.rev.buffer = ir; SC.revIn = A.createGain(); SC.revIn.gain.value = .55; SC.revIn.connect(SC.rev).connect(SC.lim);
-  // eighth-note delay, ping-pong, soft feedback
-  const dl = A.createDelay(2), dr = A.createDelay(2), fb = A.createGain(), hp = A.createBiquadFilter(), lp = A.createBiquadFilter(), mg = A.createChannelMerger(2), dw = A.createGain();
-  hp.type = 'highpass'; hp.frequency.value = 350; lp.frequency.value = 3200; fb.gain.value = .28; dw.gain.value = .6;
-  SC.dlyIn = A.createGain(); SC.dlyIn.connect(hp).connect(lp).connect(dl); dl.connect(dr); dr.connect(fb).connect(dl); dl.connect(mg, 0, 0); dr.connect(mg, 0, 1); mg.connect(dw); dw.connect(SC.lim); dw.connect(SC.revIn);
+  const A = AC, F = (type, f, g, q) => { const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; if (g != null) b.gain.value = g; if (q != null) b.Q.value = q; return b; }, G = (v) => { const g = A.createGain(); g.gain.value = v; return g; };
+  /* studio chain: mix EQ matched to the profile, glue compressor, soft saturation, automated low-pass, limiter, ceiling */
+  SC.mxLo = F('lowshelf', 80, 2); SC.mxPk = F('peaking', 2000, 0, .8); SC.mxHi = F('highshelf', 8000, -3);
+  SC.glue = A.createDynamicsCompressor(); SC.glue.threshold.value = -18; SC.glue.knee.value = 8; SC.glue.ratio.value = 2.5; SC.glue.attack.value = .02; SC.glue.release.value = .18;
+  SC.sat = A.createWaveShaper(); SC.sat.curve = scSatCurve(1.3); SC.sat.oversample = '2x'; SC.satG = G(.9);
+  SC.sweep = F('lowpass', 17000, null, .7);
+  SC.lim = A.createDynamicsCompressor(); SC.lim.threshold.value = -3; SC.lim.knee.value = 0; SC.lim.ratio.value = 20; SC.lim.attack.value = .002; SC.lim.release.value = .08;
+  SC.ceil = G(.89);
+  SC.out = G(0);
+  SC.trim = G(2);
+  SC.mxLo.connect(SC.mxPk).connect(SC.mxHi).connect(SC.glue).connect(SC.sat).connect(SC.satG).connect(SC.sweep).connect(SC.trim).connect(SC.lim).connect(SC.ceil).connect(SC.out).connect(AG);
+  SC.mix = G(.3); SC.mix.connect(SC.mxLo);   /* headroom into the glue compressor */
+  /* reverb and delay returns */
+  SC.rev = A.createConvolver(); SC.rev.buffer = scIR(A, 3.2); SC.revIn = G(.55); SC.revOut = G(5); SC.revIn.connect(SC.rev).connect(SC.revOut).connect(SC.mix);
+  const dl = A.createDelay(2), dr = A.createDelay(2), fb = G(.28), hp = F('highpass', 300), lp = F('lowpass', 3200), mg = A.createChannelMerger(2), dw = G(.18);
+  SC.dlyIn = G(1); SC.dlyIn.connect(hp).connect(lp).connect(dl); dl.connect(dr); dr.connect(fb).connect(dl); dl.connect(mg, 0, 0); dr.connect(mg, 0, 1); mg.connect(dw); dw.connect(SC.mix); dw.connect(SC.revIn);
   SC.dl = dl; SC.dr = dr;
-  // a gentle pump: everything ducks a little under the kick
-  SC.pump = A.createGain(); SC.bus = A.createGain(); SC.bus.gain.value = 1; SC.bus.connect(SC.pump); SC.pump.connect(SC.lim); SC.pump.connect(SC.revIn);
-  SC.kickBus = A.createBiquadFilter(); SC.kickBus.type = 'lowpass'; SC.kickBus.frequency.value = 120; SC.kickBus.connect(SC.lim);
-  // atmosphere: a low breath of filtered noise that never stops
-  const ns = A.createBufferSource(); ns.buffer = NB; ns.loop = true; SC.atmF = A.createBiquadFilter(); SC.atmF.type = 'lowpass'; SC.atmF.frequency.value = 400; SC.atmF.Q.value = .5;
-  SC.atm = A.createGain(); SC.atm.gain.value = 0; ns.connect(SC.atmF).connect(SC.atm).connect(SC.revIn); ns.start();
+  /* buses: per-bus EQ, then the kick-ducked gain on bass and pads */
+  const bus = (hpF, lpF, shelf) => { const i = G(1); let h = i; if (hpF) { const b = F('highpass', hpF, null, .7); h.connect(b); h = b; } if (shelf) { const b = F('lowshelf', shelf[0], shelf[1]); h.connect(b); h = b; } if (lpF) { const b = F('lowpass', lpF, null, .7); h.connect(b); h = b; } return { i, o: h }; };
+  const bass = bus(28, 400, [70, 2]); SC.bassIn = bass.i; SC.bassDuck = G(1); SC.bassLv=G(.45); bass.o.connect(SC.bassDuck).connect(SC.bassLv).connect(SC.mix);
+  const pad = bus(120, 7000, [150, -1]); SC.padIn = pad.i; SC.padDuck = G(1); SC.padLv=G(9); SC.padWet=G(.65); pad.o.connect(SC.padDuck).connect(SC.padLv).connect(SC.mix); SC.padLv.connect(SC.padWet).connect(SC.revIn); SC.padLp = pad.o;
+  const keys = bus(150, 0, 0); SC.keysIn = keys.i; keys.o.connect(G(1.8)).connect(SC.mix);
+  const drm = bus(0, 0, 0); SC.drumIn = drm.i; drm.o.connect(G(4)).connect(SC.mix);
+  SC.bus = SC.keysIn; SC.pump = SC.padDuck;   /* old names kept for anything that still points at them */
+  SC.kickBus = F('lowpass', 5000); const kh = F('highpass', 30, null, .7); SC.kickIn = kh; kh.connect(SC.kickBus).connect(G(.55)).connect(SC.mix);
+  /* atmosphere: a low breath of filtered noise that never stops */
+  const ns = A.createBufferSource(); ns.buffer = NB; ns.loop = true; SC.atmF = F('lowpass', 400, null, .5);
+  SC.atm = G(0); ns.connect(SC.atmF).connect(SC.atm).connect(SC.revIn); ns.start();
+  SC.prof = '';
+  sbBank();
+}
+function scProfile(name) {   /* retune the chain for a profile */
+  if (SC.prof === name) return; SC.prof = name; const P = RADIO_STYLES[name], now = AC.currentTime;
+  SC.mxLo.frequency.setTargetAtTime(P.eq.lowF || 80, now, .1); SC.mxLo.gain.setTargetAtTime(P.eq.low, now, .1);
+  SC.mxPk.frequency.setTargetAtTime(P.eq.peakF, now, .1); SC.mxPk.gain.setTargetAtTime(P.eq.peak, now, .1);
+  SC.mxHi.frequency.setTargetAtTime(P.eq.highF, now, .1); SC.mxHi.gain.setTargetAtTime(P.eq.high, now, .1);
+  SC.glue.ratio.value = P.glue; SC.sat.curve = scSatCurve(P.sat); SC.revIn.gain.setTargetAtTime(P.wet, now, .2);
+  SC.irs = SC.irs || {}; SC.rev.buffer = SC.irs[name] || (SC.irs[name] = scIR(AC, P.rev)); SC.sweep.frequency.cancelScheduledValues(now); SC.sweep.frequency.setTargetAtTime(P.lp, now, .5);
+  SC.padLp.frequency.setTargetAtTime(name === 'dark_ambient' ? 3500 : 7000, now, .2);
+  SC.ceil.gain.setTargetAtTime({ dark_ambient: .75, soft_downtempo: .80, bright_flowing: .68, driving_groove: .72 }[name], now, .2);   /* calibrated to about -15 LUFS at the generator output */
 }
 function scTrack() {
   const sysR = mulberry32((SYS.id * 2654435761) >>> 0), R = mulberry32((SYS.salt ^ 0x5C0E) >>> 0), pick = (r, a) => a[r() * a.length | 0];
-  const T = {};
-  T.bpm = SYS.atm ? 98 + (sysR() * 10 | 0) : 112 + (sysR() * 16 | 0); T.root = 45 + (sysR() * 7 | 0) - 3; T.mode = sysR() < .6 ? 'minor' : 'dorian'; T.scale = MODES[T.mode];
-  T.prog = pick(sysR, PROGS2); T.prog2 = R() < .5 ? T.prog : pick(R, PROGS2);
-  T.style = R() < .5 ? 'night' : 'drift';                                     // night: snare on 2 and 4, shimmering arp. drift: snare on 3, sparser
-  T.kick = [0, 4, 8, 12]; T.kickVar = R() < .6 ? 14 : -1;                       // the occasional pickup kick, like the sketch's 0.6 on step 14
-  T.snare = T.style === 'night' ? [4, 12] : [8];
-  T.hat = Array.from({ length: 16 }, (_, i) => i % 2 === 1 && R() < .5 ? 1 : 0);
-  T.bass = [0, 0, 4, 0, 0, 7, 4, 0].map((d, i) => R() < .7 ? d : pick(R, [0, 4, 7, 2]));   // rooted, mostly root and fifth
+  const T = {}, pn = mStyle(), P = RADIO_STYLES[pn] || RADIO_STYLES.soft_downtempo;
+  T.prof = RADIO_STYLES[pn] ? pn : 'soft_downtempo'; T.P = P;
+  T.bpm = P.bpm[0] + (sysR() * (P.bpm[1] - P.bpm[0] + 1) | 0); T.root = 45 + (sysR() * 7 | 0) - 3;
+  T.mode = rsPick(sysR, P.scales); T.scale = MODES[T.mode] || MODES.aeolian;
+  T.prog = pick(sysR, P.progs); T.prog2 = R() < .5 ? T.prog : pick(R, P.progs); T.hrb = pick(R, P.hrb);
+  T.style = T.prof;
+  T.bass = [0, 0, 4, 0, 0, 7, 4, 0].map((d, i) => R() < .7 ? d : pick(R, [0, 4, 7, 2]));
   T.motif = []; let dg = pick(R, [0, 2, 4]);
-  for (let i = 0; i < 32; i++) { const on = i % 8 === 0 ? R() < .7 : i % 4 === 0 ? R() < .35 : i % 2 === 0 ? R() < .12 : 0; if (!on) { T.motif.push(null); continue; }
-    const mv = R(); dg += mv < .4 ? 1 : mv < .75 ? -1 : mv < .87 ? 2 : -2; dg = Math.max(0, Math.min(9, dg)); T.motif.push(dg); }
+  for (let i = 0; i < 32; i++) { const on = i % 4 === 0 ? R() < .8 : i % 2 === 0 ? R() < .45 : R() < .15; if (!on || R() < P.rest * .5) { T.motif.push(null); continue; }
+    const mv = R(); dg += mv < P.step * .55 ? 1 : mv < P.step ? -1 : mv < P.step + (1 - P.step) * .5 ? 2 : -2; dg = Math.max(0, Math.min(9, dg)); T.motif.push(dg); }
   T.arp = pick(R, [[0, 2, 4, 6], [0, 4, 6, 9], [6, 4, 2, 0], [0, 4, 2, 6]]);
-  T.lfo = .05 + R() * .1; T.cut = 500 + R() * 400; T.rev = .45 + R() * .2;
+  T.lfo = .05 + R() * .1; T.cut = 500 + R() * 400; T.rev = P.wet;
   return T;
 }
 // ---- voices: soft, clean, no distortion ----
 function scEnv(g, t, a, peak, d) { a = Math.max(a, .004); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); return t + d + .05; }
-function scKick(t, v) {   // deep and soft: a sine dropping into the low end, low-passed, with a gentle pump on everything else
-  const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .08); o.frequency.exponentialRampToValueAtTime(36, t + .4);
-  o.connect(g).connect(SC.kickBus); o.start(t); o.stop(scEnv(g, t, .006, v, .5));
-  SC.pump.gain.cancelScheduledValues(t); SC.pump.gain.setTargetAtTime(.5, t, .012); SC.pump.gain.setTargetAtTime(1, t + .05, .07);   // the duck eases down and back: a hard step clicks
+function scDuck(t, T) {   /* kick-triggered sidechain: bass and pad buses drop over 5 ms, hold 10 ms, recover exponentially over a 1/8 or 1/4 note */
+  const P = T.P, beat = 60 / T.bpm, rel = P.duck.rel === '1/4' ? beat : beat / 2;
+  for (const [D, dB] of [[SC.bassDuck, P.duck.bass], [SC.padDuck, P.duck.pad]]) { const G = D.gain, fl = Math.pow(10, dB / 20);
+    try { if (G.cancelAndHoldAtTime) G.cancelAndHoldAtTime(t); else G.cancelScheduledValues(t); } catch (e) {}
+    G.linearRampToValueAtTime(fl, t + .005); G.setValueAtTime(fl, t + .015); G.setTargetAtTime(1, t + .015, rel / 3); }
 }
-function scNoise(t, v, type, f, dur, dst, q) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; s.connect(fl).connect(g).connect(dst || SC.bus); s.start(t, Math.random()); s.stop(scEnv(g, t, .001, v, dur)); return g; }
-function scSnare(t, v) { const g = scNoise(t, v, 'bandpass', 1800, .18, SC.bus, .8); g.connect(SC.revIn); }        // restrained, and most of it is room
-function scHat(t, v) { scNoise(t, v, 'highpass', 6000, .04); }
-function scBass(t, n, dur, v) {   // clean sub, low-passed, legato: no grit
+function scKick(t, v, T) {   /* soft kick: bank sample, or a sine dropping into the low end */
+  if (!sbPlay('kick', t, 36, .45, v * 1.6, SC.kickIn)) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .08); o.frequency.exponentialRampToValueAtTime(36, t + .4);
+    o.connect(g).connect(SC.kickIn); o.start(t); o.stop(scEnv(g, t, .006, v, .5)); }
+  if (T) scDuck(t, T);
+}
+function scNoise(t, v, type, f, dur, dst, q) { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; fl.type = type; fl.frequency.value = f; if (q) fl.Q.value = q; s.connect(fl).connect(g).connect(dst || SC.drumIn); s.start(t, Math.random()); s.stop(scEnv(g, t, .001, v, dur)); return g; }
+function scSnare(t, v) { if (sbPlay('snare', t, 38, .28, v * 2.2, SC.drumIn, .15)) return; const g = scNoise(t, v, 'bandpass', 1800, .18, SC.drumIn, .8); g.connect(SC.revIn); }
+function scHat(t, v) { if (sbPlay('hat', t, 60, .1, v * 2, SC.drumIn)) return; scNoise(t, v, 'highpass', 6500, .04, SC.drumIn); }
+function scBass(t, n, dur, v) {   /* sub: sine plus a faint triangle octave, low-passed on the bass bus */
+  while (n > 43) n -= 12; while (n < 28) n += 12;
   const o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), g2 = AC.createGain(); f.frequency.value = 180;
-  o.frequency.value = mf(n); o2.type = 'triangle'; o2.frequency.value = mf(n + 12); g2.gain.value = .12;            // a faint octave so small speakers still hear the line
-  o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(SC.bus);
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.setTargetAtTime(v * .5, t + .05, .3); g.gain.setTargetAtTime(.0001, t + dur, .35);
-  o.start(t); o2.start(t); o.stop(t + dur + 2.2); o2.stop(t + dur + 2.2);
+  o.frequency.value = mf(n); o2.type = 'triangle'; o2.frequency.value = mf(n + 12); g2.gain.value = .12;
+  o.connect(f); o2.connect(g2).connect(f); f.connect(g).connect(SC.bassIn);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.setTargetAtTime(v * .6, t + .3, .3); g.gain.setTargetAtTime(.0001, t + dur, .25);
+  o.start(t); o2.start(t); o.stop(t + dur + 1.6); o2.stop(t + dur + 1.6);
 }
-function scPad(t, notes, dur, v) {   // sine and triangle pairs, slowly detuned against each other (a chorus), 2.5 s swell, 4 s release
-  const g = AC.createGain(), f = AC.createBiquadFilter(); f.frequency.value = 1400; f.connect(g); g.connect(SC.bus); g.connect(SC.revIn);
+function scPad(t, notes, dur, v) {   /* supersaw pad from the bank with a slow filter drift; falls back to detuned sine/triangle pairs */
+  if (SB.ok === 2) { for (const [ni, n] of notes.entries()) { const f = AC.createBiquadFilter(), s = AC.createBufferSource(), g = AC.createGain(), q = sbNear(SB.b.pad, n);
+      f.type = 'lowpass'; f.Q.value = .8; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1500, t + dur * .5); f.frequency.linearRampToValueAtTime(800, t + dur);
+      s.buffer = q.b; s.loop = true; s.loopStart = .2; s.loopEnd = 2.8; s.playbackRate.value = Math.pow(2, (n - q.m) / 12);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * 1.6, t + Math.min(2.2, dur * .45)); g.gain.setValueAtTime(v * 1.6, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + 3.5);
+      s.connect(f).connect(g); if (AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = [-.45, .45, -.25, .25][ni % 4]; g.connect(pn).connect(SC.padIn); } else g.connect(SC.padIn); /* pad reverb is taken from the ducked pad bus */
+      s.start(t); s.stop(t + dur + 3.6); }
+    return; }
+  const g = AC.createGain(), f = AC.createBiquadFilter(); f.frequency.value = 1400; f.connect(g); g.connect(SC.padIn); g.connect(SC.revIn);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + 2.5); g.gain.setValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + 4);
   for (const n of notes) for (const [ty, dt] of [['sine', -6], ['triangle', 7]]) { const o = AC.createOscillator(), lf = AC.createOscillator(), lg = AC.createGain(); o.type = ty; o.frequency.value = mf(n); o.detune.value = dt;
     lf.frequency.value = .3 + Math.random() * .4; lg.gain.value = 6; lf.connect(lg).connect(o.detune); o.connect(f); o.start(t); lf.start(t); o.stop(t + dur + 4.1); lf.stop(t + dur + 4.1); }
 }
-function scLead(t, n, dur, v, T) {   // soft triangle through a slowly drifting low-pass, mostly heard through the delay
+function scLead(t, n, dur, v, T) {   /* melody: FM bell or electric piano from the bank, else a soft triangle */
+  const kind = T.P.lead;
+  if (sbPlay(kind, t, n, Math.max(.3, dur), v * (kind === 'bell' ? 1.4 : 1.8), SC.keysIn, .2, true)) { return; }
   const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = mf(n); f.Q.value = 2;
   const drift = 150 + 450 * (.5 + .5 * Math.sin(t * T.lfo * 6.283)); f.frequency.setValueAtTime(drift * 4, t + .05); f.frequency.exponentialRampToValueAtTime(drift, t + .65);
-  o.connect(f).connect(g); g.connect(SC.bus); g.connect(SC.dlyIn);
+  o.connect(f).connect(g); g.connect(SC.keysIn); g.connect(SC.dlyIn);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.setTargetAtTime(v * .2, t + .1, .3); g.gain.setTargetAtTime(.0001, t + dur, .3); o.start(t); o.stop(t + dur + 1.5);
 }
-function scPluck(t, n, v) {   // the night arp: a soft triangle pluck that lives in the delay
+function scPluck(t, n, v, T) {   /* arp: Karplus-Strong pluck or FM keys from the bank, through the delay */
+  const kind = T && T.P ? T.P.keys : 'pluck';
+  if (sbPlay(kind, t, n, kind === 'ep' ? .6 : .5, v * 2.2, SC.keysIn, .15, true)) { return; }
   const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = mf(n); f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(700, t + .2);
-  o.connect(f).connect(g); g.connect(SC.bus); g.connect(SC.dlyIn); o.start(t); o.stop(scEnv(g, t, .004, v, .35));
+  o.connect(f).connect(g); g.connect(SC.keysIn); g.connect(SC.dlyIn); o.start(t); o.stop(scEnv(g, t, .004, v, .35));
 }
 function scSwell(t, dur, v) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2500, t + dur);
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + .3); s.connect(f).connect(g).connect(SC.revIn); s.start(t); s.stop(t + dur + .4); }   // a soft breath into the full section
-// ---- arrangement ----
-const SECS = { intro: { len: 8, k: 0, h: 0, sn: 0, b: 0, pad: 1, arp: 0, lead: 0 }, groove: { len: 8, k: 1, h: .6, sn: 0, b: 1, pad: 1, arp: .5, lead: 0 }, build: { len: 4, k: 1, h: 1, sn: 1, b: 1, pad: 1, arp: 1, lead: 0 }, drop: { len: 16, k: 1, h: 1, sn: 1, b: 1, pad: .8, arp: 1, lead: 1 }, breakdown: { len: 8, k: 0, h: 0, sn: 0, b: 0, pad: 1, arp: .4, lead: 1 } };
-function scNextSec(e) {
-  const s = SC.sec;
-  if (e < .22) return s === 'drop' || s === 'build' ? 'breakdown' : 'intro';
-  if (e < .55) return s === 'intro' || s === 'breakdown' ? 'groove' : s === 'groove' ? (Math.random() < .5 ? 'groove' : 'build') : s === 'build' ? 'drop' : 'breakdown';
-  return s === 'build' ? 'drop' : s === 'drop' ? (SC.drops % 2 ? 'breakdown' : 'drop') : 'build';
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + .3); s.connect(f).connect(g).connect(SC.revIn); s.start(t); s.stop(t + dur + .4); }
+/* ---- arrangement: intro, A, B, A, break, B, outro ---- */
+const SECS = { intro: { len: 8, k: 0, h: 0, sn: 0, b: .5, pad: 1, arp: .3, lead: 0 }, A: { len: 8, k: 1, h: .7, sn: .7, b: 1, pad: 1, arp: .6, lead: .5 }, B: { len: 8, k: 1, h: 1, sn: 1, b: 1, pad: 1, arp: .9, lead: 1 }, break: { len: 8, k: 0, h: .25, sn: 0, b: 0, pad: 1, arp: .5, lead: .7 }, outro: { len: 8, k: .3, h: .2, sn: 0, b: .5, pad: 1, arp: .2, lead: 0 } };
+const FORM = ['intro', 'A', 'B', 'A', 'break', 'B', 'outro'];
+function scNextSec() { SC.form = ((SC.form || 0) + 1) % FORM.length; return FORM[SC.form]; }
+function scSweepSec(t, T, sec) {   /* automated low-pass: intro opens from 40 %, break closes to 60 % and the next section reopens */
+  const P = T.P, F = SC.sweep.frequency, bar = 4 * 60 / T.bpm;
+  if (sec === 'intro') { F.cancelScheduledValues(t); F.linearRampToValueAtTime(P.lp * .4, t + .05); F.exponentialRampToValueAtTime(P.lp, t + bar * 8); }
+  else if (sec === 'break') { F.cancelScheduledValues(t); F.exponentialRampToValueAtTime(P.lp * .6, t + bar * 2); F.setValueAtTime(P.lp * .6, t + bar * 4); F.exponentialRampToValueAtTime(P.lp, t + bar * 6); }
+  else if (sec === 'outro') { F.cancelScheduledValues(t); F.setTargetAtTime(P.lp * .5, t, bar * 2); }
+  else { F.cancelScheduledValues(t); F.setTargetAtTime(P.lp, t, bar * .5); }
 }
 function scStep(t, T, e) {
-  const s = SC.step & 15, S = SECS[SC.sec], spb = 60 / T.bpm / 4, prog = (SC.bar >> 4) & 1 ? T.prog2 : T.prog, rd = prog[(SC.secBar >> 1) & 3], bk = SC.sec === 'build' ? (SC.secBar + s / 16) / SC.secLen : 1;
-  if (S.k && (T.kick.includes(s) || s === T.kickVar && SC.sec === 'drop') && Math.random() < .92) scKick(t, (s === T.kickVar ? .17 : .27) * (.75 + .25 * Math.random()));
-  if (S.sn && T.snare.includes(s) && (T.style === 'night' || Math.random() < .6)) scSnare(t, .05 * bk);
-  if (S.h && T.hat[s] && Math.random() < S.h) scHat(t, (.008 + .008 * Math.random()) * (SC.sec === 'build' ? .5 + .5 * bk : 1));
-  if (S.b && s % 4 === 0) scBass(t, scNote(T, rd + T.bass[(s >> 2) + (SC.secBar & 1) * 4], -1), spb * 3.6, .19 + .04 * Math.random());
-  if (s === 0 && S.pad) scPad(t, [scNote(T, rd, 0), scNote(T, rd + 2, 0), scNote(T, rd + 4, 0), scNote(T, rd + 6, 0)], spb * 16, .012 * S.pad);   // a 7th chord, one bar
-  if (S.arp && T.style === 'night' && s % 2 === 0 && Math.random() < S.arp * (.4 + .6 * e)) scPluck(t, scNote(T, rd + T.arp[(s >> 1) % 4], 1), .022);
-  if (S.arp && T.style === 'drift' && s % 4 === 2 && Math.random() < S.arp * .5) scPluck(t, scNote(T, rd + T.arp[(s >> 2) % 4], 1), .018);
-  if (S.lead) { const dg = T.motif[(SC.secBar & 1) * 16 + s]; if (dg != null && Math.random() < .85) scLead(t, scNote(T, dg, 1), spb * 3, .035, T); }
-  if (SC.sec === 'build' && SC.secBar === SC.secLen - 2 && s === 0) scSwell(t, spb * 32, .05);
+  const s = SC.step & 15, S = SECS[SC.sec] || SECS.A, P = T.P, spb = 60 / T.bpm / 4, prog = (SC.bar >> 4) & 1 ? T.prog2 : T.prog;
+  const chordSteps = Math.round(T.hrb * 16), rd = prog[Math.floor(SC.step / chordSteps) & 3], sw = P.swing ? spb * P.swing * 2 : 0, ts = (s & 1) ? t + sw : t;
+  const dens = P.drumsP * (e < .2 ? .6 : 1);
+  if (S.k && P.kick[s] && Math.random() < P.kick[s] * S.k * dens) scKick(ts, (s % 4 === 0 ? .26 : .18) * (.8 + .2 * Math.random()), T);
+  if (S.sn && P.snare[s] && Math.random() < P.snare[s] * S.sn * dens) scSnare(ts, .07);
+  if (S.h && P.hat[s] && Math.random() < P.hat[s] * S.h * dens) scHat(ts, .012 + .006 * Math.random());
+  if (S.b && (s === 0 || s === 8 || (s === 10 && T.prof === 'driving_groove' && Math.random() < .4))) scBass(t, scNote(T, rd + (s === 10 ? 7 : 0), -1), spb * (s === 10 ? 3 : 7.5), .2 + .03 * Math.random());
+  if (S.pad && SC.step % chordSteps === 0) scPad(t, [scNote(T, rd, 0), scNote(T, rd + 2, 0), scNote(T, rd + 4, 0), scNote(T, rd + 6, 0)], spb * chordSteps, .014 * S.pad);
+  if (S.arp && s % 2 === 0 && Math.random() < S.arp * (1 - P.rest * .5)) scPluck(ts, scNote(T, rd + T.arp[(s >> 1) % 4], 1), .03, T);
+  if (S.lead) { const dg = T.motif[(SC.secBar & 1) * 16 + s]; if (dg != null && Math.random() < S.lead * (1 - P.rest * .4)) scLead(ts, scNote(T, dg, 1), spb * 3, .05, T); }
+  if (SC.sec === 'break' && SC.secBar === SC.secLen - 2 && s === 0) scSwell(t, spb * 32, .04);
 }
-// v1.73: two score styles. Classic is the v1.13 score (arpeggio, 808s, trap hats, the groove); night is the soft set from v1.18.
-// Each star system picks one (classic about two systems in three); Settings → Score style can fix it either way.
-const MUSN = { mix: 'both, by star system', classic: 'classic (808s and arps)', night: 'night (soft)' };
-function mStyle() { const c = CFG.mus || 'mix'; if (c === 'classic' || c === 'night') return c; return hs(Math.imul(SYS.id | 0, 2654435761) ^ 0x4D555349) % 3 === 2 ? 'night' : 'classic'; }
+/* v2.60.28: score style. mix = one of the four radio profiles per star system, weighted; classic = driving groove; night = dark ambient. */
+const MUSN = { mix: 'radio profiles, by star system', classic: 'driving groove', night: 'dark ambient' };
+function mStyle() { const c = CFG.mus || 'mix'; if (RADIO_STYLES[c]) return c; if (c === 'classic') return 'driving_groove'; if (c === 'night') return 'dark_ambient';
+  const u = hs(Math.imul(SYS.id | 0, 2654435761) ^ 0x4D555349) / 4294967296; let s = 0; for (const k of RS_ORDER) { s += RADIO_STYLES[k].w; if (u < s) return k; } return 'driving_groove'; }
 function scTick() {
   if (!AC || AC.state !== 'running') return;
   scInit();
-  const key = SYS.id + ':' + SYS.loc + ':' + (SYS.atm ? 1 : 0);
-  if (key !== SC.key) { SC.key = key; SC.trk = scTrack(); SC.sec = 'intro'; SC.secBar = 0; SC.secLen = 8; SC.drops = 0; const T = SC.trk, q = 60 / T.bpm / 4; SC.dl.delayTime.value = q * 2; SC.dr.delayTime.value = q * 2; SC.revIn.gain.value = T.rev; }
-  const T = SC.trk, air = radioAir() || !!WK.on, solo = AC.currentTime < cueEnd, now = AC.currentTime;
-  SC.out.gain.setTargetAtTime(air || muted ? 0 : solo ? .3 : .8, now, air ? .4 : 1.5);
+  const key = SYS.id + ':' + SYS.loc + ':' + (SYS.atm ? 1 : 0) + ':' + mStyle();
+  if (key !== SC.key) { SC.key = key; SC.trk = scTrack(); SC.form = 0; SC.sec = 'intro'; SC.secBar = 0; SC.secLen = SECS.intro.len; SC.drops = 0; const T = SC.trk, q = 60 / T.bpm / 4; SC.dl.delayTime.value = q * 3; SC.dr.delayTime.value = q * 3; scProfile(T.prof); scSweepSec(AC.currentTime, T, 'intro'); }
+  const _pau = document.body.className[0] !== 'g' || !!jpOpen || (typeof setP !== 'undefined' && setP && setP.style.display !== 'none');
+  const T = SC.trk, air = _pau || radioAir() || !!(rdA && !rdA.paused) || !!WK.on, solo = AC.currentTime < cueEnd, now = AC.currentTime;
+  SC.out.gain.setTargetAtTime(air || muted ? 0 : solo ? .3 : .62, now, air ? .15 : 1.5);
   SC.atm.gain.setTargetAtTime(air ? 0 : .01 + .015 * (1 - energy), now, 1); SC.atmF.frequency.setTargetAtTime(250 + 600 * energy, now, .5);
   if (air) { SC.t = Math.max(SC.t, now + .1); return; }
   if (SC.t < now) SC.t = now + .05;
@@ -6133,10 +6257,7 @@ function scTick() {
   while (SC.t < now + .2) {
     scStep(SC.t, T, energy);
     SC.step++; if ((SC.step & 15) === 0) { SC.bar++; SC.secBar++;
-      if (SC.secBar % 4 === 0 && SC.secBar < SC.secLen) {                                 // speed changes cut in at the next four-bar line
-        if (energy > .55 && (SC.sec === 'intro' || SC.sec === 'groove' || SC.sec === 'breakdown')) { SC.sec = 'build'; SC.secLen = 4; SC.secBar = 0; }
-        else if (energy < .2 && (SC.sec === 'drop' || SC.sec === 'build')) { SC.sec = 'breakdown'; SC.secLen = 8; SC.secBar = 0; } }
-      if (SC.secBar >= SC.secLen) { if (SC.sec === 'drop') SC.drops++; SC.sec = scNextSec(energy); SC.secLen = SECS[SC.sec].len; SC.secBar = 0; } }
+      if (SC.secBar >= SC.secLen) { SC.sec = scNextSec(); SC.secLen = SECS[SC.sec].len; SC.secBar = 0; scSweepSec(SC.t, T, SC.sec); } }
     SC.t += spb;
   }
 }
@@ -9218,7 +9339,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.30';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.31';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -10371,7 +10492,7 @@ function axK0(e) { try { return axKey(e); } catch (q) { return 0; } }
 for (const k of ['keydown', 'keyup', 'keypress']) addEventListener(k, (e) => { let r = 0; try { r = tyKey(e); } catch (q) {} if (r) { e.stopImmediatePropagation(); if (r > 1) e.preventDefault(); } }, true); addEventListener('keydown', (e) => { if (axK0(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); addEventListener('wheel', (e) => { try { axWheel(e); } catch (q) {} }, { capture: true, passive: true });
 const FOOTK = /^(Escape|Tab|F3|F9|BracketRight|Key[HILNU])$/;
 /* let go of everything, for both the ship and your legs: called whenever one hands over to the other */
-function inClear() { for (const k in K) K[k] = 0; for (const k in WKK) WKK[k] = 0; mFire = tFire = mBoost = rearV = 0; ctlT = 0; eDn = 0; clearTimeout(eTm); boostLk = 0; FTT.fwd = 0; FTT.px = FTT.py = FTT.pc = 0; try { boostFree(); fireFree(); } catch (e) {} }
+function inClear() { for (const k in K) K[k] = 0; for (const k in WKK) WKK[k] = 0; mFire = tFire = mBoost = rearV = 0; ctlT = 0; eDn = 0; clearTimeout(eTm); boostLk = 0; FTT.fwd = 0; FTT.px = FTT.py = FTT.pc = FTT.pRun = 0; try { boostFree(); fireFree(); } catch (e) {} }
 addEventListener('keydown', (e) => {
   if (footOn() && flying() && !FOOTK.test(e.code) && !(jpOpen && /^Digit/.test(e.code))) { if (/^(Key|Digit|Space|Arrow|Control|Alt|Shift)/.test(e.code) && !e.metaKey) e.preventDefault(); return; }
   if (e.code === 'Tab' && flying()) e.preventDefault();   // Tab is the aux display in flight, not focus cycling
@@ -10629,7 +10750,7 @@ function burst(t, dur, v, f0, f1, type) {                    // filtered noise: 
 }
 function sched() {
   if (!AC || AC.state !== 'running' || document.hidden) return;
-  const cl = mStyle() === 'classic', now = AC.currentTime;
+  const cl = false, now = AC.currentTime;   /* v2.60.28: the classic 808/arp sequencer is retired; every score style plays the radio profiles */
   { const air = radioAir(); if (air !== padMute) { padMute = air; if (air && cueG) { cueG.gain.cancelScheduledValues(now); cueG.gain.setTargetAtTime(0, now, .4); cueEnd = now; } }
     padG.gain.setTargetAtTime(air || !cl || muted ? 0 : .11, now, air || !cl ? .4 : 2);
     if (cl && SC.out) { SC.out.gain.setTargetAtTime(0, now, .8); SC.t = Math.max(SC.t, now + .1); }
@@ -13567,7 +13688,7 @@ function tnHold(car) { if (TN.car !== DK.car) { TN.car = DK.car; TN.t = performa
    room is full of. Every sound is made here, on the spot; the songs are the station's, when the station can be reached.
    ====================================================================================================================== */
 const TS = { ok: 0, rad: 0, st: [], cr: null, t: 0, nx: 0, wh: 0, dr: 0 };
-const TSMUS = { B: 'jazz', C: 'swing', N: 'house', M: 'bossa', Q: 'bossa', H: 'bossa', J: 'chip', X: 'swing', V: 'organ', t: 'fiddle', G: 'harp', 4: 'pads', Z: 'pads', 8: 'harp', 3: 'pads', L: 'jazz' }, TSRAD = 'BNMQHJL';
+const TSMUS = { B: 'jazz', C: 'swing', N: 'jazz', M: 'bossa', Q: 'bossa', H: 'bossa', J: 'chip', X: 'swing', V: 'organ', t: 'fiddle', G: 'harp', 4: 'pads', Z: 'pads', 8: 'harp', 3: 'pads', L: 'jazz' }, TSRAD = 'BNMQHJL';
 function tsInit() { if (TS.ok || !AC || AC.state !== 'running' || !NB) return TS.ok; TS.ok = 1; const A = AC, G = (v, to) => { const g = A.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   TS.out = G(0, AG); TS.dry = G(1, TS.out); const n = A.sampleRate * 1.5 | 0, ir = A.createBuffer(2, n, A.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const k = i / n; l += (Math.random() * 2 - 1 - l) * (.8 - .6 * k); d[i] = l * Math.pow(1 - k, 2.6); } }
   const cv = A.createConvolver(); cv.buffer = ir; TS.rev = G(.35, null); TS.rev.connect(cv); cv.connect(TS.out);
@@ -14347,6 +14468,8 @@ function wkWhere() { const f = WK.on ? 1 : 0, a = f && CY.on ? 1 : 0, c = docume
 /* the lounge and the bridge are built at 2.5 units to the metre and the train at 3.2: the same stride, the same knees and the same jump, at the size of the room */
 const LGK = 2.5 / 3.2, footK = () => CY.on ? 1 : LGK;
 /* one tap of Shift: a run or a walk, and it stays that way. In a fight Shift is the dash, and in the seat it is the boost; neither changes it */
+/* v2.60.31: normal movement is the previous running speed; hold Shift or the existing gamepad gait buttons to run faster */
+const footSprint = () => footUi() && !TL.tk && !AX.on && !(WKK.KeyC || FTT.pc || GZM.crt || GZM.crw > .3) && !!(WKK.ShiftLeft || WKK.ShiftRight || FTT.pRun);
 const footSlow = () => !!FTT.wlk && !AX.on;
 function footGait() { if (AX.on || TL.tk || !footUi() || WK.st !== 'walk') return; FTT.wlk = FTT.wlk ? 0 : 1; tlTip(FTT.wlk ? mob ? 'Walking.' : 'Walking. SHIFT runs again.' : 'Running.', 1500); }
 function footIn() { FTT.sav = { h: ST.hull, f: ST.fuel, s: ST.spice }; FTT.held = []; if (CHO.cur) { FTT.cho = CHO.cur; CHO.cur = null; if (CHO.el) CHO.el.classList.remove('on'); } try { if (typeof FK !== 'undefined' && FK.a) fBye(); } catch (e) {} FTT.H = null; FTT.sx = FTT.sz = 0; FTT.fwd = 0; FTT.t0 = TL.t; DUO.q.length = 0; document.documentElement.classList.add('foot'); if (mob) for (const b of document.querySelectorAll('button')) if (/^(LOCKED|LOCK|HYPER|USE|GATE|RADIO|WPN|MAP|HOLD|TGT|TARGET)$/.test(b.textContent.trim())) b.classList.add('ftx'); TL.tk = null; trauma = 0; }
@@ -14376,7 +14499,7 @@ function tkCam(dt) { const T = TL.tk, a = T.a, K = TKC, z = a.z + ((a.car || 0) 
 /* you sit lower for somebody who sits */
 const tkLow = () => { const a = TL.tk && TL.tk.a; return a ? Math.max(0, Math.min(3 * footK(), WKY + (CY.on ? (CY.fy || 0) + 1.12 : 0) - tkEyes(a) - .12 * footK())) : 0; }, tkEyes = (a) => TKC.a === a && TKC.T === TL.tk ? TKC.h : tkHead(a);
 function footMove(dt) { cvTick(dt); let f = (WKK.KeyW || WKK.ArrowUp || FTT.fwd ? 1 : 0) - (WKK.KeyS || WKK.ArrowDown ? 1 : 0), s = (WKK.KeyD || WKK.ArrowRight ? 1 : 0) - (WKK.KeyA || WKK.ArrowLeft ? 1 : 0); if (mob && (tdx || tdy)) { f = -tdy / .34; s = tdx / .34; } if (FTT.px || FTT.py) { f = -FTT.py; s = FTT.px; } if (TL.tk && !cvWalk(f, s, dt)) { s = 0; f = tkCam(dt); } else if (!TL.tk) TKC.t = -1;
-  gzLegs(dt); const l = Math.hypot(f, s), K = footK(), run = !footSlow(), top = (run ? 9.85 : 3.8) * K * Math.min(1, l) * (f < 0 ? .72 : 1) * gzPaceK(), m = l > .05 ? 1 / l : 0, fx = Math.sin(WK.yaw), fz = -Math.cos(WK.yaw), rx = Math.cos(WK.yaw), rz = Math.sin(WK.yaw), wx = (fx * f + rx * s) * m * top, wz = (fz * f + rz * s) * m * top, k = 1 - Math.exp(-dt * (l > .05 ? 30 : 26)); if (!jkLegs(dt, wx, wz) && !axLegs(dt, l, wx, wz)) { FTT.sx += (wx - FTT.sx) * k; FTT.sz += (wz - FTT.sz) * k; }
+  gzLegs(dt); const l = Math.hypot(f, s), K = footK(), run = !footSlow(), top = 9.85 * (footSprint() ? 1.55 : 1) * K * Math.min(1, l) * (f < 0 ? .72 : 1) * gzPaceK(), m = l > .05 ? 1 / l : 0, fx = Math.sin(WK.yaw), fz = -Math.cos(WK.yaw), rx = Math.cos(WK.yaw), rz = Math.sin(WK.yaw), wx = (fx * f + rx * s) * m * top, wz = (fz * f + rz * s) * m * top, k = 1 - Math.exp(-dt * (l > .05 ? 30 : 26)); if (!jkLegs(dt, wx, wz) && !axLegs(dt, l, wx, wz)) { FTT.sx += (wx - FTT.sx) * k; FTT.sz += (wz - FTT.sz) * k; }
   const ox = CY.ox = WK.x, oz = CY.oz = WK.z; WK.x += FTT.sx * dt; WK.z += FTT.sz * dt; wkCollide(); const v = Math.hypot(WK.x - ox, WK.z - oz) / Math.max(dt, 1e-4), was = FTT.ph; if (v < 40) FTT.ph += v / K * dt / (3.5 + .42 * Math.max(0, v / K - 4)); WK.mv += (Math.min(1.5, v / K / 4) - WK.mv) * Math.min(1, dt * 7); if (!GZM.vl && v < 40 && v < Math.hypot(FTT.sx, FTT.sz) - .2) { /* along the wall, not into it: keep the part of the stride that got you somewhere */ const w = Math.max(dt, 1e-4); FTT.sx = (WK.x - ox) / w; FTT.sz = (WK.z - oz) / w; }
   if (Math.floor(was * 2) !== Math.floor(FTT.ph * 2) && WK.mv > .15) footStep(run); { const w = tkLow(); TKC.bob += ((TL.tk ? 0 : 1) - TKC.bob) * (1 - Math.exp(-dt * 9)); GZM.tl = (GZM.tl || 0) + (w - (GZM.tl || 0)) * (1 - Math.exp(-dt * 4.5)); if (GZM.tl < .002) GZM.tl = 0; } const b = Math.sin(FTT.ph * 12.566), sw = footBob() ? TKC.bob : 0; WK.y = WKY + (CY.on ? gzEye() : BDG.fy + (GZM.ly || 0) - (GZM.tl || 0) - GZM.crw * 2 * LGK - GZM.dip * .9 * LGK) + b * .02 * WK.mv * sw * K; FTT.hx = Math.sin(FTT.ph * 6.283) * .016 * WK.mv * sw * K; }
 /* AN: you lean a touch into a sidestep and a slide. The steady view setting turns it off */ function anEye(dt) { const V = GZM.vl && CY.on; if (!V) { const s = footBob() && WK.st === 'walk' && !TL.tk ? 1 : 0, v = FTT.sx * Math.cos(WK.yaw) + FTT.sz * Math.sin(WK.yaw), t = s * (Math.max(-.014, Math.min(.014, v * .0019)) + (GZM.sl > 0 ? .035 : 0)); FTT.rl = (FTT.rl || 0) + (t - (FTT.rl || 0)) * Math.min(1, dt * 8); } const r = V && !footBob() ? 0 : FTT.rl; if (!(Math.abs(r) > 2e-4)) return; const c = Math.cos(r), n = Math.sin(r), x = eRx, y = eRy, z = eRz; eRx = x * c - eUx * n; eRy = y * c - eUy * n; eRz = z * c - eUz * n; eUx = eUx * c + x * n; eUy = eUy * c + y * n; eUz = eUz * c + z * n; }
@@ -16670,7 +16793,7 @@ function cyHud() {
 function cyWhere() { const O = CY.O; if (!O) return ''; const ax = Math.abs(WK.x); if (CY.fy > CYG - 2) return ax < 24 ? 'THE BRIDGE' : 'THE GALLERY'; if (WK.z < 10) return CY.lift ? 'THE LIFT' : 'THE TRAM'; if (ax > 49.6) return 'THE BACK WAY'; if (ax > 34) { const p = O.places.find((q) => q.t === 'shop' && q.side === Math.sign(WK.x) && Math.abs(q.z - WK.z) < 12 && Math.abs(q.z - WK.z) < 12 && WK.z > O.lots.find((l) => l.s === q.side && (l.z0 + l.z1) / 2 === q.z).z0 && WK.z < O.lots.find((l) => l.s === q.side && (l.z0 + l.z1) / 2 === q.z).z1); return p ? p.n : 'AN ALLEY'; } if (WK.z < 16) return 'THE PLATFORM'; if (ax < 24) { let b = null, d = 17; for (const p of O.places) if (!/shop|alley|gallery|bridge|stall|station/.test(p.t) && Math.abs(p.z - WK.z) < d) { d = Math.abs(p.z - WK.z); b = p; } if (b) return b.n.toUpperCase(); } return 'THE STREET'; }
 /* ---- what it sounds like ---- */
 function cySnd(k) { try { if (!TS.ok) return; const t = AC.currentTime + .02, o = TS.dry; if (k === 'bolt') { tsH(o, t, .05, .1, 'bandpass', 2300, 3, 1200); tsN(o, 118, t, .09, .12, { w: 'triangle', to: 58 }); } else if (k === 'door') { tsH(o, t, .05, .1, 'bandpass', 2300, 3, 1200); tsH(o, t + .06, .7, .09, 'bandpass', 620, .8, 1300); tsN(o, 41, t + .06, .6, .13, { w: 'sine', to: 55 }); tsN(o, 66, t + .95, .28, .26, { w: 'sine', to: 31 }); tsH(o, t + .95, .08, .12, 'lowpass', 900, .7, 200); for (const [i, n] of [76, 72].entries()) tsN(o, mf(n), t + .5 + i * .34, .9, .05, { w: 'sine' }); } else if (k === 'go') { tsN(o, 46, t, 2.6, .16, { w: 'sawtooth', to: 92, lp: 320 }); tsH(o, t, 1.2, .06, 'lowpass', 500); for (const [i, n] of [72, 76, 79].entries()) tsN(o, mf(n), t + i * .16, .6, .045, { w: 'sine' }); } else if (k === 'brake') { tsN(o, 1650, t + 2.4, 3.8, .012, { w: 'sawtooth', to: 780, lp: 3400 }); tsH(o, t + 2, 4.4, .05, 'bandpass', 2600, 2, 700); } else if (k === 'tannoy') { for (const [i, n] of [79, 76, 72].entries()) tsN(o, mf(n), t + i * .42, 1.4, .06, { w: 'sine' }); } } catch (e) {} }
-const CYMUS = { gar: 'harp', low: 'house', baz: 'fiddle', fou: 'swing', res: 'pads', civ: 'organ' }, CYSHM = { bar: 'jazz', arcade: 'chip', chapel: 'organ', tea: 'bossa', noodles: 'swing' };
+const CYMUS = { gar: 'harp', low: 'pads', baz: 'fiddle', fou: 'swing', res: 'pads', civ: 'organ' }, CYSHM = { bar: 'jazz', arcade: 'chip', chapel: 'organ', tea: 'bossa', noodles: 'swing' };
 function cySound(dt) { if (!footOn() || !tsInit()) return; const A = AC, now = A.currentTime, set = (p, v, tc) => p.setTargetAtTime(v, now, tc || .4), r = CY.ride, mv = r && /load|in|leave/.test(r.p), O = CY.O, T = CY.kind; if (!TS.was) { TS.was = 1; TS.out.gain.setTargetAtTime(1, now, .5); } TS.rad = 0; if (CY.sn && now - CY.sn < .05) return; CY.sn = now;
   set(TS.b.rum.g.gain, mv ? .4 : T === 'fou' ? .3 : T === 'low' ? .24 : .1); set(TS.sub.gain, mv ? .08 : .04); set(TS.b.air.g.gain, mv ? .05 : .018); set(TS.b.wind.g.gain, mv ? .02 : T === 'gar' ? .012 : .004); set(TS.b.hiss.g.gain, .003 + CY.rain * .05); set(TS.b.water.g.gain, (T === 'res' ? .03 : T === 'gar' ? .012 : .002) + CY.rain * .06); set(TS.b.roar.g.gain, T === 'fou' ? .09 : 0); set(TS.mach.gain, T === 'fou' ? .035 : T === 'low' ? .012 : 0); set(TS.ins.gain, 0); set(TS.buzz.gain, T === 'low' ? .002 : 0); set(TS.rev.gain, .75);
   /* three places music can come from at once: the show, a shop, a busker */
@@ -18724,7 +18847,7 @@ addEventListener('keyup', (e) => { if (e.code === 'KeyO') FTT.oh = 0; }, true);
 function footGo(dt) { if (FTT.oh > 0) { FTT.oh += dt; if (FTT.oh > .5) { FTT.oh = 0; if (WK.on && WK.st !== 'down' && !CY.on) { FTT.go = 1; if (CY.st !== 2) tlTip('Coupling the train. You will be aboard in a moment.', 4000); } } } if (!FTT.go) return; if (!WK.on || CY.on) { FTT.go = 0; return; } if (WK.st === 'walk' && !CY.gob && !TL.tk) gzBoard(RP.at && RP.at.k > 0 ? RP.at : { k: 0 }); }
 addEventListener('keydown', (e) => { if (e.code === 'KeyO' && !e.repeat && !WK.on) FTT.oh = .001; }, true);
 addEventListener('keydown', (e) => { if (e.code === 'KeyO' && !e.repeat && flying() && !PIP.big && !jpOpen && !invOpen) { if (WK.on) { if (WK.st === 'lie') wkUse(); else wkSit(); } else wkEnter(); e.preventDefault(); }
-  if (footOn()) { if (!e.repeat) { WKK[e.code] = 1; if (/^Shift/.test(e.code) && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) footGait(); } if (e.code === 'KeyF' && !e.repeat && flying() && !PIP.big) { wkUse(); e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
+  if (footOn()) { if (!e.repeat) { WKK[e.code] = 1; /* WKK now holds Shift for running; combat dash handling remains unchanged. */ } if (e.code === 'KeyF' && !e.repeat && flying() && !PIP.big) { wkUse(); e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
 addEventListener('keyup', (e) => { WKK[e.code] = 0; }, true);
 addEventListener('blur', () => { inClear(); gzFree0(); }); document.addEventListener('visibilitychange', () => { inClear(); gzFree0(); }); addEventListener('keydown', (e) => { if (!e.shiftKey && !/^Shift/.test(e.code)) WKK.ShiftLeft = WKK.ShiftRight = 0; }, true);
 { let lk = null; const pt = (t) => { try { return stkLoc(t); } catch (e) { return [t.clientX, t.clientY]; } };
@@ -21501,8 +21624,8 @@ async function render(ctx0, s, opt) {
     const src = samp(nm, t0 + (e.m ? hum * .7 : hum) - slow * .55, dur + (d[4] === 's' ? slow * .5 + (e.m ? .03 : 0) : 0), e.n, vv, to, { kind: d[4], rel: REL[e.i], att: slow, ring: d[4] === 'p' ? RING[e.i] : 0, lp: soft });
     if (src && e.m && dur > .3 && (e.i === 'sax' || e.i === 'alto' || e.i === 'harmon' || e.i === 'trp') && R() < .45) { const r = src.playbackRate.value; src.playbackRate.setValueAtTime(r * .955, t0 - slow); src.playbackRate.linearRampToValueAtTime(r, t0 + .07); }
   }
-  if (kicks.length) { const D = dark ? .72 : .84, G = duck.gain; let p = -1; for (const k of kicks) { if (k - p < .09) continue; G.setValueAtTime(1, Math.max(0, k - .003)); G.linearRampToValueAtTime(D, k + .006); G.linearRampToValueAtTime(1, k + .085); p = k; } }
-  if (MX && MX.pump) { const G = pump.gain, F = MX.pump, U = 60 / s.bpm * .52, V = MX.thud || .5; let k0 = -9; for (const k of kicks) { const gap = k - .004 - k0 - .05, lv = Math.min(1, F + (1 - F) * Math.max(0, gap) / U); if (k0 > 0) G.linearRampToValueAtTime(lv, Math.min(k - .004, k0 + .05 + U)); G.setValueAtTime(lv, Math.max(0, k - .004)); G.linearRampToValueAtTime(F, k + .008); G.setValueAtTime(F, k + .05); k0 = k;
+  if (kicks.length) { const D = s.style === 'electro' ? .562 : .841, G = duck.gain;   /* -5 dB in clubs, -1.5 dB elsewhere */ let p = -1; for (const k of kicks) { if (k - p < .09) continue; G.setValueAtTime(1, Math.max(0, k - .003)); G.linearRampToValueAtTime(D, k + .006); G.linearRampToValueAtTime(1, k + .085); p = k; } }
+  if (MX && MX.pump) { const G = pump.gain, F = s.style === 'electro' ? .501 : .794,   /* -6 dB in clubs, -2 dB elsewhere */ U = 60 / s.bpm * .52, V = MX.thud || .5; let k0 = -9; for (const k of kicks) { const gap = k - .004 - k0 - .05, lv = Math.min(1, F + (1 - F) * Math.max(0, gap) / U); if (k0 > 0) G.linearRampToValueAtTime(lv, Math.min(k - .004, k0 + .05 + U)); G.setValueAtTime(lv, Math.max(0, k - .004)); G.linearRampToValueAtTime(F, k + .008); G.setValueAtTime(F, k + .05); k0 = k;
     const o = O.createOscillator(), g = gn(O, 0); o.frequency.setValueAtTime(190, k); o.frequency.exponentialRampToValueAtTime(52, k + .07); g.gain.setValueAtTime(.0001, k); g.gain.linearRampToValueAtTime(V, k + .002); g.gain.setTargetAtTime(0, k + .09, .05); o.connect(g); g.connect(kitB); o.start(k); o.stop(k + .4); } if (k0 > 0) G.linearRampToValueAtTime(1, k0 + .05 + U); }
   tidy(names, 7e7);
   await pause(); const buf = await new Promise((ok, no) => { O.oncomplete = (q) => ok(q.renderedBuffer); const p = O.startRendering(); if (p && p.catch) p.catch(no); });
@@ -21517,7 +21640,7 @@ const EQ = { ubass: [['peaking', 90, 2, .8], ['peaking', 700, 2.5, .8], ['lowpas
 const compose = (style, seed, tier, pass) => { const g = (EV[style] ? doom : JM[style] ? jam : song)(style, seed, tier, pass); for (const s of g.sec) s.key = g.key; return g; };
 /* ---------- which music belongs where ---------- */
 const PLACE = {
-  station: 'rock', prom: 'rock', street: 'rock', club: 'electro', servers: 'electro', crew: 'soul', mall: 'soul', office: 'soul', lounge: 'soul', pool: 'soul', comet: 'soul', galley: 'shuffle', diner: 'shuffle', casino: 'shuffle', market: 'brass', bigtop: 'brass', engine: 'stomp', works: 'stomp', foundry: 'stomp', cargo: 'stomp', pit: 'stomp', gym: 'stomp', garden: 'velvet', hotel: 'velvet', parlour: 'velvet', cinema: 'velvet', canal: 'velvet', pets: 'velvet', observ: 'space', bridge2: 'space', museum: 'space', green: 'space', dealers: 'swamp', shanty: 'swamp', fungus: 'swamp', pump: 'swamp', odd: 'swamp', homes: 'night', hive: 'night', chapel: 'night', library: 'night', clinic: 'night', alley: 'night'
+  station: 'rock', prom: 'rock', street: 'rock', club: 'electro', bar: 'electro', servers: 'space', crew: 'soul', mall: 'soul', office: 'soul', lounge: 'soul', pool: 'soul', comet: 'soul', galley: 'shuffle', diner: 'shuffle', casino: 'shuffle', market: 'brass', bigtop: 'brass', engine: 'stomp', works: 'stomp', foundry: 'stomp', cargo: 'stomp', pit: 'stomp', gym: 'stomp', garden: 'velvet', hotel: 'velvet', parlour: 'velvet', cinema: 'velvet', canal: 'velvet', pets: 'velvet', observ: 'space', bridge2: 'space', museum: 'space', green: 'space', dealers: 'swamp', shanty: 'swamp', fungus: 'swamp', pump: 'swamp', odd: 'swamp', homes: 'night', hive: 'night', chapel: 'night', library: 'night', clinic: 'night', alley: 'night'
 };
 const QUIET = new Set(['hive', 'chapel', 'library', 'clinic', 'alley']); /* only the accompaniment, softly */
 /* how dark each style is played: a gentle low-pass, in Hz; tone() changes it while it plays */
@@ -21527,7 +21650,8 @@ const queue = (f) => (busy = busy.then(f, f));
 function norm(w) {
   const ev = w.mood === 'event', seed = (w.seed | 0), tier = Math.max(0, Math.min(3, w.tier === undefined ? 1 : w.tier | 0)), kinds = Object.keys(EV);
   const style = w.style && (JM[w.style] || w.style === 'night' || EV[w.style]) ? w.style : ev ? (EV[w.event] ? w.event : kinds[hash(seed) % kinds.length]) : PLACE[w.place] || 'rock';
-  return { style, seed, tier, quiet: !w.style && !ev && QUIET.has(w.place), dark: !!EV[style], id: [style, seed, tier, !w.style && !ev && QUIET.has(w.place)].join('/') };
+  const st2 = style === 'electro' && !(w.place === 'club' || w.place === 'bar') ? 'soul' : style;   /* v2.60.28: electro only in club or bar rooms */
+  return { style: st2, seed, tier, quiet: !w.style && !ev && QUIET.has(w.place), dark: !!EV[st2], id: [st2, seed, tier, !w.style && !ev && QUIET.has(w.place)].join('/') };
 }
 /* the running order; after the first time through, the band changes places */
 function order(w, k) {
@@ -22775,9 +22899,9 @@ function padBuzz(st, wk, ms) {
 function buzz(s, ms) { if (xr) xrBuzz(s, ms); else padBuzz(s, Math.min(1, s * .8 + .1), ms); }
 const ctlF = () => CFG.ctl || (padLatch && CFG.padRoll !== 0 && !xr);   // a pad's right stick rolls: the ship turns freely about its own axes
 /* a pad on foot: left stick walks, right stick looks. A does it, X jumps, B ducks, Y is your work, the triggers or a clicked stick change between running and walking */
-function padFoot(E, B, ax, ay, rx, ry, dt) { if (TL.tk) { if (E(12)) tlSel(-1); if (E(13)) tlSel(1); if (E(0)) tlChoose(TL.tk.sel); if (E(1)) tlClose(); return; } FTT.px = ax; FTT.py = ay; if (tuPad(E, B) ? E(10) : E(6) || E(7) || E(10)) footGait(); FTT.pc = B(1) ? 1 : 0; WK.yaw += rx * Math.abs(rx) * dt * 2.9 * (CFG.sens || 1); WK.pitch = Math.max(-1.35, Math.min(1.35, WK.pitch - IYS() * ry * Math.abs(ry) * dt * 2 * (CFG.sens || 1))); if (E(0)) wkUse(); if (E(2)) gzJump(); if (E(3)) livLog(); if (E(8)) CY.on ? gzMap() : cyMap(); if (E(9)) menu(); }
+function padFoot(E, B, ax, ay, rx, ry, dt) { if (TL.tk) { if (E(12)) tlSel(-1); if (E(13)) tlSel(1); if (E(0)) tlChoose(TL.tk.sel); if (E(1)) tlClose(); return; } FTT.px = ax; FTT.py = ay; FTT.pRun = (tuPad(E, B) ? B(10) : B(6) || B(7) || B(10)) ? 1 : 0; FTT.pc = B(1) ? 1 : 0; WK.yaw += rx * Math.abs(rx) * dt * 2.9 * (CFG.sens || 1); WK.pitch = Math.max(-1.35, Math.min(1.35, WK.pitch - IYS() * ry * Math.abs(ry) * dt * 2 * (CFG.sens || 1))); if (E(0)) wkUse(); if (E(2)) gzJump(); if (E(3)) livLog(); if (E(8)) CY.on ? gzMap() : cyMap(); if (E(9)) menu(); }
 function readPad(dt) {
-  FTT.px = FTT.py = FTT.pc = 0;
+  FTT.px = FTT.py = FTT.pc = FTT.pRun = 0;
   gpFire = 0; gpBoost = 0;
   if (!navigator.getGamepads || padOff) return;
   const dead = (v) => Math.abs(v || 0) < .16 ? 0 : v;
