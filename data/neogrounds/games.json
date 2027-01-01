@@ -459,5 +459,525 @@
       }
     ],
     "buzz": []
+  },
+  {
+    "slug": "sidereal",
+    "title": "Sidereal",
+    "url": "https://sidereal-en.pages.dev/",
+    "creator": "Wendal Pendragon",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2t50a",
+    "description": "A 3D space sandbox where you fly a shuttle and a mothership outward from Mars past planets and galaxies, with a free camera and time controls.",
+    "tags": [
+      "space",
+      "sim",
+      "exploration",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/sidereal-2wp",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2027-01-01T13:25:17Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://sidereal-en.pages.dev/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/sidereal-2wp"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "helios-the-ascent-of-humanity",
+    "title": "Helios: The Ascent of Humanity",
+    "url": "https://helios.horneinteractive.com/",
+    "creator": "Patrick Horne",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2srki",
+    "description": "An interactive 3D Solar System timeline that plays out ten thousand years of future history, which you can pause and scrub to explore each milestone.",
+    "tags": [
+      "space",
+      "sci-fi",
+      "interactive",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/helios-the-ascent-of-humanity-2jq",
+    "status": "pending",
+    "category": "space",
+    "firstSeenAt": "2026-12-31T22:17:00Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://helios.horneinteractive.com/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/helios-the-ascent-of-humanity-2jq"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "primal-instinct-lost-territory",
+    "title": "Primal Instinct: Lost Territory",
+    "url": "https://primal-instinct-lost-territory.dreamycorgi512.chatgpt.site/",
+    "creator": "parham",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2svg5",
+    "description": "A third-person island survival game where you drive a jeep, fire weapons and toss flares to stay ahead of a hunting T. rex.",
+    "tags": [
+      "action",
+      "survival",
+      "dinosaurs",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "https://primal-instinct-lost-territory.dreamycorgi512.chatgpt.site/primal-instinct.jpg",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/primal-instinct-lost-territory-2up",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-31T22:58:14Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://primal-instinct-lost-territory.dreamycorgi512.chatgpt.site/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/primal-instinct-lost-territory-2up"
+      }
+    ],
+    "media": [
+      {
+        "type": "image",
+        "url": "https://primal-instinct-lost-territory.dreamycorgi512.chatgpt.site/primal-instinct.jpg",
+        "from": "https://primal-instinct-lost-territory.dreamycorgi512.chatgpt.site/"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "formula-racing-apex",
+    "title": "Formula Racing: Apex",
+    "url": "https://apex.akshatdevelops.in/",
+    "creator": "Akshat Sharma",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2jbvz",
+    "description": "A 3D open-wheel racer with made-up teams, a garage showroom menu, and circuits you can race alone or against others online.",
+    "tags": [
+      "racing",
+      "multiplayer",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "https://apex.akshatdevelops.in/cover.jpg",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/formula-racing-apex-2vo",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2027-01-01T08:12:56Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://apex.akshatdevelops.in/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/formula-racing-apex-2vo"
+      }
+    ],
+    "media": [
+      {
+        "type": "image",
+        "url": "https://apex.akshatdevelops.in/cover.jpg",
+        "from": "https://apex.akshatdevelops.in/"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "yalla-beirut",
+    "title": "Yalla, Beirut!",
+    "url": "https://play-yalla-beirut.vercel.app/",
+    "creator": "Gheed El Bizri",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2fjxu",
+    "description": "A lane-switching rooftop runner across Beirut terraces where a courier jumps and slides while grabbing snacks to complete a delivery.",
+    "tags": [
+      "runner",
+      "arcade",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/yalla-beirut-2uo",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-31T22:38:07Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://play-yalla-beirut.vercel.app/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/yalla-beirut-2uo"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "the-last-household",
+    "title": "The Last Household",
+    "url": "https://the-last-household.vercel.app/",
+    "creator": "Chuck",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2t5he",
+    "description": "A stylized 3D horror game where a father sneaks through his dark house at night to round up his family and lead them to the bunker.",
+    "tags": [
+      "horror",
+      "survival",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/the-last-household-2vw",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2027-01-01T09:52:57Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://the-last-household.vercel.app/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/the-last-household-2vw"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "parkworks",
+    "title": "Parkworks",
+    "url": "https://parkworks-j4z.pages.dev/",
+    "creator": "ankit ag",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/25j7w",
+    "description": "An isometric 3D theme park builder where you lay out rides, shops and paths and watch guest mood and cash respond.",
+    "tags": [
+      "management",
+      "builder",
+      "sim",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/parkworks-2un",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-31T22:31:51Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://parkworks-j4z.pages.dev/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/parkworks-2un"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "beacon-bell",
+    "title": "Beacon & Bell",
+    "url": "https://gamedaily.ai/play/beacon-bell/",
+    "creator": "GameDaily.ai",
+    "creatorUrl": "https://gamedaily.ai/",
+    "description": "A five-minute rhythm story set at a carnival lighthouse, where you tap in time with a sweeping beam across risograph-styled chapters.",
+    "tags": [
+      "rhythm",
+      "narrative",
+      "short"
+    ],
+    "tools": [],
+    "screenshot": "https://gamedaily.ai/static/og/beacon-bell.png",
+    "source": "https://gamedaily.ai/game/beacon-bell/",
+    "firstSeenAt": "2027-01-01T00:00:00Z",
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://gamedaily.ai/play/beacon-bell/"
+      },
+      {
+        "label": "Game page",
+        "url": "https://gamedaily.ai/game/beacon-bell/"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "status": "pending",
+    "category": "adjacent",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "media": [
+      {
+        "type": "image",
+        "url": "https://gamedaily.ai/static/og/beacon-bell.png",
+        "from": "https://gamedaily.ai/game/beacon-bell/"
+      }
+    ],
+    "buzz": []
+  },
+  {
+    "slug": "bus-race-off-road",
+    "title": "Bus Race Off-Road",
+    "url": "https://kininarunote34.com/games/play/busoffroad/",
+    "creator": "kininaru note",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2t5qe",
+    "description": "A first-person bus race along rain-soaked cliff roads where you overtake rival buses over a short sprint course.",
+    "tags": [
+      "racing",
+      "driving",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "https://kininarunote34.com/games/play/busoffroad/ogp.png",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/bus-race-off-road-2wn",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2027-01-01T12:47:36Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://kininarunote34.com/games/play/busoffroad/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/bus-race-off-road-2wn"
+      }
+    ],
+    "media": [
+      {
+        "type": "image",
+        "url": "https://kininarunote34.com/games/play/busoffroad/ogp.png",
+        "from": "https://kininarunote34.com/games/play/busoffroad/"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
+  },
+  {
+    "slug": "bread-or-alive",
+    "title": "Bread or Alive",
+    "url": "https://chimericlabs.xyz/games/play/bread-or-alive/",
+    "creator": "chimera defi",
+    "creatorUrl": "https://astra-games.ycombinator.com/m/2t3y4",
+    "description": "A silly arena game on a jetboard circling a hotel pool, tagging geese with paintballs and chasing down a runaway croissant.",
+    "tags": [
+      "action",
+      "arcade",
+      "comedy",
+      "3d",
+      "ai-built"
+    ],
+    "tools": [
+      "Astra 6.3"
+    ],
+    "screenshot": "",
+    "addedAt": "2027-01-01T14:30:00.000Z",
+    "source": "https://astra-games.ycombinator.com/g/bread-or-alive-2t4",
+    "status": "pending",
+    "category": "adjacent",
+    "firstSeenAt": "2026-12-31T15:37:14Z",
+    "verified": {
+      "playable": true,
+      "checkedAt": "2027-01-01T14:25:00Z",
+      "device": "desktop",
+      "mobileOk": null
+    },
+    "links": [
+      {
+        "label": "Play",
+        "url": "https://chimericlabs.xyz/games/play/bread-or-alive/"
+      },
+      {
+        "label": "Astra Games page",
+        "url": "https://astra-games.ycombinator.com/g/bread-or-alive-2t4"
+      }
+    ],
+    "signals": {
+      "likes": null,
+      "reposts": null,
+      "replies": null,
+      "itchRatings": null,
+      "redditUpvotes": null,
+      "views": null,
+      "hoursSinceFirstPost": null
+    },
+    "buzz": []
   }
 ]
