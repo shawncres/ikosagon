@@ -4504,7 +4504,7 @@ function hudDraw(k) { if (hudOp <= .01 && !(xr && jpOpen)) return;   // v1.37: H
 // ---- settings: display, flight, and every key. Kept in the browser. ----
 const HCOL = [['Ice', ['#e6f6ff', 'rgba(160,210,240,.62)', '#ffb44a', '#63e2ff']], ['Amber', ['#ffd9a0', 'rgba(255,190,110,.6)', '#ffffff', '#ffb44a']], ['Green', ['#c8ffd8', 'rgba(120,255,170,.55)', '#ffe27a', '#5dffa0']], ['Violet', ['#ffd6f6', 'rgba(255,150,230,.55)', '#7ee8ff', '#ff7ae0']], ['Red', ['#ffd0c8', 'rgba(255,120,100,.6)', '#ffe9a8', '#ff6a5a']], ['Cyan', ['#d6fbff', 'rgba(110,235,255,.58)', '#ffb44a', '#3ff0ff']], ['Teal', ['#cffff4', 'rgba(80,240,210,.55)', '#ffd27a', '#35f2d6']], ['Mint', ['#e0ffe9', 'rgba(150,255,200,.55)', '#ff9ad6', '#8affc0']], ['Lime', ['#efffc8', 'rgba(200,255,110,.55)', '#7ee8ff', '#c4ff4a']], ['Gold', ['#fff0c0', 'rgba(255,215,90,.58)', '#7ee8ff', '#ffd23f']], ['Orange', ['#ffe0c4', 'rgba(255,160,80,.6)', '#8ff0ff', '#ff9a3c']], ['Ember', ['#ffd2b8', 'rgba(255,110,40,.6)', '#ffe9a8', '#ff6a1a']], ['Coral', ['#ffd8d0', 'rgba(255,140,120,.58)', '#9ff0e0', '#ff8a70']], ['Crimson', ['#ffc8cc', 'rgba(255,70,90,.6)', '#ffe9a8', '#ff3b52']], ['Rose', ['#ffd6e4', 'rgba(255,130,175,.56)', '#b9f3ff', '#ff6fa4']], ['Pink', ['#ffe4f2', 'rgba(255,175,220,.55)', '#9ff0ff', '#ffa6d8']], ['Magenta', ['#ffd0f4', 'rgba(255,90,220,.56)', '#a8ffe6', '#ff3fd8']], ['Purple', ['#ead6ff', 'rgba(190,130,255,.56)', '#ffd27a', '#b77bff']], ['Indigo', ['#dcdcff', 'rgba(130,130,255,.58)', '#ffc27a', '#7f7fff']], ['Blue', ['#d6e6ff', 'rgba(90,150,255,.6)', '#ffb44a', '#4f8dff']], ['Sky', ['#e0f2ff', 'rgba(130,200,255,.58)', '#ffd27a', '#6fc4ff']], ['Copper', ['#ffdcc4', 'rgba(220,140,90,.58)', '#9ff0ff', '#e08a52']], ['Sand', ['#fff2dc', 'rgba(230,200,150,.55)', '#7ee8ff', '#e6c58f']], ['Silver', ['#eef2f6', 'rgba(185,198,212,.55)', '#7ee8ff', '#b8c6d4']], ['White', ['#ffffff', 'rgba(230,236,242,.55)', '#ffb44a', '#f2f8fb']]];
 const ACTS = [['KeyW', 'Throttle up'], ['KeyS', 'Throttle down'], ['KeyA', 'Strafe left'], ['KeyD', 'Strafe right'], ['KeyE', 'Rise'], ['KeyQ', 'Sink'], ['ShiftLeft', 'Boost'], ['Space', 'Fire'], ['KeyX', 'Zero throttle'], ['KeyT', 'Next target'], ['KeyF', 'Interact / hail / hold: get up'], ['KeyJ', 'Warp gate'], ['KeyB', 'Journal'], ['KeyL', 'Log'], ['KeyC', 'Cockpit on / off'], ['Comma', 'Glance left'], ['Period', 'Glance right'], ['Slash', 'Glance behind'], ['KeyR', 'Radio on / off'], ['BracketRight', 'Radio: skip to another song'], ['KeyI', 'Cargo hold'], ['Tab', 'Aux display (full screen)'], ['KeyN', 'Star map'], ['KeyM', 'Mute'], ['KeyV', 'VR / 3D']];
-const CFG = { anime: 1, hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 1, radio: 1, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
+const CFG = { anime: 1, hud: 1, op: .7, size: .85, cin: 0, host: 0, inv: 0, sens: 1, fx: 1, pl: 0, radio: 0, mus: 'mix', keys: {}, vEng: .5, vCht: 1, vRad: 1, fxBlur: .5, fxCA: 1, fxGrain: 1, fxScan: 1, fxBloom: 1, fxFlare: 1, fxVig: 1, fxVisor: .5, fxGlass: 1 };
 const pct = (v) => v ? Math.round(v * 100) + '%' : 'off', LV3 = (v) => !v ? 'off' : v < .75 ? 'subtle' : 'full';
 let cfgFresh = false; try { cfgFresh = localStorage.getItem('ibCfg') === null; } catch {}
 try { Object.assign(CFG, JSON.parse(localStorage.ibCfg || '{}')); } catch {}
@@ -4516,6 +4516,7 @@ if ((CFG.fxMig || 0) < 4) { CFG.hud = 1; CFG.op = .7; CFG.size = .85; CFG.cin = 
 if (!CFG.fx98) { CFG.fxScan = 0; CFG.fxGrain = Math.min(CFG.fxGrain, .5); CFG.fx98 = 1; }   /* v1.95.98: a clean picture by default; both are still in Options */
 if ((CFG.fxMig || 0) < 5) { CFG.cin = 0; CFG.fxMig = 5; }   // cinematic bars off by default (anyone can turn them back on in Display)   // v1.18 display defaults: amber HUD, 70% brightness, 85% size, cinematic bars   // v1.17: effects at full, except motion blur and the visor curve, which start subtle
 if (cfgFresh) { CFG.fxScan = 1; CFG.fxGrain = .5; CFG.cin = 1; }   /* v2.60.30: new saves only; existing settings are left as they were */
+if (!CFG.scoreMig32) { CFG.radio = 0; CFG.pl = 0; CFG.mus = 'mix'; CFG.scoreMig32 = 1; if (!cfgFresh) try { localStorage.ibCfg = JSON.stringify(CFG); } catch {} }   /* v2.60.32: generated score by default; radio remains optional */
 let wipeArm = 0;
 let hostLv = CFG.host, hudOp = CFG.op, cinOn = !!CFG.cin, rebind = null, mbx = 0, mby = 0, mbs = 0;
 const IY = () => CFG.inv ? -1 : 1;
@@ -6021,18 +6022,18 @@ function mslTick(dt) {
 const SC = { bus: null, trk: null, key: '', bar: 0, step: 0, t: 0, sec: 'intro', secBar: 0, secLen: 8, drops: 0, form: 0 };
 const MODES = { minor: [0, 2, 3, 5, 7, 8, 10], aeolian: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], ionian: [0, 2, 4, 5, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10], minorPent: [0, 3, 5, 7, 10, 12, 15] };
 const RADIO_STYLES = {
-  dark_ambient: { w: .20, bpm: [62, 74], scales: { aeolian: .6, dorian: .25, phrygian: .15 }, progs: [[0, 6, 5, 4], [0, 4, 5, 6], [0, 3, 5, 3]], hrb: [1, 2], swing: 0,
-    kick: { 0: .5, 8: .6, 12: .3 }, snare: {}, hat: { 0: .3, 4: .3, 8: .3, 12: .3 }, drumsP: .25, step: .75, rest: .55, lp: 5200, rev: 5.5, wet: .45,
-    duck: { bass: -1.0, pad: -1.0, rel: '1/4' }, eq: { low: 3, peak: -3, peakF: 1500, high: -8, highF: 4000 }, glue: 2.0, sat: 1.3, lead: 'bell', keys: 'ep' },
-  soft_downtempo: { w: .30, bpm: [68, 96], scales: { aeolian: .55, dorian: .35, minorPent: .10 }, progs: [[0, 3, 0, 3], [0, 3, 0, 5], [0, 5, 3, 0]], hrb: [1], swing: 0,
-    kick: { 0: .7, 6: .25, 8: .55, 10: .35, 14: .3 }, snare: { 4: .55, 8: .6, 12: .6 }, hat: { 0: .6, 2: .5, 4: .6, 6: .5, 8: .6, 10: .5, 12: .6, 14: .5 }, drumsP: .9, step: .70, rest: .35, lp: 17000, rev: 3.2, wet: .32,
-    duck: { bass: -1.5, pad: -2.0, rel: '1/8' }, eq: { low: 4, lowF: 60, peak: 1, peakF: 2000, high: -2, highF: 10000 }, glue: 2.5, sat: 1.3, lead: 'ep', keys: 'pluck' },
-  bright_flowing: { w: .20, bpm: [84, 100], scales: { ionian: .35, mixolydian: .2, dorian: .25, aeolian: .2 }, progs: [[5, 6, 3, 0], [0, 2, 6, 3], [0, 4, 5, 3]], hrb: [1, 2], swing: .08,
-    kick: { 0: .8, 4: .85, 8: .85, 12: .85 }, snare: { 4: .5, 12: .5 }, hat: { 0: .4, 4: .45, 8: .4, 12: .45 }, drumsP: .7, step: .65, rest: .25, lp: 14000, rev: 4.5, wet: .38,
-    duck: { bass: -1.0, pad: -1.5, rel: '1/4' }, eq: { low: 1.5, peak: -1, peakF: 3000, high: -4, highF: 8000 }, glue: 2.5, sat: 1.6, lead: 'bell', keys: 'pluck' },
-  driving_groove: { w: .30, bpm: [100, 129], scales: { aeolian: .5, dorian: .2, mixolydian: .15, ionian: .15 }, progs: [[0, 5, 2, 6], [0, 2, 6, 0], [5, 3, 0, 4]], hrb: [.5, 1], swing: 0,
-    kick: { 0: .9, 4: .8, 8: .85, 10: .3, 12: .85, 14: .3 }, snare: { 4: .8, 12: .8 }, hat: { 0: .8, 2: .55, 4: .8, 6: .6, 8: .8, 10: .5, 12: .85, 14: .55 }, drumsP: 1, step: .60, rest: .20, lp: 16500, rev: 2.4, wet: .26,
-    duck: { bass: -2.0, pad: -2.5, rel: '1/8' }, eq: { low: 2, peak: 1, peakF: 2500, high: -3, highF: 10000 }, glue: 3.0, sat: 1.6, lead: 'pluck', keys: 'ep' },
+  dark_ambient: { w: .20, bpm: [62, 74], scales: { aeolian: .7, dorian: .3 }, progs: [[0, 6, 5, 4], [0, 4, 5, 6], [0, 3, 5, 3]], hrb: [1], swing: 0,
+    kick: { 0: .35 }, snare: {}, hat: {}, drumsP: 1, step: .75, rest: .55, lp: 4200, rev: 5.5, wet: .45,
+    duck: { bass: -1.0, pad: -1.0, rel: '1/4' }, eq: { low: 3, peak: -3, peakF: 1500, high: -8, highF: 4000 }, glue: 2.0, sat: 1.2, lead: 'bell', keys: 'ep' },
+  soft_downtempo: { w: .30, bpm: [68, 96], scales: { aeolian: .6, dorian: .4 }, progs: [[0, 3, 0, 3], [0, 3, 0, 5], [0, 5, 3, 0]], hrb: [1], swing: 0,
+    kick: { 0: .65, 10: .4 }, snare: { 8: .3 }, hat: { 4: .3, 12: .3 }, drumsP: 1, step: .70, rest: .35, lp: 6500, rev: 3.2, wet: .32,
+    duck: { bass: -1.5, pad: -2.0, rel: '1/8' }, eq: { low: 4, lowF: 60, peak: 1, peakF: 2000, high: -2, highF: 10000 }, glue: 2.5, sat: 1.2, lead: 'ep', keys: 'pluck' },
+  bright_flowing: { w: .20, bpm: [84, 100], scales: { dorian: .6, aeolian: .4 }, progs: [[5, 6, 3, 0], [0, 2, 6, 3], [0, 4, 5, 3]], hrb: [1], swing: .08,
+    kick: { 0: .55, 8: .4 }, snare: { 12: .3 }, hat: { 2: .25, 6: .3, 14: .3 }, drumsP: 1, step: .65, rest: .25, lp: 8000, rev: 4.5, wet: .38,
+    duck: { bass: -1.0, pad: -1.5, rel: '1/4' }, eq: { low: 1.5, peak: -1, peakF: 3000, high: -4, highF: 8000 }, glue: 2.5, sat: 1.2, lead: 'bell', keys: 'pluck' },
+  driving_groove: { w: .30, bpm: [100, 129], scales: { aeolian: .7, dorian: .3 }, progs: [[0, 5, 2, 6], [0, 2, 6, 0], [5, 3, 0, 4]], hrb: [1], swing: 0,
+    kick: { 0: .85, 4: .65, 8: .8, 12: .65 }, snare: { 4: .5, 12: .55 }, hat: { 0: .4, 4: .4, 6: .35, 8: .4, 12: .4, 14: .35 }, drumsP: 1, step: .60, rest: .20, lp: 7500, rev: 2.4, wet: .26,
+    duck: { bass: -2.0, pad: -2.5, rel: '1/8' }, eq: { low: 2, peak: 1, peakF: 2500, high: -3, highF: 10000 }, glue: 3.0, sat: 1.2, lead: 'pluck', keys: 'ep' },
 };
 const CLUB_OK = (place) => place === 'club' || place === 'bar';   /* electro and house only in club or bar rooms */
 const RS_ORDER = ['dark_ambient', 'soft_downtempo', 'bright_flowing', 'driving_groove'];
@@ -6054,11 +6055,13 @@ function sbFM(sr, f, sec, ratio, index, mdec, adec, bell) {   /* FM: electric pi
     out[i] = Math.sin(2 * Math.PI * f * t + mi * Math.sin(2 * Math.PI * f * ratio * t)) * env * Math.min(1, (sec - t) / .05); }
   return out;
 }
-function sbPad(sr, f, sec) {   /* supersaw: seven detuned saws */
-  const n = Math.floor(sr * sec), out = new Float32Array(n), det = [-14, -8, -3, 0, 3, 8, 14];
-  for (const c of det) { const ff = f * Math.pow(2, c / 1200); let ph = Math.random(); for (let i = 0; i < n; i++) { ph += ff / sr; if (ph >= 1) ph -= 1; out[i] += (2 * ph - 1) / det.length; } }
-  let lp = 0; for (let i = 0; i < n; i++) { lp += .35 * (out[i] - lp); out[i] = lp * Math.min(1, i / (sr * .01)) * Math.min(1, (n - i) / (sr * .05)); }
-  const la = Math.floor(sr * .2), lb = Math.floor(sr * 2.8), lx = Math.floor(sr * .1); for (let j = 0; j < lx; j++) { const u = (j + 1) / lx; out[lb - lx + j] = out[lb - lx + j] * (1 - u) + out[la - lx + j] * u; }   /* crossfade the loop seam */
+function sbPad(sr, f, sec) {   /* warm soft pad: sine and quiet harmonics, with gentle chorus */
+  const n = Math.floor(sr * sec), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, x = Math.PI * 2 * f * t;
+    out[i] = (.48 * Math.sin(x) + .20 * Math.sin(x * 1.002 + .4) + .16 * Math.sin(x * .998 + 1.1) + .12 * Math.sin(2 * x) + .04 * Math.sin(3 * x)) * Math.min(1, t / .01) * Math.min(1, (sec - t) / .05);
+  }
+  const la = Math.floor(sr * .2), lb = Math.floor(sr * 2.8), lx = Math.floor(sr * .1); for (let j = 0; j < lx; j++) { const u = (j + 1) / lx, w = .5 - .5 * Math.cos(Math.PI * u); out[lb - lx + j] = out[lb - lx + j] * (1 - w) + out[la - lx + j] * w; }
   return out;
 }
 function sbDrum(sr, kind) {
@@ -6143,7 +6146,7 @@ function scProfile(name) {   /* retune the chain for a profile */
   SC.glue.ratio.value = P.glue; SC.sat.curve = scSatCurve(P.sat); SC.revIn.gain.setTargetAtTime(P.wet, now, .2);
   SC.irs = SC.irs || {}; SC.rev.buffer = SC.irs[name] || (SC.irs[name] = scIR(AC, P.rev)); SC.sweep.frequency.cancelScheduledValues(now); SC.sweep.frequency.setTargetAtTime(P.lp, now, .5);
   SC.padLp.frequency.setTargetAtTime(name === 'dark_ambient' ? 3500 : 7000, now, .2);
-  SC.ceil.gain.setTargetAtTime({ dark_ambient: .75, soft_downtempo: .80, bright_flowing: .68, driving_groove: .72 }[name], now, .2);   /* calibrated to about -15 LUFS at the generator output */
+  SC.ceil.gain.setTargetAtTime({ dark_ambient: 0.389, soft_downtempo: 0.425, bright_flowing: 0.41, driving_groove: 0.414 }[name], now, .2);   /* calibrated to about -15 LUFS at the generator output */
 }
 function scTrack() {
   const sysR = mulberry32((SYS.id * 2654435761) >>> 0), R = mulberry32((SYS.salt ^ 0x5C0E) >>> 0), pick = (r, a) => a[r() * a.length | 0];
@@ -6155,7 +6158,7 @@ function scTrack() {
   T.style = T.prof;
   T.bass = [0, 0, 4, 0, 0, 7, 4, 0].map((d, i) => R() < .7 ? d : pick(R, [0, 4, 7, 2]));
   T.motif = []; let dg = pick(R, [0, 2, 4]);
-  for (let i = 0; i < 32; i++) { const on = i % 4 === 0 ? R() < .8 : i % 2 === 0 ? R() < .45 : R() < .15; if (!on || R() < P.rest * .5) { T.motif.push(null); continue; }
+  for (let i = 0; i < 32; i++) { const on = i % 4 === 0 ? R() < .8 : i % 2 === 0 ? R() < .3 : false; if (!on || R() < P.rest * .5) { T.motif.push(null); continue; }
     const mv = R(); dg += mv < P.step * .55 ? 1 : mv < P.step ? -1 : mv < P.step + (1 - P.step) * .5 ? 2 : -2; dg = Math.max(0, Math.min(9, dg)); T.motif.push(dg); }
   T.arp = pick(R, [[0, 2, 4, 6], [0, 4, 6, 9], [6, 4, 2, 0], [0, 4, 2, 6]]);
   T.lfo = .05 + R() * .1; T.cut = 500 + R() * 400; T.rev = P.wet;
@@ -6187,11 +6190,11 @@ function scBass(t, n, dur, v) {   /* sub: sine plus a faint triangle octave, low
 }
 function scPad(t, notes, dur, v) {   /* supersaw pad from the bank with a slow filter drift; falls back to detuned sine/triangle pairs */
   if (SB.ok === 2) { for (const [ni, n] of notes.entries()) { const f = AC.createBiquadFilter(), s = AC.createBufferSource(), g = AC.createGain(), q = sbNear(SB.b.pad, n);
-      f.type = 'lowpass'; f.Q.value = .8; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1500, t + dur * .5); f.frequency.linearRampToValueAtTime(800, t + dur);
+      f.type = 'lowpass'; f.Q.value = .8; f.frequency.setValueAtTime(800, t); f.frequency.linearRampToValueAtTime(1300, t + dur * .5); f.frequency.linearRampToValueAtTime(800, t + dur);
       s.buffer = q.b; s.loop = true; s.loopStart = .2; s.loopEnd = 2.8; s.playbackRate.value = Math.pow(2, (n - q.m) / 12);
-      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * 1.6, t + Math.min(2.2, dur * .45)); g.gain.setValueAtTime(v * 1.6, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + 3.5);
+      g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v * 1.6, t + Math.min(1.1, dur * .35)); g.gain.setValueAtTime(v * 1.6, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + 1.6);
       s.connect(f).connect(g); if (AC.createStereoPanner) { const pn = AC.createStereoPanner(); pn.pan.value = [-.45, .45, -.25, .25][ni % 4]; g.connect(pn).connect(SC.padIn); } else g.connect(SC.padIn); /* pad reverb is taken from the ducked pad bus */
-      s.start(t); s.stop(t + dur + 3.6); }
+      s.start(t); s.stop(t + dur + 1.7); }
     return; }
   const g = AC.createGain(), f = AC.createBiquadFilter(); f.frequency.value = 1400; f.connect(g); g.connect(SC.padIn); g.connect(SC.revIn);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + 2.5); g.gain.setValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + 4);
@@ -6215,12 +6218,12 @@ function scPluck(t, n, v, T) {   /* arp: Karplus-Strong pluck or FM keys from th
 function scSwell(t, dur, v) { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; s.loop = true; f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2500, t + dur);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur); g.gain.linearRampToValueAtTime(.0001, t + dur + .3); s.connect(f).connect(g).connect(SC.revIn); s.start(t); s.stop(t + dur + .4); }
 /* ---- arrangement: intro, A, B, A, break, B, outro ---- */
-const SECS = { intro: { len: 8, k: 0, h: 0, sn: 0, b: .5, pad: 1, arp: .3, lead: 0 }, A: { len: 8, k: 1, h: .7, sn: .7, b: 1, pad: 1, arp: .6, lead: .5 }, B: { len: 8, k: 1, h: 1, sn: 1, b: 1, pad: 1, arp: .9, lead: 1 }, break: { len: 8, k: 0, h: .25, sn: 0, b: 0, pad: 1, arp: .5, lead: .7 }, outro: { len: 8, k: .3, h: .2, sn: 0, b: .5, pad: 1, arp: .2, lead: 0 } };
+const SECS = { intro: { len: 2, k: 0, h: 0, sn: 0, b: .5, pad: 1, arp: .3, lead: 0 }, A: { len: 8, k: 1, h: .7, sn: .7, b: 1, pad: 1, arp: .6, lead: .5 }, B: { len: 8, k: 1, h: 1, sn: 1, b: 1, pad: 1, arp: .65, lead: .75 }, break: { len: 8, k: 0, h: .25, sn: 0, b: 0, pad: 1, arp: .5, lead: .7 }, outro: { len: 8, k: .3, h: .2, sn: 0, b: .5, pad: 1, arp: .2, lead: 0 } };
 const FORM = ['intro', 'A', 'B', 'A', 'break', 'B', 'outro'];
 function scNextSec() { SC.form = ((SC.form || 0) + 1) % FORM.length; return FORM[SC.form]; }
 function scSweepSec(t, T, sec) {   /* automated low-pass: intro opens from 40 %, break closes to 60 % and the next section reopens */
   const P = T.P, F = SC.sweep.frequency, bar = 4 * 60 / T.bpm;
-  if (sec === 'intro') { F.cancelScheduledValues(t); F.linearRampToValueAtTime(P.lp * .4, t + .05); F.exponentialRampToValueAtTime(P.lp, t + bar * 8); }
+  if (sec === 'intro') { F.cancelScheduledValues(t); F.linearRampToValueAtTime(P.lp * .6, t + .05); F.exponentialRampToValueAtTime(P.lp, t + bar * 2); }
   else if (sec === 'break') { F.cancelScheduledValues(t); F.exponentialRampToValueAtTime(P.lp * .6, t + bar * 2); F.setValueAtTime(P.lp * .6, t + bar * 4); F.exponentialRampToValueAtTime(P.lp, t + bar * 6); }
   else if (sec === 'outro') { F.cancelScheduledValues(t); F.setTargetAtTime(P.lp * .5, t, bar * 2); }
   else { F.cancelScheduledValues(t); F.setTargetAtTime(P.lp, t, bar * .5); }
@@ -6229,26 +6232,28 @@ function scStep(t, T, e) {
   const s = SC.step & 15, S = SECS[SC.sec] || SECS.A, P = T.P, spb = 60 / T.bpm / 4, prog = (SC.bar >> 4) & 1 ? T.prog2 : T.prog;
   const chordSteps = Math.round(T.hrb * 16), rd = prog[Math.floor(SC.step / chordSteps) & 3], sw = P.swing ? spb * P.swing * 2 : 0, ts = (s & 1) ? t + sw : t;
   const dens = P.drumsP * (e < .2 ? .6 : 1);
-  if (S.k && P.kick[s] && Math.random() < P.kick[s] * S.k * dens) scKick(ts, (s % 4 === 0 ? .26 : .18) * (.8 + .2 * Math.random()), T);
-  if (S.sn && P.snare[s] && Math.random() < P.snare[s] * S.sn * dens) scSnare(ts, .07);
-  if (S.h && P.hat[s] && Math.random() < P.hat[s] * S.h * dens) scHat(ts, .012 + .006 * Math.random());
-  if (S.b && (s === 0 || s === 8 || (s === 10 && T.prof === 'driving_groove' && Math.random() < .4))) scBass(t, scNote(T, rd + (s === 10 ? 7 : 0), -1), spb * (s === 10 ? 3 : 7.5), .2 + .03 * Math.random());
-  if (S.pad && SC.step % chordSteps === 0) scPad(t, [scNote(T, rd, 0), scNote(T, rd + 2, 0), scNote(T, rd + 4, 0), scNote(T, rd + 6, 0)], spb * chordSteps, .014 * S.pad);
-  if (S.arp && s % 2 === 0 && Math.random() < S.arp * (1 - P.rest * .5)) scPluck(ts, scNote(T, rd + T.arp[(s >> 1) % 4], 1), .03, T);
-  if (S.lead) { const dg = T.motif[(SC.secBar & 1) * 16 + s]; if (dg != null && Math.random() < S.lead * (1 - P.rest * .4)) scLead(ts, scNote(T, dg, 1), spb * 3, .05, T); }
+  if (S.k && P.kick[s] && Math.random() < P.kick[s] * S.k * dens) scKick(ts, (T.prof === 'driving_groove' ? .15 : .11) * (.8 + .2 * Math.random()), T);
+  if (S.sn && P.snare[s] && Math.random() < P.snare[s] * S.sn * dens) scSnare(ts, T.prof === 'driving_groove' ? .035 : .022);
+  if (S.h && P.hat[s] && Math.random() < P.hat[s] * S.h * dens) scHat(ts, (T.prof === 'driving_groove' ? .008 : .004) + .002 * Math.random());
+  if (S.b && (s === 0 || s === 8 || (s === 10 && T.prof === 'driving_groove' && Math.random() < .4))) scBass(t, scNote(T, rd + (s === 10 ? 7 : 0), -1), spb * (s === 10 ? 3 : 7.5), .12 + .02 * Math.random());
+  if (S.pad && SC.step % chordSteps === 0) scPad(t, [scNote(T, rd, 0), scNote(T, rd + 2, 0), scNote(T, rd + 4, 0), scNote(T, rd + 6, 0)], spb * chordSteps, .020 * S.pad);
+  if (S.arp && s % 2 === 0 && (s % 4 === 0 || T.prof !== 'dark_ambient') && Math.random() < S.arp * (1 - P.rest * .5) * .7) scPluck(ts, scNote(T, rd + T.arp[(s >> 1) % 4], 1), .027, T);
+  if (S.lead) { const dg = T.motif[(SC.secBar & 1) * 16 + s]; if (dg != null && Math.random() < S.lead * (1 - P.rest * .4)) scLead(ts, scNote(T, dg, 1), spb * 3, .035, T); }
   if (SC.sec === 'break' && SC.secBar === SC.secLen - 2 && s === 0) scSwell(t, spb * 32, .04);
 }
 /* v2.60.28: score style. mix = one of the four radio profiles per star system, weighted; classic = driving groove; night = dark ambient. */
 const MUSN = { mix: 'radio profiles, by star system', classic: 'driving groove', night: 'dark ambient' };
-function mStyle() { const c = CFG.mus || 'mix'; if (RADIO_STYLES[c]) return c; if (c === 'classic') return 'driving_groove'; if (c === 'night') return 'dark_ambient';
-  const u = hs(Math.imul(SYS.id | 0, 2654435761) ^ 0x4D555349) / 4294967296; let s = 0; for (const k of RS_ORDER) { s += RADIO_STYLES[k].w; if (u < s) return k; } return 'driving_groove'; }
+function mStyle() { let c = CFG.mus || 'mix'; if (c === 'classic') return 'driving_groove'; if (c === 'night') return 'dark_ambient'; if (RADIO_STYLES[c]) return c;
+  const u = hs(Math.imul(SYS.id | 0, 2654435761) ^ 0x4D555349) / 4294967296; let s = 0; for (const k of RS_ORDER) { s += RADIO_STYLES[k].w; if (u < s) return k; } return 'soft_downtempo'; }
 function scTick() {
   if (!AC || AC.state !== 'running') return;
   scInit();
   const key = SYS.id + ':' + SYS.loc + ':' + (SYS.atm ? 1 : 0) + ':' + mStyle();
   if (key !== SC.key) { SC.key = key; SC.trk = scTrack(); SC.form = 0; SC.sec = 'intro'; SC.secBar = 0; SC.secLen = SECS.intro.len; SC.drops = 0; const T = SC.trk, q = 60 / T.bpm / 4; SC.dl.delayTime.value = q * 3; SC.dr.delayTime.value = q * 3; scProfile(T.prof); scSweepSec(AC.currentTime, T, 'intro'); }
   const _pau = document.body.className[0] !== 'g' || !!jpOpen || (typeof setP !== 'undefined' && setP && setP.style.display !== 'none');
-  const T = SC.trk, air = _pau || radioAir() || !!(rdA && !rdA.paused) || !!WK.on, solo = AC.currentTime < cueEnd, now = AC.currentTime;
+  const T = SC.trk;
+  if (WK.on && !CFG.radio && !_pau && typeof muHush === 'function') muHush();
+  const air = _pau || radioAir() || !!(rdA && !rdA.paused) || !!(WK.on && CFG.radio), solo = AC.currentTime < cueEnd, now = AC.currentTime;
   SC.out.gain.setTargetAtTime(air || muted ? 0 : solo ? .3 : .62, now, air ? .15 : 1.5);
   SC.atm.gain.setTargetAtTime(air ? 0 : .01 + .015 * (1 - energy), now, 1); SC.atmF.frequency.setTargetAtTime(250 + 600 * energy, now, .5);
   if (air) { SC.t = Math.max(SC.t, now + .1); return; }
@@ -9339,7 +9344,7 @@ noiseTex();
 // ---- what is remembered. The universe is regenerated from seeds every time; only the player's own marks on it
 // are stored (IndexedDB, falling back to localStorage): cargo, credits, where they are, where they have been,
 // which rocks they broke, task progress, discoveries, a courier job in hand.
-const BUILD = 'v2.60.31';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
+const BUILD = 'v2.60.32';   /* GP 0: the gameplay overhaul; v2.60: GP 7 missions from parts, GP 8 the call from the dark, UI: one design system */
 // v1.74: if the last session ended in a graphics reset, put what was being built at the time in the log (F9 → Copy settings shows it)
 try { const g = JSON.parse(localStorage.ieGlLost || 'null'); if (g) evLog(`Graphics · last reset (${g.build}, ${g.at.slice(0, 16).replace('T', ' ')}): ${g.was ? 'building the ' + g.was + ' program, ' + g.secs + ' s in' : 'no program was being built'}`); } catch {}                                          // shown on the pause screen. From v1.20 a new value keeps the save.
 let draws = 0, verts = 0, frameDraws = 0, frameVerts = 0;
@@ -10750,24 +10755,12 @@ function burst(t, dur, v, f0, f1, type) {                    // filtered noise: 
 }
 function sched() {
   if (!AC || AC.state !== 'running' || document.hidden) return;
-  const cl = false, now = AC.currentTime;   /* v2.60.28: the classic 808/arp sequencer is retired; every score style plays the radio profiles */
+  const cl = false, now = AC.currentTime;   /* v2.60.32: every score style plays the radio-style generator */
   { const air = radioAir(); if (air !== padMute) { padMute = air; if (air && cueG) { cueG.gain.cancelScheduledValues(now); cueG.gain.setTargetAtTime(0, now, .4); cueEnd = now; } }
     padG.gain.setTargetAtTime(air || !cl || muted ? 0 : .11, now, air || !cl ? .4 : 2);
     if (cl && SC.out) { SC.out.gain.setTargetAtTime(0, now, .8); SC.t = Math.max(SC.t, now + .1); }
     if (air) { mT = Math.max(mT, now + .1); if (!cl) scTick(); return; } }   // while the radio is on the air, every part of the ship's own music is silent: sequencer, pad, recorded passages, swells       // the radio has the air: the sequenced score rests and picks up when the song ends
   if (!cl) { mT = Math.max(mT, now + .1); scTick(); return; }
-  // classic: the v1.13 sequencer, as it was
-  if (mReg < 0) { mReg = REG; retune(REG, chordAt(bar)); }
-  const e = energy, spb = 60 / TMP() / 4, solo = AC.currentTime < cueEnd, oct = REG & 4 ? 12 : 0;
-  if (mT < AC.currentTime) mT = AC.currentTime + .05;
-  while (mT < AC.currentTime + .2) {
-    const s = mStep++ & 15; if (s === 0) { bar++; mReg = REG; retune(REG, chordAt(bar)); }
-    const rd = chordAt(bar), pat = arpAt(bar), st = pat[s], dens = e > .45 ? 1 : e > .12 ? !(s & 1) : !(s & 3);
-    if (dens && st > -1) arp(mf(48 + oct + sn(rd + st)), mT, (.012 + .03 * e) * (solo ? .35 : 1) * ARPV(), 380 + 1500 * e);
-    if (!solo) groove(mT, s, e, rd, spb);
-    beat808(mT, s, e, rd, solo);
-    mT += spb;
-  }
 }
 // each round: a short low knock with a little body of filtered noise under it
 function gunSnd() {
@@ -21711,7 +21704,7 @@ function muInit() { if (MUO.ok) return MUO.ok > 0; MUO.ok = -1; try { if (typeof
 function muOwn(q) { const s = q.r.nosg ? null : gzSong(q.b, q.r); if (s) { const key = q.b.k * 32 + q.r.id, e = GZSO.L.get(key); if (!(e && e.bad)) return { t: 'song', id: 's' + key, key, s, q }; } if (!muInit()) return null; const pl = q.r.front ? { heart: 'engine', intake: 'pump', hub: 'bridge2', lookout: 'observ', tram: 'station', ctable: 'lounge', trader: 'market', gangway: 'crew', trophy: 'museum', worksf: 'works', bridgef: 'bridge2' }[q.r.t] || q.r.t : q.r.t, st = SHIPMUS.places[pl] || 'rock'; return { t: 'mus', id: 'm' + st + muSeed(st, q.b.k) + (SHIPMUS.quiet.has(pl) ? 'q' : ''), st, pl, tier: muTier(q.b.k), seed: muSeed(st, q.b.k), q }; }
 const muTier = (k) => { try { return k >= FRZ || k < 1 ? 2 : Math.max(0, Math.min(3, gzTr0(k))); } catch (e) { return 1; } };
 /* twenty times a second: H is every room within earshot. mv: a tram in the tunnel hides everything */
-function muTick(H, now, k, mv) { const here = H.find((q) => q.here), best = here || H.reduce((a, q) => !a || q.v > a.v ? q : a, null); if (!best) return; const w = muOwn(best), M = MUO, duck = (TL.tk ? .45 : 1) * (mv > .7 ? 0 : 1);
+function muTick(H, now, k, mv) { if (!CFG.radio) { muHush(); return; } const here = H.find((q) => q.here), best = here || H.reduce((a, q) => !a || q.v > a.v ? q : a, null); if (!best) return; const w = muOwn(best), M = MUO, duck = (TL.tk ? .45 : 1) * (mv > .7 ? 0 : 1);
   if (!w) return; if (!M.cur || w.id !== M.cur.id) { if (!M.want || M.want.id !== w.id) { M.want = w; M.wt = now; } } else { M.cur.q = w.q; M.want = null; M.st = 'on'; if (M.cur.t === 'song' && M.sid) { M.sid = ''; try { SHIPMUS.stop(.2); } catch (e) {} } }
   /* somebody walking through a doorway and back changes nothing */
   if (M.want && (now - M.wt > 1.1 || !M.cur) && M.st !== 'out') { const W = M.want, c = M.cur; if (W.t === 'mus' && c && c.t === 'song') { /* made ready in silence while the song still plays */ muSet(W); if (muReady(W) || now - M.wt > 14) { M.st = 'out'; M.st0 = now; } } else if (W.t === 'mus' && c) { muSet(W); if (muReady(W) || now - M.wt > 14) muNow(W); } else { M.st = 'out'; M.st0 = c ? now : -9; } }
